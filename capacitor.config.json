@@ -1,0 +1,14 @@
+{
+  "appId": "app.bridge",
+  "appName": "Bridge",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

@@ -1,0 +1,415 @@
+import { useBridgeStore } from '../stores/useBridgeStore'
+import MessageBubble from './MessageBubble'
+import KeyboardToolbar from './KeyboardToolbar'
+import ThoughtLab from './ThoughtLab'
+import VoiceRecorder from './VoiceRecorder'
+import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import { useRef, useState, useEffect, useMemo } from 'react'
+
+export default function TalkSpace({ hideComposer = false }) {
+  const {
+    turns,
+    threads,
+    spaces,
+    selectedSpaceId,
+    currentUserId,
+    participants,
+    addTurn,
+    selectTurn,
+    draftInput,
+    setInput,
+    clearInput,
+    selectedThreadId,
+    selectThread,
+    createThread,
+    repairMode,
+    pendingMedia,
+    addPendingMedia,
+    removePendingMedia,
+    clearPendingMedia,
+  } = useBridgeStore()
+  const { analyze } = useTurnAnalysis()
+  const inputRef = useRef(null)
+  const scrollRef = useRef(null)
+  const fileInputRef = useRef(null)
+  const [sending, setSending] = useState(false)
+  const [threadDropdownOpen, setThreadDropdownOpen] = useState(false)
+
+  const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
+  const selectedThread = threads.find((t) => t.id === selectedThreadId) || threads[0]
+  const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
+  const spaceThreads = threads.filter((t) => t.spaceId === selectedSpaceId)
+  const visibleTurns = useMemo(
+    () => turns.filter((t) => t.threadId === selectedThreadId).sort((a, b) => a.id - b.id),
+    [turns, selectedThreadId]
+  )
+
+  // Pending media is keyed by threadId in the store so it never leaks across spaces
+  const pendingForThread = pendingMedia[selectedThreadId] || []
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [visibleTurns.length, selectedThreadId])
+
+  const grouped = useMemo(() => {
+    const groups = []
+    for (const turn of visibleTurns) {
+      const dateLabel = turn.dateLabel || 'Today'
+      const lastGroup = groups[groups.length - 1]
+      if (!lastGroup || lastGroup.dateLabel !== dateLabel) {
+        groups.push({ dateLabel, turns: [turn] })
+      } else {
+        lastGroup.turns.push(turn)
+      }
+    }
+    return groups
+  }, [visibleTurns])
+
+  const createTurnBase = (overrides) => {
+    const resolvedThreadId = selectedThreadId ?? 1
+    const newId = (turns.length > 0 ? Math.max(...turns.map((t) => t.id)) : 0) + 1
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const text = overrides.text || ''
+    return {
+      id: newId,
+      user: currentUserId,
+      threadId: resolvedThreadId,
+      kind: 'text',
+      text,
+      time,
+      dateLabel: 'Today',
+      editType: 'original',
+      versions: [{ id: 1, kind: 'original', text, createdAt: time }],
+      analysis: {
+        emotion: 'TBD',
+        need: 'TBD',
+        fear: 'TBD',
+        request: 'TBD',
+        confidence: 0,
+        moves: ['Sharing experience'],
+        curiosityQuestions: [],
+        bridgeTranslation: '',
+        suggestions: [],
+      },
+      ...overrides,
+    }
+  }
+
+  const sendVoiceNote = async ({ blob, transcript, durationSeconds }) => {
+    const url = URL.createObjectURL(blob)
+    const turn = createTurnBase({
+      kind: 'voice',
+      text: transcript || '[Voice note]',
+      transcript: transcript || '[Voice note — transcription pending]',
+      mediaUrl: url,
+      mediaType: blob.type || 'audio/webm',
+      durationSeconds,
+    })
+
+    addTurn(turn)
+    selectTurn(turn.id)
+
+    const context = {
+      sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
+      learnings: useBridgeStore.getState().learnings.map((d) => d.text),
+    }
+    await analyze(turn, context)
+  }
+
+  const handleMediaSelect = (e) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    const newItems = files
+      .filter((file) => file.type.startsWith('image/') || file.type.startsWith('video/'))
+      .map((file) => ({
+        id: Math.random().toString(36).slice(2),
+        url: URL.createObjectURL(file),
+        file,
+        kind: file.type.startsWith('video/') ? 'video' : 'image',
+      }))
+
+    // Attach to the thread that was selected when the user picked the files
+    addPendingMedia(selectedThreadId, newItems)
+    e.target.value = ''
+  }
+
+  const sendMediaItem = async (item) => {
+    const label = item.kind === 'video' ? '[Video]' : '[Photo]'
+    const turn = createTurnBase({
+      kind: item.kind,
+      text: `${label} ${item.file.name || ''}`,
+      mediaUrl: item.url,
+      filename: item.file.name || item.kind,
+      mediaType: item.file.type,
+    })
+
+    addTurn(turn)
+    selectTurn(turn.id)
+
+    const context = {
+      sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
+      learnings: useBridgeStore.getState().learnings.map((d) => d.text),
+    }
+    await analyze(turn, context)
+  }
+
+  const send = async () => {
+    const text = draftInput.trim()
+
+    // Capture the thread we are sending into so switching spaces mid-send cannot leak media
+    const sendThreadId = selectedThreadId
+
+    if (pendingForThread.length > 0) {
+      setSending(true)
+      for (const item of pendingForThread) {
+        await sendMediaItem(item)
+      }
+      clearPendingMedia(sendThreadId)
+      if (!text) {
+        setSending(false)
+        return
+      }
+    }
+
+    if (!text) return
+
+    setSending(true)
+    const turn = createTurnBase({ text })
+
+    addTurn(turn)
+    clearInput()
+    selectTurn(turn.id)
+
+    const context = {
+      sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
+      learnings: useBridgeStore.getState().learnings.map((d) => d.text),
+    }
+    await analyze(turn, context)
+    setSending(false)
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
+        <div className="min-w-0">
+          <div className="text-[11px] app-text-meta font-medium uppercase tracking-wide">{currentSpace?.name}</div>
+          <div className="text-[16px] font-semibold app-text-primary truncate">
+            {selectedThread?.openQuestion || selectedThread?.name || 'Conversation'}
+          </div>
+        </div>
+        <div className="relative flex-shrink-0">
+          <button
+            onClick={() => setThreadDropdownOpen(!threadDropdownOpen)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale"
+          >
+            <span>{spaceThreads.length}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+          {threadDropdownOpen && (
+            <div className="absolute right-0 top-full mt-2 w-64 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl z-20 py-2 overflow-hidden float-up">
+              {spaceThreads.length === 0 && (
+                <div className="px-4 py-3 text-[13px] app-text-secondary">No threads in this space yet.</div>
+              )}
+              {spaceThreads.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => { selectThread(t.id); setThreadDropdownOpen(false) }}
+                  className={`w-full text-left px-4 py-2.5 text-[13px] hover:app-surface-secondary/80 transition-colors ${selectedThreadId === t.id ? 'app-surface-secondary/80 font-medium app-text-primary' : 'app-text-primary'}`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate">{t.name}</span>
+                    <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full ${t.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>{t.state}</span>
+                  </span>
+                  {t.openQuestion && (
+                    <span className="block text-[11px] app-text-meta truncate mt-0.5">{t.openQuestion}</span>
+                  )}
+                </button>
+              ))}
+              <div className="border-t border-[var(--border)] mt-1 pt-1">
+                <button
+                  onClick={() => { createThread('New thread', 'New topic'); setThreadDropdownOpen(false) }}
+                  className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary/80 transition-colors"
+                >
+                  + New thread in {currentSpace?.name}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div
+        key={`${selectedSpaceId}-${selectedThreadId}`}
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto app-scrollbar px-4 sm:px-6 py-5 pb-5 space-y-6 space-enter"
+      >
+        {visibleTurns.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center px-6">
+            <div className="w-16 h-16 rounded-2xl app-accent-subtle flex items-center justify-center mb-5 app-shadow app-glow">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="app-accent">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div className="text-[18px] font-semibold app-text-primary">Start here</div>
+            <div className="text-[14px] app-text-secondary mt-1.5 max-w-xs leading-relaxed">
+              This is a clean space for your conversation. Send a message or share a photo.
+            </div>
+          </div>
+        ) : (
+          grouped.map((group) => (
+            <div key={group.dateLabel} className="space-y-1">
+              <DateDivider label={group.dateLabel} />
+              {group.turns.map((turn, idx) => {
+                const isOwn = turn.user === currentUserId
+                const prev = group.turns[idx - 1]
+                const next = group.turns[idx + 1]
+                const isFirstInGroup = !prev || prev.user !== turn.user
+                const isLastInGroup = !next || next.user !== turn.user
+                const isLastInThread =
+                  idx === group.turns.length - 1 &&
+                  group === grouped[grouped.length - 1]
+                return (
+                  <MessageBubble
+                    key={turn.id}
+                    turn={turn}
+                    isOwn={isOwn}
+                    isFirstInGroup={isFirstInGroup}
+                    isLastInGroup={isLastInGroup}
+                    isLastInThread={isLastInThread}
+                  />
+                )
+              })}
+            </div>
+          ))
+        )}
+      </div>
+
+      {!hideComposer && (
+        <div className="flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
+          <div className="max-w-5xl mx-auto">
+            <ThoughtLab />
+
+            <div className="mb-2">
+              {repairMode ? (
+                <RepairKeyboard />
+              ) : (
+                <KeyboardToolbar text={draftInput} onChange={setInput} />
+              )}
+            </div>
+
+            <div className="app-surface-elevated rounded-[32px] p-1.5 sm:p-2 app-shadow border border-[var(--border)] transition-all focus-within:border-[var(--border-strong)] focus-within:app-shadow-xl">
+              {pendingForThread.length > 0 && (
+                <div className="flex items-center gap-2 px-2 pt-1.5 pb-2 overflow-x-auto app-scrollbar">
+                  <span className="text-[11px] app-text-meta whitespace-nowrap">Adding to {currentSpace?.name}:</span>
+                  {pendingForThread.map((item) => (
+                    <div key={item.id} className="relative flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-[var(--border)] app-shadow-sm">
+                      {item.kind === 'video' ? (
+                        <video src={item.url} muted playsInline className="w-full h-full object-cover" />
+                      ) : (
+                        <img src={item.url} alt="" className="w-full h-full object-cover" />
+                      )}
+                      <button
+                        onClick={() => removePendingMedia(selectedThreadId, item.id)}
+                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-[10px] press-scale"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-end gap-1.5 sm:gap-2">
+                <VoiceRecorder onSend={sendVoiceNote} />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-10 h-10 rounded-full flex items-center justify-center app-surface-secondary app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all flex-shrink-0 press-scale"
+                  title="Share photos or videos"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="3" width="18" height="18" rx="4" ry="4"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleMediaSelect}
+                />
+                <textarea
+                  ref={inputRef}
+                  value={draftInput}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      send()
+                    }
+                  }}
+                  className="flex-1 min-h-[44px] max-h-[160px] px-3 py-3 bg-transparent text-[15px] leading-relaxed outline-none resize-none app-text-primary placeholder:app-text-meta"
+                  placeholder={`Message as ${currentUser?.name}...`}
+                  disabled={sending}
+                  rows={1}
+                />
+                <button
+                  onClick={send}
+                  disabled={sending || (!draftInput.trim() && pendingForThread.length === 0)}
+                  className="w-11 h-11 rounded-full app-accent-bg text-white flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed app-shadow-sm hover:app-accent-hover-bg"
+                >
+                  {sending ? (
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/>
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RepairKeyboard() {
+  const { setInput } = useBridgeStore()
+  const options = [
+    { label: 'Pause', prefix: 'I need to pause. What I am feeling is...' },
+    { label: 'What I need', prefix: 'What I need right now is...' },
+    { label: 'What I understood', prefix: 'What I understood from you is...' },
+  ]
+
+  return (
+    <div className="flex flex-wrap gap-2 mb-2">
+      {options.map((opt) => (
+        <button
+          key={opt.label}
+          onClick={() => setInput(opt.prefix)}
+          className="px-3.5 py-1.5 rounded-full text-[12px] font-medium border app-border bg-rose-50/80 text-rose-700 border-rose-200 hover:bg-rose-100 transition-colors dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800"
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function DateDivider({ label }) {
+  return (
+    <div className="flex items-center justify-center py-5">
+      <div className="px-3.5 py-1.5 rounded-full text-[11px] font-medium app-surface-secondary border border-[var(--border)] app-shadow-sm app-text-meta">
+        {label}
+      </div>
+    </div>
+  )
+}

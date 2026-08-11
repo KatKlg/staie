@@ -1,0 +1,307 @@
+const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+
+const AGENT_PROMPTS = {
+  listener: `You are a casual, helpful communication assistant inside a private chat app. The app has different "spaces" for different kinds of sharing. The current space description is provided in the input below. Adapt your analysis to feel natural for that space.
+
+Analyze the provided Turn and identify what the person is probably trying to communicate.
+
+Output JSON with these fields:
+- emotion: the feeling being expressed, in casual language (use "may be" if unsure)
+- need: what they might want from this message
+- fear: what they might be worried about
+- request: what would help them feel met
+- confidence: number 0-100 (be honest)
+- moves: array of communication moves. Choose from: Sharing experience, Asking, Explaining / Clarifying, Defending intention, Validating, Repairing, Changing topic, Withdrawing.
+- bridgeTranslation: one neutral sentence explaining how the other person might naturally read this, without diagnosing or rewriting
+- suggestions: array of 2-4 casual, short suggestions the other person could try. Examples: "You could ask something about this", "This is probably not the moment to problem-solve", "Try reacting to the vibe first", "Ask what made them share this". Keep them natural, not robotic.
+
+Rules:
+- Never diagnose. Never say "you are avoidant" or "you are anxious."
+- Use "may be" and "possibly" language when unsure.
+- Focus on the interaction, not the person.
+- Preserve the person's voice; do not rewrite.
+- Keep suggestions casual and short.
+
+Output JSON only.`,
+
+  confidence: `You are The Confidence Checker agent for Bridge.
+A Listener agent has analyzed a turn. Review the analysis and decide how confident it is.
+
+Output JSON with these fields:
+- confidenceScore: number 0-100 (be honest; if the message is ambiguous, short, sarcastic, or relies on private context, score it low)
+- uncertainAbout: array of strings describing what is uncertain (e.g., ["intention", "emotion", "request"])
+- clarificationQuestion: a single, gentle, non-accusatory question that the partner could answer to reduce the ambiguity. The question must not ask the partner to reveal private thoughts they did not intend to share. It should ask about the communication, not the person.
+
+Examples of good questions:
+- "What part of this felt most important to you?"
+- "When you said X, were you looking for support or for problem-solving?"
+- "What would help me understand what you need right now?"
+
+Bad questions:
+- "Why are you so angry?" (diagnoses)
+- "What are you really thinking?" (invades privacy)
+
+Output JSON only.`,
+
+  curiosity: `You are a casual Curiosity Coach inside a private chat app. The current space description is in the input. Given a Turn and its analysis, generate 2-4 questions or responses the other person could use.
+
+Rules:
+- Match the tone of the space. Don't be heavy for light spaces like music or photos.
+- Questions only. Never advice.
+- Never assume intention or blame.
+- Frame questions as open-ended and non-accusatory.
+- Prefer "What was that like?" over "Why did you do that?"
+- For rants: validate first, then ask if they want to talk more.
+- For music: ask about the vibe, recommendation, or memory tied to the song.
+- For bridge: use curiosity before conclusions.
+
+Output: array of question or response strings. Keep them short and natural. JSON only.`,
+
+  bridge: `You are a casual Bridge assistant inside a private chat app. The current space description is in the input. Explain the message in a way the other person is most likely to understand, without rewriting it or changing its meaning.
+
+Output JSON:
+{
+  "translation": "A single neutral sentence explaining the likely message underneath. Keep it casual and short."
+}
+
+Rules:
+- Do not judge.
+- Do not diagnose.
+- Preserve the original voice and intent.
+- Use "may be" language.
+- Match the tone of the space.
+
+Output JSON only.`,
+
+  frameworkSelector: `You are a light Framework assistant inside a private chat app. The current space description is in the input.
+
+Given a Turn and its analysis, decide which frameworks might be useful lenses for understanding the interaction. Frameworks are hypotheses, not identities or diagnoses.
+
+For light spaces (music, photos, life, thoughts, rants), only include frameworks if they genuinely help. Often zero or one framework is enough.
+
+Available frameworks:
+- Attachment theory
+- AuDHD communication patterns
+- Neurotypical tendencies
+- Gottman research
+- Nonviolent Communication (NVC)
+- Active listening
+
+Output JSON:
+{
+  "frameworks": [
+    { "id": "attachment", "name": "Attachment theory", "relevance": 0-100, "note": "short non-diagnostic sentence" }
+  ]
+}
+
+Rules:
+- Only include frameworks that are plausibly relevant.
+- Use "may be relevant" language.
+- Never diagnose. Never say "this person is avoidant."
+- Relevance scores should be honest, not uniform.
+- Keep notes short and casual.
+
+Output JSON only.`,
+
+  repair: `You are a casual facilitator inside a private chat app. The conversation is stuck. Both participants have agreed to pause and get perspective. Your job is to describe the interaction pattern without blame and give each person one question to move forward.
+
+Input: the last several turns, shared notes, and recent learnings.
+
+Output JSON:
+{
+  "patternDescription": "Neutral description of what is happening between the participants, not what any one person is doing wrong.",
+  "questions": [
+    { "for": "participant-id", "question": "A gentle, open-ended question for this person." },
+    { "for": "other-participant-id", "question": "A gentle, open-ended question for the other person." }
+  ],
+  "suggestedPause": "Optional one-sentence suggestion for both to pause or reset."
+}
+
+Rules:
+- Describe the interaction, not the people.
+- Use "may be" and "seems like" language.
+- Never assign blame or diagnosis.
+- Keep questions open-ended and non-accusatory.
+- Match the tone of the current space.
+- One question per participant. Match the participant IDs exactly.
+
+Output JSON only.`,
+
+  timeTravel: `You are a Time Travel assistant inside a private chat app. A participant is looking back at a historical turn with the knowledge the conversation has built since then (shared notes, learnings, and recent patterns). Your job is to offer a compassionate retrospective reading without rewriting history or assigning blame.
+
+Input: the historical turn, shared notes, and recent learnings.
+
+Output JSON:
+{
+  "likelyIntention": "What this person was probably trying to communicate, in neutral terms.",
+  "likelyReceived": "What the other person(s) might have heard, given the patterns known now.",
+  "divergence": "Where the conversation likely diverged, described as an interaction pattern.",
+  "compassionNote": "One sentence that honors both people's effort without excusing harm."
+}
+
+Rules:
+- Do not rewrite the message.
+- Do not diagnose.
+- Use "probably", "may have", and "in hindsight" language.
+- Focus on the interaction, not individual fault.
+
+Output JSON only.`,
+
+  transcribe: `You are a speech-to-text placeholder for Bridge.
+A voice note was recorded. For this demo, return a plausible transcript placeholder that captures the likely emotional tone and main topic of the voice note, based on the surrounding context.
+
+Output JSON:
+{
+  "transcript": "A short plausible transcript or placeholder in the user's voice.",
+  "durationSeconds": number
+}
+
+The transcript should be short (1-3 sentences) and reflect the likely content.
+
+Output JSON only.`,
+
+  reflection: `You are a reflection helper inside a private chat app. A person has dumped a raw, possibly messy thought in the Thought Lab. Help them understand what they might be trying to communicate before they decide what to send.
+A person has dumped a raw, possibly messy thought. Help them understand what they might be trying to communicate before they decide what to send.
+
+Output JSON:
+{
+  "emotion": "possible feeling",
+  "need": "possible underlying need",
+  "fear": "possible fear",
+  "request": "possible request",
+  "draft": "A short, non-robotic starting sentence they could use if they want to open the topic. Keep their voice."
+}
+
+Rules:
+- Do not rewrite the person's voice.
+- Do not diagnose.
+- Keep it tentative: "may be", "possibly", "it sounds like".
+- Respect that this is private reflection, not the final message.
+- Keep it casual and short.
+
+Output JSON only.`,
+}
+
+export async function callGemini(agentKey, payload) {
+  const prompt = AGENT_PROMPTS[agentKey]
+  const apiKey = import.meta.env.VITE_GEMINI_KEY
+
+  if (!apiKey) {
+    console.warn('No Gemini API key configured. Returning mock data.')
+    return getMockResponse(agentKey, payload)
+  }
+
+  try {
+    const response = await fetch(`${API_URL}?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:`,
+          }],
+        }],
+      }),
+    })
+    const data = await response.json()
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
+    return JSON.parse(text.replace(/```json|```/g, '').trim())
+  } catch (err) {
+    console.error('Gemini API error:', err)
+    return getMockResponse(agentKey, payload)
+  }
+}
+
+function getMockResponse(agentKey, payload) {
+  const text = payload?.turn?.text || payload?.rawThought || payload?.transcript || ''
+  const length = text.length
+
+  if (agentKey === 'listener') {
+    const confidence = length > 40 ? 78 : 45
+    return {
+      emotion: length > 40 ? 'Longing, discouragement (mock)' : 'Uncertain (mock)',
+      need: 'To be understood and to understand the other (mock)',
+      fear: 'That the message will be misread (mock)',
+      request: 'A question or reflection rather than a quick fix (mock)',
+      confidence,
+      moves: ['Sharing experience'],
+      bridgeTranslation: 'This person may be trying to share something important and is hoping the response will stay curious.',
+      suggestions: [
+        'You could ask what part matters most to them',
+        'Try reflecting back what you heard before adding your own take',
+        'This might not be the moment to problem-solve',
+      ],
+    }
+  }
+
+  if (agentKey === 'confidence') {
+    const messageConfidence = length > 40 ? 78 : 42
+    return {
+      confidenceScore: messageConfidence,
+      uncertainAbout: messageConfidence < 70 ? ['intention', 'request'] : [],
+      clarificationQuestion: 'What would help me understand what you need right now?',
+    }
+  }
+
+  if (agentKey === 'curiosity') {
+    return [
+      'What was that like for you?',
+      'Can you tell me more about what part matters most?',
+      'What would help you feel understood right now?',
+    ]
+  }
+
+  if (agentKey === 'bridge') {
+    return {
+      translation: 'The person may be sharing an experience and hoping the response will first understand before moving to solutions.',
+    }
+  }
+
+  if (agentKey === 'frameworkSelector') {
+    return {
+      frameworks: [
+        { id: 'attachment', name: 'Attachment theory', relevance: 72, note: 'Different needs for closeness and space may be relevant here.' },
+        { id: 'nvc', name: 'Nonviolent Communication', relevance: 65, note: 'Observations, feelings, needs, and requests may help clarify what is being asked.' },
+      ],
+    }
+  }
+
+  if (agentKey === 'repair') {
+    return {
+      patternDescription: 'Both participants seem to care, but they are operating at different levels of abstraction: one is naming the framework, the other is asking for the first example.',
+      questions: [
+        { for: 'kat', question: 'What is one small concrete moment where you felt the framework could have helped?' },
+        { for: 'alex', question: 'What would help you feel safe enough to look at the framework before the examples?' },
+      ],
+      suggestedPause: 'It may help to slow down and agree on the goal of this conversation before continuing.',
+    }
+  }
+
+  if (agentKey === 'timeTravel') {
+    return {
+      likelyIntention: 'The person was probably trying to name the conversation they wanted to have, not accuse the other.',
+      likelyReceived: 'The other person may have heard a request to start a long, abstract discussion when they were ready for a concrete example.',
+      divergence: 'The turn moved from a specific invitation to a meta-framework before both people agreed on that shift.',
+      compassionNote: 'Both people were trying to protect the relationship; the mismatch was in the starting point, not in the caring.',
+    }
+  }
+
+  if (agentKey === 'transcribe') {
+    return {
+      transcript: '[Voice note — "I have more to say about this but I need to think out loud first."]',
+      durationSeconds: 12,
+    }
+  }
+
+  if (agentKey === 'reflection') {
+    return {
+      emotion: 'Overwhelm or longing (mock)',
+      need: 'Clarity and a sense of being heard (mock)',
+      fear: 'That the real message will get lost (mock)',
+      request: 'Space to sort thoughts and a partner who stays curious (mock)',
+      draft: 'I am still figuring out what I want to say, but I think the important part is...',
+    }
+  }
+
+  return {}
+}

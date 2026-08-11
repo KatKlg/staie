@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge — Prototype</title>
+<style>
+  :root {
+    --bg: #fafafa; --surface: #ffffff; --surface-muted: #f3f3f3; --surface-raised: #ffffff;
+    --border: #e5e5e5; --text-primary: #111111; --text-secondary: #555555;
+    --text-tertiary: #888888; --text-quaternary: #aaaaaa; --positive: #16a34a;
+    --chart-1: #2563eb; --chart-2: #dc2626; --chart-4: #7c3aed; --chart-5: #6b7280;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a0a0a; --surface: #141414; --surface-muted: #1a1a1a; --surface-raised: #1f1f1f;
+      --border: #2a2a2a; --text-primary: #f0f0f0; --text-secondary: #a0a0a0;
+      --text-tertiary: #707070; --text-quaternary: #505050;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--bg); color: var(--text-primary); line-height: 1.5; padding: 24px 16px; }
+  #bridge-app { max-width: 720px; margin: 0 auto; }
+  #bridge-app button { font: inherit; cursor: pointer; border: none; background: none; }
+  .t-btn { padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--text-secondary); transition: all .15s ease; }
+  .t-btn.active { color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border); }
+  .msg { max-width: 80%; padding: 12px 16px; border-radius: 12px; font-size: 15px; line-height: 1.5; position: relative; }
+  .msg.own { background: var(--surface-raised); margin-left: auto; border-bottom-right-radius: 4px; box-shadow: 0 0 0 1px var(--border); }
+  .msg.other { background: var(--surface-muted); margin-right: auto; border-bottom-left-radius: 4px; }
+  .msg.sel { outline: 2px solid var(--text-primary); }
+  .ava { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; background: var(--surface-raised); color: var(--text-primary); border: 1px solid var(--border); }
+  .inp { width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 15px; line-height: 1.5; color: var(--text-primary); resize: none; outline: none; }
+  .inp:focus { border-color: var(--text-primary); }
+  .scaf { padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-secondary); background: var(--surface-muted); border: 1px solid var(--border); transition: all .15s ease; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .scaf:hover { background: var(--surface-raised); color: var(--text-primary); }
+  .scaf.on { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
+  .pan { border-radius: 12px; border: 1px solid var(--border); padding: 16px; background: var(--surface); }
+  .hbar { height: 6px; border-radius: 3px; background: var(--surface-muted); overflow: hidden; }
+  .hfill { height: 100%; border-radius: 3px; transition: width .6s ease; }
+  .sub { padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-tertiary); transition: all .15s ease; cursor: pointer; }
+  .sub.active { color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; background: rgba(128,128,128,0.12); color: var(--text-secondary); }
+  .fade { animation: bFade .2s ease; }
+  @keyframes bFade { from { opacity:0; transform:translateY(4px);} to { opacity:1; transform:translateY(0);} }
+  .arow { opacity: 0; transition: opacity .15s ease; }
+  .mwrap:hover .arow { opacity: 1; }
+  .citem { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .citem:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div id="bridge-app">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 16px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--text-primary); display: flex; align-items: center; justify-content: center; color: var(--bg); font-weight: 600; font-size: 14px;">B</div>
+      <div><div style="font-size: 17px; font-weight: 500; line-height: 1.2;">Bridge</div><div style="font-size: 12px; color: var(--text-tertiary);">Alex & Kat</div></div>
+    </div>
+    <div style="display: flex; gap: 4px; background: var(--surface-muted); padding: 4px; border-radius: 10px;">
+      <button class="t-btn active" id="tab-chat" onclick="swTab('chat')">Chat</button>
+      <button class="t-btn" id="tab-coach" onclick="swTab('coach')">Coach</button>
+    </div>
+  </div>
+  <div id="view-chat" class="fade">
+    <div id="chat-msgs" style="display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; min-height: 320px;"></div>
+    <div style="margin-bottom: 12px;">
+      <button onclick="tglWs()" id="ws-tgl" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-tertiary); padding: 4px 0; background: none; border: none; cursor: pointer;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Open thought lab</span>
+      </button>
+    </div>
+    <div id="ws-pan" style="display: none; margin-bottom: 12px;">
+      <div class="pan" style="background: var(--surface-muted);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <span style="font-size: 13px; font-weight: 500; color: var(--text-secondary);">Thought lab</span>
+          <span style="font-size: 11px; color: var(--text-quaternary);">Only you can see this</span>
+        </div>
+        <textarea id="ws-inp" class="inp" style="min-height: 80px; background: transparent; margin-bottom: 8px;" placeholder="Dump your raw thoughts here before deciding what to send..."></textarea>
+        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+          <button onclick="clrWs()" style="font-size: 13px; color: var(--text-tertiary); padding: 6px 12px;">Clear</button>
+          <button onclick="draftWs()" style="font-size: 13px; font-weight: 500; color: var(--text-primary); padding: 6px 14px; border-radius: 8px; background: var(--surface-raised); border: 1px solid var(--border);">Move to draft</button>
+        </div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+      <button class="scaf" id="scaf-reflect" onclick="tglScaf('reflect')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg>Reflect
+      </button>
+      <button class="scaf" id="scaf-validate" onclick="tglScaf('validate')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Validate
+      </button>
+      <button class="scaf" id="scaf-ask" onclick="tglScaf('ask')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Ask
+      </button>
+      <button class="scaf" id="scaf-share" onclick="tglScaf('share')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>Share
+      </button>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: flex-end;">
+      <textarea id="chat-inp" class="inp" style="flex: 1; min-height: 48px; max-height: 120px;" placeholder="Type a message..."></textarea>
+      <button onclick="sendMsg()" style="width: 40px; height: 40px; border-radius: 10px; background: var(--text-primary); color: var(--bg); display: flex; align-items: center; justify-content: center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="view-coach" style="display: none;">
+    <div id="coach-sel" class="pan" style="margin-bottom: 16px; background: var(--surface-muted);">
+      <div style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Selected turn
+      </div>
+      <div id="coach-txt" style="font-size: 15px; color: var(--text-primary); line-height: 1.5; font-style: italic;">Select a message in the chat to analyze it.</div>
+      <div id="coach-meta" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
+    </div>
+    <div style="display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+      <button class="sub active" id="sub-meaning" onclick="swSub('meaning')">Meaning</button>
+      <button class="sub" id="sub-questions" onclick="swSub('questions')">Questions</button>
+      <button class="sub" id="sub-patterns" onclick="swSub('patterns')">Patterns</button>
+      <button class="sub" id="sub-memory" onclick="swSub('memory')">Memory</button>
+    </div>
+    <div id="pan-meaning" class="fade">
+      <div style="display: grid; gap: 12px;">
+        <div class="pan"><div style="font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Identified emotion</div><div id="m-emo" style="font-size: 16px; font-weight: 500;">—</div></div>
+        <div class="pan"><div style="font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Underlying need</div><div id="m-need" style="font-size: 16px; font-weight: 500;">—</div></div>
+        <div class="pan"><div style="font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Possible fear</div><div id="m-fear" style="font-size: 16px; font-weight: 500;">—</div></div>
+        <div class="pan"><div style="font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Unspoken request</div><div id="m-req" style="font-size: 16px; font-weight: 500;">—</div></div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 0;">
+          <span style="font-size: 12px; color: var(--text-tertiary);">Confidence</span>
+          <div style="flex: 1; height: 6px; background: var(--surface-muted); border-radius: 3px; overflow: hidden;"><div id="m-conf" style="height: 100%; width: 0%; background: var(--text-primary); border-radius: 3px; transition: width .6s ease;"></div></div>
+          <span id="m-conf-t" style="font-size: 12px; font-weight: 500; min-width: 32px; text-align: right;">—</span>
+        </div>
+      </div>
+    </div>
+    <div id="pan-questions" style="display: none;" class="fade">
+      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Questions that could deepen understanding</div>
+      <div id="q-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+    </div>
+    <div id="pan-patterns" style="display: none;" class="fade">
+      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Interaction patterns over time</div>
+      <div id="p-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </div>
+    <div id="pan-memory" style="display: none;" class="fade">
+      <div style="margin-bottom: 20px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span style="font-size: 15px; font-weight: 500;">Relationship constitution</span>
+        </div>
+        <div class="pan" style="background: var(--surface-muted);"><div id="c-list"></div></div>
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span style="font-size: 15px; font-weight: 500;">Discoveries</span>
+        </div>
+        <div id="d-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+    </div>
+    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
+      <div style="font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Conversation health
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;"><span style="color: var(--text-secondary);">Connection</span><span style="font-weight: 500;">72%</span></div><div class="hbar"><div class="hfill" style="width: 72%; background: var(--chart-1);"></div></div></div>
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;"><span style="color: var(--text-secondary);">Curiosity</span><span style="font-weight: 500;">85%</span></div><div class="hbar"><div class="hfill" style="width: 85%; background: var(--chart-1);"></div></div></div>
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;"><span style="color: var(--text-secondary);">Understanding</span><span style="font-weight: 500;">58%</span></div><div class="hbar"><div class="hfill" style="width: 58%; background: var(--chart-4);"></div></div></div>
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;"><span style="color: var(--text-secondary);">Defensiveness</span><span style="font-weight: 500;">24%</span></div><div class="hbar"><div class="hfill" style="width: 24%; background: var(--chart-2);"></div></div></div>
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;"><span style="color: var(--text-secondary);">Topic drift</span><span style="font-weight: 500;">35%</span></div><div class="hbar"><div class="hfill" style="width: 35%; background: var(--chart-5);"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const users = { alex: { name: 'Alex', initial: 'A' }, kat: { name: 'Kat', initial: 'K' } };
+let me = 'alex', selId = null, actScaf = null;
+const turns = [
+  { id: 1, user: 'kat', text: "I feel like we keep having the same conversation about weekends. It drains me.", time: '10:23 AM', analysis: { emotion: 'Frustration, weariness', need: 'Predictability, shared rest', fear: 'This loop will never change', request: 'A plan we both agree on', confidence: 88, moves: ['Sharing experience', 'Requesting change'] } },
+  { id: 2, user: 'alex', text: "I thought we figured this out last time? I said I was fine with staying in.", time: '10:25 AM', analysis: { emotion: 'Confusion, defensiveness', need: 'To be seen as cooperative', fear: 'Being blamed unfairly', request: 'Recognition of effort', confidence: 76, moves: ['Defending intention', 'Asking'] } },
+  { id: 3, user: 'kat', text: "You did say that. But then we end up doing what you want anyway. I don't feel heard.", time: '10:28 AM', analysis: { emotion: 'Hurt, invisibility', need: 'To matter in decisions', fear: "My preferences don't count", request: 'Explicit check-in before deciding', confidence: 92, moves: ['Sharing experience', 'Clarifying'] } },
+  { id: 4, user: 'alex', text: "Okay. I hear you. Can we try something different this weekend? What would actually feel good to you?", time: '10:32 AM', analysis: { emotion: 'Openness, care', need: 'Repair, connection', fear: 'Losing the relationship', request: 'Guidance on what works', confidence: 82, moves: ['Validating', 'Asking', 'Repairing'] } }
+];
+const questions = ['What was that like for you?', 'Can you tell me more about what part matters most?', 'What would it look like if this went well?', 'When did you first notice this feeling?', 'What do you think I might be missing?'];
+const patterns = [
+  { name: 'Plan → Agreement → Drift', desc: "A plan is made, both agree, but execution drifts toward one person's preference. Kat feels overridden. Alex feels surprised by the reaction.", frequency: '3 times this month' },
+  { name: 'Defend-before-understand', desc: 'Alex defends intention before confirming Kat feels understood. This extends the loop by 2-3 extra turns.', frequency: 'Seen in 4 of last 6 disagreements' }
+];
+const constitution = [
+  { text: 'Understand before solving.', agreed: true },
+  { text: 'Pause is allowed when overwhelmed.', agreed: true },
+  { text: 'Ask one curiosity question before explaining.', agreed: true },
+  { text: 'Kat feels connected when questions keep the conversation alive.', agreed: true },
+  { text: 'Alex needs about 30 minutes to process difficult topics.', agreed: true }
+];
+const discoveries = [
+  { text: 'Weekend planning triggers feelings of inequality for Kat.', date: '2 weeks ago' },
+  { text: 'Alex experiences requests as criticism unless prefaced with validation.', date: '3 weeks ago' },
+  { text: 'Both feel closer after naming the pattern out loud.', date: '1 month ago' }
+];
+function rChat() {
+  const c = document.getElementById('chat-msgs');
+  c.innerHTML = turns.map(t => {
+    const o = t.user === me, s = t.id === selId, u = users[t.user];
+    return `<div class="mwrap" style="display: flex; gap: 10px; ${o ? 'flex-direction: row-reverse;' : ''}">
+      <div class="ava">${u.initial}</div>
+      <div style="display: flex; flex-direction: column; ${o ? 'align-items: flex-end;' : 'align-items: flex-start;'} gap: 4px; flex: 1;">
+        <div class="msg ${o ? 'own' : 'other'} ${s ? 'sel' : ''}" onclick="selTurn(${t.id})" style="cursor: pointer;">${t.text}</div>
+        <div class="arow" style="display: flex; gap: 8px; padding: 0 4px;">
+          <button onclick="contThought(${t.id})" style="font-size: 11px; color: var(--text-tertiary); display: flex; align-items: center; gap: 3px; background:none; border:none;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>Continue</button>
+          <button onclick="rephTurn(${t.id})" style="font-size: 11px; color: var(--text-tertiary); display: flex; align-items: center; gap: 3px; background:none; border:none;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Rephrase</button>
+        </div>
+        <span style="font-size: 11px; color: var(--text-quaternary);">${u.name} · ${t.time}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function selTurn(id) { selId = id; rChat(); updCoach(); }
+function updCoach() {
+  const t = turns.find(x => x.id === selId);
+  const p = document.getElementById('coach-txt'), m = document.getElementById('coach-meta');
+  if (!t) { p.textContent = 'Select a message in the chat to analyze it.'; m.innerHTML = ''; document.getElementById('m-emo').textContent = '—'; document.getElementById('m-need').textContent = '—'; document.getElementById('m-fear').textContent = '—'; document.getElementById('m-req').textContent = '—'; document.getElementById('m-conf').style.width = '0%'; document.getElementById('m-conf-t').textContent = '—'; return; }
+  p.textContent = '"' + t.text + '"';
+  m.innerHTML = t.analysis.moves.map(x => `<span class="tag">${x}</span>`).join('');
+  document.getElementById('m-emo').textContent = t.analysis.emotion;
+  document.getElementById('m-need').textContent = t.analysis.need;
+  document.getElementById('m-fear').textContent = t.analysis.fear;
+  document.getElementById('m-req').textContent = t.analysis.request;
+  document.getElementById('m-conf').style.width = t.analysis.confidence + '%';
+  document.getElementById('m-conf-t').textContent = t.analysis.confidence + '%';
+}
+function rQ() { document.getElementById('q-list').innerHTML = questions.map(q => `<div class="pan" style="display: flex; align-items: center; gap: 10px; cursor: pointer;" onmouseover="this.style.background='var(--surface-raised)'" onmouseout="this.style.background=''"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--text-tertiary); flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span style="font-size: 14px;">${q}</span></div>`).join(''); }
+function rP() { document.getElementById('p-list').innerHTML = patterns.map(p => `<div class="pan"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;"><span style="font-size: 14px; font-weight: 500;">${p.name}</span><span class="tag" style="background: rgba(220,38,38,0.12); color: var(--chart-2);">${p.frequency}</span></div><div style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">${p.desc}</div></div>`).join(''); }
+function rM() {
+  document.getElementById('c-list').innerHTML = constitution.map(c => `<div class="citem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--positive); flex-shrink: 0; margin-top: 2px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span style="font-size: 14px; line-height: 1.4;">${c.text}</span></div>`).join('');
+  document.getElementById('d-list').innerHTML = discoveries.map(d => `<div class="pan" style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 14px; line-height: 1.4;">${d.text}</span><span style="font-size: 11px; color: var(--text-quaternary);">${d.date}</span></div>`).join('');
+}
+function swTab(t) { document.getElementById('tab-chat').classList.toggle('active', t==='chat'); document.getElementById('tab-coach').classList.toggle('active', t==='coach'); document.getElementById('view-chat').style.display = t==='chat'?'block':'none'; document.getElementById('view-coach').style.display = t==='coach'?'block':'none'; if(t==='coach') updCoach(); }
+function swSub(s) { ['meaning','questions','patterns','memory'].forEach(x => { document.getElementById('sub-'+x).classList.toggle('active', x===s); document.getElementById('pan-'+x).style.display = x===s?'block':'none'; }); }
+function tglWs() { const pan = document.getElementById('ws-pan'), btn = document.getElementById('ws-tgl'), open = pan.style.display === 'block'; pan.style.display = open?'none':'block'; btn.querySelector('span').textContent = open?'Open thought lab':'Close thought lab'; btn.querySelector('svg').style.transform = open?'rotate(0deg)':'rotate(45deg)'; }
+function clrWs() { document.getElementById('ws-inp').value = ''; }
+function draftWs() { const v = document.getElementById('ws-inp').value.trim(); if(v){ document.getElementById('chat-inp').value = v; clrWs(); tglWs(); } }
+function tglScaf(type) { actScaf = actScaf === type ? null : type; ['reflect','validate','ask','share'].forEach(t => document.getElementById('scaf-'+t).classList.toggle('on', t===actScaf)); const inp = document.getElementById('chat-inp'), pre = { reflect: 'It sounds like... ', validate: 'I can understand why that felt... ', ask: 'What was that like? ', share: 'Here is what I experienced: ' }; if(actScaf && !inp.value.startsWith(pre[actScaf])) inp.value = pre[actScaf] + inp.value.replace(/^(It sounds like\.\.\. |I can understand why that felt\.\.\. |What was that like\? |Here is what I experienced: )/, ''); else if(!actScaf) inp.value = inp.value.replace(/^(It sounds like\.\.\. |I can understand why that felt\.\.\. |What was that like\? |Here is what I experienced: )/, ''); inp.focus(); }
+function sendMsg() { const inp = document.getElementById('chat-inp'), txt = inp.value.trim(); if(!txt) return; const nid = turns.length + 1; turns.push({ id: nid, user: me, text: txt, time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), analysis: { emotion: 'TBD', need: 'TBD', fear: 'TBD', request: 'TBD', confidence: 0, moves: ['Sharing experience'] } }); inp.value = ''; actScaf = null; ['reflect','validate','ask','share'].forEach(t => document.getElementById('scaf-'+t).classList.remove('on')); rChat(); selTurn(nid); swTab('coach'); }
+function contThought(id) { const t = turns.find(x => x.id === id); if(t){ document.getElementById('chat-inp').value = '(Continuing: "' + t.text.substring(0, 40) + '...") '; document.getElementById('chat-inp').focus(); } }
+function rephTurn(id) { const t = turns.find(x => x.id === id); if(t){ document.getElementById('chat-inp').value = t.text; document.getElementById('chat-inp').focus(); } }
+rChat(); rQ(); rP(); rM(); selTurn(3);
+</script>
+</body>
+</html>
