@@ -367,7 +367,7 @@ export const useBridgeStore = create(
     return { turns: s.turns.filter((t) => t.id !== id) }
   }),
 }), {
-  name: 'bridge-store',
+  name: 'bridge-store-v0.3.3',
   partialize: (state) => Object.fromEntries(
     Object.entries(state).filter(([key]) => !['pendingMedia'].includes(key))
   ),
