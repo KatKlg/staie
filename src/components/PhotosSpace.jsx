@@ -16,7 +16,7 @@ export default function PhotosSpace() {
       </div>
 
       {/* Desktop split / Mobile tabbed */}
-      <div className="flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] app-surface-elevated app-shadow-lg flex flex-col xl:flex-row">
+      <div className="flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] glass-panel app-shadow-lg flex flex-col xl:flex-row">
         {/* Grid */}
         <div className={`${mobileTab === 'grid' ? 'flex' : 'hidden xl:flex'} flex-1 xl:flex-[55] min-h-0 overflow-hidden min-w-0`}>
           <PhotosGrid />

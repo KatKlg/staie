@@ -302,7 +302,7 @@ export default function TalkSpace({ hideComposer = false }) {
               )}
             </div>
 
-            <div className="app-surface-elevated rounded-[32px] p-1.5 sm:p-2 app-shadow border border-[var(--border)] transition-all focus-within:border-[var(--border-strong)] focus-within:app-shadow-xl">
+            <div className="glass-card rounded-[32px] p-1.5 sm:p-2 transition-all focus-within:ring-1 focus-within:ring-[var(--accent)]/40 focus-within:app-shadow-xl">
               {pendingForThread.length > 0 && (
                 <div className="flex items-center gap-2 px-2 pt-1.5 pb-2 overflow-x-auto app-scrollbar">
                   <span className="text-[11px] app-text-meta whitespace-nowrap">Adding to {currentSpace?.name}:</span>

@@ -46,7 +46,7 @@ export default function HomeSpace() {
         </div>
 
         {/* Bridge summary card */}
-        <div className="rounded-[var(--radius-lg)] border border-[var(--border)] app-surface-elevated p-5 app-shadow-lg relative overflow-hidden">
+        <div className="rounded-[var(--radius-lg)] glass-card p-5 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-40 h-40 rounded-full opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle, ${bridgeSpace?.color || '#4f46e5'} 0%, transparent 70%)` }} />
           <div className="relative">
             <div className="flex items-center gap-2 mb-3">
@@ -69,7 +69,7 @@ export default function HomeSpace() {
         </div>
 
         {/* Conversation health sparkline */}
-        <div className="rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-4 app-shadow">
+        <div className="rounded-[var(--radius)] glass-card p-4">
           <div className="flex items-center justify-between mb-3">
             <div className="text-[13px] font-semibold app-text-primary">Conversation health</div>
             <div className="text-[11px] app-text-meta">from recent turns</div>
@@ -91,7 +91,7 @@ export default function HomeSpace() {
                   <button
                     key={thread.id}
                     onClick={() => handleThreadClick(thread)}
-                    className="text-left rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-4 app-shadow hover:app-surface-secondary transition-all press-scale"
+                    className="text-left rounded-[var(--radius)] glass-card p-4 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale"
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-lg">{space?.emoji}</span>
@@ -122,7 +122,7 @@ export default function HomeSpace() {
               <button
                 key={space.id}
                 onClick={() => setSpace(space.id)}
-                className="relative text-left rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-3.5 app-shadow hover:app-surface-secondary transition-all press-scale overflow-hidden"
+                className="relative text-left rounded-[var(--radius)] glass-card p-3.5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale overflow-hidden"
               >
                 <div className="absolute top-0 right-0 w-20 h-20 rounded-full opacity-15 pointer-events-none" style={{ background: `radial-gradient(circle, ${space.color} 0%, transparent 70%)` }} />
                 <div className="relative">

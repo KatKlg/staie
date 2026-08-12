@@ -114,9 +114,13 @@ function RoomToggle({ active, onClick, emoji, color, label }) {
       onClick={onClick}
       title={label}
       className={`group relative flex items-center justify-center rounded-full transition-all duration-300 ease-[var(--ease-spring)] press-scale flex-shrink-0 ${
-        active ? 'scale-110' : 'hover:scale-105'
+        active ? 'scale-110 pl-1 pr-3.5 py-1' : 'p-1.5 hover:scale-105'
       }`}
-      style={active ? { boxShadow: `0 0 0 2px ${color}44, 0 6px 18px ${color}22` } : {}}
+      style={active ? {
+        background: `radial-gradient(120% 100% at 50% 0%, ${color}33 0%, transparent 55%), linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%), ${color}18`,
+        border: `1px solid ${color}44`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.12), 0 0 24px ${color}33`,
+      } : {}}
     >
       <span
         className={`flex items-center justify-center rounded-full transition-all duration-300 ${
@@ -174,7 +178,7 @@ function SpaceView() {
       </div>
 
       {/* Content area */}
-      <div className={`flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] app-surface-elevated app-shadow-lg ${isPerspective ? 'flex flex-col sm:flex-row' : ''}`}>
+      <div className={`flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] glass-panel app-shadow-lg ${isPerspective ? 'flex flex-col sm:flex-row' : ''}`}>
         {/* Talk */}
         <div className={`${isPerspective ? 'h-[45%] sm:h-full sm:w-[58%] lg:w-[60%]' : 'h-full w-full'} min-h-0 overflow-hidden`}>
           <TalkSpace hideComposer={isPerspective} />
