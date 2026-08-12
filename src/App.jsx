@@ -40,7 +40,7 @@ export default function App() {
 
 function TopBar() {
   const { activeSpace, conversationName, togglePeople, spaces, currentUserId, participants, goHome, setSpace } = useBridgeStore()
-  const currentSpace = spaces.find((s) => s.id === activeSpace) || spaces.find((s) => s.id === 'bridge')
+  const currentSpace = spaces.find((s) => s.id === activeSpace)
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const spaceColor = currentSpace?.color || '#4f46e5'
 
@@ -50,18 +50,36 @@ function TopBar() {
   return (
     <header className="flex-shrink-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 pb-2">
       <div className="glass-card rounded-[var(--radius-lg)] px-3 sm:px-4 py-2.5 flex items-center gap-3">
-        {/* Room toggles */}
-        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto app-scrollbar pr-1">
-          <RoomToggle
-            active={activeSpace === 'bridge' || activeSpace === 'home'}
-            onClick={() => goHome()}
-            emoji="🌊"
-            color="#4f46e5"
-            label="Bridge"
-          />
-          <div className="w-px h-5 bg-[var(--border)] mx-0.5 flex-shrink-0" />
-          {spaces.map((space) => (
-            space.id !== 'bridge' && (
+        {/* Left: app icon + title */}
+        <div className="flex items-center gap-3 min-w-0 flex-shrink-0">
+          <div className="w-10 h-10 rounded-[14px] app-accent-bg text-white flex items-center justify-center flex-shrink-0 app-shadow press-scale app-glow">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </div>
+          <div className="min-w-0 hidden sm:block">
+            <span className="block font-semibold text-[15px] sm:text-base truncate leading-tight" style={{ color: activeSpace === 'home' ? 'var(--text-primary)' : spaceColor }}>
+              {title}
+            </span>
+            <span className="block text-[11px] app-text-meta truncate">
+              {subtitle}
+            </span>
+          </div>
+        </div>
+
+        {/* Center: room toggles */}
+        <div className="flex-1 min-w-0 flex justify-center">
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto app-scrollbar px-1">
+            <RoomToggle
+              active={activeSpace === 'home'}
+              onClick={() => goHome()}
+              emoji="🌐"
+              color="#4f46e5"
+              label="Home"
+            />
+            <div className="w-px h-5 bg-[var(--border)] mx-0.5 flex-shrink-0" />
+            {spaces.map((space) => (
               <RoomToggle
                 key={space.id}
                 active={activeSpace === space.id}
@@ -70,21 +88,11 @@ function TopBar() {
                 color={space.color}
                 label={space.name}
               />
-            )
-          ))}
+            ))}
+          </div>
         </div>
 
-        {/* Title */}
-        <div className="flex-1 min-w-0 text-center px-2">
-          <span className="block font-semibold text-[15px] sm:text-base truncate leading-tight" style={{ color: spaceColor }}>
-            {title}
-          </span>
-          <span className="block text-[11px] app-text-meta truncate">
-            {subtitle}
-          </span>
-        </div>
-
-        {/* People */}
+        {/* Right: people */}
         <button
           onClick={togglePeople}
           className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale flex-shrink-0"
