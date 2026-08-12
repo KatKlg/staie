@@ -22,6 +22,7 @@ const seedThreads = [
   { id: 3, spaceId: 'life', name: 'Daily logistics', kind: 'thread', state: 'resolved', topic: 'logistics', lastDiscussed: 'yesterday', openQuestion: null },
   { id: 4, spaceId: 'thoughts', name: 'Random shower ideas', kind: 'thread', state: 'open', topic: 'thoughts', lastDiscussed: '2h ago', openQuestion: 'What is on your mind?' },
   { id: 5, spaceId: 'music', name: 'Weekend playlist', kind: 'thread', state: 'open', topic: 'music', lastDiscussed: '20m ago', openQuestion: 'What should we listen to this weekend?' },
+  { id: 6, spaceId: 'photos', name: 'Moments', kind: 'thread', state: 'open', topic: 'memories', lastDiscussed: 'just now', openQuestion: 'What moment should we remember?' },
 ]
 
 const seedTurns = [
@@ -296,6 +297,7 @@ export const useBridgeStore = create((set, get) => ({
       editType: turn.editType || 'original',
       versions: turn.versions || [{ id: 1, kind: 'original', text: turn.text, createdAt: time }],
       reactions: turn.reactions || {},
+      comments: turn.comments || [],
     }
     const nextThreads = s.threads.map((t) =>
       t.id === threadId ? { ...t, lastDiscussed: 'just now', state: t.state === 'resolved' ? 'open' : t.state } : t
@@ -314,6 +316,14 @@ export const useBridgeStore = create((set, get) => ({
       }
       return { ...t, reactions }
     }),
+  })),
+
+  addComment: (turnId, userId, text) => set((s) => ({
+    turns: s.turns.map((t) =>
+      t.id !== turnId
+        ? t
+        : { ...t, comments: [...(t.comments || []), { id: Math.random().toString(36).slice(2), userId, text, createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }] }
+    ),
   })),
 
   // ---- Pending media (keyed by threadId) ----

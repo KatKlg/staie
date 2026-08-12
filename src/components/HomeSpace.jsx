@@ -144,9 +144,6 @@ export default function HomeSpace() {
             ))}
           </div>
         </div>
-
-        {/* Spacer for floating dock */}
-        <div className="h-20" />
       </div>
     </div>
   )

@@ -1,27 +1,39 @@
+import { useEffect } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
 import TalkSpace from './components/TalkSpace'
-import MediaSpace from './components/MediaSpace'
 import PerspectiveSpace from './components/PerspectiveSpace'
 import SpaceDock from './components/SpaceDock'
 import HomeSpace from './components/HomeSpace'
+import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople } = useBridgeStore()
 
+  useEffect(() => {
+    const saved = localStorage.getItem('bridge-theme')
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches
+    if (saved === 'light' || (!saved && prefersLight)) {
+      document.documentElement.classList.remove('dark')
+    } else {
+      document.documentElement.classList.add('dark')
+    }
+  }, [])
+
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
       <TopBar />
+      <SpaceDock />
 
       <main className="flex-1 min-h-0 relative">
         {activeSpace === 'home' ? (
           <HomeSpace />
+        ) : activeSpace === 'photos' ? (
+          <PhotosSpace />
         ) : (
           <SpaceView />
         )}
       </main>
-
-      <SpaceDock />
 
       {peopleOpen && <PeopleDrawer onClose={closePeople} />}
     </div>
@@ -34,10 +46,10 @@ function TopBar() {
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
 
   return (
-    <header className="flex-shrink-0 z-30 px-4 sm:px-6 py-3 sm:py-4">
+    <header className="flex-shrink-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 pb-2">
       <div className="glass-card rounded-[var(--radius-lg)] px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-[14px] app-accent-bg text-white flex items-center justify-center flex-shrink-0 app-shadow press-scale">
+          <div className="w-10 h-10 rounded-[14px] app-accent-bg text-white flex items-center justify-center flex-shrink-0 app-shadow press-scale app-glow">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -74,7 +86,6 @@ function SpaceView() {
 
   const tabs = [
     { key: 'talk', label: 'Talk', icon: TalkIcon },
-    { key: 'media', label: 'Media', icon: MediaIcon },
     { key: 'perspective', label: 'Perspective', icon: PerspectiveIcon },
   ]
 
@@ -85,7 +96,7 @@ function SpaceView() {
       {/* Space header with view tabs */}
       <div className="flex-shrink-0 flex items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="text-2xl" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))' }}>{currentSpace?.emoji}</span>
+          <span className="text-2xl" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.12))' }}>{currentSpace?.emoji}</span>
           <div className="min-w-0">
             <div className="text-[15px] sm:text-[17px] font-semibold app-text-primary truncate">{currentSpace?.name}</div>
             <div className="text-[11px] app-text-meta hidden sm:block">{currentSpace?.description}</div>
@@ -116,9 +127,9 @@ function SpaceView() {
 
       {/* Content area */}
       <div className={`flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] app-surface-elevated app-shadow-lg ${isPerspective ? 'flex flex-col sm:flex-row' : ''}`}>
-        {/* Talk or Media */}
+        {/* Talk */}
         <div className={`${isPerspective ? 'h-[45%] sm:h-full sm:w-[58%] lg:w-[60%]' : 'h-full w-full'} min-h-0 overflow-hidden`}>
-          {activeView === 'media' ? <MediaSpace /> : <TalkSpace hideComposer={isPerspective} />}
+          <TalkSpace hideComposer={isPerspective} />
         </div>
 
         {/* Perspective panel */}
@@ -136,16 +147,6 @@ function TalkIcon(props) {
   return (
     <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-    </svg>
-  )
-}
-
-function MediaIcon(props) {
-  return (
-    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="3" y="3" width="18" height="18" rx="4" ry="4"/>
-      <circle cx="8.5" cy="8.5" r="1.5"/>
-      <polyline points="21 15 16 10 5 21"/>
     </svg>
   )
 }
