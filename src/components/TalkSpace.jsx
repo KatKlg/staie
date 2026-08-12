@@ -136,11 +136,11 @@ export default function TalkSpace({ hideComposer = false }) {
     e.target.value = ''
   }
 
-  const sendMediaItem = async (item) => {
-    const label = item.kind === 'video' ? '[Video]' : '[Photo]'
+  const sendMediaItem = async (item, caption = '') => {
+    const text = caption.trim()
     const turn = createTurnBase({
       kind: item.kind,
-      text: `${label} ${item.file.name || ''}`,
+      text,
       mediaUrl: item.url,
       filename: item.file.name || item.kind,
       mediaType: item.file.type,
@@ -164,14 +164,15 @@ export default function TalkSpace({ hideComposer = false }) {
 
     if (pendingForThread.length > 0) {
       setSending(true)
-      for (const item of pendingForThread) {
-        await sendMediaItem(item)
+      for (let i = 0; i < pendingForThread.length; i++) {
+        const item = pendingForThread[i]
+        const caption = i === 0 ? text : ''
+        await sendMediaItem(item, caption)
       }
       clearPendingMedia(sendThreadId)
-      if (!text) {
-        setSending(false)
-        return
-      }
+      clearInput()
+      setSending(false)
+      return
     }
 
     if (!text) return
@@ -195,7 +196,6 @@ export default function TalkSpace({ hideComposer = false }) {
     <div className="flex flex-col h-full">
       <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
         <div className="min-w-0">
-          <div className="text-[11px] app-text-meta font-medium uppercase tracking-wide">{currentSpace?.name}</div>
           <div className="text-[16px] font-semibold app-text-primary truncate">
             {selectedThread?.openQuestion || selectedThread?.name || 'Conversation'}
           </div>

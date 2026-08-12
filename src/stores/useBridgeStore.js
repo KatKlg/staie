@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 export const USERS = {
   alex: { id: 'alex', name: 'Alex', initial: 'A' },
@@ -172,17 +173,19 @@ const seedFrameworks = [
   { id: 'active-listening', name: 'Active listening', enabled: true, note: 'Reflecting, paraphrasing, and withholding judgment can deepen understanding.' },
 ]
 
-export const useBridgeStore = create((set, get) => ({
-  // Navigation: home is a virtual landing; other values are space ids
-  activeSpace: 'home',
-  activeView: 'talk', // 'talk' | 'media' | 'perspective'
-  selectedTurnId: 1,
-  activeSubtab: 'meaning',
-  draftInput: '',
-  selectedVersionId: 1,
-  selectedThreadId: 2,
-  selectedSpaceId: 'bridge',
-  currentUserId: 'alex',
+export const useBridgeStore = create(
+  persist(
+    (set, get) => ({
+      // Navigation: home is a virtual landing; other values are space ids
+      activeSpace: 'bridge',
+      activeView: 'talk', // 'talk' | 'media' | 'perspective'
+      selectedTurnId: 1,
+      activeSubtab: 'meaning',
+      draftInput: '',
+      selectedVersionId: 1,
+      selectedThreadId: 2,
+      selectedSpaceId: 'bridge',
+      currentUserId: 'alex',
   participants: [USERS.alex, USERS.kat],
   conversationName: 'Bridge',
   spaces: seedSpaces,
@@ -202,7 +205,7 @@ export const useBridgeStore = create((set, get) => ({
   spaceLastView: {},
 
   // ---- Navigation ----
-  goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
+  goHome: () => set({ activeSpace: 'bridge', perspectiveOpen: false }),
   setSpace: (spaceId) => set((s) => {
     const lastView = s.spaceLastView[spaceId] || 'talk'
     const threadsInSpace = s.threads.filter((t) => t.spaceId === spaceId)
@@ -338,8 +341,6 @@ export const useBridgeStore = create((set, get) => ({
   })),
   removePendingMedia: (threadId, itemId) => set((s) => {
     const list = s.pendingMedia[threadId] || []
-    const item = list.find((i) => i.id === itemId)
-    if (item?.url) URL.revokeObjectURL(item.url)
     return {
       pendingMedia: {
         ...s.pendingMedia,
@@ -348,8 +349,6 @@ export const useBridgeStore = create((set, get) => ({
     }
   }),
   clearPendingMedia: (threadId) => set((s) => {
-    const list = s.pendingMedia[threadId] || []
-    list.forEach((i) => { if (i.url) URL.revokeObjectURL(i.url) })
     const next = { ...s.pendingMedia }
     delete next[threadId]
     return { pendingMedia: next }
@@ -473,4 +472,32 @@ export const useBridgeStore = create((set, get) => ({
 
   // ---- Repair ----
   toggleRepairMode: () => set((s) => ({ repairMode: !s.repairMode })),
+
+  // ---- Delete / remove media ----
+  removeMediaFromTurn: (id) => set((s) => {
+    const turn = s.turns.find((t) => t.id === id)
+    if (!turn) return s
+    if (turn.mediaUrl) URL.revokeObjectURL(turn.mediaUrl)
+    const textOnly = turn.text.replace(/^\[(Photo|Video)]\s?/, '').trim()
+    if (!textOnly) {
+      return { turns: s.turns.filter((t) => t.id !== id) }
+    }
+    return {
+      turns: s.turns.map((t) =>
+        t.id !== id
+          ? t
+          : { ...t, kind: 'text', text: textOnly, mediaUrl: null, filename: null, mediaType: null }
+      ),
+    }
+  }),
+  deleteTurn: (id) => set((s) => {
+    const turn = s.turns.find((t) => t.id === id)
+    if (turn?.mediaUrl) URL.revokeObjectURL(turn.mediaUrl)
+    return { turns: s.turns.filter((t) => t.id !== id) }
+  }),
+}), {
+  name: 'bridge-store',
+  partialize: (state) => Object.fromEntries(
+    Object.entries(state).filter(([key]) => !['pendingMedia'].includes(key))
+  ),
 }))

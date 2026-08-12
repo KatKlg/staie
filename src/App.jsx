@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
 import TalkSpace from './components/TalkSpace'
 import PerspectiveSpace from './components/PerspectiveSpace'
-import SpaceDock from './components/SpaceDock'
 import HomeSpace from './components/HomeSpace'
 import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
@@ -23,13 +22,12 @@ export default function App() {
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
       <TopBar />
-      <SpaceDock />
 
       <main className="flex-1 min-h-0 relative">
-        {activeSpace === 'home' ? (
-          <HomeSpace />
-        ) : activeSpace === 'photos' ? (
+        {activeSpace === 'photos' ? (
           <PhotosSpace />
+        ) : activeSpace === 'home' ? (
+          <HomeSpace />
         ) : (
           <SpaceView />
         )}
@@ -41,33 +39,55 @@ export default function App() {
 }
 
 function TopBar() {
-  const { activeSpace, conversationName, togglePeople, spaces, currentUserId, participants } = useBridgeStore()
-  const currentSpace = spaces.find((s) => s.id === activeSpace)
+  const { activeSpace, conversationName, togglePeople, spaces, currentUserId, participants, goHome, setSpace } = useBridgeStore()
+  const currentSpace = spaces.find((s) => s.id === activeSpace) || spaces.find((s) => s.id === 'bridge')
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
+  const spaceColor = currentSpace?.color || '#4f46e5'
+
+  const title = activeSpace === 'home' ? conversationName : (currentSpace?.name || 'Bridge')
+  const subtitle = activeSpace === 'home' ? 'Your private communication canvas' : (currentSpace?.description || '')
 
   return (
     <header className="flex-shrink-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 pb-2">
-      <div className="glass-card rounded-[var(--radius-lg)] px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-[14px] app-accent-bg text-white flex items-center justify-center flex-shrink-0 app-shadow press-scale app-glow">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <span className="block font-semibold text-[15px] sm:text-base app-text-primary truncate leading-tight">
-              {activeSpace === 'home' ? conversationName : currentSpace?.name}
-            </span>
-            <span className="block text-[11px] app-text-meta">
-              {activeSpace === 'home' ? 'Your private communication canvas' : currentSpace?.description}
-            </span>
-          </div>
+      <div className="glass-card rounded-[var(--radius-lg)] px-3 sm:px-4 py-2.5 flex items-center gap-3">
+        {/* Room toggles */}
+        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto app-scrollbar pr-1">
+          <RoomToggle
+            active={activeSpace === 'bridge' || activeSpace === 'home'}
+            onClick={() => goHome()}
+            emoji="🌊"
+            color="#4f46e5"
+            label="Bridge"
+          />
+          <div className="w-px h-5 bg-[var(--border)] mx-0.5 flex-shrink-0" />
+          {spaces.map((space) => (
+            space.id !== 'bridge' && (
+              <RoomToggle
+                key={space.id}
+                active={activeSpace === space.id}
+                onClick={() => setSpace(space.id)}
+                emoji={space.emoji}
+                color={space.color}
+                label={space.name}
+              />
+            )
+          ))}
         </div>
 
+        {/* Title */}
+        <div className="flex-1 min-w-0 text-center px-2">
+          <span className="block font-semibold text-[15px] sm:text-base truncate leading-tight" style={{ color: spaceColor }}>
+            {title}
+          </span>
+          <span className="block text-[11px] app-text-meta truncate">
+            {subtitle}
+          </span>
+        </div>
+
+        {/* People */}
         <button
           onClick={togglePeople}
-          className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale"
+          className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale flex-shrink-0"
           title="People"
         >
           <div className="w-7 h-7 rounded-full app-accent-bg text-white flex items-center justify-center text-[12px] font-semibold">
@@ -77,6 +97,34 @@ function TopBar() {
         </button>
       </div>
     </header>
+  )
+}
+
+function RoomToggle({ active, onClick, emoji, color, label }) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      className={`group relative flex items-center justify-center rounded-full transition-all duration-300 ease-[var(--ease-spring)] press-scale flex-shrink-0 ${
+        active ? 'scale-110' : 'hover:scale-105'
+      }`}
+      style={active ? { boxShadow: `0 0 0 2px ${color}44, 0 6px 18px ${color}22` } : {}}
+    >
+      <span
+        className={`flex items-center justify-center rounded-full transition-all duration-300 ${
+          active ? 'w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl' : 'w-8 h-8 sm:w-9 sm:h-9 text-lg opacity-75 hover:opacity-100'
+        }`}
+        style={active ? { backgroundColor: color, color: '#fff' } : { backgroundColor: 'var(--surface-tertiary)', color: 'var(--text-primary)' }}
+      >
+        {emoji}
+      </span>
+      {active && (
+        <span
+          className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+      )}
+    </button>
   )
 }
 
@@ -93,16 +141,8 @@ function SpaceView() {
 
   return (
     <div className="h-full flex flex-col px-4 sm:px-6 pb-3">
-      {/* Space header with view tabs */}
-      <div className="flex-shrink-0 flex items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="text-2xl" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.12))' }}>{currentSpace?.emoji}</span>
-          <div className="min-w-0">
-            <div className="text-[15px] sm:text-[17px] font-semibold app-text-primary truncate">{currentSpace?.name}</div>
-            <div className="text-[11px] app-text-meta hidden sm:block">{currentSpace?.description}</div>
-          </div>
-        </div>
-
+      {/* View switcher */}
+      <div className="flex-shrink-0 flex items-center justify-end gap-3 mb-3">
         <nav className="flex items-center app-surface-elevated rounded-full p-1 border border-[var(--border)] app-shadow-sm">
           {tabs.map((tab) => {
             const Icon = tab.icon

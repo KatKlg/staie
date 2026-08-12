@@ -27,8 +27,11 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const toggleReaction = useBridgeStore((s) => s.toggleReaction)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
   const { analyze } = useTurnAnalysis()
+  const deleteTurn = useBridgeStore((s) => s.deleteTurn)
+  const removeMediaFromTurn = useBridgeStore((s) => s.removeMediaFromTurn)
   const isSelected = turn.id === selectedTurnId
   const user = participants.find((p) => p.id === turn.user) || { name: 'Unknown', initial: '?' }
+  const isMedia = turn.kind === 'image' || turn.kind === 'video'
 
   const [editing, setEditing] = useState(false)
   const [editText, setEditText] = useState(turn.text)
@@ -269,6 +272,19 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
                   label="Edit"
                   icon={<EditIcon />}
                 />
+                {isMedia && (
+                  <IconActionButton
+                    onClick={(e) => { e.stopPropagation(); removeMediaFromTurn(turn.id) }}
+                    label="Remove photo"
+                    icon={<ImageOffIcon />}
+                  />
+                )}
+                <IconActionButton
+                  onClick={(e) => { e.stopPropagation(); deleteTurn(turn.id) }}
+                  label="Delete"
+                  icon={<TrashIcon />}
+                  danger
+                />
               </>
             )}
           </div>
@@ -310,6 +326,8 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
           onCopy={() => { navigator.clipboard.writeText(turn.text); closeMenu() }}
           onToggleReaction={toggleReaction}
           onUseInReply={useInReply}
+          onDelete={() => { deleteTurn(turn.id); closeMenu() }}
+          onRemoveMedia={() => { removeMediaFromTurn(turn.id); closeMenu() }}
         />
       )}
 
@@ -354,7 +372,7 @@ function MediaLightbox({ kind, src, onClose }) {
   )
 }
 
-function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onContinue, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply }) {
+function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onContinue, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply, onDelete, onRemoveMedia }) {
   const menuRef = useRef(null)
   const analysis = turn?.analysis
 
@@ -449,6 +467,8 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
           <>
             <MenuItem onClick={onEdit} icon={<EditIcon />} label="Edit" />
             <MenuItem onClick={onRephrase} icon={<RephraseIcon />} label="Rephrase" />
+            {turn.mediaUrl && <MenuItem onClick={onRemoveMedia} icon={<ImageOffIcon />} label="Remove photo" />}
+            <MenuItem onClick={onDelete} icon={<TrashIcon />} label="Delete" danger />
           </>
         )}
         <MenuItem onClick={onCopy} icon={<CopyIcon />} label="Copy text" />
@@ -457,13 +477,15 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
   )
 }
 
-function MenuItem({ onClick, icon, label }) {
+function MenuItem({ onClick, icon, label, danger }) {
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] app-text-primary hover:app-surface-secondary transition-colors text-left press-scale"
+      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] hover:app-surface-secondary transition-colors text-left press-scale ${
+        danger ? 'text-rose-500' : 'app-text-primary'
+      }`}
     >
-      <span className="app-text-secondary w-4 h-4 flex items-center justify-center">{icon}</span>
+      <span className={`w-4 h-4 flex items-center justify-center ${danger ? 'text-rose-500' : 'app-text-secondary'}`}>{icon}</span>
       <span>{label}</span>
     </button>
   )
@@ -477,6 +499,22 @@ function ActionButton({ onClick, label, icon }) {
     >
       {icon}
       {label}
+    </button>
+  )
+}
+
+function IconActionButton({ onClick, icon, label, danger }) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] transition-colors press-scale ${
+        danger
+          ? 'app-text-secondary hover:text-rose-500 hover:bg-rose-500/10'
+          : 'app-text-secondary hover:app-text-primary hover:app-surface-secondary'
+      }`}
+    >
+      {icon}
     </button>
   )
 }
@@ -539,4 +577,10 @@ function EditIcon() {
 }
 function CopyIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+}
+function TrashIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+}
+function ImageOffIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 2l20 20"/><path d="M10.41 10.41a2 2 0 1 0 2.83 2.83"/><path d="M9 21h6a2 2 0 0 0 2-2v-7l-2.26-2.26A6 6 0 0 0 9 21Z"/><path d="M15 9l-2.26-2.26A6 6 0 0 0 3 9v7a2 2 0 0 0 2 2h2"/></svg>
 }
