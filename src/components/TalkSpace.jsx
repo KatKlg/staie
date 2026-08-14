@@ -7,6 +7,7 @@ import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 import MoveTargetDrawer from './MoveTargetDrawer'
 import ThreadManagerDrawer from './ThreadManagerDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 
 export default function TalkSpace({ hideComposer = false }) {
   const {
@@ -24,6 +25,10 @@ export default function TalkSpace({ hideComposer = false }) {
     selectedThreadId,
     selectThread,
     createThread,
+    deleteThreads,
+    moveThreads,
+    enterThreadSelectionMode,
+    toggleThreadSelection,
     repairMode,
     pendingMedia,
     addPendingMedia,
@@ -42,6 +47,7 @@ export default function TalkSpace({ hideComposer = false }) {
   const [threadDropdownOpen, setThreadDropdownOpen] = useState(false)
   const [moveDrawerOpen, setMoveDrawerOpen] = useState(false)
   const [threadManagerOpen, setThreadManagerOpen] = useState(false)
+  const [threadMenu, setThreadMenu] = useState(null)
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const selectedThread = threads.find((t) => t.id === selectedThreadId) || threads[0]
@@ -255,19 +261,13 @@ export default function TalkSpace({ hideComposer = false }) {
                   <div className="px-4 py-3 text-[13px] app-text-secondary">No threads in this space yet.</div>
                 )}
                 {spaceThreads.map((t) => (
-                  <button
+                  <ThreadDropdownItem
                     key={t.id}
+                    thread={t}
+                    isSelected={selectedThreadId === t.id}
                     onClick={() => { selectThread(t.id); setThreadDropdownOpen(false) }}
-                    className={`w-full text-left px-4 py-2.5 text-[13px] hover:app-surface-secondary/80 transition-colors ${selectedThreadId === t.id ? 'app-surface-secondary/80 font-medium app-text-primary' : 'app-text-primary'}`}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate">{t.name}</span>
-                      <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full ${t.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>{t.state}</span>
-                    </span>
-                    {t.openQuestion && (
-                      <span className="block text-[11px] app-text-meta truncate mt-0.5">{t.openQuestion}</span>
-                    )}
-                  </button>
+                    onContextMenu={(pos) => setThreadMenu({ thread: t, ...pos })}
+                  />
                 ))}
                 <div className="border-t border-[var(--border)] mt-1 pt-1">
                   <button
@@ -435,7 +435,129 @@ export default function TalkSpace({ hideComposer = false }) {
           onClose={() => setThreadManagerOpen(false)}
         />
       )}
+      {threadMenu && (
+        <ThreadContextMenu
+          thread={threadMenu.thread}
+          x={threadMenu.x}
+          y={threadMenu.y}
+          spaces={spaces}
+          currentSpaceId={selectedSpaceId}
+          onClose={() => setThreadMenu(null)}
+          onManage={() => {
+            enterThreadSelectionMode()
+            toggleThreadSelection(threadMenu.thread.id)
+            setThreadManagerOpen(true)
+          }}
+          onDelete={() => deleteThreads([threadMenu.thread.id])}
+          onMove={(spaceId) => moveThreads({ threadIds: [threadMenu.thread.id], targetSpaceId: spaceId })}
+        />
+      )}
     </div>
+  )
+}
+
+function ThreadDropdownItem({ thread, isSelected, onClick, onContextMenu }) {
+  const pressTimer = useRef(null)
+
+  const handleTouchStart = (e) => {
+    if (pressTimer.current) return
+    pressTimer.current = setTimeout(() => {
+      const touch = e.touches?.[0]
+      if (touch) onContextMenu({ x: touch.clientX, y: touch.clientY })
+      pressTimer.current = null
+    }, 500)
+  }
+
+  const handleTouchEnd = () => {
+    if (pressTimer.current) {
+      clearTimeout(pressTimer.current)
+      pressTimer.current = null
+    }
+  }
+
+  const handleContextMenu = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    onContextMenu({ x: e.clientX, y: e.clientY })
+  }
+
+  return (
+    <button
+      onClick={onClick}
+      onContextMenu={handleContextMenu}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchMove={handleTouchEnd}
+      className={`w-full text-left px-4 py-2.5 text-[13px] hover:app-surface-secondary/80 transition-colors select-none ${isSelected ? 'app-surface-secondary/80 font-medium app-text-primary' : 'app-text-primary'}`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="truncate">{thread.name}</span>
+        <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full ${thread.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>{thread.state}</span>
+      </span>
+      {thread.openQuestion && (
+        <span className="block text-[11px] app-text-meta truncate mt-0.5">{thread.openQuestion}</span>
+      )}
+    </button>
+  )
+}
+
+function ThreadContextMenu({ thread, x, y, spaces, currentSpaceId, onClose, onManage, onDelete, onMove }) {
+  const menuRef = useRef(null)
+
+  useEffect(() => {
+    const handleClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) onClose()
+    }
+    document.addEventListener('click', handleClick)
+    return () => document.removeEventListener('click', handleClick)
+  }, [onClose])
+
+  const maxX = window.innerWidth - 220
+  const maxY = window.innerHeight - 320
+  const left = Math.min(Math.max(x - 110, 8), maxX)
+  const top = Math.min(Math.max(y - 40, 8), maxY)
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="fixed z-[70] w-56 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl py-2 overflow-hidden float-up"
+      style={{ left, top }}
+    >
+      <div className="px-3 py-2 border-b border-[var(--border)] mb-1">
+        <div className="text-[13px] font-semibold app-text-primary truncate">{thread.name}</div>
+        <div className="text-[11px] app-text-meta truncate">{thread.topic || 'No topic'}</div>
+      </div>
+
+      <button
+        onClick={() => { onManage(); onClose() }}
+        className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary transition-colors"
+      >
+        Select / manage threads
+      </button>
+
+      <div className="px-4 py-2">
+        <div className="text-[10px] app-text-meta uppercase tracking-wide mb-1.5">Move to room</div>
+        <div className="flex flex-wrap gap-1.5">
+          {spaces.filter((s) => s.id !== currentSpaceId).map((space) => (
+            <button
+              key={space.id}
+              onClick={() => { onMove(space.id); onClose() }}
+              className="px-2 py-1 rounded-lg text-[11px] font-medium border border-[var(--border)] app-surface-secondary hover:app-surface-tertiary app-text-primary transition-colors press-scale"
+            >
+              {space.emoji} {space.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        onClick={() => { onDelete(); onClose() }}
+        className="w-full text-left px-4 py-2.5 text-[13px] text-rose-500 hover:bg-rose-500/10 transition-colors"
+      >
+        Delete thread
+      </button>
+    </div>,
+    document.body
   )
 }
 
