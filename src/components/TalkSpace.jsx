@@ -128,6 +128,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const files = Array.from(e.target.files || [])
     if (files.length === 0) return
 
+    // TODO: upload files to Firebase Storage once Firebase is wired; object URLs do not survive reloads.
     const newItems = files
       .filter((file) => file.type.startsWith('image/') || file.type.startsWith('video/'))
       .map((file) => ({
