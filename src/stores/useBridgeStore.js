@@ -274,6 +274,57 @@ export const useBridgeStore = create(
       activeSpace: nextActiveSpace,
     }
   }),
+  mergeThreads: ({ threadIds, targetThreadId, newThread }) => set((s) => {
+    const sourceIds = new Set(threadIds)
+    if (sourceIds.has(targetThreadId)) sourceIds.delete(targetThreadId)
+    if (sourceIds.size === 0) return {}
+
+    let threads = s.threads
+    let targetId = targetThreadId
+
+    if (newThread?.spaceId && newThread?.name) {
+      const nextId = Math.max(...threads.map((t) => t.id), 0) + 1
+      threads = [
+        ...threads,
+        {
+          id: nextId,
+          spaceId: newThread.spaceId,
+          name: newThread.name,
+          kind: 'thread',
+          state: 'open',
+          topic: newThread.name,
+          lastDiscussed: 'just now',
+          openQuestion: null,
+        },
+      ]
+      targetId = nextId
+    }
+
+    const targetThread = threads.find((t) => t.id === targetId)
+    if (!targetThread) return {}
+
+    const nextTurns = s.turns.map((t) =>
+      sourceIds.has(t.threadId) ? { ...t, threadId: targetId } : t
+    )
+
+    const { threads: cleanedThreads, selectedThreadId } = cleanupEmptyThreads(
+      threads,
+      nextTurns,
+      sourceIds,
+      s.selectedThreadId
+    )
+
+    return {
+      turns: nextTurns,
+      threads: cleanedThreads,
+      selectedThreadIds: [],
+      threadSelectionMode: false,
+      selectedThreadId: targetId,
+      selectedSpaceId: targetThread.spaceId,
+      activeSpace: targetThread.spaceId,
+      activeView: 'talk',
+    }
+  }),
 
   // ---- Shared memory ----
   addSharedNote: (text) => set((s) => ({
