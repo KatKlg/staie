@@ -63,14 +63,26 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
     }
     surfaceEditTurn(turn.id, editText.trim())
     const revisedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
-    if (revisedTurn) await analyze(revisedTurn, buildContext())
+    if (revisedTurn) {
+      try {
+        await analyze(revisedTurn, buildContext())
+      } catch (err) {
+        console.error('Edit re-analysis failed:', err)
+      }
+    }
     setEditing(false)
   }
 
   const saveMeaningEdit = async (optionLabel) => {
     rephraseTurn(turn.id, optionLabel)
     const revisedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
-    if (revisedTurn) await analyze(revisedTurn, buildContext())
+    if (revisedTurn) {
+      try {
+        await analyze(revisedTurn, buildContext())
+      } catch (err) {
+        console.error('Rephrase re-analysis failed:', err)
+      }
+    }
     setRephraseOpen(false)
   }
 

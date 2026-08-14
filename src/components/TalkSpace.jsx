@@ -117,7 +117,11 @@ export default function TalkSpace({ hideComposer = false }) {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
     }
-    await analyze(turn, context)
+    try {
+      await analyze(turn, context)
+    } finally {
+      // voice transcription placeholder: do not keep sending stuck if AI fails
+    }
   }
 
   const handleMediaSelect = (e) => {
@@ -156,7 +160,11 @@ export default function TalkSpace({ hideComposer = false }) {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
     }
-    await analyze(turn, context)
+    try {
+      await analyze(turn, context)
+    } catch (err) {
+      console.error('Media analysis failed:', err)
+    }
   }
 
   const send = async () => {
@@ -167,14 +175,17 @@ export default function TalkSpace({ hideComposer = false }) {
 
     if (pendingForThread.length > 0) {
       setSending(true)
-      for (let i = 0; i < pendingForThread.length; i++) {
-        const item = pendingForThread[i]
-        const caption = i === 0 ? text : ''
-        await sendMediaItem(item, caption)
+      try {
+        for (let i = 0; i < pendingForThread.length; i++) {
+          const item = pendingForThread[i]
+          const caption = i === 0 ? text : ''
+          await sendMediaItem(item, caption)
+        }
+      } finally {
+        clearPendingMedia(sendThreadId)
+        clearInput()
+        setSending(false)
       }
-      clearPendingMedia(sendThreadId)
-      clearInput()
-      setSending(false)
       return
     }
 
@@ -195,8 +206,13 @@ export default function TalkSpace({ hideComposer = false }) {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
     }
-    await analyze(turn, context)
-    setSending(false)
+    try {
+      await analyze(turn, context)
+    } catch (err) {
+      console.error('Turn analysis failed:', err)
+    } finally {
+      setSending(false)
+    }
   }
 
   return (

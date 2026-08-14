@@ -35,8 +35,9 @@ export default function HomeSpace() {
   )[0]
 
   const handleThreadClick = (thread) => {
-    setSpace(thread.spaceId)
+    selectThread(thread.id)
     selectTurn(null)
+    setSpace(thread.spaceId)
   }
 
   return (

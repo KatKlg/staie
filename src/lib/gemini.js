@@ -210,24 +210,29 @@ export async function callGemini(agentKey, payload) {
     return getMockResponse(agentKey, payload)
   }
 
-  try {
-    const response = await fetch(`${API_URL}?key=${apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:`,
-          }],
+  const response = await fetch(`${API_URL}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{
+        parts: [{
+          text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:`,
         }],
-      }),
-    })
-    const data = await response.json()
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
+      }],
+    }),
+  })
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => '')
+    throw new Error(`Gemini API ${response.status}: ${body}`)
+  }
+
+  const data = await response.json()
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
+  try {
     return JSON.parse(text.replace(/```json|```/g, '').trim())
-  } catch (err) {
-    console.error('Gemini API error:', err)
-    return getMockResponse(agentKey, payload)
+  } catch (parseErr) {
+    throw new Error(`Failed to parse Gemini response: ${parseErr.message}\nRaw: ${text}`)
   }
 }
 

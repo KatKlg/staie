@@ -29,14 +29,14 @@ export function buildThreadGraph(turns, threadSeeds = []) {
         topic: 'Unresolved conversation',
         state: 'open',
         kind: 'thread',
-        lastDiscussed: turn.time || new Date().toLocaleTimeString(),
-        lastActive: turn.time || new Date().toISOString(),
+        lastDiscussed: turn.time || 'today',
+        lastActive: turn.createdAt || new Date().toISOString(),
       })
       turnsByThread.set(threadId, [])
     }
 
     turnsByThread.get(threadId).push(turn)
-    threads.get(threadId).lastActive = turn.time || new Date().toISOString()
+    threads.get(threadId).lastActive = turn.createdAt || new Date().toISOString()
     threads.get(threadId).lastDiscussed = turn.time || 'today'
   })
 

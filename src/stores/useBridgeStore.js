@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { seedThreads, seedTurns } from './seedData'
+import { calculateHealth } from '../lib/healthCalculator'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -391,7 +392,17 @@ export const useBridgeStore = create(
       const nextThreads = s.threads.map((t) =>
         t.id === threadId ? { ...t, lastDiscussed: 'just now', state: t.state === 'resolved' ? 'open' : t.state } : t
       )
-      return { turns: [...s.turns, created], threads: nextThreads, selectedTurnId: created.id, activeView: 'talk' }
+      const nextTurns = [...s.turns, created]
+      const previousHealth = s.healthSnapshots.length > 0 ? s.healthSnapshots[s.healthSnapshots.length - 1] : null
+      const health = calculateHealth(nextTurns, nextThreads, previousHealth)
+      const healthSnapshot = { ...health, timestamp: new Date().toISOString() }
+      return {
+        turns: nextTurns,
+        threads: nextThreads,
+        selectedTurnId: created.id,
+        activeView: 'talk',
+        healthSnapshots: [...s.healthSnapshots, healthSnapshot].slice(-50),
+      }
     })
     return created
   },
@@ -597,6 +608,25 @@ export const useBridgeStore = create(
   }),
 }), {
   name: 'bridge-store-v0.3.3',
+  version: 1,
+  migrate: (persistedState, version) => {
+    const state = { ...persistedState }
+    if (version < 1) {
+      if (Array.isArray(state.turns)) {
+        state.turns = state.turns.map((t, i) => ({
+          ...t,
+          createdAt: t.createdAt || new Date(Date.now() - (state.turns.length - i) * 1000).toISOString(),
+        }))
+      }
+      if (Array.isArray(state.threads)) {
+        state.threads = state.threads.map((t, i) => ({
+          ...t,
+          createdAt: t.createdAt || new Date(Date.now() - (state.threads.length - i) * 1000).toISOString(),
+        }))
+      }
+    }
+    return state
+  },
   partialize: (state) => Object.fromEntries(
     Object.entries(state).filter(([key]) => !['pendingMedia'].includes(key))
   ),
