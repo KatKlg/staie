@@ -71,7 +71,36 @@ export function calculateHealth(turns, threads = [], previousHealth = null) {
   const unresolvedThreads = threads.filter((t) => t.state !== 'resolved').length
   const drift = clamp(20 + (counts.changingTopic / total) * 40 + Math.min(unresolvedThreads * 8, 40))
 
-  const raw = { connection, curiosity, understanding, defensiveness, drift }
+  // Thread-level tension from AI thread summaries: unresolved needs and tension lower connection/understanding
+  const threadScores = threads.reduce(
+    (acc, thread) => {
+      const analysis = thread?.analysis
+      if (!analysis) return acc
+      if (analysis.tension) acc.tensionCount++
+      if (analysis.openNeed) acc.needCount++
+      if (typeof analysis.confidence === 'number') {
+        acc.confidenceSum += analysis.confidence
+        acc.confidenceCount++
+      }
+      return acc
+    },
+    { tensionCount: 0, needCount: 0, confidenceSum: 0, confidenceCount: 0 }
+  )
+
+  const threadCount = threads.length || 1
+  const tensionRatio = threadScores.tensionCount / threadCount
+  const needRatio = threadScores.needCount / threadCount
+  const avgThreadConfidence =
+    threadScores.confidenceCount > 0 ? threadScores.confidenceSum / threadScores.confidenceCount : 70
+
+  // Reduce connection and understanding when threads carry unresolved tension or needs
+  const connectionWithThreads = clamp(connection - tensionRatio * 25 - needRatio * 15)
+  const understandingWithThreads = clamp(
+    understanding - (100 - avgThreadConfidence) * 0.2 - tensionRatio * 15
+  )
+  const driftWithThreads = clamp(drift + needRatio * 10)
+
+  const raw = { connection: connectionWithThreads, curiosity, understanding: understandingWithThreads, defensiveness, drift: driftWithThreads }
 
   // Smooth with previous health if available to avoid jitter
   if (previousHealth) {
