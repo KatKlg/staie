@@ -5,6 +5,7 @@ import ThoughtLab from './ThoughtLab'
 import VoiceRecorder from './VoiceRecorder'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 import MoveTargetDrawer from './MoveTargetDrawer'
+import ThreadManagerDrawer from './ThreadManagerDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
 
 export default function TalkSpace({ hideComposer = false }) {
@@ -40,6 +41,7 @@ export default function TalkSpace({ hideComposer = false }) {
   const [sending, setSending] = useState(false)
   const [threadDropdownOpen, setThreadDropdownOpen] = useState(false)
   const [moveDrawerOpen, setMoveDrawerOpen] = useState(false)
+  const [threadManagerOpen, setThreadManagerOpen] = useState(false)
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const selectedThread = threads.find((t) => t.id === selectedThreadId) || threads[0]
@@ -274,6 +276,12 @@ export default function TalkSpace({ hideComposer = false }) {
                   >
                     + New thread in {currentSpace?.name}
                   </button>
+                  <button
+                    onClick={() => { setThreadManagerOpen(true); setThreadDropdownOpen(false) }}
+                    className="w-full text-left px-4 py-2.5 text-[13px] app-text-secondary hover:app-text-primary hover:app-surface-secondary/80 transition-colors"
+                  >
+                    Manage threads
+                  </button>
                 </div>
               </div>
             )}
@@ -419,6 +427,12 @@ export default function TalkSpace({ hideComposer = false }) {
         <MoveTargetDrawer
           selectedTurnIds={selectedTurnIds}
           onClose={() => setMoveDrawerOpen(false)}
+        />
+      )}
+      {threadManagerOpen && (
+        <ThreadManagerDrawer
+          spaceId={selectedSpaceId}
+          onClose={() => setThreadManagerOpen(false)}
         />
       )}
     </div>

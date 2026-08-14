@@ -3,6 +3,23 @@ import { persist } from 'zustand/middleware'
 
 import { seedThreads, seedTurns } from './seedData'
 
+function cleanupEmptyThreads(threads, turns, affectedThreadIds, currentSelectedThreadId) {
+  const emptyIds = new Set()
+  for (const threadId of affectedThreadIds) {
+    const hasTurns = turns.some((t) => t.threadId === threadId)
+    if (!hasTurns) emptyIds.add(threadId)
+  }
+  if (emptyIds.size === 0) return { threads, selectedThreadId: currentSelectedThreadId }
+
+  const nextThreads = threads.filter((t) => !emptyIds.has(t.id))
+  let selectedThreadId = currentSelectedThreadId
+  if (emptyIds.has(currentSelectedThreadId)) {
+    const sameSpaceThread = nextThreads.find((t) => t.spaceId === threads.find((th) => th.id === currentSelectedThreadId)?.spaceId)
+    selectedThreadId = sameSpaceThread?.id || nextThreads[0]?.id || null
+  }
+  return { threads: nextThreads, selectedThreadId }
+}
+
 export const USERS = {
   alex: { id: 'alex', name: 'Alex', initial: 'A' },
   kat: { id: 'kat', name: 'Kat', initial: 'K' },
@@ -73,6 +90,9 @@ export const useBridgeStore = create(
   // Multi-select state for moving/deleting messages
   selectionMode: false,
   selectedTurnIds: [],
+  // Multi-select state for moving/deleting threads
+  threadSelectionMode: false,
+  selectedThreadIds: [],
   // Pending media keyed by threadId so it never leaks across spaces/threads
   pendingMedia: {},
   // Per-space last active view so returning to a space feels continuous
@@ -151,11 +171,29 @@ export const useBridgeStore = create(
   }),
   clearSelection: () => set({ selectedTurnIds: [] }),
 
+  // ---- Thread selection ----
+  enterThreadSelectionMode: () => set({ threadSelectionMode: true }),
+  exitThreadSelectionMode: () => set({ threadSelectionMode: false, selectedThreadIds: [] }),
+  toggleThreadSelection: (threadId) => set((s) => {
+    const selected = new Set(s.selectedThreadIds)
+    if (selected.has(threadId)) selected.delete(threadId)
+    else selected.add(threadId)
+    return { selectedThreadIds: Array.from(selected) }
+  }),
+  clearThreadSelection: () => set({ selectedThreadIds: [] }),
+
   // ---- Move / delete turns ----
-  deleteTurns: (turnIds) => set((s) => ({
-    turns: s.turns.filter((t) => !turnIds.includes(t.id)),
-    selectedTurnIds: s.selectedTurnIds.filter((id) => !turnIds.includes(id)),
-  })),
+  deleteTurns: (turnIds) => set((s) => {
+    const nextTurns = s.turns.filter((t) => !turnIds.includes(t.id))
+    const affectedThreadIds = new Set(s.turns.filter((t) => turnIds.includes(t.id)).map((t) => t.threadId))
+    const { threads, selectedThreadId } = cleanupEmptyThreads(s.threads, nextTurns, affectedThreadIds, s.selectedThreadId)
+    return {
+      turns: nextTurns,
+      threads,
+      selectedThreadId,
+      selectedTurnIds: s.selectedTurnIds.filter((id) => !turnIds.includes(id)),
+    }
+  }),
   moveTurns: ({ turnIds, targetThreadId, newThread }) => set((s) => {
     let threads = s.threads
     let targetId = targetThreadId
@@ -186,15 +224,54 @@ export const useBridgeStore = create(
       movedIds.has(t.id) ? { ...t, threadId: targetId } : t
     )
 
+    const sourceThreadIds = new Set(s.turns.filter((t) => turnIds.includes(t.id)).map((t) => t.threadId))
+    const { threads: cleanedThreads, selectedThreadId } = cleanupEmptyThreads(threads, nextTurns, sourceThreadIds, s.selectedThreadId)
+
     return {
       turns: nextTurns,
-      threads,
+      threads: cleanedThreads,
       selectedTurnIds: [],
       selectionMode: false,
       selectedThreadId: targetId,
       selectedSpaceId: targetThread.spaceId,
       activeSpace: targetThread.spaceId,
       activeView: 'talk',
+    }
+  }),
+
+  // ---- Move / delete threads ----
+  deleteThreads: (threadIds) => set((s) => {
+    const idSet = new Set(threadIds)
+    const nextThreads = s.threads.filter((t) => !idSet.has(t.id))
+    const nextTurns = s.turns.filter((t) => !idSet.has(t.threadId))
+    const { threads, selectedThreadId } = cleanupEmptyThreads(nextThreads, nextTurns, new Set(), s.selectedThreadId)
+    return {
+      threads,
+      turns: nextTurns,
+      selectedThreadId,
+      selectedThreadIds: s.selectedThreadIds.filter((id) => !idSet.has(id)),
+      threadSelectionMode: false,
+    }
+  }),
+  moveThreads: ({ threadIds, targetSpaceId }) => set((s) => {
+    const idSet = new Set(threadIds)
+    const nextThreads = s.threads.map((t) =>
+      idSet.has(t.id) ? { ...t, spaceId: targetSpaceId } : t
+    )
+    let nextSelectedThreadId = s.selectedThreadId
+    let nextSelectedSpaceId = s.selectedSpaceId
+    let nextActiveSpace = s.activeSpace
+    if (idSet.has(s.selectedThreadId)) {
+      nextSelectedSpaceId = targetSpaceId
+      nextActiveSpace = targetSpaceId
+    }
+    return {
+      threads: nextThreads,
+      selectedThreadIds: [],
+      threadSelectionMode: false,
+      selectedThreadId: nextSelectedThreadId,
+      selectedSpaceId: nextSelectedSpaceId,
+      activeSpace: nextActiveSpace,
     }
   }),
 
@@ -412,7 +489,10 @@ export const useBridgeStore = create(
     if (turn.mediaUrl) URL.revokeObjectURL(turn.mediaUrl)
     const textOnly = turn.text.replace(/^\[(Photo|Video)]\s?/, '').trim()
     if (!textOnly) {
-      return { turns: s.turns.filter((t) => t.id !== id) }
+      const nextTurns = s.turns.filter((t) => t.id !== id)
+      const affectedThreadIds = new Set([turn.threadId])
+      const { threads, selectedThreadId } = cleanupEmptyThreads(s.threads, nextTurns, affectedThreadIds, s.selectedThreadId)
+      return { turns: nextTurns, threads, selectedThreadId }
     }
     return {
       turns: s.turns.map((t) =>
@@ -425,7 +505,10 @@ export const useBridgeStore = create(
   deleteTurn: (id) => set((s) => {
     const turn = s.turns.find((t) => t.id === id)
     if (turn?.mediaUrl) URL.revokeObjectURL(turn.mediaUrl)
-    return { turns: s.turns.filter((t) => t.id !== id) }
+    const nextTurns = s.turns.filter((t) => t.id !== id)
+    const affectedThreadIds = turn ? new Set([turn.threadId]) : new Set()
+    const { threads, selectedThreadId } = cleanupEmptyThreads(s.threads, nextTurns, affectedThreadIds, s.selectedThreadId)
+    return { turns: nextTurns, threads, selectedThreadId }
   }),
 }), {
   name: 'bridge-store-v0.3.3',
