@@ -67,7 +67,6 @@ export const useBridgeStore = create(
       // Navigation: home is a virtual landing; other values are space ids
       activeSpace: 'home',
       activeView: 'talk', // 'talk' | 'media' | 'perspective'
-      perspectiveMode: 'turn', // 'turn' | 'thread'
       selectedTurnId: 1,
       activeSubtab: 'meaning',
       draftInput: '',
@@ -123,7 +122,6 @@ export const useBridgeStore = create(
     if (view === 'perspective') next.perspectiveOpen = true
     return next
   }),
-  setPerspectiveMode: (mode) => set({ perspectiveMode: mode }),
 
   // ---- People ----
   setCurrentUserId: (id) => set({ currentUserId: id }),

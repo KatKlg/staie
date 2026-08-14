@@ -29,7 +29,6 @@ export default function TalkSpace({ hideComposer = false }) {
     moveThreads,
     enterThreadSelectionMode,
     toggleThreadSelection,
-    setPerspectiveMode,
     setView,
     repairMode,
     pendingMedia,
@@ -454,7 +453,6 @@ export default function TalkSpace({ hideComposer = false }) {
           onMove={(spaceId) => moveThreads({ threadIds: [threadMenu.thread.id], targetSpaceId: spaceId })}
           onPerspective={() => {
             selectThread(threadMenu.thread.id)
-            setPerspectiveMode('thread')
             setView('perspective')
           }}
         />
