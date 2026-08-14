@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 
@@ -264,20 +265,6 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
               label="Perspective"
               icon={<PerspectiveIcon />}
             />
-            <IconActionButton
-              onClick={(e) => {
-                e.stopPropagation()
-                const rect = bubbleRef.current?.getBoundingClientRect()
-                if (rect) {
-                  setMenuPos({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
-                } else {
-                  setMenuPos({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
-                }
-                setMenuOpen(true)
-              }}
-              label="More"
-              icon={<MoreIcon />}
-            />
             <div className="relative">
               <ActionButton
                 onClick={(e) => { e.stopPropagation(); setReactionOpen(!reactionOpen) }}
@@ -349,7 +336,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
         )}
       </div>
 
-      {menuOpen && (
+      {menuOpen && createPortal(
         <ContextMenu
           x={menuPos.x}
           y={menuPos.y}
@@ -367,7 +354,8 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
           onDelete={() => { deleteTurn(turn.id); closeMenu() }}
           onRemoveMedia={() => { removeMediaFromTurn(turn.id); closeMenu() }}
           onEnterSelection={() => { enterSelectionMode(); toggleTurnSelection(turn.id); closeMenu() }}
-        />
+        />,
+        document.body
       )}
 
       {imageOpen && (
@@ -594,9 +582,6 @@ function ReactionsDisplay({ reactions, isOwn }) {
   )
 }
 
-function MoreIcon() {
-  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-}
 function VoiceIcon() {
   return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
 }
