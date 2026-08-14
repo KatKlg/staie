@@ -70,6 +70,9 @@ export const useBridgeStore = create(
   peopleOpen: false,
   workspaceOpen: false,
   perspectiveOpen: false,
+  // Multi-select state for moving/deleting messages
+  selectionMode: false,
+  selectedTurnIds: [],
   // Pending media keyed by threadId so it never leaks across spaces/threads
   pendingMedia: {},
   // Per-space last active view so returning to a space feels continuous
@@ -135,6 +138,64 @@ export const useBridgeStore = create(
       openQuestion,
     }
     return { threads: [...s.threads, nextThread], selectedThreadId: nextId }
+  }),
+
+  // ---- Selection ----
+  enterSelectionMode: () => set({ selectionMode: true }),
+  exitSelectionMode: () => set({ selectionMode: false, selectedTurnIds: [] }),
+  toggleTurnSelection: (turnId) => set((s) => {
+    const selected = new Set(s.selectedTurnIds)
+    if (selected.has(turnId)) selected.delete(turnId)
+    else selected.add(turnId)
+    return { selectedTurnIds: Array.from(selected) }
+  }),
+  clearSelection: () => set({ selectedTurnIds: [] }),
+
+  // ---- Move / delete turns ----
+  deleteTurns: (turnIds) => set((s) => ({
+    turns: s.turns.filter((t) => !turnIds.includes(t.id)),
+    selectedTurnIds: s.selectedTurnIds.filter((id) => !turnIds.includes(id)),
+  })),
+  moveTurns: ({ turnIds, targetThreadId, newThread }) => set((s) => {
+    let threads = s.threads
+    let targetId = targetThreadId
+
+    if (newThread?.spaceId && newThread?.name) {
+      const nextId = Math.max(...threads.map((t) => t.id), 0) + 1
+      threads = [
+        ...threads,
+        {
+          id: nextId,
+          spaceId: newThread.spaceId,
+          name: newThread.name,
+          kind: 'thread',
+          state: 'open',
+          topic: newThread.name,
+          lastDiscussed: 'just now',
+          openQuestion: null,
+        },
+      ]
+      targetId = nextId
+    }
+
+    const targetThread = threads.find((t) => t.id === targetId)
+    if (!targetThread) return {}
+
+    const movedIds = new Set(turnIds)
+    const nextTurns = s.turns.map((t) =>
+      movedIds.has(t.id) ? { ...t, threadId: targetId } : t
+    )
+
+    return {
+      turns: nextTurns,
+      threads,
+      selectedTurnIds: [],
+      selectionMode: false,
+      selectedThreadId: targetId,
+      selectedSpaceId: targetThread.spaceId,
+      activeSpace: targetThread.spaceId,
+      activeView: 'talk',
+    }
   }),
 
   // ---- Shared memory ----

@@ -26,10 +26,16 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const sharedNotes = useBridgeStore((s) => s.sharedNotes)
   const toggleReaction = useBridgeStore((s) => s.toggleReaction)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
+  const selectionMode = useBridgeStore((s) => s.selectionMode)
+  const selectedTurnIds = useBridgeStore((s) => s.selectedTurnIds)
+  const toggleTurnSelection = useBridgeStore((s) => s.toggleTurnSelection)
+  const enterSelectionMode = useBridgeStore((s) => s.enterSelectionMode)
   const { analyze } = useTurnAnalysis()
   const deleteTurn = useBridgeStore((s) => s.deleteTurn)
   const removeMediaFromTurn = useBridgeStore((s) => s.removeMediaFromTurn)
   const isSelected = turn.id === selectedTurnId
+  const isSelectionActive = selectionMode
+  const isChecked = selectedTurnIds.includes(turn.id)
   const user = participants.find((p) => p.id === turn.user) || { name: 'Unknown', initial: '?' }
   const isMedia = turn.kind === 'image' || turn.kind === 'video'
 
@@ -183,23 +189,33 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
       )}
 
       <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'} gap-1.5 flex-1 min-w-0`}>
-        {!isOwn && isFirstInGroup && (
+        {!isOwn && isFirstInGroup && !isSelectionActive && (
           <div className="text-[12px] font-medium app-text-secondary ml-1">{user.name}</div>
         )}
 
         <div
           ref={bubbleRef}
-          onClick={() => selectTurn(turn.id)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          onTouchMove={handleTouchEnd}
-          onContextMenu={handleContextMenu}
-          className={`relative max-w-[85%] sm:max-w-[78%] text-[15px] leading-snug cursor-pointer transition-all duration-200 select-none message-pop hover-lift ${bubblePadding} ${
+          onClick={() => isSelectionActive ? toggleTurnSelection(turn.id) : selectTurn(turn.id)}
+          onTouchStart={isSelectionActive ? undefined : handleTouchStart}
+          onTouchEnd={isSelectionActive ? undefined : handleTouchEnd}
+          onTouchMove={isSelectionActive ? undefined : handleTouchEnd}
+          onContextMenu={isSelectionActive ? undefined : handleContextMenu}
+          className={`relative max-w-[85%] sm:max-w-[78%] text-[15px] leading-snug cursor-pointer transition-all duration-200 select-none message-pop ${isSelectionActive ? 'hover:scale-[1.01]' : 'hover-lift'} ${bubblePadding} ${
             isOwn
               ? 'app-bubble-own rounded-[24px] rounded-br-[12px] ml-auto app-shadow'
               : 'app-bubble-other rounded-[24px] rounded-bl-[12px] app-shadow'
-          } ${isSelected ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg)]' : ''}`}
+          } ${isSelected ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg)]' : ''} ${isSelectionActive && isChecked ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg)]' : ''}`}
         >
+          {isSelectionActive && (
+            <span className={`absolute -top-1.5 ${isOwn ? '-right-1.5' : '-left-1.5'} w-5 h-5 rounded-full border-2 flex items-center justify-center text-[11px] font-bold z-10 ${
+              isChecked
+                ? 'app-accent-bg border-[var(--accent)] text-white'
+                : 'app-surface-elevated border-[var(--border)] app-text-secondary'
+            }`}>
+              {isChecked && '✓'}
+            </span>
+          )}
+
           {editing ? (
             <div className="flex flex-col gap-2">
               <textarea
@@ -228,7 +244,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
           )}
         </div>
 
-        {!editing && (
+        {!editing && !isSelectionActive && (
           <div className="flex flex-wrap items-center gap-1 px-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
             <ActionButton
               onClick={(e) => { e.stopPropagation(); prepareContinueTurn(turn.id) }}
@@ -328,6 +344,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
           onUseInReply={useInReply}
           onDelete={() => { deleteTurn(turn.id); closeMenu() }}
           onRemoveMedia={() => { removeMediaFromTurn(turn.id); closeMenu() }}
+          onEnterSelection={() => { enterSelectionMode(); toggleTurnSelection(turn.id); closeMenu() }}
         />
       )}
 
@@ -372,7 +389,7 @@ function MediaLightbox({ kind, src, onClose }) {
   )
 }
 
-function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onContinue, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply, onDelete, onRemoveMedia }) {
+function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onContinue, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply, onDelete, onRemoveMedia, onEnterSelection }) {
   const menuRef = useRef(null)
   const analysis = turn?.analysis
 
@@ -463,6 +480,7 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
         <div className="text-[10px] app-text-meta uppercase tracking-wide mb-1 px-1">Actions</div>
         <MenuItem onClick={onPerspective} icon={<AIIcon />} label="Get perspective" />
         <MenuItem onClick={onContinue} icon={<ContinueIcon />} label="Continue this thought" />
+        <MenuItem onClick={onEnterSelection} icon={<CheckIcon />} label="Select messages" />
         {isOwn && (
           <>
             <MenuItem onClick={onEdit} icon={<EditIcon />} label="Edit" />
@@ -577,6 +595,9 @@ function EditIcon() {
 }
 function CopyIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+}
+function CheckIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6L9 17l-5-5"/></svg>
 }
 function TrashIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>

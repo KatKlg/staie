@@ -4,6 +4,7 @@ import KeyboardToolbar from './KeyboardToolbar'
 import ThoughtLab from './ThoughtLab'
 import VoiceRecorder from './VoiceRecorder'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import MoveTargetDrawer from './MoveTargetDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
 
 export default function TalkSpace({ hideComposer = false }) {
@@ -27,6 +28,10 @@ export default function TalkSpace({ hideComposer = false }) {
     addPendingMedia,
     removePendingMedia,
     clearPendingMedia,
+    selectionMode,
+    selectedTurnIds,
+    exitSelectionMode,
+    deleteTurns,
   } = useBridgeStore()
   const { analyze } = useTurnAnalysis()
   const inputRef = useRef(null)
@@ -34,6 +39,7 @@ export default function TalkSpace({ hideComposer = false }) {
   const fileInputRef = useRef(null)
   const [sending, setSending] = useState(false)
   const [threadDropdownOpen, setThreadDropdownOpen] = useState(false)
+  const [moveDrawerOpen, setMoveDrawerOpen] = useState(false)
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const selectedThread = threads.find((t) => t.id === selectedThreadId) || threads[0]
@@ -194,54 +200,86 @@ export default function TalkSpace({ hideComposer = false }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
-        <div className="min-w-0">
-          <div className="text-[16px] font-semibold app-text-primary truncate">
-            {selectedThread?.openQuestion || selectedThread?.name || 'Conversation'}
+      {selectionMode ? (
+        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 glass-card border-b border-[var(--border)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => exitSelectionMode()}
+              className="w-8 h-8 rounded-full app-surface-secondary app-text-secondary hover:app-text-primary flex items-center justify-center press-scale"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </button>
+            <div className="text-[15px] font-semibold app-text-primary truncate">
+              {selectedTurnIds.length} selected
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => setMoveDrawerOpen(true)}
+              disabled={selectedTurnIds.length === 0}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale disabled:opacity-40"
+            >
+              Move
+            </button>
+            <button
+              onClick={() => { deleteTurns(selectedTurnIds); exitSelectionMode() }}
+              disabled={selectedTurnIds.length === 0}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium app-surface-secondary border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 transition-all app-shadow-sm press-scale disabled:opacity-40"
+            >
+              Delete
+            </button>
           </div>
         </div>
-        <div className="relative flex-shrink-0">
-          <button
-            onClick={() => setThreadDropdownOpen(!threadDropdownOpen)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale"
-          >
-            <span>{spaceThreads.length}</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
-          </button>
-          {threadDropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 w-64 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl z-20 py-2 overflow-hidden float-up">
-              {spaceThreads.length === 0 && (
-                <div className="px-4 py-3 text-[13px] app-text-secondary">No threads in this space yet.</div>
-              )}
-              {spaceThreads.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => { selectThread(t.id); setThreadDropdownOpen(false) }}
-                  className={`w-full text-left px-4 py-2.5 text-[13px] hover:app-surface-secondary/80 transition-colors ${selectedThreadId === t.id ? 'app-surface-secondary/80 font-medium app-text-primary' : 'app-text-primary'}`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate">{t.name}</span>
-                    <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full ${t.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>{t.state}</span>
-                  </span>
-                  {t.openQuestion && (
-                    <span className="block text-[11px] app-text-meta truncate mt-0.5">{t.openQuestion}</span>
-                  )}
-                </button>
-              ))}
-              <div className="border-t border-[var(--border)] mt-1 pt-1">
-                <button
-                  onClick={() => { createThread('New thread', 'New topic'); setThreadDropdownOpen(false) }}
-                  className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary/80 transition-colors"
-                >
-                  + New thread in {currentSpace?.name}
-                </button>
-              </div>
+      ) : (
+        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
+          <div className="min-w-0">
+            <div className="text-[16px] font-semibold app-text-primary truncate">
+              {selectedThread?.openQuestion || selectedThread?.name || 'Conversation'}
             </div>
-          )}
+          </div>
+          <div className="relative flex-shrink-0">
+            <button
+              onClick={() => setThreadDropdownOpen(!threadDropdownOpen)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale"
+            >
+              <span>{spaceThreads.length}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+            {threadDropdownOpen && (
+              <div className="absolute right-0 top-full mt-2 w-64 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl z-20 py-2 overflow-hidden float-up">
+                {spaceThreads.length === 0 && (
+                  <div className="px-4 py-3 text-[13px] app-text-secondary">No threads in this space yet.</div>
+                )}
+                {spaceThreads.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => { selectThread(t.id); setThreadDropdownOpen(false) }}
+                    className={`w-full text-left px-4 py-2.5 text-[13px] hover:app-surface-secondary/80 transition-colors ${selectedThreadId === t.id ? 'app-surface-secondary/80 font-medium app-text-primary' : 'app-text-primary'}`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate">{t.name}</span>
+                      <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full ${t.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>{t.state}</span>
+                    </span>
+                    {t.openQuestion && (
+                      <span className="block text-[11px] app-text-meta truncate mt-0.5">{t.openQuestion}</span>
+                    )}
+                  </button>
+                ))}
+                <div className="border-t border-[var(--border)] mt-1 pt-1">
+                  <button
+                    onClick={() => { createThread('New thread', 'New topic'); setThreadDropdownOpen(false) }}
+                    className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary/80 transition-colors"
+                  >
+                    + New thread in {currentSpace?.name}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         key={`${selectedSpaceId}-${selectedThreadId}`}
@@ -376,6 +414,12 @@ export default function TalkSpace({ hideComposer = false }) {
             </div>
           </div>
         </div>
+      )}
+      {moveDrawerOpen && (
+        <MoveTargetDrawer
+          selectedTurnIds={selectedTurnIds}
+          onClose={() => setMoveDrawerOpen(false)}
+        />
       )}
     </div>
   )
