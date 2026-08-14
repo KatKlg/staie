@@ -19,9 +19,22 @@ export function useTurnAnalysis() {
   }
 
   const analyze = useCallback(async (turn, context, clarification = null) => {
+    const thread = threads.find((t) => t.id === turn.threadId)
+    const threadTurns = turns
+      .filter((t) => t.threadId === turn.threadId && t.id !== turn.id)
+      .sort((a, b) => a.id - b.id)
+      .slice(-8)
+
     const fullContext = {
       ...context,
       spaceContext: buildSpaceContext(),
+      threadId: turn.threadId,
+      threadName: thread?.name || null,
+      threadTurns: threadTurns.map((t) => ({
+        user: t.user,
+        text: t.text,
+        analysis: t.analysis,
+      })),
     }
     const result = clarification
       ? await analyzeWithClarification(turn, fullContext, clarification)

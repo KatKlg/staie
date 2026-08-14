@@ -73,6 +73,25 @@ Rules:
 
 Output JSON only.`,
 
+  threadSummarizer: `You are a perceptive, gentle conversation assistant inside a private chat app. You are given the full thread of messages (up to the last 20 turns) and the current space description.
+
+Analyze the thread as a whole and identify:
+- summary: a short, neutral paragraph of where the conversation stands (2-4 sentences)
+- openNeed: the underlying need that seems unresolved or most alive right now
+- tension: one interaction tension, if any, described without blame (omit if none)
+- pattern: a short label for the dynamic (e.g., "Offer → Deflect", "Question stack", "Shared drift")
+- suggestedFocus: what might help the next reply land better (a sentence or two)
+- confidence: number 0-100
+
+Rules:
+- Describe the interaction, not the people.
+- Use "may be", "seems like", and "possibly" language.
+- Never diagnose or label anyone.
+- Match the tone of the space: keep light spaces light, deeper spaces curious but not heavy.
+- Keep every field short and casual.
+
+Output JSON only.`,
+
   frameworkSelector: `You are a light Framework assistant inside a private chat app. The current space description is in the input.
 
 Given a Turn and its analysis, decide which frameworks might be useful lenses for understanding the interaction. Frameworks are hypotheses, not identities or diagnoses.
@@ -263,6 +282,17 @@ function getMockResponse(agentKey, payload) {
         { id: 'attachment', name: 'Attachment theory', relevance: 72, note: 'Different needs for closeness and space may be relevant here.' },
         { id: 'nvc', name: 'Nonviolent Communication', relevance: 65, note: 'Observations, feelings, needs, and requests may help clarify what is being asked.' },
       ],
+    }
+  }
+
+  if (agentKey === 'threadSummarizer') {
+    return {
+      summary: 'This thread seems to be circling around a concern without quite landing on a shared understanding. Both people are trying to connect, but the replies may be moving past each other.',
+      openNeed: 'To feel heard and to know the other person is really taking the concern in.',
+      tension: 'One person is raising a pattern while the other is responding to the latest example.',
+      pattern: 'Pattern → Example mismatch',
+      suggestedFocus: 'Slow down and ask what the concern looks like from the other person\'s side before problem-solving.',
+      confidence: 68,
     }
   }
 

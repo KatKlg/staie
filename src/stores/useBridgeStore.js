@@ -67,6 +67,7 @@ export const useBridgeStore = create(
       // Navigation: home is a virtual landing; other values are space ids
       activeSpace: 'home',
       activeView: 'talk', // 'talk' | 'media' | 'perspective'
+      perspectiveMode: 'turn', // 'turn' | 'thread'
       selectedTurnId: 1,
       activeSubtab: 'meaning',
       draftInput: '',
@@ -122,6 +123,7 @@ export const useBridgeStore = create(
     if (view === 'perspective') next.perspectiveOpen = true
     return next
   }),
+  setPerspectiveMode: (mode) => set({ perspectiveMode: mode }),
 
   // ---- People ----
   setCurrentUserId: (id) => set({ currentUserId: id }),
@@ -423,6 +425,12 @@ export const useBridgeStore = create(
       const analysis = isOrchestratorResult ? result.analysis : result
       const clarification = isOrchestratorResult ? (result.clarification || null) : null
       return { ...t, analysis, clarification }
+    }),
+  })),
+  updateThreadAnalysis: (threadId, result) => set((s) => ({
+    threads: s.threads.map((t) => {
+      if (t.id !== threadId) return t
+      return { ...t, analysis: result?.analysis || result || null, lastAnalyzedAt: new Date().toISOString() }
     }),
   })),
 

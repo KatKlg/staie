@@ -86,6 +86,17 @@ export async function analyzeWithClarification(turn, context, clarification) {
 }
 
 /**
+ * Analyzes a whole thread: its arc, unresolved need, interaction pattern, and next-step suggestion.
+ */
+export async function analyzeThread(thread, turns, context) {
+  return callGemini('threadSummarizer', {
+    thread,
+    turns: turns.slice(-20),
+    context,
+  })
+}
+
+/**
  * Facilitates a repair conversation when the interaction is stuck.
  */
 export async function runRepairMode(turns, context, participants) {

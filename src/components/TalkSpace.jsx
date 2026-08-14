@@ -29,6 +29,8 @@ export default function TalkSpace({ hideComposer = false }) {
     moveThreads,
     enterThreadSelectionMode,
     toggleThreadSelection,
+    setPerspectiveMode,
+    setView,
     repairMode,
     pendingMedia,
     addPendingMedia,
@@ -450,6 +452,11 @@ export default function TalkSpace({ hideComposer = false }) {
           }}
           onDelete={() => deleteThreads([threadMenu.thread.id])}
           onMove={(spaceId) => moveThreads({ threadIds: [threadMenu.thread.id], targetSpaceId: spaceId })}
+          onPerspective={() => {
+            selectThread(threadMenu.thread.id)
+            setPerspectiveMode('thread')
+            setView('perspective')
+          }}
         />
       )}
     </div>
@@ -501,7 +508,7 @@ function ThreadDropdownItem({ thread, isSelected, onClick, onContextMenu }) {
   )
 }
 
-function ThreadContextMenu({ thread, x, y, spaces, currentSpaceId, onClose, onManage, onDelete, onMove }) {
+function ThreadContextMenu({ thread, x, y, spaces, currentSpaceId, onClose, onManage, onDelete, onMove, onPerspective }) {
   const menuRef = useRef(null)
 
   useEffect(() => {
@@ -527,6 +534,13 @@ function ThreadContextMenu({ thread, x, y, spaces, currentSpaceId, onClose, onMa
         <div className="text-[13px] font-semibold app-text-primary truncate">{thread.name}</div>
         <div className="text-[11px] app-text-meta truncate">{thread.topic || 'No topic'}</div>
       </div>
+
+      <button
+        onClick={() => { onPerspective(); onClose() }}
+        className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary transition-colors"
+      >
+        Thread perspective
+      </button>
 
       <button
         onClick={() => { onManage(); onClose() }}
