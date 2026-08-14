@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
 export default function MoveTargetDrawer({ selectedTurnIds, onClose }) {
   const { spaces, threads, turns, moveTurns } = useBridgeStore()
@@ -9,7 +10,7 @@ export default function MoveTargetDrawer({ selectedTurnIds, onClose }) {
   const inputRef = useRef(null)
 
   const selectedTurns = useMemo(
-    () => turns.filter((t) => selectedTurnIds.includes(t.id)).sort((a, b) => a.id - b.id),
+    () => sortByCreatedAt(turns.filter((t) => selectedTurnIds.includes(t.id))),
     [turns, selectedTurnIds]
   )
 
@@ -45,7 +46,7 @@ export default function MoveTargetDrawer({ selectedTurnIds, onClose }) {
   const threadsBySpace = useMemo(() => {
     return spaces.map((space) => ({
       space,
-      threads: threads.filter((t) => t.spaceId === space.id).sort((a, b) => a.id - b.id),
+      threads: sortByCreatedAt(threads.filter((t) => t.spaceId === space.id)),
     }))
   }, [spaces, threads])
 

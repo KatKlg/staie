@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { analyzeTurn, analyzeWithClarification } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
 export function useTurnAnalysis() {
   const updateTurnAnalysis = useBridgeStore((s) => s.updateTurnAnalysis)
@@ -20,10 +21,9 @@ export function useTurnAnalysis() {
 
   const analyze = useCallback(async (turn, context, clarification = null) => {
     const thread = threads.find((t) => t.id === turn.threadId)
-    const threadTurns = turns
-      .filter((t) => t.threadId === turn.threadId && t.id !== turn.id)
-      .sort((a, b) => a.id - b.id)
-      .slice(-8)
+    const threadTurns = sortByCreatedAt(
+      turns.filter((t) => t.threadId === turn.threadId && t.id !== turn.id)
+    ).slice(-8)
 
     const fullContext = {
       ...context,

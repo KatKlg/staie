@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { analyzeThread } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
 export function useThreadAnalysis() {
   const updateThreadAnalysis = useBridgeStore((s) => s.updateThreadAnalysis)
@@ -18,9 +19,9 @@ export function useThreadAnalysis() {
   }
 
   const analyze = useCallback(async (thread) => {
-    const threadTurns = turns
-      .filter((t) => t.threadId === thread.id)
-      .sort((a, b) => a.id - b.id)
+    const threadTurns = sortByCreatedAt(
+      turns.filter((t) => t.threadId === thread.id)
+    )
 
     const context = {
       spaceContext: buildSpaceContext(thread.spaceId),

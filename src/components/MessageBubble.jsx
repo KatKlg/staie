@@ -62,22 +62,20 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
       return
     }
     surfaceEditTurn(turn.id, editText.trim())
-    const revisedTurn = { ...turn, text: editText.trim(), editType: 'surface-edit' }
-    await analyze(revisedTurn, buildContext())
+    const revisedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
+    if (revisedTurn) await analyze(revisedTurn, buildContext())
     setEditing(false)
   }
 
   const saveMeaningEdit = async (optionLabel) => {
     rephraseTurn(turn.id, optionLabel)
-    const newText = `[Rephrased — ${optionLabel}]: ${turn.text}`
-    const revisedTurn = { ...turn, text: newText, editType: 'meaning-edit' }
-    await analyze(revisedTurn, buildContext())
+    const revisedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
+    if (revisedTurn) await analyze(revisedTurn, buildContext())
     setRephraseOpen(false)
   }
 
   const openPerspective = () => {
     selectTurn(turn.id)
-    setSpace('bridge')
     setView('perspective')
   }
 

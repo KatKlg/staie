@@ -8,6 +8,7 @@ import MoveTargetDrawer from './MoveTargetDrawer'
 import ThreadManagerDrawer from './ThreadManagerDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
 export default function TalkSpace({ hideComposer = false }) {
   const {
@@ -55,7 +56,7 @@ export default function TalkSpace({ hideComposer = false }) {
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
   const spaceThreads = threads.filter((t) => t.spaceId === selectedSpaceId)
   const visibleTurns = useMemo(
-    () => turns.filter((t) => t.threadId === selectedThreadId).sort((a, b) => a.id - b.id),
+    () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThreadId)),
     [turns, selectedThreadId]
   )
 
@@ -83,38 +84,23 @@ export default function TalkSpace({ hideComposer = false }) {
   }, [visibleTurns])
 
   const createTurnBase = (overrides) => {
-    const resolvedThreadId = selectedThreadId ?? 1
-    const newId = (turns.length > 0 ? Math.max(...turns.map((t) => t.id)) : 0) + 1
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const resolvedThreadId = selectedThreadId ?? null
     const text = overrides.text || ''
     return {
-      id: newId,
       user: currentUserId,
       threadId: resolvedThreadId,
       kind: 'text',
       text,
-      time,
       dateLabel: 'Today',
       editType: 'original',
-      versions: [{ id: 1, kind: 'original', text, createdAt: time }],
-      analysis: {
-        emotion: 'TBD',
-        need: 'TBD',
-        fear: 'TBD',
-        request: 'TBD',
-        confidence: 0,
-        moves: ['Sharing experience'],
-        curiosityQuestions: [],
-        bridgeTranslation: '',
-        suggestions: [],
-      },
+      versions: [{ id: 1, kind: 'original', text, createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }],
       ...overrides,
     }
   }
 
   const sendVoiceNote = async ({ blob, transcript, durationSeconds }) => {
     const url = URL.createObjectURL(blob)
-    const turn = createTurnBase({
+    const payload = createTurnBase({
       kind: 'voice',
       text: transcript || '[Voice note]',
       transcript: transcript || '[Voice note — transcription pending]',
@@ -123,7 +109,8 @@ export default function TalkSpace({ hideComposer = false }) {
       durationSeconds,
     })
 
-    addTurn(turn)
+    const turn = addTurn(payload)
+    if (!turn) return
     selectTurn(turn.id)
 
     const context = {
@@ -140,7 +127,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const newItems = files
       .filter((file) => file.type.startsWith('image/') || file.type.startsWith('video/'))
       .map((file) => ({
-        id: Math.random().toString(36).slice(2),
+        id: crypto.randomUUID(),
         url: URL.createObjectURL(file),
         file,
         kind: file.type.startsWith('video/') ? 'video' : 'image',
@@ -153,7 +140,7 @@ export default function TalkSpace({ hideComposer = false }) {
 
   const sendMediaItem = async (item, caption = '') => {
     const text = caption.trim()
-    const turn = createTurnBase({
+    const payload = createTurnBase({
       kind: item.kind,
       text,
       mediaUrl: item.url,
@@ -161,7 +148,8 @@ export default function TalkSpace({ hideComposer = false }) {
       mediaType: item.file.type,
     })
 
-    addTurn(turn)
+    const turn = addTurn(payload)
+    if (!turn) return
     selectTurn(turn.id)
 
     const context = {
@@ -193,9 +181,13 @@ export default function TalkSpace({ hideComposer = false }) {
     if (!text) return
 
     setSending(true)
-    const turn = createTurnBase({ text })
+    const payload = createTurnBase({ text })
 
-    addTurn(turn)
+    const turn = addTurn(payload)
+    if (!turn) {
+      setSending(false)
+      return
+    }
     clearInput()
     selectTurn(turn.id)
 

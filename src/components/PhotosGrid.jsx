@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
 const REACTION_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏']
 
@@ -13,20 +14,20 @@ export default function PhotosGrid() {
   )
 
   const mediaItems = useMemo(() => {
-    return turns
-      .filter((turn) => threadIdsInSpace.has(turn.threadId) && turn.mediaUrl && turn.kind !== 'voice')
-      .sort((a, b) => b.id - a.id)
-      .map((turn) => ({
-        id: turn.id,
-        kind: turn.kind,
-        url: turn.mediaUrl,
-        text: turn.text,
-        time: turn.time,
-        user: participants.find((p) => p.id === turn.user) || { name: 'Unknown', initial: '?' },
-        thread: threads.find((t) => t.id === turn.threadId),
-        reactions: turn.reactions || {},
-        comments: turn.comments || [],
-      }))
+    return sortByCreatedAt(
+      turns.filter((turn) => threadIdsInSpace.has(turn.threadId) && turn.mediaUrl && turn.kind !== 'voice'),
+      'desc'
+    ).map((turn) => ({
+      id: turn.id,
+      kind: turn.kind,
+      url: turn.mediaUrl,
+      text: turn.text,
+      time: turn.time,
+      user: participants.find((p) => p.id === turn.user) || { name: 'Unknown', initial: '?' },
+      thread: threads.find((t) => t.id === turn.threadId),
+      reactions: turn.reactions || {},
+      comments: turn.comments || [],
+    }))
   }, [turns, threadIdsInSpace, participants, threads])
 
   if (mediaItems.length === 0) {

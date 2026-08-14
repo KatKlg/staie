@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useThreadAnalysis } from '../hooks/useThreadAnalysis'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import MeaningPanel from './MeaningPanel'
 import QuestionsPanel from './QuestionsPanel'
 import PatternsPanel from './PatternsPanel'
@@ -25,7 +26,7 @@ export default function PerspectiveSpace() {
   const selectedThread = threads.find((t) => t.id === selectedThreadId)
   const threadForTurn = selectedTurn ? threads.find((t) => t.id === selectedTurn.threadId) : selectedThread
   const threadTurns = threadForTurn
-    ? turns.filter((t) => t.threadId === threadForTurn.id).sort((a, b) => a.id - b.id)
+    ? sortByCreatedAt(turns.filter((t) => t.threadId === threadForTurn.id))
     : []
 
   useEffect(() => {

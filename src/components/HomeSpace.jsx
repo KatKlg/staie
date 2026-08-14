@@ -1,4 +1,5 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import HealthBars from './HealthBars'
 
 export default function HomeSpace() {
@@ -7,9 +8,10 @@ export default function HomeSpace() {
   const recentBySpace = spaces.map((space) => {
     const spaceThreads = threads.filter((t) => t.spaceId === space.id)
     const threadIds = new Set(spaceThreads.map((t) => t.id))
-    const lastTurn = turns
-      .filter((t) => threadIds.has(t.threadId))
-      .sort((a, b) => b.id - a.id)[0]
+    const lastTurn = sortByCreatedAt(
+      turns.filter((t) => threadIds.has(t.threadId)),
+      'desc'
+    )[0]
     const activeCount = spaceThreads.filter((t) => t.state === 'open' || t.state === 'active').length
     return { space, lastTurn, activeCount }
   })
@@ -17,16 +19,20 @@ export default function HomeSpace() {
   const activeThreads = threads
     .filter((t) => t.state === 'open' || t.state === 'active')
     .sort((a, b) => {
-      const aTurn = turns.filter((turn) => turn.threadId === a.id).pop()
-      const bTurn = turns.filter((turn) => turn.threadId === b.id).pop()
-      return (bTurn?.id || 0) - (aTurn?.id || 0)
+      const aTurns = sortByCreatedAt(turns.filter((turn) => turn.threadId === a.id), 'desc')
+      const bTurns = sortByCreatedAt(turns.filter((turn) => turn.threadId === b.id), 'desc')
+      const aTime = aTurns[0]?.createdAt ? new Date(aTurns[0].createdAt).getTime() : 0
+      const bTime = bTurns[0]?.createdAt ? new Date(bTurns[0].createdAt).getTime() : 0
+      return bTime - aTime
     })
     .slice(0, 4)
 
   const bridgeSpace = spaces.find((s) => s.id === 'bridge')
   const bridgeThreads = threads.filter((t) => t.spaceId === 'bridge')
-  const bridgeTurns = turns.filter((t) => bridgeThreads.some((th) => th.id === t.threadId))
-  const lastBridgeTurn = bridgeTurns[bridgeTurns.length - 1]
+  const lastBridgeTurn = sortByCreatedAt(
+    turns.filter((t) => bridgeThreads.some((th) => th.id === t.threadId)),
+    'desc'
+  )[0]
 
   const handleThreadClick = (thread) => {
     setSpace(thread.spaceId)

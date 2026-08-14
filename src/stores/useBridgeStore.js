@@ -3,6 +3,25 @@ import { persist } from 'zustand/middleware'
 
 import { seedThreads, seedTurns } from './seedData'
 
+function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function nowISO() {
+  return new Date().toISOString()
+}
+
 function cleanupEmptyThreads(threads, turns, affectedThreadIds, currentSelectedThreadId) {
   const emptyIds = new Set()
   for (const threadId of affectedThreadIds) {
@@ -24,8 +43,6 @@ export const USERS = {
   alex: { id: 'alex', name: 'Alex', initial: 'A' },
   kat: { id: 'kat', name: 'Kat', initial: 'K' },
 }
-
-const nowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 const seedSpaces = [
   { id: 'music', name: 'Hot Track', emoji: '🔥', description: 'What are you listening to right now?', color: '#f59e0b' },
@@ -128,7 +145,7 @@ export const useBridgeStore = create(
   togglePeople: () => set((s) => ({ peopleOpen: !s.peopleOpen })),
   closePeople: () => set({ peopleOpen: false }),
   addParticipant: (name) => set((s) => {
-    const id = name.toLowerCase().replace(/\s+/g, '-') + '-' + Math.random().toString(36).slice(2, 6)
+    const id = name.toLowerCase().replace(/\s+/g, '-') + '-' + generateId()
     const participant = { id, name, initial: name.charAt(0).toUpperCase() }
     return { participants: [...s.participants, participant] }
   }),
@@ -146,7 +163,7 @@ export const useBridgeStore = create(
   // ---- Threads ----
   selectThread: (threadId) => set({ selectedThreadId: threadId }),
   createThread: (name = 'New thread', topic = 'New topic', openQuestion = null) => set((s) => {
-    const nextId = Math.max(...s.threads.map((t) => t.id), 0) + 1
+    const nextId = generateId()
     const nextThread = {
       id: nextId,
       spaceId: s.selectedSpaceId,
@@ -156,6 +173,7 @@ export const useBridgeStore = create(
       topic,
       lastDiscussed: 'just now',
       openQuestion,
+      createdAt: nowISO(),
     }
     return { threads: [...s.threads, nextThread], selectedThreadId: nextId }
   }),
@@ -199,7 +217,7 @@ export const useBridgeStore = create(
     let targetId = targetThreadId
 
     if (newThread?.spaceId && newThread?.name) {
-      const nextId = Math.max(...threads.map((t) => t.id), 0) + 1
+      const nextId = generateId()
       threads = [
         ...threads,
         {
@@ -211,6 +229,7 @@ export const useBridgeStore = create(
           topic: newThread.name,
           lastDiscussed: 'just now',
           openQuestion: null,
+          createdAt: nowISO(),
         },
       ]
       targetId = nextId
@@ -283,7 +302,7 @@ export const useBridgeStore = create(
     let targetId = targetThreadId
 
     if (newThread?.spaceId && newThread?.name) {
-      const nextId = Math.max(...threads.map((t) => t.id), 0) + 1
+      const nextId = generateId()
       threads = [
         ...threads,
         {
@@ -295,6 +314,7 @@ export const useBridgeStore = create(
           topic: newThread.name,
           lastDiscussed: 'just now',
           openQuestion: null,
+          createdAt: nowISO(),
         },
       ]
       targetId = nextId
@@ -350,23 +370,31 @@ export const useBridgeStore = create(
     }
   }),
 
-  addTurn: (turn) => set((s) => {
-    const threadId = turn.threadId ?? s.selectedThreadId ?? 1
-    const time = turn.time || nowTime()
-    const nextTurn = {
-      ...turn,
-      threadId,
-      time,
-      editType: turn.editType || 'original',
-      versions: turn.versions || [{ id: 1, kind: 'original', text: turn.text, createdAt: time }],
-      reactions: turn.reactions || {},
-      comments: turn.comments || [],
-    }
-    const nextThreads = s.threads.map((t) =>
-      t.id === threadId ? { ...t, lastDiscussed: 'just now', state: t.state === 'resolved' ? 'open' : t.state } : t
-    )
-    return { turns: [...s.turns, nextTurn], threads: nextThreads, selectedTurnId: nextTurn.id, activeView: 'talk' }
-  }),
+  addTurn: (turn) => {
+    let created = null
+    set((s) => {
+      const threadId = turn.threadId ?? s.selectedThreadId ?? s.threads[0]?.id ?? null
+      if (!threadId) return {}
+      const createdAt = turn.createdAt || nowISO()
+      const time = turn.time || nowTime()
+      created = {
+        ...turn,
+        id: turn.id || generateId(),
+        threadId,
+        createdAt,
+        time,
+        editType: turn.editType || 'original',
+        versions: turn.versions || [{ id: 1, kind: 'original', text: turn.text, createdAt: time }],
+        reactions: turn.reactions || {},
+        comments: turn.comments || [],
+      }
+      const nextThreads = s.threads.map((t) =>
+        t.id === threadId ? { ...t, lastDiscussed: 'just now', state: t.state === 'resolved' ? 'open' : t.state } : t
+      )
+      return { turns: [...s.turns, created], threads: nextThreads, selectedTurnId: created.id, activeView: 'talk' }
+    })
+    return created
+  },
 
   toggleReaction: (turnId, userId, emoji) => set((s) => ({
     turns: s.turns.map((t) => {
@@ -385,7 +413,7 @@ export const useBridgeStore = create(
     turns: s.turns.map((t) =>
       t.id !== turnId
         ? t
-        : { ...t, comments: [...(t.comments || []), { id: Math.random().toString(36).slice(2), userId, text, createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }] }
+        : { ...t, comments: [...(t.comments || []), { id: generateId(), userId, text, createdAt: nowISO() }] }
     ),
   })),
 

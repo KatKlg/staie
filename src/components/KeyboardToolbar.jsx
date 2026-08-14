@@ -1,5 +1,6 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useMemo } from 'react'
+import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
 const TEMPLATES = [
   { key: 'acknowledge', label: 'Acknowledge', prefix: 'I hear you. It sounds like...', icon: '👂' },
@@ -111,7 +112,7 @@ export default function KeyboardToolbar({ text, onChange }) {
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
 
   const threadTurns = useMemo(
-    () => turns.filter((t) => t.threadId === selectedThreadId).sort((a, b) => a.id - b.id),
+    () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThreadId)),
     [turns, selectedThreadId]
   )
   const lastTurn = threadTurns.length > 0 ? threadTurns[threadTurns.length - 1] : null
