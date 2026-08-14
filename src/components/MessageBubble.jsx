@@ -107,8 +107,15 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
 
   const handleContextMenu = (e) => {
     e.preventDefault()
+    e.stopPropagation()
     setMenuPos({ x: e.clientX, y: e.clientY })
     setMenuOpen(true)
+  }
+
+  const handleMouseDown = (e) => {
+    if (e.button === 2) {
+      handleContextMenu(e)
+    }
   }
 
   const closeMenu = () => setMenuOpen(false)
@@ -200,6 +207,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
           onTouchEnd={isSelectionActive ? undefined : handleTouchEnd}
           onTouchMove={isSelectionActive ? undefined : handleTouchEnd}
           onContextMenu={isSelectionActive ? undefined : handleContextMenu}
+          onMouseDown={isSelectionActive ? undefined : handleMouseDown}
           className={`relative max-w-[85%] sm:max-w-[78%] text-[15px] leading-snug cursor-pointer transition-all duration-200 select-none message-pop ${isSelectionActive ? 'hover:scale-[1.01]' : 'hover-lift'} ${bubblePadding} ${
             isOwn
               ? 'app-bubble-own rounded-[24px] rounded-br-[12px] ml-auto app-shadow'
@@ -255,6 +263,20 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
               onClick={(e) => { e.stopPropagation(); openPerspective() }}
               label="Perspective"
               icon={<PerspectiveIcon />}
+            />
+            <IconActionButton
+              onClick={(e) => {
+                e.stopPropagation()
+                const rect = bubbleRef.current?.getBoundingClientRect()
+                if (rect) {
+                  setMenuPos({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+                } else {
+                  setMenuPos({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+                }
+                setMenuOpen(true)
+              }}
+              label="More"
+              icon={<MoreIcon />}
             />
             <div className="relative">
               <ActionButton
@@ -572,6 +594,9 @@ function ReactionsDisplay({ reactions, isOwn }) {
   )
 }
 
+function MoreIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+}
 function VoiceIcon() {
   return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
 }
