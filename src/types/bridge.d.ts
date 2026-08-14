@@ -22,7 +22,7 @@ export interface TurnAnalysis {
 export type CommunicationMove =
   | 'Sharing experience'
   | 'Asking'
-  | 'Explaining'
+  | 'Explaining / Clarifying'
   | 'Defending intention'
   | 'Validating'
   | 'Repairing'
@@ -31,7 +31,7 @@ export type CommunicationMove =
 
 export interface RelationshipMemory {
   id: string
-  type: 'constitution' | 'discovery' | 'preference'
+  type: 'sharedNote' | 'learning' | 'preference'
   content: string
   agreed_by: string[]
   created_at: string
