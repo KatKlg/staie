@@ -1,0 +1,31 @@
+{
+  "appId": "app.bridge",
+  "productName": "Bridge",
+  "copyright": "Copyright © 2026 Bridge",
+  "directories": {
+    "output": "dist-electron"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/main.cjs",
+    "electron/preload.cjs"
+  ],
+  "win": {
+    "target": "nsis",
+    "icon": "electron/icons/icon.png"
+  },
+  "mac": {
+    "target": "dmg",
+    "icon": "electron/icons/icon.png",
+    "category": "public.app-category.social-networking"
+  },
+  "linux": {
+    "target": "AppImage",
+    "icon": "electron/icons/icon.png",
+    "category": "Network"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true
+  }
+}

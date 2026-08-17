@@ -2,6 +2,9 @@
   "name": "bridge-app",
   "private": true,
   "version": "0.1.0",
+  "description": "Bridge — a private communication canvas for people who want to communicate better.",
+  "author": "Bridge Team",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +13,12 @@
     "sync": "cap sync",
     "android": "cap run android",
     "ios": "cap run ios",
-    "bundle:zip": "npm run build && node scripts/bundle-zip.js"
+    "bundle:zip": "npm run build && node scripts/bundle-zip.js",
+    "electron:dev": "electron electron/main.cjs",
+    "electron:pack": "npm run build && electron-builder --config electron/builder.json",
+    "electron:pack:win": "npm run build && electron-builder --config electron/builder.json --win",
+    "electron:pack:mac": "npm run build && electron-builder --config electron/builder.json --mac",
+    "electron:pack:linux": "npm run build && electron-builder --config electron/builder.json --linux"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
@@ -33,6 +41,8 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "archiver": "^8.0.0",
+    "electron": "^43.4.0",
+    "electron-builder": "^26.15.3",
     "vite": "^5.3.4"
   }
 }
