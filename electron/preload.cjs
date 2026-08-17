@@ -1,7 +1,13 @@
-const { contextBridge } = require('electron')
+const { contextBridge, ipcRenderer } = require('electron')
 
-// Expose a minimal, safe bridge if needed later.
-// Currently the app runs as a standard web app.
 contextBridge.exposeInMainWorld('bridgeElectron', {
   platform: process.platform,
+
+  onUpdateMessage: (callback) => {
+    ipcRenderer.on('bridge-update-message', (_event, data) => callback(data))
+  },
+
+  installUpdate: () => {
+    ipcRenderer.send('bridge-install-update')
+  },
 })

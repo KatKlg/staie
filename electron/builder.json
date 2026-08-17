@@ -10,19 +10,43 @@
     "electron/main.cjs",
     "electron/preload.cjs"
   ],
+  "publish": [
+    {
+      "provider": "generic",
+      "url": "https://bridge-desktop-updates.example.com"
+    }
+  ],
   "win": {
     "target": "nsis",
-    "icon": "electron/icons/icon.png"
+    "icon": "electron/icons/icon.png",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://bridge-desktop-updates.example.com/win"
+      }
+    ]
   },
   "mac": {
     "target": "dmg",
     "icon": "electron/icons/icon.png",
-    "category": "public.app-category.social-networking"
+    "category": "public.app-category.social-networking",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://bridge-desktop-updates.example.com/mac"
+      }
+    ]
   },
   "linux": {
     "target": "AppImage",
     "icon": "electron/icons/icon.png",
-    "category": "Network"
+    "category": "Network",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://bridge-desktop-updates.example.com/linux"
+      }
+    ]
   },
   "nsis": {
     "oneClick": false,
