@@ -5,6 +5,7 @@ import PerspectiveSpace from './components/PerspectiveSpace'
 import HomeSpace from './components/HomeSpace'
 import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
+import UpdatePrompt from './components/UpdatePrompt'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople } = useBridgeStore()
@@ -34,6 +35,7 @@ export default function App() {
       </main>
 
       {peopleOpen && <PeopleDrawer onClose={closePeople} />}
+      <UpdatePrompt />
     </div>
   )
 }

@@ -1,0 +1,80 @@
+import { LiveUpdate } from '@capawesome/capacitor-live-update'
+import { Capacitor } from '@capacitor/core'
+
+export const BUILD_VERSION = typeof __BRIDGE_VERSION__ !== 'undefined'
+  ? __BRIDGE_VERSION__
+  : '0.1.0'
+
+const UPDATE_URL = 'https://bridge-updates.example/update.json'
+
+export function isNative() {
+  return Capacitor.isNativePlatform()
+}
+
+export async function getCurrentBundle() {
+  if (!isNative()) return null
+  const result = await LiveUpdate.getCurrentBundle()
+  return result.bundleId
+}
+
+export async function checkForUpdate() {
+  if (!isNative()) {
+    return { available: false, reason: 'web' }
+  }
+
+  try {
+    const response = await fetch(UPDATE_URL, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'X-Bridge-Version': BUILD_VERSION,
+      },
+    })
+
+    if (!response.ok) {
+      return { available: false, reason: `server:${response.status}` }
+    }
+
+    const manifest = await response.json()
+    const currentBundle = await getCurrentBundle()
+    const currentVersion = currentBundle || BUILD_VERSION
+
+    if (!manifest.url || !manifest.bundleId) {
+      return { available: false, reason: 'empty-manifest' }
+    }
+
+    if (manifest.bundleId === currentVersion) {
+      return { available: false, reason: 'up-to-date', currentVersion }
+    }
+
+    return {
+      available: true,
+      currentVersion,
+      version: manifest.version,
+      bundleId: manifest.bundleId,
+      url: manifest.url,
+      mandatory: !!manifest.mandatory,
+      message: manifest.message || '',
+    }
+  } catch (error) {
+    return { available: false, reason: 'error', error: String(error) }
+  }
+}
+
+export async function downloadAndApplyUpdate(bundleId, url) {
+  if (!isNative()) return false
+
+  await LiveUpdate.downloadBundle({ bundleId, url })
+  await LiveUpdate.setNextBundle({ bundleId })
+  return true
+}
+
+export async function reloadApp() {
+  if (!isNative()) return
+  await LiveUpdate.reload()
+}
+
+export async function notifyReady() {
+  if (!isNative()) return
+  await LiveUpdate.ready()
+}
