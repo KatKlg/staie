@@ -54,15 +54,18 @@ export default function App() {
 function TopBar() {
   const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, toggleTheme } = useBridgeStore()
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
+  const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
+  const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
+  const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
   const themeLabel = { dark: 'Dark mode', light: 'Light mode', system: 'System theme' }[theme]
 
   return (
     <header className="flex-shrink-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2">
-      <div className="flex items-center gap-2 sm:gap-4">
+      <div className="flex items-start sm:items-center gap-2 sm:gap-4">
         {/* Left: wordmark */}
         <button
           onClick={goHome}
-          className="h-7 sm:h-8 w-auto max-w-[100px] sm:max-w-[120px] flex-shrink-0 press-scale"
+          className="h-7 sm:h-8 w-auto max-w-[100px] sm:max-w-[120px] flex-shrink-0 press-scale mt-2 sm:mt-0"
           title="Home"
         >
           <img
@@ -72,9 +75,9 @@ function TopBar() {
           />
         </button>
 
-        {/* Center: room toggles */}
-        <nav className="flex-1 min-w-0 flex justify-center">
-          <div className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto app-scrollbar px-1 py-1">
+        {/* Center: room toggles in a glass bubble with active label */}
+        <nav className="flex-1 min-w-0 flex flex-col items-center">
+          <div className="glass-card rounded-full px-2 sm:px-3 py-1.5 flex items-center gap-0.5 sm:gap-1 overflow-x-auto app-scrollbar max-w-full">
             <RoomToggle
               active={activeSpace === 'home'}
               onClick={() => goHome()}
@@ -94,10 +97,18 @@ function TopBar() {
               />
             ))}
           </div>
+          {activeLabel && (
+            <span
+              className="mt-1 text-[10px] sm:text-[11px] font-medium tracking-wide uppercase app-text-meta truncate max-w-[120px] sm:max-w-[160px] text-center"
+              style={{ color: activeColor }}
+            >
+              {activeLabel}
+            </span>
+          )}
         </nav>
 
         {/* Right: theme + people */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 mt-2 sm:mt-0">
           <button
             onClick={toggleTheme}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex items-center justify-center"
