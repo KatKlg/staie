@@ -12,7 +12,7 @@ Output JSON with these fields:
 - request: what would help them feel met
 - confidence: number 0-100 (be honest)
 - moves: array of communication moves. Choose from: Sharing experience, Asking, Explaining / Clarifying, Defending intention, Validating, Repairing, Changing topic, Withdrawing.
-- bridgeTranslation: one neutral sentence explaining how the other person might naturally read this, without diagnosing or rewriting
+- neutralTranslation: one neutral sentence explaining how the other person might naturally read this, without diagnosing or rewriting
 - suggestions: array of 2-4 casual, short suggestions the other person could try. Examples: "You could ask something about this", "This is probably not the moment to problem-solve", "Try reacting to the vibe first", "Ask what made them share this". Keep them natural, not robotic.
 
 Rules:
@@ -53,11 +53,11 @@ Rules:
 - Prefer "What was that like?" over "Why did you do that?"
 - For rants: validate first, then ask if they want to talk more.
 - For music: ask about the vibe, recommendation, or memory tied to the song.
-- For bridge: use curiosity before conclusions.
+- For deep: use curiosity before conclusions.
 
 Output: array of question or response strings. Keep them short and natural. JSON only.`,
 
-  bridge: `You are a casual staie assistant inside a private chat app. The current space description is in the input. Explain the message in a way the other person is most likely to understand, without rewriting it or changing its meaning.
+  translation: `You are a casual staie assistant inside a private chat app. The current space description is in the input. Explain the message in a way the other person is most likely to understand, without rewriting it or changing its meaning.
 
 Output JSON:
 {
@@ -249,7 +249,7 @@ function getMockResponse(agentKey, payload) {
       request: 'A question or reflection rather than a quick fix (mock)',
       confidence,
       moves: ['Sharing experience'],
-      bridgeTranslation: 'This person may be trying to share something important and is hoping the response will stay curious.',
+      neutralTranslation: 'This person may be trying to share something important and is hoping the response will stay curious.',
       suggestions: [
         'You could ask what part matters most to them',
         'Try reflecting back what you heard before adding your own take',
@@ -275,7 +275,7 @@ function getMockResponse(agentKey, payload) {
     ]
   }
 
-  if (agentKey === 'bridge') {
+  if (agentKey === 'translation') {
     return {
       translation: 'The person may be sharing an experience and hoping the response will first understand before moving to solutions.',
     }

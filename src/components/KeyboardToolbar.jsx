@@ -32,7 +32,7 @@ const SPACE_DEFAULTS = {
   rants: ['rant_land', 'validate', 'ask_need', 'comfort'],
   thoughts: ['thought_why', 'thought_relate', 'ask_more', 'reflect'],
   life: ['life_follow', 'life_congrats', 'ask_more', 'share'],
-  bridge: ['acknowledge', 'reflect', 'ask_more', 'share'],
+  deep: ['acknowledge', 'reflect', 'ask_more', 'share'],
 }
 
 const EMOTION_SUGGESTIONS = {
@@ -89,7 +89,7 @@ function getResponseSuggestions(lastTurn, space) {
   const candidates = []
 
   // Space-specific defaults first (so they always feel relevant to the room)
-  candidates.push(...(SPACE_DEFAULTS[space?.id] || SPACE_DEFAULTS.bridge))
+  candidates.push(...(SPACE_DEFAULTS[space?.id] || SPACE_DEFAULTS.deep))
 
   // Then add suggestions based on the actual analysis
   candidates.push(...getEmotionSuggestions(analysis.emotion))

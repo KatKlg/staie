@@ -414,8 +414,8 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
   const analysis = turn?.analysis
 
   const suggestions = []
-  if (analysis?.bridgeTranslation) {
-    suggestions.push({ label: 'Possible reading', text: analysis.bridgeTranslation })
+  if (analysis?.neutralTranslation) {
+    suggestions.push({ label: 'Possible reading', text: analysis.neutralTranslation })
   }
   if (Array.isArray(analysis?.suggestions) && analysis.suggestions.length > 0) {
     suggestions.push({ label: 'Try this', text: analysis.suggestions[0] })

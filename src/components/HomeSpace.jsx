@@ -27,10 +27,10 @@ export default function HomeSpace() {
     })
     .slice(0, 4)
 
-  const bridgeSpace = spaces.find((s) => s.id === 'bridge')
-  const bridgeThreads = threads.filter((t) => t.spaceId === 'bridge')
-  const lastBridgeTurn = sortByCreatedAt(
-    turns.filter((t) => bridgeThreads.some((th) => th.id === t.threadId)),
+  const deepSpace = spaces.find((s) => s.id === 'deep')
+  const deepThreads = threads.filter((t) => t.spaceId === 'deep')
+  const lastDeepTurn = sortByCreatedAt(
+    turns.filter((t) => deepThreads.some((th) => th.id === t.threadId)),
     'desc'
   )[0]
 
@@ -52,21 +52,21 @@ export default function HomeSpace() {
           </p>
         </div>
 
-        {/* staie summary card */}
+        {/* Deep summary card */}
         <div className="rounded-[var(--radius-lg)] glass-card p-5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-40 h-40 rounded-full opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle, ${bridgeSpace?.color || '#4f46e5'} 0%, transparent 70%)` }} />
+          <div className="absolute top-0 right-0 w-40 h-40 rounded-full opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle, ${deepSpace?.color || '#4f46e5'} 0%, transparent 70%)` }} />
           <div className="relative">
             <div className="flex items-center gap-2 mb-3">
-              <span className="text-2xl">{bridgeSpace?.emoji}</span>
-              <span className="text-[15px] font-semibold app-text-primary">staie space</span>
+              <span className="text-2xl">{deepSpace?.emoji}</span>
+              <span className="text-[15px] font-semibold app-text-primary">Deep space</span>
             </div>
             <p className="text-[14px] app-text-secondary leading-relaxed mb-4">
-              {lastBridgeTurn
-                ? `Last talked about “${bridgeThreads.find((t) => t.id === lastBridgeTurn.threadId)?.name || 'understanding'}.”`
+              {lastDeepTurn
+                ? `Last talked about “${deepThreads.find((t) => t.id === lastDeepTurn.threadId)?.name || 'understanding'}.”`
                 : 'Start a conversation about something that needs understanding.'}
             </p>
             <button
-              onClick={() => setSpace('bridge')}
+              onClick={() => setSpace('deep')}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium app-accent-bg text-white app-shadow press-scale"
             >
               Continue talking

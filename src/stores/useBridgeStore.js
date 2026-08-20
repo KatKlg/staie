@@ -51,7 +51,7 @@ const seedSpaces = [
   { id: 'photos', name: 'Photos', emoji: '🖼️', description: 'Moments and memories', color: '#ec4899' },
   { id: 'thoughts', name: 'Thoughts', emoji: '💭', description: 'Random thoughts', color: '#8b5cf6' },
   { id: 'rants', name: 'Rants', emoji: '🌶️', description: 'Let it out', color: '#ef4444' },
-  { id: 'bridge', name: 'staie', emoji: '🌊', description: 'Conversations for understanding', color: '#4f46e5' },
+  { id: 'deep', name: 'Deep', emoji: '🌊', description: 'Conversations for understanding', color: '#4f46e5' },
 ]
 
 
@@ -90,7 +90,7 @@ export const useBridgeStore = create(
       draftInput: '',
       selectedVersionId: 1,
       selectedThreadId: 2,
-      selectedSpaceId: 'bridge',
+      selectedSpaceId: 'deep',
       currentUserId: 'alex',
   participants: [USERS.alex, USERS.kat],
   conversationName: 'staie',
@@ -608,7 +608,7 @@ export const useBridgeStore = create(
   }),
 }), {
   name: 'staie-store-v0.3.3',
-  version: 1,
+  version: 2,
   migrate: (persistedState, version) => {
     const state = { ...persistedState }
     if (version < 1) {
@@ -623,6 +623,47 @@ export const useBridgeStore = create(
           ...t,
           createdAt: t.createdAt || new Date(Date.now() - (state.threads.length - i) * 1000).toISOString(),
         }))
+      }
+    }
+    if (version < 2) {
+      // Rename the 'bridge' space to 'deep' and the bridgeTranslation field.
+      if (Array.isArray(state.spaces)) {
+        state.spaces = state.spaces.map((s) =>
+          s.id === 'bridge'
+            ? { ...s, id: 'deep', name: s.name === 'Bridge' || s.name === 'staie' ? 'Deep' : s.name }
+            : s,
+        )
+      }
+      if (Array.isArray(state.threads)) {
+        state.threads = state.threads.map((t) =>
+          t.spaceId === 'bridge' ? { ...t, spaceId: 'deep' } : t,
+        )
+      }
+      if (Array.isArray(state.turns)) {
+        state.turns = state.turns.map((t) => {
+          if (t.spaceId === 'bridge') {
+            t = { ...t, spaceId: 'deep' }
+          }
+          if (t.thread?.spaceId === 'bridge') {
+            t = { ...t, thread: { ...t.thread, spaceId: 'deep' } }
+          }
+          if (t.analysis?.bridgeTranslation !== undefined) {
+            const { bridgeTranslation, ...restAnalysis } = t.analysis
+            t = { ...t, analysis: { ...restAnalysis, neutralTranslation: bridgeTranslation } }
+          }
+          return t
+        })
+      }
+      if (state.selectedSpaceId === 'bridge') {
+        state.selectedSpaceId = 'deep'
+      }
+      if (state.activeSpace === 'bridge') {
+        state.activeSpace = 'deep'
+      }
+      if (state.spaceLastView) {
+        state.spaceLastView = Object.fromEntries(
+          Object.entries(state.spaceLastView).map(([k, v]) => [k === 'bridge' ? 'deep' : k, v]),
+        )
       }
     }
     return state

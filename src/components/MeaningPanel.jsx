@@ -19,7 +19,7 @@ export default function MeaningPanel({ turn }) {
     )
   }
 
-  const { emotion, need, fear, request, confidence, bridgeTranslation, suggestions } = turn.analysis
+  const { emotion, need, fear, request, confidence, neutralTranslation, suggestions } = turn.analysis
   const versions = Array.isArray(turn.versions) ? turn.versions : []
   const activeVersion = versions.find((v) => v.id === selectedVersionId) || versions[versions.length - 1] || { id: 1, kind: 'original', text: turn.text, createdAt: turn.time }
   const previousVersion = versions.find((v) => v.id === activeVersion.id - 1) || versions[versions.length - 2] || null
@@ -51,12 +51,12 @@ export default function MeaningPanel({ turn }) {
         <MeaningCard label="What would help" value={request} icon={RequestIcon} />
       </div>
 
-      {bridgeTranslation && (
+      {neutralTranslation && (
         <div className="rounded-xl border border-[var(--border)] app-surface-secondary p-3">
           <div className="text-[11px] app-text-meta uppercase tracking-wide mb-1.5">Possible reading</div>
-          <div className="text-[13px] leading-relaxed app-text-primary italic mb-2">“{bridgeTranslation}”</div>
+          <div className="text-[13px] leading-relaxed app-text-primary italic mb-2">“{neutralTranslation}”</div>
           <button
-            onClick={() => insertIntoReply(bridgeTranslation)}
+            onClick={() => insertIntoReply(neutralTranslation)}
             className="text-[12px] font-medium app-text-ai hover:opacity-80 transition-opacity"
           >
             Use in reply →

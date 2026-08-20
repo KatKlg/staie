@@ -1,7 +1,7 @@
 export const seedThreads = [
   {
     id: 1,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "Can we actually talk about it?",
     kind: "thread",
     state: "open",
@@ -61,7 +61,7 @@ export const seedThreads = [
   },
   {
     id: 7,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "Do you think we're actually happy?",
     kind: "thread",
     state: "open",
@@ -81,7 +81,7 @@ export const seedThreads = [
   },
   {
     id: 9,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "A friend drifting away",
     kind: "thread",
     state: "open",
@@ -101,7 +101,7 @@ export const seedThreads = [
   },
   {
     id: 11,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "You don't have to fix it",
     kind: "thread",
     state: "open",
@@ -121,7 +121,7 @@ export const seedThreads = [
   },
   {
     id: 13,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "Money and embarrassment",
     kind: "thread",
     state: "open",
@@ -131,7 +131,7 @@ export const seedThreads = [
   },
   {
     id: 14,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "I don't think I want the same life you do",
     kind: "thread",
     state: "open",
@@ -151,7 +151,7 @@ export const seedThreads = [
   },
   {
     id: 16,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "A deep talk about parents",
     kind: "thread",
     state: "open",
@@ -181,7 +181,7 @@ export const seedThreads = [
   },
   {
     id: 19,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "I know you were joking, but…",
     kind: "thread",
     state: "open",
@@ -241,7 +241,7 @@ export const seedThreads = [
   },
   {
     id: 25,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The friend who never asks",
     kind: "thread",
     state: "open",
@@ -261,7 +261,7 @@ export const seedThreads = [
   },
   {
     id: 27,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "Jealous of an old memory",
     kind: "thread",
     state: "open",
@@ -291,7 +291,7 @@ export const seedThreads = [
   },
   {
     id: 30,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The “we need to stop saying maybe",
     kind: "thread",
     state: "open",
@@ -321,7 +321,7 @@ export const seedThreads = [
   },
   {
     id: 33,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "Do you actually listen?",
     kind: "thread",
     state: "open",
@@ -341,7 +341,7 @@ export const seedThreads = [
   },
   {
     id: 35,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "A fight about dishes that isn't about dishes",
     kind: "thread",
     state: "open",
@@ -351,7 +351,7 @@ export const seedThreads = [
   },
   {
     id: 36,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The future pet name",
     kind: "thread",
     state: "open",
@@ -371,7 +371,7 @@ export const seedThreads = [
   },
   {
     id: 38,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The missed anniversary",
     kind: "thread",
     state: "open",
@@ -381,7 +381,7 @@ export const seedThreads = [
   },
   {
     id: 39,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The friend who gives bad advice",
     kind: "thread",
     state: "open",
@@ -451,7 +451,7 @@ export const seedThreads = [
   },
   {
     id: 46,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The honest compliment",
     kind: "thread",
     state: "open",
@@ -461,7 +461,7 @@ export const seedThreads = [
   },
   {
     id: 47,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "The “what if we don't stay friends?” talk",
     kind: "thread",
     state: "open",
@@ -481,7 +481,7 @@ export const seedThreads = [
   },
   {
     id: 49,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "We don't have to agree",
     kind: "thread",
     state: "open",
@@ -491,7 +491,7 @@ export const seedThreads = [
   },
   {
     id: 50,
-    spaceId: "bridge",
+    spaceId: "deep",
     name: "Stay a little longer",
     kind: "thread",
     state: "open",
@@ -529,7 +529,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -562,7 +562,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -595,7 +595,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -628,7 +628,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -661,7 +661,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -694,7 +694,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -727,7 +727,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -760,7 +760,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -793,7 +793,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -826,7 +826,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -859,7 +859,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -892,7 +892,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -925,7 +925,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -958,7 +958,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -991,7 +991,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1024,7 +1024,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1057,7 +1057,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1090,7 +1090,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1123,7 +1123,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1156,7 +1156,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1189,7 +1189,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1222,7 +1222,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1255,7 +1255,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1288,7 +1288,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1321,7 +1321,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1354,7 +1354,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1387,7 +1387,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1420,7 +1420,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1453,7 +1453,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1486,7 +1486,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1519,7 +1519,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1552,7 +1552,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1585,7 +1585,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1618,7 +1618,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1651,7 +1651,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1684,7 +1684,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1717,7 +1717,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1750,7 +1750,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1783,7 +1783,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1816,7 +1816,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1849,7 +1849,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1882,7 +1882,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1915,7 +1915,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1948,7 +1948,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -1981,7 +1981,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2014,7 +2014,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2047,7 +2047,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2080,7 +2080,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2113,7 +2113,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2146,7 +2146,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2179,7 +2179,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2212,7 +2212,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2245,7 +2245,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2278,7 +2278,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2311,7 +2311,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2344,7 +2344,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2377,7 +2377,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2410,7 +2410,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2443,7 +2443,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2476,7 +2476,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2509,7 +2509,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2542,7 +2542,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2575,7 +2575,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2608,7 +2608,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2641,7 +2641,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2674,7 +2674,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2707,7 +2707,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2740,7 +2740,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2773,7 +2773,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2806,7 +2806,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2839,7 +2839,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2872,7 +2872,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2905,7 +2905,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2938,7 +2938,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -2971,7 +2971,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3004,7 +3004,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3037,7 +3037,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3070,7 +3070,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3103,7 +3103,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3136,7 +3136,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3169,7 +3169,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3202,7 +3202,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3235,7 +3235,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3268,7 +3268,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3301,7 +3301,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3334,7 +3334,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3367,7 +3367,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3400,7 +3400,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3433,7 +3433,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3466,7 +3466,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3499,7 +3499,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3532,7 +3532,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3565,7 +3565,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3598,7 +3598,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3631,7 +3631,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3664,7 +3664,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3697,7 +3697,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3730,7 +3730,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3763,7 +3763,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3796,7 +3796,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3829,7 +3829,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3862,7 +3862,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3895,7 +3895,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3928,7 +3928,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3961,7 +3961,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -3994,7 +3994,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4027,7 +4027,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4060,7 +4060,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4093,7 +4093,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4126,7 +4126,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4159,7 +4159,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4192,7 +4192,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4225,7 +4225,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4258,7 +4258,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4291,7 +4291,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4324,7 +4324,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4357,7 +4357,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4390,7 +4390,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4423,7 +4423,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4456,7 +4456,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4489,7 +4489,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4522,7 +4522,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4555,7 +4555,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4588,7 +4588,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4621,7 +4621,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4654,7 +4654,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4687,7 +4687,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4720,7 +4720,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4753,7 +4753,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4786,7 +4786,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4819,7 +4819,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4852,7 +4852,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4885,7 +4885,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4918,7 +4918,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4951,7 +4951,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -4984,7 +4984,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5017,7 +5017,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5050,7 +5050,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5083,7 +5083,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5116,7 +5116,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5149,7 +5149,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5182,7 +5182,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5215,7 +5215,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5248,7 +5248,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5281,7 +5281,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5314,7 +5314,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5347,7 +5347,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5380,7 +5380,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5413,7 +5413,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5446,7 +5446,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5479,7 +5479,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5512,7 +5512,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5545,7 +5545,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5578,7 +5578,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5611,7 +5611,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5644,7 +5644,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5677,7 +5677,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5710,7 +5710,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5743,7 +5743,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5776,7 +5776,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5809,7 +5809,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5842,7 +5842,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5875,7 +5875,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5908,7 +5908,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5941,7 +5941,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -5974,7 +5974,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6007,7 +6007,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6040,7 +6040,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6073,7 +6073,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6106,7 +6106,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6139,7 +6139,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6172,7 +6172,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6205,7 +6205,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6238,7 +6238,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6271,7 +6271,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6304,7 +6304,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6337,7 +6337,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6370,7 +6370,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6403,7 +6403,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6436,7 +6436,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6469,7 +6469,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6502,7 +6502,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6535,7 +6535,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6568,7 +6568,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6601,7 +6601,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6634,7 +6634,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6667,7 +6667,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6700,7 +6700,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6733,7 +6733,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6766,7 +6766,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6799,7 +6799,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6832,7 +6832,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6865,7 +6865,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6898,7 +6898,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6931,7 +6931,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6964,7 +6964,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -6997,7 +6997,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7030,7 +7030,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7063,7 +7063,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7096,7 +7096,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7129,7 +7129,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7162,7 +7162,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7195,7 +7195,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7228,7 +7228,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7261,7 +7261,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7294,7 +7294,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7327,7 +7327,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7360,7 +7360,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7393,7 +7393,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7426,7 +7426,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7459,7 +7459,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7492,7 +7492,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7525,7 +7525,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7558,7 +7558,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7591,7 +7591,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7624,7 +7624,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7657,7 +7657,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7690,7 +7690,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7723,7 +7723,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7756,7 +7756,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7789,7 +7789,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7822,7 +7822,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7855,7 +7855,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7888,7 +7888,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7921,7 +7921,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7954,7 +7954,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -7987,7 +7987,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8020,7 +8020,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8053,7 +8053,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8086,7 +8086,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8119,7 +8119,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8152,7 +8152,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8185,7 +8185,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8218,7 +8218,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8251,7 +8251,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8284,7 +8284,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8317,7 +8317,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8350,7 +8350,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8383,7 +8383,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8416,7 +8416,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8449,7 +8449,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8482,7 +8482,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8515,7 +8515,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8548,7 +8548,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8581,7 +8581,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8614,7 +8614,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8647,7 +8647,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8680,7 +8680,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8713,7 +8713,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8746,7 +8746,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8779,7 +8779,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8812,7 +8812,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8845,7 +8845,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8878,7 +8878,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8911,7 +8911,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8944,7 +8944,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -8977,7 +8977,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9010,7 +9010,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9043,7 +9043,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9076,7 +9076,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9109,7 +9109,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9142,7 +9142,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9175,7 +9175,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9208,7 +9208,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9241,7 +9241,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9274,7 +9274,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9307,7 +9307,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9340,7 +9340,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9373,7 +9373,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9406,7 +9406,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9439,7 +9439,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9472,7 +9472,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9505,7 +9505,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9538,7 +9538,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9571,7 +9571,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9604,7 +9604,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9637,7 +9637,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9670,7 +9670,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9703,7 +9703,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9736,7 +9736,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9769,7 +9769,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9802,7 +9802,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9835,7 +9835,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9868,7 +9868,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9901,7 +9901,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9934,7 +9934,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -9967,7 +9967,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10000,7 +10000,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10033,7 +10033,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10066,7 +10066,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10099,7 +10099,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10132,7 +10132,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10165,7 +10165,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10198,7 +10198,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10231,7 +10231,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10264,7 +10264,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10297,7 +10297,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10330,7 +10330,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10363,7 +10363,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10396,7 +10396,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10429,7 +10429,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10462,7 +10462,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10495,7 +10495,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10528,7 +10528,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10561,7 +10561,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10594,7 +10594,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10627,7 +10627,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10660,7 +10660,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10693,7 +10693,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10726,7 +10726,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10759,7 +10759,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10792,7 +10792,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10825,7 +10825,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10858,7 +10858,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10891,7 +10891,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10924,7 +10924,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10957,7 +10957,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -10990,7 +10990,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11023,7 +11023,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11056,7 +11056,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11089,7 +11089,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11122,7 +11122,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11155,7 +11155,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11188,7 +11188,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11221,7 +11221,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11254,7 +11254,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11287,7 +11287,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11320,7 +11320,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11353,7 +11353,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11386,7 +11386,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11419,7 +11419,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11452,7 +11452,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11485,7 +11485,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11518,7 +11518,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11551,7 +11551,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11584,7 +11584,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11617,7 +11617,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11650,7 +11650,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11683,7 +11683,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11716,7 +11716,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11749,7 +11749,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11782,7 +11782,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11815,7 +11815,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11848,7 +11848,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11881,7 +11881,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11914,7 +11914,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11947,7 +11947,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -11980,7 +11980,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12013,7 +12013,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12046,7 +12046,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12079,7 +12079,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12112,7 +12112,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12145,7 +12145,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12178,7 +12178,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12211,7 +12211,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12244,7 +12244,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12277,7 +12277,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12310,7 +12310,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12343,7 +12343,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12376,7 +12376,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12409,7 +12409,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12442,7 +12442,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12475,7 +12475,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12508,7 +12508,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12541,7 +12541,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12574,7 +12574,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12607,7 +12607,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12640,7 +12640,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12673,7 +12673,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12706,7 +12706,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12739,7 +12739,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12772,7 +12772,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12805,7 +12805,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12838,7 +12838,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12871,7 +12871,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12904,7 +12904,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12937,7 +12937,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -12970,7 +12970,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13003,7 +13003,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13036,7 +13036,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13069,7 +13069,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13102,7 +13102,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13135,7 +13135,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13168,7 +13168,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13201,7 +13201,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13234,7 +13234,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13267,7 +13267,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13300,7 +13300,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13333,7 +13333,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13366,7 +13366,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13399,7 +13399,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13432,7 +13432,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13465,7 +13465,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13498,7 +13498,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13531,7 +13531,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13564,7 +13564,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13597,7 +13597,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13630,7 +13630,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13663,7 +13663,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13696,7 +13696,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13729,7 +13729,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13762,7 +13762,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13795,7 +13795,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13828,7 +13828,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13861,7 +13861,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13894,7 +13894,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13927,7 +13927,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13960,7 +13960,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -13993,7 +13993,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14026,7 +14026,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14059,7 +14059,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14092,7 +14092,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14125,7 +14125,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14158,7 +14158,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14191,7 +14191,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14224,7 +14224,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14257,7 +14257,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14290,7 +14290,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14323,7 +14323,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14356,7 +14356,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14389,7 +14389,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14422,7 +14422,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14455,7 +14455,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14488,7 +14488,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14521,7 +14521,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14554,7 +14554,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14587,7 +14587,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14620,7 +14620,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14653,7 +14653,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14686,7 +14686,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14719,7 +14719,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14752,7 +14752,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14785,7 +14785,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14818,7 +14818,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14851,7 +14851,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14884,7 +14884,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14917,7 +14917,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14950,7 +14950,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -14983,7 +14983,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15016,7 +15016,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15049,7 +15049,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15082,7 +15082,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15115,7 +15115,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15148,7 +15148,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15181,7 +15181,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15214,7 +15214,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15247,7 +15247,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15280,7 +15280,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15313,7 +15313,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15346,7 +15346,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15379,7 +15379,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15412,7 +15412,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15445,7 +15445,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15478,7 +15478,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15511,7 +15511,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15544,7 +15544,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15577,7 +15577,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15610,7 +15610,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15643,7 +15643,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15676,7 +15676,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15709,7 +15709,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15742,7 +15742,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15775,7 +15775,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15808,7 +15808,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15841,7 +15841,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15874,7 +15874,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15907,7 +15907,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15940,7 +15940,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -15973,7 +15973,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16006,7 +16006,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16039,7 +16039,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16072,7 +16072,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16105,7 +16105,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16138,7 +16138,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16171,7 +16171,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16204,7 +16204,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16237,7 +16237,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16270,7 +16270,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16303,7 +16303,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16336,7 +16336,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16369,7 +16369,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16402,7 +16402,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16435,7 +16435,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16468,7 +16468,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16501,7 +16501,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16534,7 +16534,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16567,7 +16567,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16600,7 +16600,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16633,7 +16633,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16666,7 +16666,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16699,7 +16699,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16732,7 +16732,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16765,7 +16765,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16798,7 +16798,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16831,7 +16831,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16864,7 +16864,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16897,7 +16897,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16930,7 +16930,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16963,7 +16963,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -16996,7 +16996,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17029,7 +17029,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17062,7 +17062,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17095,7 +17095,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17128,7 +17128,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17161,7 +17161,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17194,7 +17194,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17227,7 +17227,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17260,7 +17260,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17293,7 +17293,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17326,7 +17326,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17359,7 +17359,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17392,7 +17392,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17425,7 +17425,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17458,7 +17458,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17491,7 +17491,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17524,7 +17524,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17557,7 +17557,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17590,7 +17590,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17623,7 +17623,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17656,7 +17656,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17689,7 +17689,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17722,7 +17722,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17755,7 +17755,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17788,7 +17788,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17821,7 +17821,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17854,7 +17854,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17887,7 +17887,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17920,7 +17920,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17953,7 +17953,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -17986,7 +17986,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18019,7 +18019,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18052,7 +18052,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18085,7 +18085,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18118,7 +18118,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18151,7 +18151,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18184,7 +18184,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18217,7 +18217,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18250,7 +18250,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18283,7 +18283,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18316,7 +18316,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18349,7 +18349,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18382,7 +18382,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18415,7 +18415,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18448,7 +18448,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18481,7 +18481,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18514,7 +18514,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18547,7 +18547,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18580,7 +18580,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18613,7 +18613,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18646,7 +18646,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18679,7 +18679,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18712,7 +18712,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18745,7 +18745,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18778,7 +18778,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18811,7 +18811,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18844,7 +18844,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18877,7 +18877,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18910,7 +18910,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18943,7 +18943,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -18976,7 +18976,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19009,7 +19009,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19042,7 +19042,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19075,7 +19075,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19108,7 +19108,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19141,7 +19141,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19174,7 +19174,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19207,7 +19207,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19240,7 +19240,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19273,7 +19273,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19306,7 +19306,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19339,7 +19339,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19372,7 +19372,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19405,7 +19405,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19438,7 +19438,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19471,7 +19471,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19504,7 +19504,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19537,7 +19537,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19570,7 +19570,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19603,7 +19603,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19636,7 +19636,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19669,7 +19669,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19702,7 +19702,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19735,7 +19735,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19768,7 +19768,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19801,7 +19801,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19834,7 +19834,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19867,7 +19867,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19900,7 +19900,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19933,7 +19933,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19966,7 +19966,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -19999,7 +19999,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20032,7 +20032,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20065,7 +20065,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20098,7 +20098,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20131,7 +20131,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20164,7 +20164,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20197,7 +20197,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20230,7 +20230,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20263,7 +20263,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20296,7 +20296,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20329,7 +20329,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20362,7 +20362,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20395,7 +20395,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20428,7 +20428,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20461,7 +20461,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20494,7 +20494,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20527,7 +20527,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20560,7 +20560,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20593,7 +20593,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20626,7 +20626,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20659,7 +20659,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20692,7 +20692,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20725,7 +20725,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20758,7 +20758,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20791,7 +20791,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20824,7 +20824,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20857,7 +20857,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20890,7 +20890,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20923,7 +20923,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20956,7 +20956,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -20989,7 +20989,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21022,7 +21022,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21055,7 +21055,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21088,7 +21088,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21121,7 +21121,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21154,7 +21154,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21187,7 +21187,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21220,7 +21220,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21253,7 +21253,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21286,7 +21286,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21319,7 +21319,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21352,7 +21352,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21385,7 +21385,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21418,7 +21418,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21451,7 +21451,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21484,7 +21484,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21517,7 +21517,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21550,7 +21550,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21583,7 +21583,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21616,7 +21616,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21649,7 +21649,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21682,7 +21682,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21715,7 +21715,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21748,7 +21748,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21781,7 +21781,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21814,7 +21814,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21847,7 +21847,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21880,7 +21880,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21913,7 +21913,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21946,7 +21946,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -21979,7 +21979,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22012,7 +22012,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22045,7 +22045,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22078,7 +22078,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22111,7 +22111,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22144,7 +22144,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22177,7 +22177,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22210,7 +22210,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22243,7 +22243,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22276,7 +22276,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22309,7 +22309,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22342,7 +22342,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22375,7 +22375,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22408,7 +22408,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22441,7 +22441,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22474,7 +22474,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22507,7 +22507,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22540,7 +22540,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22573,7 +22573,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22606,7 +22606,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22639,7 +22639,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22672,7 +22672,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22705,7 +22705,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22738,7 +22738,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22771,7 +22771,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22804,7 +22804,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22837,7 +22837,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22870,7 +22870,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22903,7 +22903,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22936,7 +22936,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -22969,7 +22969,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23002,7 +23002,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23035,7 +23035,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23068,7 +23068,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23101,7 +23101,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23134,7 +23134,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23167,7 +23167,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23200,7 +23200,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23233,7 +23233,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23266,7 +23266,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23299,7 +23299,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23332,7 +23332,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23365,7 +23365,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23398,7 +23398,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23431,7 +23431,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23464,7 +23464,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23497,7 +23497,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23530,7 +23530,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23563,7 +23563,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23596,7 +23596,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23629,7 +23629,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23662,7 +23662,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23695,7 +23695,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23728,7 +23728,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23761,7 +23761,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23794,7 +23794,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23827,7 +23827,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23860,7 +23860,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23893,7 +23893,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23926,7 +23926,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23959,7 +23959,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -23992,7 +23992,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24025,7 +24025,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24058,7 +24058,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24091,7 +24091,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24124,7 +24124,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24157,7 +24157,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24190,7 +24190,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24223,7 +24223,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24256,7 +24256,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24289,7 +24289,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24322,7 +24322,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24355,7 +24355,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24388,7 +24388,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24421,7 +24421,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24454,7 +24454,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24487,7 +24487,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24520,7 +24520,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24553,7 +24553,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24586,7 +24586,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24619,7 +24619,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24652,7 +24652,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24685,7 +24685,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24718,7 +24718,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24751,7 +24751,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24784,7 +24784,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24817,7 +24817,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24850,7 +24850,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24883,7 +24883,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24916,7 +24916,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24949,7 +24949,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -24982,7 +24982,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25015,7 +25015,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25048,7 +25048,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25081,7 +25081,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25114,7 +25114,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25147,7 +25147,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25180,7 +25180,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25213,7 +25213,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25246,7 +25246,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25279,7 +25279,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25312,7 +25312,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25345,7 +25345,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25378,7 +25378,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25411,7 +25411,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25444,7 +25444,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25477,7 +25477,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25510,7 +25510,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25543,7 +25543,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25576,7 +25576,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25609,7 +25609,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25642,7 +25642,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25675,7 +25675,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25708,7 +25708,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25741,7 +25741,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25774,7 +25774,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25807,7 +25807,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25840,7 +25840,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25873,7 +25873,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25906,7 +25906,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25939,7 +25939,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -25972,7 +25972,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26005,7 +26005,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26038,7 +26038,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26071,7 +26071,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26104,7 +26104,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26137,7 +26137,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26170,7 +26170,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26203,7 +26203,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26236,7 +26236,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26269,7 +26269,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26302,7 +26302,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26335,7 +26335,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26368,7 +26368,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26401,7 +26401,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26434,7 +26434,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26467,7 +26467,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26500,7 +26500,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26533,7 +26533,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26566,7 +26566,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26599,7 +26599,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26632,7 +26632,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26665,7 +26665,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26698,7 +26698,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26731,7 +26731,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26764,7 +26764,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26797,7 +26797,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26830,7 +26830,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26863,7 +26863,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26896,7 +26896,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26929,7 +26929,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26962,7 +26962,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -26995,7 +26995,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27028,7 +27028,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27061,7 +27061,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27094,7 +27094,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27127,7 +27127,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27160,7 +27160,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27193,7 +27193,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27226,7 +27226,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27259,7 +27259,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27292,7 +27292,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27325,7 +27325,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27358,7 +27358,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27391,7 +27391,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27424,7 +27424,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27457,7 +27457,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27490,7 +27490,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27523,7 +27523,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27556,7 +27556,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27589,7 +27589,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27622,7 +27622,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27655,7 +27655,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27688,7 +27688,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27721,7 +27721,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27754,7 +27754,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27787,7 +27787,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27820,7 +27820,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27853,7 +27853,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27886,7 +27886,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27919,7 +27919,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27952,7 +27952,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -27985,7 +27985,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28018,7 +28018,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28051,7 +28051,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28084,7 +28084,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28117,7 +28117,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28150,7 +28150,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28183,7 +28183,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28216,7 +28216,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28249,7 +28249,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28282,7 +28282,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28315,7 +28315,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28348,7 +28348,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28381,7 +28381,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28414,7 +28414,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28447,7 +28447,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28480,7 +28480,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28513,7 +28513,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28546,7 +28546,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28579,7 +28579,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28612,7 +28612,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28645,7 +28645,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28678,7 +28678,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28711,7 +28711,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28744,7 +28744,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28777,7 +28777,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28810,7 +28810,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28843,7 +28843,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28876,7 +28876,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28909,7 +28909,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28942,7 +28942,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -28975,7 +28975,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29008,7 +29008,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29041,7 +29041,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29074,7 +29074,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29107,7 +29107,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29140,7 +29140,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29173,7 +29173,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29206,7 +29206,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29239,7 +29239,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29272,7 +29272,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29305,7 +29305,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29338,7 +29338,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29371,7 +29371,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29404,7 +29404,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29437,7 +29437,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29470,7 +29470,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29503,7 +29503,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29536,7 +29536,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29569,7 +29569,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29602,7 +29602,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29635,7 +29635,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29668,7 +29668,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29701,7 +29701,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29734,7 +29734,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29767,7 +29767,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29800,7 +29800,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29833,7 +29833,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29866,7 +29866,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29899,7 +29899,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29932,7 +29932,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29965,7 +29965,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -29998,7 +29998,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30031,7 +30031,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30064,7 +30064,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30097,7 +30097,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30130,7 +30130,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30163,7 +30163,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30196,7 +30196,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30229,7 +30229,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30262,7 +30262,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30295,7 +30295,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30328,7 +30328,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30361,7 +30361,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30394,7 +30394,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30427,7 +30427,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30460,7 +30460,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30493,7 +30493,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30526,7 +30526,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30559,7 +30559,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30592,7 +30592,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30625,7 +30625,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30658,7 +30658,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30691,7 +30691,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30724,7 +30724,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30757,7 +30757,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30790,7 +30790,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30823,7 +30823,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30856,7 +30856,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30889,7 +30889,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30922,7 +30922,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30955,7 +30955,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -30988,7 +30988,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31021,7 +31021,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31054,7 +31054,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31087,7 +31087,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31120,7 +31120,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31153,7 +31153,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31186,7 +31186,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31219,7 +31219,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31252,7 +31252,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31285,7 +31285,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31318,7 +31318,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31351,7 +31351,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31384,7 +31384,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31417,7 +31417,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31450,7 +31450,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31483,7 +31483,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31516,7 +31516,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31549,7 +31549,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31582,7 +31582,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31615,7 +31615,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31648,7 +31648,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31681,7 +31681,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31714,7 +31714,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31747,7 +31747,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31780,7 +31780,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31813,7 +31813,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31846,7 +31846,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31879,7 +31879,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31912,7 +31912,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31945,7 +31945,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -31978,7 +31978,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32011,7 +32011,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32044,7 +32044,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32077,7 +32077,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32110,7 +32110,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32143,7 +32143,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32176,7 +32176,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32209,7 +32209,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32242,7 +32242,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32275,7 +32275,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32308,7 +32308,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32341,7 +32341,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32374,7 +32374,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32407,7 +32407,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32440,7 +32440,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32473,7 +32473,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32506,7 +32506,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32539,7 +32539,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32572,7 +32572,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32605,7 +32605,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32638,7 +32638,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32671,7 +32671,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32704,7 +32704,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32737,7 +32737,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32770,7 +32770,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32803,7 +32803,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32836,7 +32836,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32869,7 +32869,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32902,7 +32902,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32935,7 +32935,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -32968,7 +32968,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33001,7 +33001,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33034,7 +33034,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33067,7 +33067,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33100,7 +33100,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33133,7 +33133,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33166,7 +33166,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33199,7 +33199,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33232,7 +33232,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33265,7 +33265,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33298,7 +33298,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33331,7 +33331,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33364,7 +33364,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33397,7 +33397,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33430,7 +33430,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33463,7 +33463,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33496,7 +33496,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33529,7 +33529,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33562,7 +33562,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33595,7 +33595,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33628,7 +33628,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33661,7 +33661,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33694,7 +33694,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33727,7 +33727,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33760,7 +33760,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33793,7 +33793,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33826,7 +33826,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33859,7 +33859,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33892,7 +33892,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33925,7 +33925,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33958,7 +33958,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -33991,7 +33991,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34024,7 +34024,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34057,7 +34057,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34090,7 +34090,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34123,7 +34123,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34156,7 +34156,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34189,7 +34189,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34222,7 +34222,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34255,7 +34255,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34288,7 +34288,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34321,7 +34321,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34354,7 +34354,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34387,7 +34387,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34420,7 +34420,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34453,7 +34453,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34486,7 +34486,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34519,7 +34519,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34552,7 +34552,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34585,7 +34585,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34618,7 +34618,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34651,7 +34651,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34684,7 +34684,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34717,7 +34717,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34750,7 +34750,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34783,7 +34783,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34816,7 +34816,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34849,7 +34849,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34882,7 +34882,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34915,7 +34915,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34948,7 +34948,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -34981,7 +34981,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35014,7 +35014,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35047,7 +35047,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35080,7 +35080,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35113,7 +35113,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35146,7 +35146,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35179,7 +35179,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35212,7 +35212,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35245,7 +35245,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35278,7 +35278,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35311,7 +35311,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35344,7 +35344,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35377,7 +35377,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35410,7 +35410,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35443,7 +35443,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35476,7 +35476,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35509,7 +35509,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35542,7 +35542,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35575,7 +35575,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35608,7 +35608,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35641,7 +35641,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35674,7 +35674,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35707,7 +35707,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35740,7 +35740,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35773,7 +35773,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35806,7 +35806,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35839,7 +35839,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35872,7 +35872,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35905,7 +35905,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35938,7 +35938,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -35971,7 +35971,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36004,7 +36004,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36037,7 +36037,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36070,7 +36070,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36103,7 +36103,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36136,7 +36136,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36169,7 +36169,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36202,7 +36202,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36235,7 +36235,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36268,7 +36268,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36301,7 +36301,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36334,7 +36334,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36367,7 +36367,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36400,7 +36400,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36433,7 +36433,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36466,7 +36466,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36499,7 +36499,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36532,7 +36532,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36565,7 +36565,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36598,7 +36598,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36631,7 +36631,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36664,7 +36664,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36697,7 +36697,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36730,7 +36730,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36763,7 +36763,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36796,7 +36796,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36829,7 +36829,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36862,7 +36862,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36895,7 +36895,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36928,7 +36928,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36961,7 +36961,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -36994,7 +36994,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37027,7 +37027,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37060,7 +37060,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37093,7 +37093,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37126,7 +37126,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37159,7 +37159,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37192,7 +37192,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37225,7 +37225,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37258,7 +37258,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37291,7 +37291,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37324,7 +37324,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37357,7 +37357,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37390,7 +37390,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37423,7 +37423,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37456,7 +37456,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37489,7 +37489,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37522,7 +37522,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37555,7 +37555,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37588,7 +37588,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37621,7 +37621,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37654,7 +37654,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37687,7 +37687,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37720,7 +37720,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37753,7 +37753,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37786,7 +37786,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37819,7 +37819,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37852,7 +37852,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37885,7 +37885,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37918,7 +37918,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37951,7 +37951,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -37984,7 +37984,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38017,7 +38017,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38050,7 +38050,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38083,7 +38083,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38116,7 +38116,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38149,7 +38149,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38182,7 +38182,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38215,7 +38215,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38248,7 +38248,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38281,7 +38281,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38314,7 +38314,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38347,7 +38347,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38380,7 +38380,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38413,7 +38413,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38446,7 +38446,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38479,7 +38479,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38512,7 +38512,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38545,7 +38545,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38578,7 +38578,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38611,7 +38611,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38644,7 +38644,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38677,7 +38677,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38710,7 +38710,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38743,7 +38743,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38776,7 +38776,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38809,7 +38809,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38842,7 +38842,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38875,7 +38875,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38908,7 +38908,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38941,7 +38941,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -38974,7 +38974,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39007,7 +39007,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39040,7 +39040,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39073,7 +39073,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39106,7 +39106,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39139,7 +39139,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39172,7 +39172,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39205,7 +39205,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39238,7 +39238,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39271,7 +39271,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39304,7 +39304,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39337,7 +39337,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39370,7 +39370,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39403,7 +39403,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39436,7 +39436,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39469,7 +39469,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39502,7 +39502,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39535,7 +39535,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39568,7 +39568,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39601,7 +39601,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39634,7 +39634,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39667,7 +39667,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39700,7 +39700,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39733,7 +39733,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39766,7 +39766,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39799,7 +39799,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39832,7 +39832,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39865,7 +39865,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39898,7 +39898,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39931,7 +39931,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39964,7 +39964,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -39997,7 +39997,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40030,7 +40030,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40063,7 +40063,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40096,7 +40096,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40129,7 +40129,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40162,7 +40162,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40195,7 +40195,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40228,7 +40228,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40261,7 +40261,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40294,7 +40294,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40327,7 +40327,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40360,7 +40360,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40393,7 +40393,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40426,7 +40426,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40459,7 +40459,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40492,7 +40492,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40525,7 +40525,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40558,7 +40558,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40591,7 +40591,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40624,7 +40624,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40657,7 +40657,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40690,7 +40690,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40723,7 +40723,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40756,7 +40756,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40789,7 +40789,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40822,7 +40822,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40855,7 +40855,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40888,7 +40888,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40921,7 +40921,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40954,7 +40954,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -40987,7 +40987,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41020,7 +41020,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41053,7 +41053,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41086,7 +41086,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41119,7 +41119,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41152,7 +41152,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41185,7 +41185,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41218,7 +41218,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41251,7 +41251,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41284,7 +41284,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41317,7 +41317,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41350,7 +41350,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41383,7 +41383,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41416,7 +41416,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41449,7 +41449,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41482,7 +41482,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41515,7 +41515,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41548,7 +41548,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41581,7 +41581,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41614,7 +41614,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41647,7 +41647,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41680,7 +41680,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41713,7 +41713,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41746,7 +41746,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41779,7 +41779,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41812,7 +41812,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41845,7 +41845,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41878,7 +41878,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41911,7 +41911,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41944,7 +41944,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -41977,7 +41977,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42010,7 +42010,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42043,7 +42043,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42076,7 +42076,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42109,7 +42109,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42142,7 +42142,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42175,7 +42175,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42208,7 +42208,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42241,7 +42241,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42274,7 +42274,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42307,7 +42307,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42340,7 +42340,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42373,7 +42373,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42406,7 +42406,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42439,7 +42439,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42472,7 +42472,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42505,7 +42505,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42538,7 +42538,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42571,7 +42571,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42604,7 +42604,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42637,7 +42637,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42670,7 +42670,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42703,7 +42703,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42736,7 +42736,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42769,7 +42769,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42802,7 +42802,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42835,7 +42835,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42868,7 +42868,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42901,7 +42901,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42934,7 +42934,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -42967,7 +42967,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43000,7 +43000,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43033,7 +43033,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43066,7 +43066,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43099,7 +43099,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43132,7 +43132,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43165,7 +43165,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43198,7 +43198,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43231,7 +43231,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43264,7 +43264,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43297,7 +43297,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43330,7 +43330,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43363,7 +43363,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43396,7 +43396,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43429,7 +43429,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43462,7 +43462,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43495,7 +43495,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43528,7 +43528,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43561,7 +43561,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43594,7 +43594,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43627,7 +43627,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43660,7 +43660,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43693,7 +43693,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43726,7 +43726,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43759,7 +43759,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43792,7 +43792,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43825,7 +43825,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43858,7 +43858,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43891,7 +43891,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43924,7 +43924,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43957,7 +43957,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -43990,7 +43990,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44023,7 +44023,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44056,7 +44056,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44089,7 +44089,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44122,7 +44122,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44155,7 +44155,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44188,7 +44188,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44221,7 +44221,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44254,7 +44254,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44287,7 +44287,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44320,7 +44320,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44353,7 +44353,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44386,7 +44386,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44419,7 +44419,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44452,7 +44452,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44485,7 +44485,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44518,7 +44518,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44551,7 +44551,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44584,7 +44584,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44617,7 +44617,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44650,7 +44650,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44683,7 +44683,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44716,7 +44716,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44749,7 +44749,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44782,7 +44782,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44815,7 +44815,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44848,7 +44848,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44881,7 +44881,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44914,7 +44914,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44947,7 +44947,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -44980,7 +44980,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45013,7 +45013,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45046,7 +45046,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45079,7 +45079,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45112,7 +45112,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45145,7 +45145,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45178,7 +45178,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45211,7 +45211,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45244,7 +45244,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45277,7 +45277,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45310,7 +45310,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45343,7 +45343,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45376,7 +45376,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45409,7 +45409,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45442,7 +45442,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45475,7 +45475,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45508,7 +45508,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45541,7 +45541,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45574,7 +45574,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45607,7 +45607,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45640,7 +45640,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45673,7 +45673,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45706,7 +45706,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45739,7 +45739,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45772,7 +45772,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45805,7 +45805,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45838,7 +45838,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45871,7 +45871,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45904,7 +45904,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45937,7 +45937,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -45970,7 +45970,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46003,7 +46003,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46036,7 +46036,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46069,7 +46069,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46102,7 +46102,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46135,7 +46135,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46168,7 +46168,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46201,7 +46201,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46234,7 +46234,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46267,7 +46267,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46300,7 +46300,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46333,7 +46333,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46366,7 +46366,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46399,7 +46399,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46432,7 +46432,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46465,7 +46465,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46498,7 +46498,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46531,7 +46531,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46564,7 +46564,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46597,7 +46597,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46630,7 +46630,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46663,7 +46663,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46696,7 +46696,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46729,7 +46729,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46762,7 +46762,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46795,7 +46795,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46828,7 +46828,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46861,7 +46861,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46894,7 +46894,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46927,7 +46927,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46960,7 +46960,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -46993,7 +46993,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47026,7 +47026,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47059,7 +47059,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47092,7 +47092,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47125,7 +47125,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47158,7 +47158,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47191,7 +47191,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47224,7 +47224,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47257,7 +47257,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},
@@ -47290,7 +47290,7 @@ export const seedTurns = [
         "Sharing experience"
       ],
       curiosityQuestions: [],
-      bridgeTranslation: "",
+      neutralTranslation: "",
       suggestions: []
     },
     reactions: {},

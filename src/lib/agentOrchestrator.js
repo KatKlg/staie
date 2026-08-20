@@ -42,14 +42,14 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
     }
   }
 
-  const [curiosityResult, bridgeResult, frameworkResult] = await Promise.all([
+  const [curiosityResult, translationResult, frameworkResult] = await Promise.all([
     callGemini('curiosity', {
       turn,
       analysis: listenerResult,
       context,
       spaceId: context.spaceId,
     }),
-    callGemini('bridge', {
+    callGemini('translation', {
       turn,
       analysis: listenerResult,
       context,
@@ -69,7 +69,7 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
       ...normalizeListenerResult(listenerResult),
       confidence: confidenceScore,
       moves: listenerResult.moves || ['Sharing experience'],
-      bridgeTranslation: bridgeResult.translation || listenerResult.bridgeTranslation || '',
+      neutralTranslation: translationResult.translation || listenerResult.neutralTranslation || '',
       curiosityQuestions: Array.isArray(curiosityResult) ? curiosityResult : [],
       frameworks: Array.isArray(frameworkResult.frameworks) ? frameworkResult.frameworks : [],
       suggestions: listenerResult.suggestions || [],
