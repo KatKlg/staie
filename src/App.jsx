@@ -52,44 +52,29 @@ export default function App() {
 }
 
 function TopBar() {
-  const { activeSpace, conversationName, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, toggleTheme } = useBridgeStore()
-  const currentSpace = spaces.find((s) => s.id === activeSpace)
+  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, toggleTheme } = useBridgeStore()
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
-  const spaceColor = currentSpace?.color || '#4f46e5'
-
-  const title = activeSpace === 'home' ? conversationName : (currentSpace?.name || 'staie')
-  const subtitle = activeSpace === 'home' ? 'Your private communication canvas' : (currentSpace?.description || '')
   const themeLabel = { dark: 'Dark mode', light: 'Light mode', system: 'System theme' }[theme]
 
   return (
-    <header className="flex-shrink-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 pb-2">
-      <div className="glass-card rounded-[var(--radius-lg)] px-3 sm:px-4 py-2.5 flex items-center gap-3">
-        {/* Left: app wordmark + title */}
-        <div className="flex items-center gap-3 min-w-0 flex-shrink-0">
-          <button
-            onClick={goHome}
-            className="h-8 w-auto max-w-[120px] flex-shrink-0 press-scale"
-            title="Home"
-          >
-            <img
-              src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
-              alt="staie"
-              className="h-full w-auto object-contain"
-            />
-          </button>
-          <div className="min-w-0 hidden sm:block">
-            <span className="block font-semibold text-[15px] sm:text-base truncate leading-tight" style={{ color: activeSpace === 'home' ? 'var(--text-primary)' : spaceColor }}>
-              {title}
-            </span>
-            <span className="block text-[11px] app-text-meta truncate">
-              {subtitle}
-            </span>
-          </div>
-        </div>
+    <header className="flex-shrink-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2">
+      <div className="flex items-center gap-2 sm:gap-4">
+        {/* Left: wordmark */}
+        <button
+          onClick={goHome}
+          className="h-7 sm:h-8 w-auto max-w-[100px] sm:max-w-[120px] flex-shrink-0 press-scale"
+          title="Home"
+        >
+          <img
+            src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
+            alt="staie"
+            className="h-full w-auto object-contain"
+          />
+        </button>
 
         {/* Center: room toggles */}
-        <div className="flex-1 min-w-0 flex justify-center">
-          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto app-scrollbar px-1">
+        <nav className="flex-1 min-w-0 flex justify-center">
+          <div className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto app-scrollbar px-1 py-1">
             <RoomToggle
               active={activeSpace === 'home'}
               onClick={() => goHome()}
@@ -97,7 +82,7 @@ function TopBar() {
               color="#4f46e5"
               label="Home"
             />
-            <div className="w-px h-5 bg-[var(--border)] mx-0.5 flex-shrink-0" />
+            <div className="w-px h-4 bg-[var(--border)] mx-1 sm:mx-1.5 flex-shrink-0" />
             {spaces.map((space) => (
               <RoomToggle
                 key={space.id}
@@ -109,26 +94,28 @@ function TopBar() {
               />
             ))}
           </div>
-        </div>
+        </nav>
 
-        {/* Right: theme toggle + people */}
-        <button
-          onClick={toggleTheme}
-          className="w-9 h-9 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale flex items-center justify-center flex-shrink-0"
-          title={themeLabel}
-        >
-          {theme === 'light' ? <SunIcon width="16" height="16" /> : theme === 'dark' ? <MoonIcon width="16" height="16" /> : <SystemIcon width="16" height="16" />}
-        </button>
-        <button
-          onClick={togglePeople}
-          className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale flex-shrink-0"
-          title="People"
-        >
-          <div className="w-7 h-7 rounded-full app-accent-bg text-white flex items-center justify-center text-[12px] font-semibold">
-            {currentUser?.initial}
-          </div>
-          <span className="text-[12px] font-medium hidden sm:inline">{currentUser?.name}</span>
-        </button>
+        {/* Right: theme + people */}
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+          <button
+            onClick={toggleTheme}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex items-center justify-center"
+            title={themeLabel}
+          >
+            {theme === 'light' ? <SunIcon width="16" height="16" /> : theme === 'dark' ? <MoonIcon width="16" height="16" /> : <SystemIcon width="16" height="16" />}
+          </button>
+          <button
+            onClick={togglePeople}
+            className="flex items-center gap-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex-shrink-0"
+            title="People"
+          >
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg text-white flex items-center justify-center text-[12px] font-semibold ring-2 ring-transparent hover:ring-[var(--accent-glow)] transition-all">
+              {currentUser?.initial}
+            </div>
+            <span className="text-[12px] sm:text-[13px] font-medium hidden sm:inline">{currentUser?.name}</span>
+          </button>
+        </div>
       </div>
     </header>
   )
@@ -139,26 +126,15 @@ function RoomToggle({ active, onClick, emoji, color, label }) {
     <button
       onClick={onClick}
       title={label}
-      className={`group relative flex items-center justify-center rounded-full transition-all duration-300 ease-[var(--ease-spring)] press-scale flex-shrink-0 ${
-        active ? 'scale-110 pl-1 pr-3.5 py-1' : 'p-1.5 hover:scale-105'
+      className={`relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-full transition-all duration-200 press-scale flex-shrink-0 ${
+        active ? 'scale-110' : 'opacity-55 hover:opacity-90'
       }`}
-      style={active ? {
-        background: `radial-gradient(120% 100% at 50% 0%, ${color}33 0%, transparent 55%), linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%), ${color}18`,
-        border: `1px solid ${color}44`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.12), 0 0 24px ${color}33`,
-      } : {}}
+      style={active ? { backgroundColor: `${color}1a` } : {}}
     >
-      <span
-        className={`flex items-center justify-center rounded-full transition-all duration-300 ${
-          active ? 'w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl' : 'w-8 h-8 sm:w-9 sm:h-9 text-lg opacity-75 hover:opacity-100'
-        }`}
-        style={active ? { backgroundColor: color, color: '#fff' } : { backgroundColor: 'var(--surface-tertiary)', color: 'var(--text-primary)' }}
-      >
-        {emoji}
-      </span>
+      {emoji}
       {active && (
         <span
-          className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full"
+          className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
           style={{ backgroundColor: color }}
         />
       )}
