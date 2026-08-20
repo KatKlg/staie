@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
+import { applyTheme, getStoredTheme, getResolvedTheme } from './lib/theme'
 import TalkSpace from './components/TalkSpace'
 import PerspectiveSpace from './components/PerspectiveSpace'
 import HomeSpace from './components/HomeSpace'
@@ -9,17 +10,25 @@ import UpdatePrompt from './components/UpdatePrompt'
 import DesktopUpdateToast from './components/DesktopUpdateToast'
 
 export default function App() {
-  const { activeSpace, peopleOpen, closePeople } = useBridgeStore()
+  const { activeSpace, peopleOpen, closePeople, theme, setTheme } = useBridgeStore()
 
+  // Apply the active theme on load and whenever it changes.
   useEffect(() => {
-    const saved = localStorage.getItem('staie-theme')
-    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches
-    if (saved === 'light' || (!saved && prefersLight)) {
-      document.documentElement.classList.remove('dark')
+    const saved = getStoredTheme()
+    if (theme !== saved) {
+      setTheme(saved)
     } else {
-      document.documentElement.classList.add('dark')
+      applyTheme(theme)
     }
   }, [])
+
+  // Re-apply theme when system preference changes while in 'system' mode.
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const handler = () => applyTheme(theme)
+    media.addEventListener('change', handler)
+    return () => media.removeEventListener('change', handler)
+  }, [theme])
 
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
@@ -43,13 +52,14 @@ export default function App() {
 }
 
 function TopBar() {
-  const { activeSpace, conversationName, togglePeople, spaces, currentUserId, participants, goHome, setSpace } = useBridgeStore()
+  const { activeSpace, conversationName, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, toggleTheme } = useBridgeStore()
   const currentSpace = spaces.find((s) => s.id === activeSpace)
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const spaceColor = currentSpace?.color || '#4f46e5'
 
   const title = activeSpace === 'home' ? conversationName : (currentSpace?.name || 'staie')
   const subtitle = activeSpace === 'home' ? 'Your private communication canvas' : (currentSpace?.description || '')
+  const themeLabel = { dark: 'Dark mode', light: 'Light mode', system: 'System theme' }[theme]
 
   return (
     <header className="flex-shrink-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 pb-2">
@@ -62,9 +72,9 @@ function TopBar() {
             title="Home"
           >
             <img
-              src="/staie-wordmark.png"
+              src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
               alt="staie"
-              className="h-full w-auto object-contain dark:brightness-150"
+              className="h-full w-auto object-contain"
             />
           </button>
           <div className="min-w-0 hidden sm:block">
@@ -101,7 +111,14 @@ function TopBar() {
           </div>
         </div>
 
-        {/* Right: people */}
+        {/* Right: theme toggle + people */}
+        <button
+          onClick={toggleTheme}
+          className="w-9 h-9 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale flex items-center justify-center flex-shrink-0"
+          title={themeLabel}
+        >
+          {theme === 'light' ? <SunIcon width="16" height="16" /> : theme === 'dark' ? <MoonIcon width="16" height="16" /> : <SystemIcon width="16" height="16" />}
+        </button>
         <button
           onClick={togglePeople}
           className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all app-shadow-sm press-scale flex-shrink-0"
@@ -201,6 +218,40 @@ function SpaceView() {
         )}
       </div>
     </div>
+  )
+}
+
+function SunIcon(props) {
+  return (
+    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="5"/>
+      <path d="M12 1v2"/>
+      <path d="M12 21v2"/>
+      <path d="M4.22 4.22l1.42 1.42"/>
+      <path d="M18.36 18.36l1.42 1.42"/>
+      <path d="M1 12h2"/>
+      <path d="M21 12h2"/>
+      <path d="M4.22 19.78l1.42-1.42"/>
+      <path d="M18.36 5.64l1.42-1.42"/>
+    </svg>
+  )
+}
+
+function MoonIcon(props) {
+  return (
+    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  )
+}
+
+function SystemIcon(props) {
+  return (
+    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2"/>
+      <path d="M8 21h8"/>
+      <path d="M12 17v4"/>
+    </svg>
   )
 }
 

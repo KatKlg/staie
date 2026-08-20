@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 
 import { seedThreads, seedTurns } from './seedData'
 import { calculateHealth } from '../lib/healthCalculator'
+import { applyTheme, persistTheme, THEMES } from '../lib/theme'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -105,6 +106,7 @@ export const useBridgeStore = create(
   peopleOpen: false,
   workspaceOpen: false,
   perspectiveOpen: false,
+  theme: 'dark',
   // Multi-select state for moving/deleting messages
   selectionMode: false,
   selectedTurnIds: [],
@@ -139,6 +141,21 @@ export const useBridgeStore = create(
     }
     if (view === 'perspective') next.perspectiveOpen = true
     return next
+  }),
+
+  // ---- Theme ----
+  setTheme: (theme) => {
+    const next = THEMES.includes(theme) ? theme : 'dark'
+    persistTheme(next)
+    applyTheme(next)
+    set({ theme: next })
+  },
+  toggleTheme: () => set((s) => {
+    const idx = THEMES.indexOf(s.theme)
+    const next = THEMES[(idx + 1) % THEMES.length]
+    persistTheme(next)
+    applyTheme(next)
+    return { theme: next }
   }),
 
   // ---- People ----
