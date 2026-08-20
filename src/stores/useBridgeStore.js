@@ -607,7 +607,7 @@ export const useBridgeStore = create(
     return { turns: nextTurns, threads, selectedThreadId }
   }),
 }), {
-  name: 'bridge-store-v0.3.3',
+  name: 'staie-store-v0.3.3',
   version: 1,
   migrate: (persistedState, version) => {
     const state = { ...persistedState }

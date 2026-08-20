@@ -313,7 +313,7 @@ The goal of the MVP is to prove the core interaction loop, not to ship every age
 2. **Write the System Prompt.** Create the master prompt that enforces the Communication Manifesto. This is the most important "code" you will write.
 3. **Collect 5 real conversation samples.** Use anonymized snippets from your own chats to test the Turn Analysis. If the AI cannot correctly identify the need/request in your own conversations, the prompts are wrong.
 4. **Define the Relationship Constitution together.** This is a 30-minute conversation with your partner that becomes the first entry in the database.
-5. **Set up the repo.** `bridge-app/` with `frontend/` (React/Vite) and `prompts/` (system prompts, agent prompts). Treat prompts as code.
+5. **Set up the repo.** `staie-app/` with `frontend/` (React/Vite) and `prompts/` (system prompts, agent prompts). Treat prompts as code.
 
 ---
 

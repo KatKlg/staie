@@ -85,7 +85,7 @@ Capacitor wraps the Vite build into iOS and Android apps and gives you native au
 ```bash
 # Install Capacitor (only needed once)
 npm install @capacitor/core @capacitor/cli
-npx cap init staie app.bridge --web-dir dist
+npx cap init staie app.staie --web-dir dist
 
 # Add platforms
 npm install @capacitor/ios @capacitor/android
