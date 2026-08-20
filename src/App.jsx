@@ -12,7 +12,7 @@ export default function App() {
   const { activeSpace, peopleOpen, closePeople } = useBridgeStore()
 
   useEffect(() => {
-    const saved = localStorage.getItem('bridge-theme')
+    const saved = localStorage.getItem('staie-theme')
     const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches
     if (saved === 'light' || (!saved && prefersLight)) {
       document.documentElement.classList.remove('dark')
@@ -48,20 +48,25 @@ function TopBar() {
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const spaceColor = currentSpace?.color || '#4f46e5'
 
-  const title = activeSpace === 'home' ? conversationName : (currentSpace?.name || 'Bridge')
+  const title = activeSpace === 'home' ? conversationName : (currentSpace?.name || 'staie')
   const subtitle = activeSpace === 'home' ? 'Your private communication canvas' : (currentSpace?.description || '')
 
   return (
     <header className="flex-shrink-0 z-30 px-4 sm:px-6 pt-3 sm:pt-4 pb-2">
       <div className="glass-card rounded-[var(--radius-lg)] px-3 sm:px-4 py-2.5 flex items-center gap-3">
-        {/* Left: app icon + title */}
+        {/* Left: app wordmark + title */}
         <div className="flex items-center gap-3 min-w-0 flex-shrink-0">
-          <div className="w-10 h-10 rounded-[14px] app-accent-bg text-white flex items-center justify-center flex-shrink-0 app-shadow press-scale app-glow">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-          </div>
+          <button
+            onClick={goHome}
+            className="h-8 w-auto max-w-[120px] flex-shrink-0 press-scale"
+            title="Home"
+          >
+            <img
+              src="/staie-wordmark.png"
+              alt="staie"
+              className="h-full w-auto object-contain dark:brightness-150"
+            />
+          </button>
           <div className="min-w-0 hidden sm:block">
             <span className="block font-semibold text-[15px] sm:text-base truncate leading-tight" style={{ color: activeSpace === 'home' ? 'var(--text-primary)' : spaceColor }}>
               {title}

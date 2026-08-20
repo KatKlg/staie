@@ -1,13 +1,13 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld('bridgeElectron', {
+contextBridge.exposeInMainWorld('staieElectron', {
   platform: process.platform,
 
   onUpdateMessage: (callback) => {
-    ipcRenderer.on('bridge-update-message', (_event, data) => callback(data))
+    ipcRenderer.on('staie-update-message', (_event, data) => callback(data))
   },
 
   installUpdate: () => {
-    ipcRenderer.send('bridge-install-update')
+    ipcRenderer.send('staie-install-update')
   },
 })

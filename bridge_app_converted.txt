@@ -1750,7 +1750,7 @@ What is this person trying to communicate?
 
 
 
-The Bridge
+The staie
 
 Its job:
 
@@ -2004,7 +2004,7 @@ If I were capturing it as a product vision document, it would look something lik
 
 Working title
 
-Bridge (placeholder)
+staie (placeholder)
 
 > An AI communication coach that helps two people understand each other without replacing the conversation.
 
@@ -2116,7 +2116,7 @@ Shared Relationship Memory
       │                           │
       └─────────────┬─────────────┘
                     │
-        Communication Bridge
+        Communication staie
                     │
        Shared Conversation Coach
 
@@ -2952,7 +2952,7 @@ The good news is that ideas like this are very recoverable. We can reconstruct t
 
 If I were turning today's conversation into a project, I'd create a repository with something like this:
 
-Bridge/
+staie/
 │
 ├── 01 Vision & Philosophy.md
 ├── 02 Communication Manifesto.md
@@ -2990,11 +2990,11 @@ Understanding is co-created.
 
 From there, everything else follows naturally.
 
-I also think the name Bridge still fits surprisingly well. Not because it bridges two people, but because it bridges two internal worlds. And as you said, it could later support families, teams, friend groups, or any collaborative conversation.
+I also think the name staie still fits surprisingly well. Not because it bridges two people, but because it bridges two internal worlds. And as you said, it could later support families, teams, friend groups, or any collaborative conversation.
 
 One thing I would do before writing a single line of code is write one sentence that every future feature has to satisfy. Something like:
 
-> Bridge exists to help people build shared understanding without taking ownership of their conversations.
+> staie exists to help people build shared understanding without taking ownership of their conversations.
 
 
 

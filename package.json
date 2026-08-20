@@ -1,9 +1,9 @@
 {
-  "name": "bridge-app",
+  "name": "staie-app",
   "private": true,
   "version": "0.1.0",
-  "description": "Bridge — a private communication canvas for people who want to communicate better.",
-  "author": "Bridge Team",
+  "description": "staie — a private communication canvas for people who want to communicate better.",
+  "author": "staie team",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {

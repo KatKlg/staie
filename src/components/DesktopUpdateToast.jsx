@@ -4,7 +4,7 @@ export default function DesktopUpdateToast() {
   const [message, setMessage] = useState(null)
 
   useEffect(() => {
-    const api = window.bridgeElectron
+    const api = window.staieElectron
     if (!api || typeof api.onUpdateMessage !== 'function') return
 
     return api.onUpdateMessage((data) => {
@@ -44,7 +44,7 @@ export default function DesktopUpdateToast() {
 
         {message.type === 'ready' && (
           <button
-            onClick={() => window.bridgeElectron?.installUpdate?.()}
+            onClick={() => window.staieElectron?.installUpdate?.()}
             className="px-3 py-1.5 rounded-full app-accent-bg text-white text-xs font-medium app-shadow press-scale flex-shrink-0"
           >
             Restart

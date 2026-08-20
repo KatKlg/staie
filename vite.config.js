@@ -8,6 +8,6 @@ export default defineConfig({
   plugins: [react()],
   publicDir: 'public',
   define: {
-    __BRIDGE_VERSION__: JSON.stringify(pkg.version),
+    __STAIE_VERSION__: JSON.stringify(pkg.version),
   },
 })

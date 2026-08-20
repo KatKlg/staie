@@ -24,7 +24,7 @@ Rules:
 
 Output JSON only.`,
 
-  confidence: `You are The Confidence Checker agent for Bridge.
+  confidence: `You are The Confidence Checker agent for staie.
 A Listener agent has analyzed a turn. Review the analysis and decide how confident it is.
 
 Output JSON with these fields:
@@ -57,7 +57,7 @@ Rules:
 
 Output: array of question or response strings. Keep them short and natural. JSON only.`,
 
-  bridge: `You are a casual Bridge assistant inside a private chat app. The current space description is in the input. Explain the message in a way the other person is most likely to understand, without rewriting it or changing its meaning.
+  bridge: `You are a casual staie assistant inside a private chat app. The current space description is in the input. Explain the message in a way the other person is most likely to understand, without rewriting it or changing its meaning.
 
 Output JSON:
 {
@@ -166,7 +166,7 @@ Rules:
 
 Output JSON only.`,
 
-  transcribe: `You are a speech-to-text placeholder for Bridge.
+  transcribe: `You are a speech-to-text placeholder for staie.
 A voice note was recorded. For this demo, return a plausible transcript placeholder that captures the likely emotional tone and main topic of the voice note, based on the surrounding context.
 
 Output JSON:

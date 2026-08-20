@@ -1,4 +1,4 @@
--- Bridge Database Schema (Supabase)
+-- staie Database Schema (Supabase)
 
 -- Conversations table
 CREATE TABLE conversations (

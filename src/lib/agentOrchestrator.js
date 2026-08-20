@@ -6,8 +6,8 @@ const CONFIDENCE_THRESHOLD = 70
  * Orchestrates the multi-agent analysis pipeline for a normal turn:
  * 1. Listener — extracts meaning, need, fear, request, moves, confidence.
  * 2. Confidence Checker — validates the Listener result.
- * 3. If confidence is high enough, runs Curiosity Coach, Bridge, and Framework Selector in parallel.
- * 4. If confidence is low, returns a clarification request (Communication Bridge).
+ * 3. If confidence is high enough, runs Curiosity Coach, Staie, and Framework Selector in parallel.
+ * 4. If confidence is low, returns a clarification request (Communication Staie).
  */
 export async function analyzeTurn(turn, context, previousClarifications = []) {
   const listenerResult = await callGemini('listener', {

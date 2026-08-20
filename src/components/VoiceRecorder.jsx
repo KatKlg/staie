@@ -166,7 +166,7 @@ export default function VoiceRecorder({ onSend }) {
     if (!showHelp) return null
     return (
       <div className="ml-2 text-[11px] app-text-secondary max-w-[220px] leading-snug float-up">
-        Voice recording in browsers needs microphone permission and a secure connection (HTTPS or localhost). For reliable recording on every device, Bridge needs to be wrapped as a native app.
+        Voice recording in browsers needs microphone permission and a secure connection (HTTPS or localhost). For reliable recording on every device, staie needs to be wrapped as a native app.
       </div>
     )
   }

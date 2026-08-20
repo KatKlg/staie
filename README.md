@@ -1,8 +1,8 @@
-# Bridge
+# staie
 
 A private, modern communication canvas for the people that matter — couples, friends, family, co-workers, or anyone who wants to understand each other better.
 
-Bridge is not a therapy app and not a standard messenger. It is a social-communication workspace: themed spaces for music, life updates, photos, thoughts, rants, and deeper conversations, with a quiet AI assistant that helps the interaction without taking it over.
+staie is not a therapy app and not a standard messenger. It is a social-communication workspace: themed spaces for music, life updates, photos, thoughts, rants, and deeper conversations, with a quiet AI assistant that helps the interaction without taking it over.
 
 ## Quick Start
 
@@ -56,7 +56,7 @@ database-schema.sql     — Supabase schema
 | Agent | Role |
 |-------|------|
 | The Listener | Identifies emotion, need, fear, request |
-| The Bridge | Neutral translation between perspectives |
+| The staie | Neutral translation between perspectives |
 | The Curiosity Coach | Generates deepening questions |
 | The Pattern Detector | Identifies recurring interaction loops |
 
@@ -66,7 +66,7 @@ database-schema.sql     — Supabase schema
 
 ## Why voice recording may not work in the browser
 
-Bridge uses the browser's built-in `MediaRecorder` and `getUserMedia` APIs to record voice notes. These work only when:
+staie uses the browser's built-in `MediaRecorder` and `getUserMedia` APIs to record voice notes. These work only when:
 
 - The page is served over **HTTPS** or **localhost**.
 - The user explicitly grants **microphone permission**.
@@ -74,7 +74,7 @@ Bridge uses the browser's built-in `MediaRecorder` and `getUserMedia` APIs to re
 
 Apps like WhatsApp and Viber do not rely on browser APIs for voice. They are native apps that use the platform's own audio recording APIs, which is why they work reliably on every device.
 
-To get the same reliability for Bridge, wrap the web build in a native app.
+To get the same reliability for staie, wrap the web build in a native app.
 
 ## Native wrappers (recommended for production)
 
@@ -85,7 +85,7 @@ Capacitor wraps the Vite build into iOS and Android apps and gives you native au
 ```bash
 # Install Capacitor (only needed once)
 npm install @capacitor/core @capacitor/cli
-npx cap init Bridge app.bridge --web-dir dist
+npx cap init staie app.bridge --web-dir dist
 
 # Add platforms
 npm install @capacitor/ios @capacitor/android

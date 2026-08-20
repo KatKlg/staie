@@ -7,7 +7,7 @@ const DIST_DIR = path.join(__dirname, '..', 'dist')
 const INDEX_HTML = path.join(DIST_DIR, 'index.html')
 
 // Generic update server. Change this to your own endpoint (e.g. Firebase Hosting).
-const UPDATE_URL = process.env.BRIDGE_DESKTOP_UPDATE_URL || 'https://bridge-desktop-updates.example.com'
+const UPDATE_URL = process.env.STAIE_DESKTOP_UPDATE_URL || 'https://staie-desktop-updates.example.com'
 
 autoUpdater.setFeedURL({
   provider: 'generic',
@@ -28,7 +28,7 @@ function createWindow() {
     height: 800,
     minWidth: 360,
     minHeight: 640,
-    title: 'Bridge',
+    title: 'staie',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {
       contextIsolation: true,
@@ -63,14 +63,14 @@ function setupAutoUpdater() {
   })
 
   autoUpdater.on('checking-for-update', () => {
-    sendToRenderer('bridge-update-message', {
+    sendToRenderer('staie-update-message', {
       type: 'checking',
       message: 'Checking for updates…',
     })
   })
 
   autoUpdater.on('update-available', (info) => {
-    sendToRenderer('bridge-update-message', {
+    sendToRenderer('staie-update-message', {
       type: 'available',
       version: info.version,
       message: `A new version (${info.version}) is available. Downloading…`,
@@ -78,14 +78,14 @@ function setupAutoUpdater() {
   })
 
   autoUpdater.on('update-not-available', () => {
-    sendToRenderer('bridge-update-message', {
+    sendToRenderer('staie-update-message', {
       type: 'up-to-date',
-      message: 'Bridge is up to date.',
+      message: 'staie is up to date.',
     })
   })
 
   autoUpdater.on('download-progress', (progress) => {
-    sendToRenderer('bridge-update-message', {
+    sendToRenderer('staie-update-message', {
       type: 'progress',
       percent: Math.round(progress.percent),
       message: `Downloading update… ${Math.round(progress.percent)}%`,
@@ -93,15 +93,15 @@ function setupAutoUpdater() {
   })
 
   autoUpdater.on('update-downloaded', (info) => {
-    sendToRenderer('bridge-update-message', {
+    sendToRenderer('staie-update-message', {
       type: 'ready',
       version: info.version,
-      message: `Bridge ${info.version} is ready. Restart to install.`,
+      message: `staie ${info.version} is ready. Restart to install.`,
     })
   })
 
   autoUpdater.on('error', (err) => {
-    sendToRenderer('bridge-update-message', {
+    sendToRenderer('staie-update-message', {
       type: 'error',
       message: 'Update check failed.',
       error: err.message,
@@ -109,7 +109,7 @@ function setupAutoUpdater() {
   })
 
   // Let the renderer ask to install now.
-  ipcMain.on('bridge-install-update', () => {
+  ipcMain.on('staie-install-update', () => {
     autoUpdater.quitAndInstall(false, true)
   })
 

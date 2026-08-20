@@ -456,7 +456,7 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
           <div className="w-5 h-5 rounded-full app-surface-ai app-text-ai flex items-center justify-center">
             <AIIcon />
           </div>
-          Bridge Assistant
+          staie Assistant
         </div>
       </div>
 

@@ -45,20 +45,20 @@ export default function HomeSpace() {
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="space-y-1">
           <h1 className="text-[28px] sm:text-[34px] font-semibold tracking-tight app-text-primary">
-            Bridge
+            staie
           </h1>
           <p className="text-[14px] sm:text-[15px] app-text-secondary">
             A private space for understanding — with the people that matter.
           </p>
         </div>
 
-        {/* Bridge summary card */}
+        {/* staie summary card */}
         <div className="rounded-[var(--radius-lg)] glass-card p-5 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-40 h-40 rounded-full opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle, ${bridgeSpace?.color || '#4f46e5'} 0%, transparent 70%)` }} />
           <div className="relative">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">{bridgeSpace?.emoji}</span>
-              <span className="text-[15px] font-semibold app-text-primary">Bridge space</span>
+              <span className="text-[15px] font-semibold app-text-primary">staie space</span>
             </div>
             <p className="text-[14px] app-text-secondary leading-relaxed mb-4">
               {lastBridgeTurn

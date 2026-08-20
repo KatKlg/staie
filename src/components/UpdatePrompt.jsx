@@ -58,7 +58,7 @@ export default function UpdatePrompt() {
             Update available
           </h3>
           <p className="text-sm app-text-meta">
-            Bridge {update.version} is ready{update.mandatory && ' and required'}.
+            staie {update.version} is ready{update.mandatory && ' and required'}.
           </p>
           {update.message && (
             <p className="text-sm app-text-secondary">{update.message}</p>

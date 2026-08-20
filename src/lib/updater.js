@@ -1,11 +1,11 @@
 import { LiveUpdate } from '@capawesome/capacitor-live-update'
 import { Capacitor } from '@capacitor/core'
 
-export const BUILD_VERSION = typeof __BRIDGE_VERSION__ !== 'undefined'
-  ? __BRIDGE_VERSION__
+export const BUILD_VERSION = typeof __STAIE_VERSION__ !== 'undefined'
+  ? __STAIE_VERSION__
   : '0.1.0'
 
-const UPDATE_URL = 'https://bridge-updates.example/update.json'
+const UPDATE_URL = 'https://staie-updates.example/update.json'
 
 export function isNative() {
   return Capacitor.isNativePlatform()
@@ -27,7 +27,7 @@ export async function checkForUpdate() {
       method: 'GET',
       headers: {
         'Accept': 'application/json',
-        'X-Bridge-Version': BUILD_VERSION,
+        'X-Staie-Version': BUILD_VERSION,
       },
     })
 

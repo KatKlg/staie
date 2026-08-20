@@ -51,7 +51,7 @@ const seedSpaces = [
   { id: 'photos', name: 'Photos', emoji: '🖼️', description: 'Moments and memories', color: '#ec4899' },
   { id: 'thoughts', name: 'Thoughts', emoji: '💭', description: 'Random thoughts', color: '#8b5cf6' },
   { id: 'rants', name: 'Rants', emoji: '🌶️', description: 'Let it out', color: '#ef4444' },
-  { id: 'bridge', name: 'Bridge', emoji: '🌊', description: 'Conversations for understanding', color: '#4f46e5' },
+  { id: 'bridge', name: 'staie', emoji: '🌊', description: 'Conversations for understanding', color: '#4f46e5' },
 ]
 
 
@@ -93,7 +93,7 @@ export const useBridgeStore = create(
       selectedSpaceId: 'bridge',
       currentUserId: 'alex',
   participants: [USERS.alex, USERS.kat],
-  conversationName: 'Bridge',
+  conversationName: 'staie',
   spaces: seedSpaces,
   threads: seedThreads,
   turns: seedTurns,

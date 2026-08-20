@@ -1,7 +1,7 @@
 {
-  "appId": "app.bridge",
-  "productName": "Bridge",
-  "copyright": "Copyright © 2026 Bridge",
+  "appId": "app.staie",
+  "productName": "staie",
+  "copyright": "Copyright © 2026 staie",
   "directories": {
     "output": "dist-electron"
   },
@@ -13,7 +13,7 @@
   "publish": [
     {
       "provider": "generic",
-      "url": "https://bridge-desktop-updates.example.com"
+      "url": "https://staie-desktop-updates.example.com"
     }
   ],
   "win": {
@@ -22,7 +22,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://bridge-desktop-updates.example.com/win"
+        "url": "https://staie-desktop-updates.example.com/win"
       }
     ]
   },
@@ -33,7 +33,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://bridge-desktop-updates.example.com/mac"
+        "url": "https://staie-desktop-updates.example.com/mac"
       }
     ]
   },
@@ -44,7 +44,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://bridge-desktop-updates.example.com/linux"
+        "url": "https://staie-desktop-updates.example.com/linux"
       }
     ]
   },

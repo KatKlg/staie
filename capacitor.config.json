@@ -1,6 +1,6 @@
 {
-  "appId": "app.bridge",
-  "appName": "Bridge",
+  "appId": "app.staie",
+  "appName": "staie",
   "webDir": "dist",
   "server": {
     "androidScheme": "https",

@@ -1,11 +1,11 @@
-# Bridge — Product Specification
+# staie — Product Specification
 ## Version 0.1 | Communication Workspace for Shared Understanding
 
 ---
 
 ## 1. Vision & Philosophy
 
-**Bridge** is not a messenger, a therapy app, or an AI chatbot. It is a **collaborative communication workspace** where two (or more) people transform an exchange of messages into a process of mutual understanding.
+**staie** is not a messenger, a therapy app, or an AI chatbot. It is a **collaborative communication workspace** where two (or more) people transform an exchange of messages into a process of mutual understanding.
 
 ### Core Mission
 > Increase mutual understanding by coaching the **interaction**, not the individuals.
@@ -36,9 +36,9 @@ These principles govern every prompt, feature, and design decision:
 
 ---
 
-## 3. What Bridge Is / Is Not
+## 3. What staie Is / Is Not
 
-| Bridge IS | Bridge IS NOT |
+| staie IS | staie IS NOT |
 |---|---|
 | A communication workspace | A standard messaging app |
 | An AI coach for the interaction | An AI therapist or chatbot |
@@ -102,14 +102,14 @@ Because editing affects meaning interpretation, edits are first-class features:
 
 ## 5. AI Architecture: Multi-Agent System
 
-Instead of one giant prompt, Bridge uses specialized agents that collaborate.
+Instead of one giant prompt, staie uses specialized agents that collaborate.
 
 ### 5.1 Agent Definitions
 
 | Agent | Role | Output |
 |---|---|---|
 | **The Listener** | "What is this person trying to communicate?" | Identified emotion, need, fear, request |
-| **The Bridge** | "Explain each message in a way the other person is most likely to understand." | Neutral translation, not rewrite |
+| **The staie** | "Explain each message in a way the other person is most likely to understand." | Neutral translation, not rewrite |
 | **The Curiosity Coach** | "What question would deepen understanding?" | Questions only. Never advice. |
 | **The Pattern Detector** | "What interaction loop is repeating?" | Interaction-level observations over weeks |
 | **The Librarian** | "What have they already learned together?" | Relationship Memory retrieval |
@@ -117,7 +117,7 @@ Instead of one giant prompt, Bridge uses specialized agents that collaborate.
 | **The Confidence Checker** | "How certain am I?" | If confidence is low, asks for clarification instead of inferring |
 
 ### 5.2 Inter-Agent Collaboration
-When one agent is uncertain (e.g., "I am only 60% confident this is a request for engagement"), it does not guess. It asks the other person's coach for structured clarification via the **Communication Bridge**.
+When one agent is uncertain (e.g., "I am only 60% confident this is a request for engagement"), it does not guess. It asks the other person's coach for structured clarification via the **Communication staie**.
 
 **Rule:** Coaches share only abstract communication information, never private thoughts, raw drafts, or emotional processing not intended for the partner.
 
@@ -133,7 +133,7 @@ When one agent is uncertain (e.g., "I am only 60% confident this is a request fo
 | **2 — Repair** | Both people agree they are stuck. AI acts as facilitator, describing the interaction pattern without blame. |
 
 ### 5.4 Success Metric: Conversation Health
-Instead of sentiment or politeness, Bridge measures the interaction:
+Instead of sentiment or politeness, staie measures the interaction:
 
 - **Connection** ██████░░░░
 - **Curiosity** ████████░░
@@ -280,7 +280,7 @@ The goal of the MVP is to prove the core interaction loop, not to ship every age
 9. **Surface edit** support with re-analysis.
 
 ### Should Have (v0.2)
-- Multiple AI agents (Listener, Curiosity Coach, Bridge).
+- Multiple AI agents (Listener, Curiosity Coach, staie).
 - Pattern detection over time.
 - Conversation Health metrics.
 - Meaning edits with version history.
@@ -303,7 +303,7 @@ The goal of the MVP is to prove the core interaction loop, not to ship every age
 | **Week 3-4** | AI Integration | Connect Gemini API. Implement Turn Analysis and Curiosity Coach. Test with real conversation snippets. |
 | **Week 5-6** | Memory & Threads | Build Relationship Constitution, thread graph, and continue-this-thought gesture. |
 | **Week 7-8** | Polish & Test | Internal alpha. Refine prompts. Fix where the AI overreaches or misinterprets. |
-| **Month 3** | v0.2 Agents | Add Pattern Detector, Bridge agent, and Health metrics. |
+| **Month 3** | v0.2 Agents | Add Pattern Detector, staie agent, and Health metrics. |
 
 ---
 
