@@ -202,6 +202,31 @@ Rules:
 
 Output JSON only.`,
 
+  exchangeGenerator: `You are the Exchange generator for staie, a private app for two people. In staie, one person can spend tokens to "ask" the other person for something concrete, and the other person can accept, decline, or counter-offer. Your job is to suggest good asks — specific, doable, never therapy, never childish.
+
+Input: the participants' first names, the app's spaces, their recent messages across spaces, and open/unanswered questions from their threads.
+
+Output JSON:
+{
+  "light": ["ask 1", "ask 2", "ask 3"],
+  "medium": ["ask 1", "ask 2", "ask 3"],
+  "deep": ["ask 1", "ask 2", "ask 3"]
+}
+
+Tier rules:
+- light (1 token): answerable in one short sentence or an emoji. E.g. "What did you eat today?", "Rate your day 1-10", "Send one word that sums up your mood".
+- medium (2 tokens): a photo, a song, or 2-3 sentences. E.g. "Send a photo of where you are right now", "Send a song that sounds like your week", "Tell me one thing that happened today".
+- deep (3 tokens): real openness, but still concrete — not abstract soul-searching. E.g. "What's one thing you've been carrying that you haven't told me?", "Tell me about a moment this week when you thought of me", "What's something you wish I asked you more about?".
+
+Rules:
+- 3 asks per tier.
+- Reference their real recent life lightly when you can (a topic they mentioned, a plan, an inside joke). Specific beats generic.
+- Direct and human. No therapy-speak, no "communicate your feelings", no "vulnerability exercise".
+- Each ask must be doable in under 2 minutes.
+- Phrase asks so they can be addressed to the partner directly ("Send me...", "Tell me...", "Show me...").
+
+Output JSON only.`,
+
   playGenerator: `You are the Play generator for staie, a private app for two people who care about each other. Your job is to create today's playful little invitations to interact — never therapy, never heavy, never a to-do list.
 
 Input: the participants' first names, the app's spaces, their recent messages across spaces, and things learned about the relationship.
@@ -363,6 +388,26 @@ function getMockResponse(agentKey, payload) {
       fear: 'That the real message will get lost (mock)',
       request: 'Space to sort thoughts and a partner who stays curious (mock)',
       draft: 'I am still figuring out what I want to say, but I think the important part is...',
+    }
+  }
+
+  if (agentKey === 'exchangeGenerator') {
+    return {
+      light: [
+        'Rate your day from 1 to 10 and tell me why in one line',
+        'What did you actually eat today? Be honest',
+        'Send me one emoji that sums up your mood right now',
+      ],
+      medium: [
+        'Send me a photo of what you can see from where you are',
+        'Send me a song that sounds like your week so far',
+        'Tell me one small thing that happened today that I don\'t know about',
+      ],
+      deep: [
+        'What\'s one thing you\'ve been carrying around that you haven\'t told me yet?',
+        'Tell me about a moment this week when you thought of me',
+        'What\'s something you wish I asked you about more?',
+      ],
     }
   }
 

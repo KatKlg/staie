@@ -5,6 +5,7 @@ import { ensureDailyPlay } from '../lib/playGenerator'
 import NudgeBar from './NudgeBar'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
+import ExchangeSection from './ExchangeSection'
 
 const NUDGE_VERBS = {
   wave: (name) => `${name} waved 👋`,
@@ -51,13 +52,6 @@ export default function HomeSpace() {
     setSpace(continueThread.spaceId)
   }
 
-  const greeting = () => {
-    const hour = new Date().getHours()
-    if (hour < 12) return 'Good morning'
-    if (hour < 18) return 'Good afternoon'
-    return 'Good evening'
-  }
-
   const partner = participants.find((p) => p.id !== currentUserId)
   const recentNudges = (play?.nudges || [])
     .filter((n) => Date.now() - new Date(n.createdAt).getTime() < 24 * 60 * 60 * 1000)
@@ -82,16 +76,6 @@ export default function HomeSpace() {
   return (
     <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 py-10 sm:py-14">
       <div className="max-w-2xl mx-auto flex flex-col gap-8 sm:gap-10">
-        {/* Greeting */}
-        <div className="text-center">
-          <h1 className="font-display text-4xl sm:text-5xl app-text-primary mb-2">
-            {greeting()}
-          </h1>
-          <p className="text-[15px] sm:text-[16px] app-text-secondary">
-            A quiet place to understand each other.
-          </p>
-        </div>
-
         {/* Playful one-tap nudges */}
         <NudgeBar />
 
@@ -134,6 +118,9 @@ export default function HomeSpace() {
         {/* Only one initiated thing on the table at a time */}
         {activePlay === 'question' && <DailyQuestion />}
         {activePlay === 'prompt' && <PromptDeck />}
+
+        {/* The Exchange: token-based asks between you two */}
+        <ExchangeSection />
 
         {/* Continue where you left off */}
         {continueThread && (

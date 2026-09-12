@@ -13,9 +13,14 @@ import DesktopUpdateToast from './components/DesktopUpdateToast'
 import OrbField from './components/OrbField'
 
 export default function App() {
-  const { activeSpace, peopleOpen, closePeople, theme, setTheme } = useBridgeStore()
+  const { activeSpace, peopleOpen, closePeople, theme, setTheme, ensureWeeklyAllowance } = useBridgeStore()
   const authStatus = useAuthStore((s) => s.status)
   const dataStatus = useAuthStore((s) => s.dataStatus)
+
+  // Weekly Exchange token allowance for all participants.
+  useEffect(() => {
+    ensureWeeklyAllowance()
+  }, [ensureWeeklyAllowance])
 
   // staie ships dark-only for now (brand theme); light theme CSS is kept for later.
   useEffect(() => {
