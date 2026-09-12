@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { ensureDailyPlay } from '../lib/playGenerator'
@@ -68,6 +68,17 @@ export default function HomeSpace() {
     return verb(from?.name || 'Someone')
   }
 
+  // Content that is already in play surfaces on its own; untouched content
+  // waits behind an initiation tap.
+  const questionInPlay = Boolean(
+    play?.question && Object.keys(play.question.answers || {}).length > 0
+  )
+  const [activePlay, setActivePlay] = useState(questionInPlay ? 'question' : null)
+
+  const togglePlay = (which) => {
+    setActivePlay((cur) => (cur === which ? null : which))
+  }
+
   return (
     <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 py-10 sm:py-14">
       <div className="max-w-2xl mx-auto flex flex-col gap-8 sm:gap-10">
@@ -96,11 +107,33 @@ export default function HomeSpace() {
           </div>
         )}
 
-        {/* Daily duo question */}
-        <DailyQuestion />
+        {/* Start something: content waits behind initiation */}
+        <div className="flex flex-wrap justify-center gap-2.5">
+          <button
+            onClick={() => togglePlay('question')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'question'
+                ? 'app-accent-bg text-white'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>❓</span> Duo question
+          </button>
+          <button
+            onClick={() => togglePlay('prompt')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'prompt'
+                ? 'app-accent-bg text-white'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🎲</span> Draw a prompt
+          </button>
+        </div>
 
-        {/* AI prompt deck */}
-        <PromptDeck />
+        {/* Only one initiated thing on the table at a time */}
+        {activePlay === 'question' && <DailyQuestion />}
+        {activePlay === 'prompt' && <PromptDeck />}
 
         {/* Continue where you left off */}
         {continueThread && (

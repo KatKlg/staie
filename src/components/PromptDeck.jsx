@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
@@ -19,11 +20,21 @@ export default function PromptDeck() {
   const setSpace = useBridgeStore((s) => s.setSpace)
   const addTurn = useBridgeStore((s) => s.addTurn)
   const useDeckCard = useBridgeStore((s) => s.useDeckCard)
+  const [index, setIndex] = useState(0)
 
-  if (!deck || deck.length === 0) return null
+  if (!deck || deck.length === 0) {
+    return (
+      <div className="text-center text-[13px] app-text-meta py-2">
+        That's all for today — fresh prompts tomorrow ✨
+      </div>
+    )
+  }
 
-  const handleUse = (card) => {
-    const meta = TYPE_META[card.type] || TYPE_META.question
+  const card = deck[Math.min(index, deck.length - 1)]
+  const meta = TYPE_META[card.type] || TYPE_META.question
+  const space = spaces.find((sp) => sp.id === meta.space)
+
+  const handleUse = () => {
     const targetSpace = spaces.some((sp) => sp.id === meta.space) ? meta.space : spaces[0]?.id
     const latestThread = sortByCreatedAt(
       threads.filter((t) => t.spaceId === targetSpace),
@@ -43,40 +54,34 @@ export default function PromptDeck() {
     useDeckCard(card.id)
   }
 
+  const drawAnother = () => {
+    setIndex((i) => (deck.length > 1 ? (i + 1) % deck.length : 0))
+  }
+
   return (
-    <div>
+    <div className="rounded-[var(--radius-lg)] glass-card p-5 sm:p-6 float-up">
       <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
-        Fresh prompts — tap to send
+        {meta.label}
       </div>
-      <div
-        className="flex gap-3 overflow-x-auto app-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0"
-        style={{ scrollSnapType: 'x mandatory' }}
-      >
-        {deck.map((card) => {
-          const meta = TYPE_META[card.type] || TYPE_META.question
-          const space = spaces.find((sp) => sp.id === meta.space)
-          return (
-            <button
-              key={card.id}
-              onClick={() => handleUse(card)}
-              className="flex-shrink-0 w-44 text-left rounded-[var(--radius-lg)] glass-card p-4 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale group"
-              style={{ scrollSnapAlign: 'start' }}
-            >
-              <div className="text-2xl mb-2.5">{card.emoji}</div>
-              <div className="text-[13px] app-text-primary leading-snug mb-3 min-h-[3.4em]">
-                {card.text}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-medium uppercase tracking-wide app-text-meta">
-                  {meta.label}
-                </span>
-                <span className="text-[10px] app-text-ai group-hover:opacity-80 transition-opacity truncate">
-                  → {space?.name || 'Chat'}
-                </span>
-              </div>
-            </button>
-          )
-        })}
+      <div className="text-center mb-5">
+        <div className="text-3xl mb-2.5">{card.emoji}</div>
+        <div className="font-display text-[17px] sm:text-[19px] app-text-primary leading-snug">
+          {card.text}
+        </div>
+      </div>
+      <div className="flex items-center justify-center gap-2.5">
+        <button
+          onClick={handleUse}
+          className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale"
+        >
+          Send to {space?.name || 'Chat'} →
+        </button>
+        <button
+          onClick={drawAnother}
+          className="px-4 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary transition-colors press-scale"
+        >
+          Draw another
+        </button>
       </div>
     </div>
   )
