@@ -7,6 +7,7 @@ import {
   TIER_EMOJI,
   TIER_HINT,
   DECLINE_COST,
+  currentWeekKey,
   suggestionsFresh,
   fetchExchangeSuggestions,
 } from '../lib/exchangeEngine'
@@ -30,10 +31,21 @@ export default function ExchangeSection() {
     counterExchange, acceptCounter, declineCounter, completeExchange,
   } = useBridgeStore()
 
-  const partner = participants.find((p) => p.id !== currentUserId) || participants[0]
+  const partner = participants.find((p) => p.id !== currentUserId)
   const balance = tokenBalances[currentUserId] || 0
 
   const [tab, setTab] = useState('inbox')
+
+  if (!partner) {
+    return (
+      <section className="rounded-[var(--radius-lg)] glass-card p-4 sm:p-5">
+        <div className="font-display text-[16px] sm:text-[17px] app-text-primary mb-2">The Exchange</div>
+        <p className="text-[13px] app-text-secondary text-center py-4">
+          Tokens, asks, and counter-offers unlock when your partner joins.
+        </p>
+      </section>
+    )
+  }
 
   const incoming = useMemo(
     () => exchanges
@@ -61,11 +73,11 @@ export default function ExchangeSection() {
     <section className="rounded-[var(--radius-lg)] glass-card p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <span className="text-[15px] sm:text-[16px] font-semibold app-text-primary">The Exchange</span>
+          <span className="font-display text-[16px] sm:text-[17px] app-text-primary">The Exchange</span>
         </div>
         <div
           className="text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary app-text-primary"
-          title="Your tokens — earn by doing asks, spend on your own asks or to decline"
+          title="Your tokens — earn by doing asks; refills to 3 every week"
         >
           🪙 {balance}
         </div>
@@ -103,13 +115,14 @@ export default function ExchangeSection() {
 // ---------------- Inbox ----------------
 
 function InboxTab({ items, partnerName }) {
-  const { acceptExchange, declineExchange, counterExchange, completeExchange, tokenBalances, currentUserId } = useBridgeStore()
+  const { acceptExchange, declineExchange, counterExchange, completeExchange, tokenBalances, currentUserId, declineAllowance } = useBridgeStore()
   const [counterFor, setCounterFor] = useState(null)
   const [counterTier, setCounterTier] = useState('light')
   const [counterText, setCounterText] = useState('')
   const [replyFor, setReplyFor] = useState(null)
   const [replyText, setReplyText] = useState('')
   const balance = tokenBalances[currentUserId] || 0
+  const freeDecline = !(declineAllowance?.week === currentWeekKey() && declineAllowance.used.includes(currentUserId))
 
   const submitCounter = (id) => {
     if (!counterText.trim()) return
@@ -156,11 +169,17 @@ function InboxTab({ items, partnerName }) {
               </button>
               <button
                 onClick={() => declineExchange(ex.id)}
-                disabled={balance < DECLINE_COST}
-                title={balance < DECLINE_COST ? `Declining costs ${DECLINE_COST} token — you don't have enough` : `Declining costs ${DECLINE_COST} token`}
+                disabled={!freeDecline && balance < DECLINE_COST}
+                title={
+                  freeDecline
+                    ? 'Your first decline each week is free'
+                    : balance < DECLINE_COST
+                      ? `Declining costs ${DECLINE_COST} token — you don't have enough`
+                      : `Declining costs ${DECLINE_COST} token`
+                }
                 className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary hover:app-danger press-scale disabled:opacity-40 disabled:pointer-events-none"
               >
-                Decline (−{DECLINE_COST}🪙)
+                {freeDecline ? 'Decline (free)' : `Decline (−${DECLINE_COST}🪙)`}
               </button>
             </div>
           )}

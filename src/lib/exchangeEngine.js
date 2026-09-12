@@ -17,7 +17,8 @@ export const TIER_HINT = {
 // Cost for the recipient to decline an ask
 export const DECLINE_COST = 1
 
-// Free tokens granted to each participant weekly
+// Weekly refill target: each participant's balance is topped up to this
+// (never stacked, never wiping earned tokens)
 export const WEEKLY_GRANT = 3
 
 const SUGGESTION_TTL = 6 * 60 * 60 * 1000 // 6h

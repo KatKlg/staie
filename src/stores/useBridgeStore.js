@@ -165,6 +165,8 @@ export const useBridgeStore = create(
   exchanges: [],
   exchangeSuggestions: null,
   lastAllowanceWeek: null,
+  // One free decline per participant per week; further declines cost DECLINE_COST.
+  declineAllowance: { week: null, used: [] },
 
   // ---- Navigation ----
   goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
@@ -207,12 +209,14 @@ export const useBridgeStore = create(
   }),
 
   // ---- The Exchange ----
+  // Weekly: balances refill UP TO the grant — earned tokens are never wiped,
+  // and unused grants don't pile up (keeps scarcity without punishing earners).
   ensureWeeklyAllowance: () => set((s) => {
     const week = currentWeekKey()
     if (s.lastAllowanceWeek === week) return {}
     const balances = { ...s.tokenBalances }
     for (const p of s.participants) {
-      balances[p.id] = (balances[p.id] || 0) + WEEKLY_GRANT
+      balances[p.id] = Math.max(balances[p.id] || 0, WEEKLY_GRANT)
     }
     return { tokenBalances: balances, lastAllowanceWeek: week }
   }),
@@ -253,17 +257,21 @@ export const useBridgeStore = create(
   declineExchange: (id) => set((s) => {
     const ex = s.exchanges.find((e) => e.id === id)
     if (!ex || ex.status !== 'pending') return {}
+    const week = currentWeekKey()
+    const allowance = s.declineAllowance?.week === week ? s.declineAllowance : { week, used: [] }
+    const isFree = !allowance.used.includes(s.currentUserId)
     const recipientBalance = s.tokenBalances[s.currentUserId] || 0
-    if (recipientBalance < DECLINE_COST) return {}
+    if (!isFree && recipientBalance < DECLINE_COST) return {}
     return {
       exchanges: s.exchanges.map((e) => e.id === id
         ? { ...e, status: 'declined', updatedAt: new Date().toISOString() }
         : e),
       tokenBalances: {
         ...s.tokenBalances,
-        [s.currentUserId]: recipientBalance - DECLINE_COST,
+        ...(isFree ? {} : { [s.currentUserId]: recipientBalance - DECLINE_COST }),
         [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + ex.cost,
       },
+      declineAllowance: { week, used: isFree ? [...allowance.used, s.currentUserId] : allowance.used },
     }
   }),
 
@@ -768,6 +776,11 @@ export const useBridgeStore = create(
     pendingMedia: {},
     healthSnapshots: [],
     play: { date: null, question: null, deck: [], nudges: [] },
+    tokenBalances: {},
+    exchanges: [],
+    exchangeSuggestions: null,
+    lastAllowanceWeek: null,
+    declineAllowance: { week: null, used: [] },
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -799,7 +812,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config, play }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -817,6 +830,13 @@ export const useBridgeStore = create(
         deck: play.deck ?? [],
         nudges: play.nudges ?? [],
       },
+    } : {}),
+    ...(exchange ? {
+      tokenBalances: exchange.tokenBalances ?? {},
+      exchanges: exchange.exchanges ?? [],
+      exchangeSuggestions: exchange.exchangeSuggestions ?? null,
+      lastAllowanceWeek: exchange.lastAllowanceWeek ?? null,
+      declineAllowance: exchange.declineAllowance ?? { week: null, used: [] },
     } : {}),
   })),
 
