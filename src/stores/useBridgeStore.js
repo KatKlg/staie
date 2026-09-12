@@ -153,6 +153,10 @@ export const useBridgeStore = create(
   // Per-space last active view so returning to a space feels continuous
   spaceLastView: {},
 
+  // Home playground: daily AI-generated content + playful interactions.
+  // date is the local day (YYYY-MM-DD) the question/deck were generated for.
+  play: { date: null, question: null, deck: [], nudges: [] },
+
   // ---- Navigation ----
   goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
   setSpace: (spaceId) => set((s) => {
@@ -503,6 +507,38 @@ export const useBridgeStore = create(
     ),
   })),
 
+  // ---- Home playground ----
+  setPlayContent: ({ date, question, deck }) => set((s) => ({
+    play: { ...s.play, date, question, deck },
+  })),
+
+  answerDailyQuestion: (userId, text) => set((s) => {
+    if (!s.play.question) return {}
+    return {
+      play: {
+        ...s.play,
+        question: {
+          ...s.play.question,
+          answers: {
+            ...(s.play.question.answers || {}),
+            [userId]: { text, createdAt: nowISO() },
+          },
+        },
+      },
+    }
+  }),
+
+  sendNudge: (type) => set((s) => {
+    const from = s.currentUserId
+    const to = s.participants.find((p) => p.id !== from)?.id ?? null
+    const nudge = { id: generateId(), from, to, type, createdAt: nowISO() }
+    return { play: { ...s.play, nudges: [nudge, ...(s.play.nudges || [])].slice(0, 10) } }
+  }),
+
+  useDeckCard: (id) => set((s) => ({
+    play: { ...s.play, deck: (s.play.deck || []).filter((c) => c.id !== id) },
+  })),
+
   // ---- Pending media (keyed by threadId) ----
   getPendingMedia: (threadId) => {
     return get().pendingMedia[threadId] || []
@@ -602,6 +638,7 @@ export const useBridgeStore = create(
     selectedThreadIds: [],
     pendingMedia: {},
     healthSnapshots: [],
+    play: { date: null, question: null, deck: [], nudges: [] },
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -633,7 +670,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -643,6 +680,14 @@ export const useBridgeStore = create(
       spaces: config.spaces ?? s.spaces,
       conversationName: config.conversationName ?? s.conversationName,
       participants: config.participants ?? s.participants,
+    } : {}),
+    ...(play ? {
+      play: {
+        date: play.date ?? null,
+        question: play.question ?? null,
+        deck: play.deck ?? [],
+        nudges: play.nudges ?? [],
+      },
     } : {}),
   })),
 

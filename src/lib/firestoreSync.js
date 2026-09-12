@@ -18,6 +18,7 @@ import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeS
 //   users/{uid}/turns/{turnId}
 //   users/{uid}/meta/memory   { sharedNotes, learnings, frameworks }
 //   users/{uid}/meta/config   { spaces, conversationName, participants }
+//   users/{uid}/meta/play     { date, question, deck, nudges }
 //
 // Loop prevention: `lastSynced` holds the JSON of every doc as we last saw it
 // (locally written or remotely received). Local pushes and remote snapshots both
@@ -33,6 +34,7 @@ const lastSynced = {
   turns: new Map(),
   memory: null,
   config: null,
+  play: null,
 }
 
 function resetLastSynced() {
@@ -40,6 +42,7 @@ function resetLastSynced() {
   lastSynced.turns = new Map()
   lastSynced.memory = null
   lastSynced.config = null
+  lastSynced.play = null
 }
 
 // Firestore rejects undefined values; round-tripping through JSON drops them and
@@ -63,6 +66,7 @@ function refs(uid) {
     turns: collection(db, 'users', uid, 'turns'),
     memory: doc(db, 'users', uid, 'meta', 'memory'),
     config: doc(db, 'users', uid, 'meta', 'config'),
+    play: doc(db, 'users', uid, 'meta', 'play'),
   }
 }
 
@@ -84,11 +88,12 @@ export async function startSync(uid, email) {
   activeUid = uid
   const r = refs(uid)
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
     getDoc(r.config),
+    getDoc(r.play),
   ])
 
   if (!configSnap.exists()) {
@@ -113,10 +118,14 @@ export async function startSync(uid, email) {
 
   // Register what the store now holds as the baseline for future diffs.
   const s = useBridgeStore.getState()
+  if (playSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ play: playSnap.data() })
+  }
   for (const t of s.threads) lastSynced.threads.set(t.id, JSON.stringify(t))
   for (const t of s.turns) lastSynced.turns.set(t.id, JSON.stringify(sanitizeTurn(t)))
   lastSynced.memory = JSON.stringify(memoryOf(s))
   lastSynced.config = JSON.stringify(configOf(s))
+  lastSynced.play = playSnap.exists() ? JSON.stringify(playSnap.data()) : null
 
   startPushSubscription(uid)
   startRemoteListeners(uid)
@@ -176,6 +185,14 @@ async function pushLocalChanges(uid) {
   if (lastSynced.config !== configJson) {
     batch.set(r.config, cleanForWrite(config))
     lastSynced.config = configJson
+    writes += 1
+  }
+
+  const play = cleanForWrite(s.play)
+  const playJson = JSON.stringify(play)
+  if (lastSynced.play !== playJson) {
+    batch.set(r.play, play)
+    lastSynced.play = playJson
     writes += 1
   }
 
@@ -253,6 +270,7 @@ function startRemoteListeners(uid) {
 
   listenDoc(r.memory, 'memory', (data) => ({ memory: data }))
   listenDoc(r.config, 'config', (data) => ({ config: data }))
+  listenDoc(r.play, 'play', (data) => ({ play: data }))
 }
 
 export function stopSync() {

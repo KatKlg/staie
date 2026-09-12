@@ -1,0 +1,88 @@
+import { callGemini } from './gemini'
+import { useBridgeStore } from '../stores/useBridgeStore'
+import { sortByCreatedAt } from './sortByCreatedAt'
+
+// Generates the Home playground content (duo question + prompt deck) once per
+// local day, personalized from the couple's recent activity. Keeps yesterday's
+// content on failure; falls back to a built-in deck when there is nothing at all.
+
+let inflight = false
+
+const FALLBACK = {
+  question: 'What is one tiny thing you are looking forward to this week?',
+  deck: [
+    { type: 'question', emoji: '🎲', text: 'What is your current unpopular opinion?' },
+    { type: 'thisOrThat', emoji: '⚖️', text: 'Slow morning together or spontaneous night out?' },
+    { type: 'dare', emoji: '📸', text: 'Dare: send a photo of your exact view right now' },
+    { type: 'song', emoji: '🎧', text: 'Send a song that sounds like your mood today' },
+    { type: 'photo', emoji: '🌇', text: 'Photo prompt: something small that made you smile' },
+  ],
+}
+
+const VALID_TYPES = new Set(['question', 'dare', 'thisOrThat', 'song', 'photo'])
+
+function localDateKey() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function withIds(cards) {
+  return cards.map((c) => ({
+    id: crypto.randomUUID(),
+    type: VALID_TYPES.has(c.type) ? c.type : 'question',
+    emoji: typeof c.emoji === 'string' && c.emoji ? c.emoji : '✨',
+    text: String(c.text).slice(0, 120),
+  }))
+}
+
+export async function ensureDailyPlay() {
+  const s = useBridgeStore.getState()
+  const today = localDateKey()
+  if (s.play?.date === today && s.play.question && s.play.deck?.length > 0) return
+  if (inflight) return
+  inflight = true
+
+  try {
+    const recentTurns = sortByCreatedAt([...s.turns], 'desc')
+      .slice(0, 15)
+      .map((t) => {
+        const thread = s.threads.find((th) => th.id === t.threadId)
+        const space = s.spaces.find((sp) => sp.id === thread?.spaceId)
+        return { space: space?.name || 'Chat', text: (t.text || '').slice(0, 120) }
+      })
+      .filter((t) => t.text)
+
+    const result = await callGemini('playGenerator', {
+      participants: s.participants.map((p) => p.name),
+      spaces: s.spaces.map((sp) => ({ id: sp.id, name: sp.name, emoji: sp.emoji })),
+      recentTurns,
+      learnings: (s.learnings || []).map((l) => l.text).slice(0, 5),
+    })
+
+    const deck = Array.isArray(result.deck)
+      ? withIds(result.deck.filter((c) => c && c.text)).slice(0, 7)
+      : []
+    const questionText = typeof result.question === 'string' ? result.question.trim() : ''
+
+    if (!questionText && deck.length === 0) throw new Error('empty playGenerator result')
+
+    useBridgeStore.getState().setPlayContent({
+      date: today,
+      question: { text: questionText || FALLBACK.question, answers: {} },
+      deck: deck.length > 0 ? deck : withIds(FALLBACK.deck),
+    })
+  } catch (err) {
+    console.warn('[playGenerator] using fallback content', err)
+    const cur = useBridgeStore.getState().play
+    // Keep yesterday's content if we have any; only seed when completely empty.
+    if (!cur.question && (!cur.deck || cur.deck.length === 0)) {
+      useBridgeStore.getState().setPlayContent({
+        date: today,
+        question: { text: FALLBACK.question, answers: {} },
+        deck: withIds(FALLBACK.deck),
+      })
+    }
+  } finally {
+    inflight = false
+  }
+}
