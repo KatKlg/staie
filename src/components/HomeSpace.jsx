@@ -59,7 +59,9 @@ export default function HomeSpace() {
   }
 
   const partner = participants.find((p) => p.id !== currentUserId)
-  const recentNudges = (play?.nudges || []).slice(0, 3)
+  const recentNudges = (play?.nudges || [])
+    .filter((n) => Date.now() - new Date(n.createdAt).getTime() < 24 * 60 * 60 * 1000)
+    .slice(0, 2)
   const nudgeText = (nudge) => {
     const from = participants.find((p) => p.id === nudge.from)
     const verb = NUDGE_VERBS[nudge.type] || ((name) => `${name} says hi ✨`)
