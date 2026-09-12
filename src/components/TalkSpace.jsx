@@ -4,6 +4,7 @@ import KeyboardToolbar from './KeyboardToolbar'
 import ThoughtLab from './ThoughtLab'
 import VoiceRecorder from './VoiceRecorder'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import { useThreadAnalysis } from '../hooks/useThreadAnalysis'
 import MoveTargetDrawer from './MoveTargetDrawer'
 import ThreadManagerDrawer from './ThreadManagerDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
@@ -42,6 +43,7 @@ export default function TalkSpace({ hideComposer = false }) {
     deleteTurns,
   } = useBridgeStore()
   const { analyze } = useTurnAnalysis()
+  const { maybeAnalyze: maybeAnalyzeThread } = useThreadAnalysis()
   const inputRef = useRef(null)
   const scrollRef = useRef(null)
   const fileInputRef = useRef(null)
@@ -52,16 +54,18 @@ export default function TalkSpace({ hideComposer = false }) {
   const [threadMenu, setThreadMenu] = useState(null)
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
-  const selectedThread = threads.find((t) => t.id === selectedThreadId) || threads[0]
+  const selectedThread = threads.find((t) => t.id === selectedThreadId && t.spaceId === selectedSpaceId)
+    || threads.find((t) => t.spaceId === selectedSpaceId)
+    || null
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
   const spaceThreads = threads.filter((t) => t.spaceId === selectedSpaceId)
   const visibleTurns = useMemo(
-    () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThreadId)),
-    [turns, selectedThreadId]
+    () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThread?.id)),
+    [turns, selectedThread]
   )
 
   // Pending media is keyed by threadId in the store so it never leaks across spaces
-  const pendingForThread = pendingMedia[selectedThreadId] || []
+  const pendingForThread = pendingMedia[selectedThread?.id] || []
 
   useEffect(() => {
     const el = scrollRef.current
@@ -84,7 +88,7 @@ export default function TalkSpace({ hideComposer = false }) {
   }, [visibleTurns])
 
   const createTurnBase = (overrides) => {
-    const resolvedThreadId = selectedThreadId ?? null
+    const resolvedThreadId = selectedThread?.id ?? null
     const text = overrides.text || ''
     return {
       user: currentUserId,
@@ -112,6 +116,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const turn = addTurn(payload)
     if (!turn) return
     selectTurn(turn.id)
+    maybeAnalyzeThread(turn.threadId)
 
     const context = {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
@@ -139,7 +144,7 @@ export default function TalkSpace({ hideComposer = false }) {
       }))
 
     // Attach to the thread that was selected when the user picked the files
-    addPendingMedia(selectedThreadId, newItems)
+    addPendingMedia(selectedThread?.id ?? null, newItems)
     e.target.value = ''
   }
 
@@ -156,6 +161,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const turn = addTurn(payload)
     if (!turn) return
     selectTurn(turn.id)
+    maybeAnalyzeThread(turn.threadId)
 
     const context = {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
@@ -172,7 +178,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const text = draftInput.trim()
 
     // Capture the thread we are sending into so switching spaces mid-send cannot leak media
-    const sendThreadId = selectedThreadId
+    const sendThreadId = selectedThread?.id ?? null
 
     if (pendingForThread.length > 0) {
       setSending(true)
@@ -202,6 +208,7 @@ export default function TalkSpace({ hideComposer = false }) {
     }
     clearInput()
     selectTurn(turn.id)
+    maybeAnalyzeThread(turn.threadId)
 
     const context = {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
@@ -252,8 +259,11 @@ export default function TalkSpace({ hideComposer = false }) {
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
           <div className="min-w-0">
             <div className="text-[16px] font-semibold app-text-primary truncate">
-              {selectedThread?.openQuestion || selectedThread?.name || 'Conversation'}
+              {selectedThread?.name || 'Conversation'}
             </div>
+            {selectedThread?.openQuestion && (
+              <OpenPoint text={selectedThread.openQuestion} className="mt-0.5" />
+            )}
           </div>
           <div className="relative flex-shrink-0">
             <button
@@ -266,20 +276,22 @@ export default function TalkSpace({ hideComposer = false }) {
               </svg>
             </button>
             {threadDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-64 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl z-20 py-2 overflow-hidden float-up">
-                {spaceThreads.length === 0 && (
-                  <div className="px-4 py-3 text-[13px] app-text-secondary">No threads in this space yet.</div>
-                )}
-                {spaceThreads.map((t) => (
-                  <ThreadDropdownItem
-                    key={t.id}
-                    thread={t}
-                    isSelected={selectedThreadId === t.id}
-                    onClick={() => { selectThread(t.id); setThreadDropdownOpen(false) }}
-                    onContextMenu={(pos) => setThreadMenu({ thread: t, ...pos })}
-                  />
-                ))}
-                <div className="border-t border-[var(--border)] mt-1 pt-1">
+              <div className="absolute right-0 top-full mt-2 w-64 rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl z-20 py-2 float-up flex flex-col max-h-[60vh]">
+                <div className="flex-1 min-h-0 overflow-y-auto app-scrollbar">
+                  {spaceThreads.length === 0 && (
+                    <div className="px-4 py-3 text-[13px] app-text-secondary">No threads in this space yet.</div>
+                  )}
+                  {spaceThreads.map((t) => (
+                    <ThreadDropdownItem
+                      key={t.id}
+                      thread={t}
+                      isSelected={selectedThreadId === t.id}
+                      onClick={() => { selectThread(t.id); setThreadDropdownOpen(false) }}
+                      onContextMenu={(pos) => setThreadMenu({ thread: t, ...pos })}
+                    />
+                  ))}
+                </div>
+                <div className="flex-shrink-0 border-t border-[var(--border)] mt-1 pt-1">
                   <button
                     onClick={() => { createThread('New thread', 'New topic'); setThreadDropdownOpen(false) }}
                     className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary/80 transition-colors"
@@ -470,6 +482,30 @@ export default function TalkSpace({ hideComposer = false }) {
   )
 }
 
+function OpenPoint({ text, className = '' }) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v) }}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setExpanded((v) => !v) } }}
+      className={`flex items-start gap-1 cursor-pointer select-none ${className}`}
+      title={expanded ? 'Collapse' : 'Expand'}
+    >
+      <span className={`flex-1 min-w-0 text-[11px] app-text-meta leading-snug ${expanded ? '' : 'truncate'}`}>
+        {text}
+      </span>
+      <svg
+        width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+        className={`flex-shrink-0 mt-[3px] app-text-meta transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+      >
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </span>
+  )
+}
+
 function ThreadDropdownItem({ thread, isSelected, onClick, onContextMenu }) {
   const pressTimer = useRef(null)
 
@@ -506,10 +542,12 @@ function ThreadDropdownItem({ thread, isSelected, onClick, onContextMenu }) {
     >
       <span className="flex items-center justify-between gap-2">
         <span className="truncate">{thread.name}</span>
-        <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full ${thread.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>{thread.state}</span>
+        {thread.state === 'resolved' && (
+          <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full app-surface-tertiary app-text-secondary">resolved</span>
+        )}
       </span>
       {thread.openQuestion && (
-        <span className="block text-[11px] app-text-meta truncate mt-0.5">{thread.openQuestion}</span>
+        <OpenPoint text={thread.openQuestion} className="mt-0.5" />
       )}
     </button>
   )

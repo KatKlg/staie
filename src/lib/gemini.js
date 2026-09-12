@@ -1,4 +1,4 @@
-const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent'
 
 const AGENT_PROMPTS = {
   listener: `You are a casual, helpful communication assistant inside a private chat app. The app has different "spaces" for different kinds of sharing. The current space description is provided in the input below. Adapt your analysis to feel natural for that space.
@@ -81,6 +81,9 @@ Analyze the thread as a whole and identify:
 - tension: one interaction tension, if any, described without blame (omit if none)
 - pattern: a short label for the dynamic (e.g., "Offer → Deflect", "Question stack", "Shared drift")
 - suggestedFocus: what might help the next reply land better (a sentence or two)
+- openPoint: one short sentence naming what is still unanswered or unaddressed, written as a gentle prompt the next message could pick up (omit if the thread feels complete)
+- suggestedName: if the current thread name is a placeholder like "New thread", "New topic", or "New conversation", propose a short 2-5 word name based on the actual topic of the messages; otherwise omit
+- feelsResolved: true if the thread's main point seems addressed and the exchange feels settled for now, false otherwise
 - confidence: number 0-100
 
 Rules:
@@ -297,6 +300,9 @@ function getMockResponse(agentKey, payload) {
       tension: 'One person is raising a pattern while the other is responding to the latest example.',
       pattern: 'Pattern → Example mismatch',
       suggestedFocus: 'Slow down and ask what the concern looks like from the other person\'s side before problem-solving.',
+      openPoint: 'The original concern is still waiting for a direct answer (mock).',
+      suggestedName: 'Unspoken concern (mock)',
+      feelsResolved: false,
       confidence: 68,
     }
   }

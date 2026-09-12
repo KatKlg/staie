@@ -1,0 +1,75 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut as firebaseSignOut,
+} from 'firebase/auth'
+import { auth } from '../lib/firebase'
+
+// status: 'loading' | 'signed-out' | 'demo' | 'signed-in'
+// dataStatus: 'idle' | 'loading' | 'ready' — Firestore hydration for signed-in users
+export const useAuthStore = create(
+  persist(
+    (set, get) => ({
+      status: 'loading',
+      dataStatus: 'idle',
+      user: null,
+      demoMode: false,
+
+      signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
+      signUp: (email, password) => createUserWithEmailAndPassword(auth, email, password),
+
+      enterDemo: () => {
+        set({ demoMode: true, status: 'demo', user: null })
+        // Reload so the bridge store rehydrates from the demo persist key.
+        location.reload()
+      },
+
+      signOut: async () => {
+        const { stopSync } = await import('../lib/firestoreSync')
+        stopSync()
+        if (get().demoMode) {
+          set({ demoMode: false, status: 'signed-out', user: null, dataStatus: 'idle' })
+        } else {
+          await firebaseSignOut(auth)
+        }
+        // Reload so the next session (demo or another account) rehydrates cleanly
+        // instead of inheriting this session's in-memory data.
+        location.reload()
+      },
+    }),
+    {
+      name: 'staie-auth',
+      partialize: (s) => ({ demoMode: s.demoMode }),
+    }
+  )
+)
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    useAuthStore.setState({ status: 'signed-in', user, dataStatus: 'loading' })
+    try {
+      const { startSync } = await import('../lib/firestoreSync')
+      await startSync(user.uid, user.email || '')
+    } catch (err) {
+      console.error('[auth] Firestore sync failed to start', err)
+    } finally {
+      // Ready even on failure so the app is usable offline / before rules are set.
+      if (useAuthStore.getState().user?.uid === user.uid) {
+        useAuthStore.setState({ dataStatus: 'ready' })
+      }
+    }
+    return
+  }
+
+  const { stopSync } = await import('../lib/firestoreSync')
+  stopSync()
+
+  if (useAuthStore.getState().demoMode) {
+    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle' })
+  } else {
+    useAuthStore.setState({ status: 'signed-out', user: null, dataStatus: 'idle' })
+  }
+})

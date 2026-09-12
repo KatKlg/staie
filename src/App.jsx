@@ -1,34 +1,45 @@
 import { useEffect } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
-import { applyTheme, getStoredTheme, getResolvedTheme } from './lib/theme'
+import { useAuthStore } from './stores/useAuthStore'
+import { applyTheme, getResolvedTheme } from './lib/theme'
 import TalkSpace from './components/TalkSpace'
 import PerspectiveSpace from './components/PerspectiveSpace'
 import HomeSpace from './components/HomeSpace'
 import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
+import LoginScreen from './components/LoginScreen'
 import UpdatePrompt from './components/UpdatePrompt'
 import DesktopUpdateToast from './components/DesktopUpdateToast'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, theme, setTheme } = useBridgeStore()
+  const authStatus = useAuthStore((s) => s.status)
+  const dataStatus = useAuthStore((s) => s.dataStatus)
 
-  // Apply the active theme on load and whenever it changes.
+  // staie ships dark-only for now (brand theme); light theme CSS is kept for later.
   useEffect(() => {
-    const saved = getStoredTheme()
-    if (theme !== saved) {
-      setTheme(saved)
+    if (theme !== 'dark') {
+      setTheme('dark')
     } else {
-      applyTheme(theme)
+      applyTheme('dark')
     }
   }, [])
 
-  // Re-apply theme when system preference changes while in 'system' mode.
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const handler = () => applyTheme(theme)
-    media.addEventListener('change', handler)
-    return () => media.removeEventListener('change', handler)
-  }, [theme])
+  if (authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')) {
+    return (
+      <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center">
+        <img
+          src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
+          alt="staie"
+          className="h-8 w-auto opacity-80"
+        />
+      </div>
+    )
+  }
+
+  if (authStatus === 'signed-out') {
+    return <LoginScreen />
+  }
 
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
@@ -52,12 +63,11 @@ export default function App() {
 }
 
 function TopBar() {
-  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, toggleTheme } = useBridgeStore()
+  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme } = useBridgeStore()
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
   const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
-  const themeLabel = { dark: 'Dark mode', light: 'Light mode', system: 'System theme' }[theme]
 
   return (
     <header className="flex-shrink-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2">
@@ -107,15 +117,8 @@ function TopBar() {
           )}
         </nav>
 
-        {/* Right: theme + people */}
+        {/* Right: people */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 mt-2 sm:mt-0">
-          <button
-            onClick={toggleTheme}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex items-center justify-center"
-            title={themeLabel}
-          >
-            {theme === 'light' ? <SunIcon width="16" height="16" /> : theme === 'dark' ? <MoonIcon width="16" height="16" /> : <SystemIcon width="16" height="16" />}
-          </button>
           <button
             onClick={togglePeople}
             className="flex items-center gap-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex-shrink-0"
@@ -205,40 +208,6 @@ function SpaceView() {
         )}
       </div>
     </div>
-  )
-}
-
-function SunIcon(props) {
-  return (
-    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="5"/>
-      <path d="M12 1v2"/>
-      <path d="M12 21v2"/>
-      <path d="M4.22 4.22l1.42 1.42"/>
-      <path d="M18.36 18.36l1.42 1.42"/>
-      <path d="M1 12h2"/>
-      <path d="M21 12h2"/>
-      <path d="M4.22 19.78l1.42-1.42"/>
-      <path d="M18.36 5.64l1.42-1.42"/>
-    </svg>
-  )
-}
-
-function MoonIcon(props) {
-  return (
-    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-    </svg>
-  )
-}
-
-function SystemIcon(props) {
-  return (
-    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="3" width="20" height="14" rx="2"/>
-      <path d="M8 21h8"/>
-      <path d="M12 17v4"/>
-    </svg>
   )
 }
 

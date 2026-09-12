@@ -15,7 +15,7 @@ staie is not a therapy app and not a standard messenger. It is a social-communic
    ```bash
    cp .env.example .env
    ```
-   Fill in your Supabase and Gemini API keys.
+   Fill in your Gemini API key. The Firebase web config lives in `src/lib/firebase.js` (it is a public identifier, not a secret).
 
 3. **Run the dev server**
    ```bash
@@ -27,8 +27,8 @@ staie is not a therapy app and not a standard messenger. It is a social-communic
    npm run build
    ```
 
-5. **Set up the database**
-   Run the SQL in `database-schema.sql` in your Supabase SQL editor.
+5. **Set up Firebase**
+   In the Firebase console (project `getstaie`), enable Authentication (Email/Password), Firestore Database, and Storage. All are available on the free Spark plan.
 
 ## Project Structure
 
@@ -41,14 +41,14 @@ src/
   lib/            — API clients and utilities
   types/          — TypeScript definitions
 capacitor.config.json   — Mobile wrapper config (iOS/Android)
-database-schema.sql     — Supabase schema
+database-schema.sql     — legacy Postgres schema (reference only, pre-Firebase)
 ```
 
 ## Architecture
 
 - **Frontend:** React + Vite + Tailwind CSS
 - **State:** Zustand
-- **Backend:** Supabase (PostgreSQL + realtime)
+- **Backend:** Firebase (Auth, Firestore, Storage)
 - **AI:** Gemini API (no model training needed)
 
 ## Multi-Agent System

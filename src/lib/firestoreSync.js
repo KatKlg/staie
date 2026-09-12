@@ -1,0 +1,266 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore'
+import { db } from './firebase'
+import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeStore'
+
+// Two-way sync between Firestore and the bridge store. Only runs for signed-in
+// accounts; demo mode never touches this module.
+//
+// Layout:
+//   users/{uid}/threads/{threadId}
+//   users/{uid}/turns/{turnId}
+//   users/{uid}/meta/memory   { sharedNotes, learnings, frameworks }
+//   users/{uid}/meta/config   { spaces, conversationName, participants }
+//
+// Loop prevention: `lastSynced` holds the JSON of every doc as we last saw it
+// (locally written or remotely received). Local pushes and remote snapshots both
+// diff against it, so own writes echoed back by onSnapshot are ignored.
+
+let unsubscribers = []
+let debounceTimer = null
+let applyingRemote = false
+let activeUid = null
+
+const lastSynced = {
+  threads: new Map(),
+  turns: new Map(),
+  memory: null,
+  config: null,
+}
+
+function resetLastSynced() {
+  lastSynced.threads = new Map()
+  lastSynced.turns = new Map()
+  lastSynced.memory = null
+  lastSynced.config = null
+}
+
+// Firestore rejects undefined values; round-tripping through JSON drops them and
+// matches exactly what we store in lastSynced for diffing.
+function cleanForWrite(obj) {
+  return JSON.parse(JSON.stringify(obj))
+}
+
+// blob: object URLs are local-only until file upload is wired; strip them.
+function sanitizeTurn(t) {
+  if (t.mediaUrl && typeof t.mediaUrl === 'string' && t.mediaUrl.startsWith('blob:')) {
+    const { mediaUrl, filename, mediaType, ...rest } = t
+    return rest
+  }
+  return t
+}
+
+function refs(uid) {
+  return {
+    threads: collection(db, 'users', uid, 'threads'),
+    turns: collection(db, 'users', uid, 'turns'),
+    memory: doc(db, 'users', uid, 'meta', 'memory'),
+    config: doc(db, 'users', uid, 'meta', 'config'),
+  }
+}
+
+function memoryOf(s) {
+  return { sharedNotes: s.sharedNotes, learnings: s.learnings, frameworks: s.frameworks }
+}
+
+function configOf(s) {
+  return { spaces: s.spaces, conversationName: s.conversationName, participants: s.participants }
+}
+
+function nameFromEmail(email) {
+  const prefix = (email || '').split('@')[0] || 'Me'
+  return prefix.charAt(0).toUpperCase() + prefix.slice(1)
+}
+
+export async function startSync(uid, email) {
+  stopSync()
+  activeUid = uid
+  const r = refs(uid)
+
+  const [threadsSnap, turnsSnap, memorySnap, configSnap] = await Promise.all([
+    getDocs(r.threads),
+    getDocs(r.turns),
+    getDoc(r.memory),
+    getDoc(r.config),
+  ])
+
+  if (!configSnap.exists()) {
+    // Brand-new account: empty workspace with default spaces and frameworks.
+    const config = {
+      spaces: seedSpaces,
+      conversationName: 'staie',
+      participants: [{ id: uid, name: nameFromEmail(email), initial: nameFromEmail(email).charAt(0) }],
+    }
+    const memory = { sharedNotes: [], learnings: [], frameworks: seedFrameworks }
+    useBridgeStore.getState().hydrateFromRemote({ threads: [], turns: [], memory, config })
+    await setDoc(r.config, cleanForWrite(config))
+    await setDoc(r.memory, cleanForWrite(memory))
+  } else {
+    useBridgeStore.getState().hydrateFromRemote({
+      threads: threadsSnap.docs.map((d) => d.data()),
+      turns: turnsSnap.docs.map((d) => d.data()),
+      memory: memorySnap.exists() ? memorySnap.data() : null,
+      config: configSnap.data(),
+    })
+  }
+
+  // Register what the store now holds as the baseline for future diffs.
+  const s = useBridgeStore.getState()
+  for (const t of s.threads) lastSynced.threads.set(t.id, JSON.stringify(t))
+  for (const t of s.turns) lastSynced.turns.set(t.id, JSON.stringify(sanitizeTurn(t)))
+  lastSynced.memory = JSON.stringify(memoryOf(s))
+  lastSynced.config = JSON.stringify(configOf(s))
+
+  startPushSubscription(uid)
+  startRemoteListeners(uid)
+}
+
+function startPushSubscription(uid) {
+  unsubscribers.push(
+    useBridgeStore.subscribe(() => {
+      if (applyingRemote) return
+      clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(() => pushLocalChanges(uid), 400)
+    })
+  )
+}
+
+async function pushLocalChanges(uid) {
+  if (applyingRemote || activeUid !== uid) return
+  const s = useBridgeStore.getState()
+  const r = refs(uid)
+  const batch = writeBatch(db)
+  let writes = 0
+
+  const diffCollection = (items, registry, refFor, sanitize) => {
+    const currentIds = new Set()
+    for (const item of items) {
+      currentIds.add(item.id)
+      const clean = cleanForWrite(sanitize(item))
+      const json = JSON.stringify(clean)
+      if (registry.get(item.id) !== json) {
+        batch.set(refFor(item.id), clean)
+        registry.set(item.id, json)
+        writes += 1
+      }
+    }
+    for (const id of [...registry.keys()]) {
+      if (!currentIds.has(id)) {
+        batch.delete(refFor(id))
+        registry.delete(id)
+        writes += 1
+      }
+    }
+  }
+
+  diffCollection(s.threads, lastSynced.threads, (id) => doc(r.threads, id), (t) => t)
+  diffCollection(s.turns, lastSynced.turns, (id) => doc(r.turns, id), sanitizeTurn)
+
+  const memory = memoryOf(s)
+  const memoryJson = JSON.stringify(cleanForWrite(memory))
+  if (lastSynced.memory !== memoryJson) {
+    batch.set(r.memory, cleanForWrite(memory))
+    lastSynced.memory = memoryJson
+    writes += 1
+  }
+
+  const config = configOf(s)
+  const configJson = JSON.stringify(cleanForWrite(config))
+  if (lastSynced.config !== configJson) {
+    batch.set(r.config, cleanForWrite(config))
+    lastSynced.config = configJson
+    writes += 1
+  }
+
+  if (writes > 0) {
+    try {
+      await batch.commit()
+    } catch (err) {
+      console.error('[firestoreSync] push failed', err)
+    }
+  }
+}
+
+function startRemoteListeners(uid) {
+  const r = refs(uid)
+
+  const listenCollection = (ref, registry, sanitize, apply) => {
+    unsubscribers.push(
+      onSnapshot(
+        ref,
+        (snap) => {
+          const upserts = []
+          const deleted = []
+          for (const change of snap.docChanges()) {
+            const id = change.doc.id
+            if (change.type === 'removed') {
+              if (registry.has(id)) {
+                registry.delete(id)
+                deleted.push(id)
+              }
+            } else {
+              const data = change.doc.data()
+              const json = JSON.stringify(data)
+              if (registry.get(id) !== json) {
+                registry.set(id, json)
+                upserts.push(data)
+              }
+            }
+          }
+          if (upserts.length > 0 || deleted.length > 0) {
+            applyingRemote = true
+            apply(upserts, deleted)
+            applyingRemote = false
+          }
+        },
+        (err) => console.error('[firestoreSync] listener error', err)
+      )
+    )
+  }
+
+  listenCollection(r.threads, lastSynced.threads, (t) => t, (upserts, deleted) =>
+    useBridgeStore.getState().applyRemoteThreads(upserts, deleted)
+  )
+  listenCollection(r.turns, lastSynced.turns, sanitizeTurn, (upserts, deleted) =>
+    useBridgeStore.getState().applyRemoteTurns(upserts, deleted)
+  )
+
+  const listenDoc = (ref, key, pick) => {
+    unsubscribers.push(
+      onSnapshot(
+        ref,
+        (snap) => {
+          if (!snap.exists()) return
+          const data = snap.data()
+          const json = JSON.stringify(data)
+          if (lastSynced[key] === json) return
+          lastSynced[key] = json
+          applyingRemote = true
+          useBridgeStore.getState().applyRemoteMeta(pick(data))
+          applyingRemote = false
+        },
+        (err) => console.error('[firestoreSync] listener error', err)
+      )
+    )
+  }
+
+  listenDoc(r.memory, 'memory', (data) => ({ memory: data }))
+  listenDoc(r.config, 'config', (data) => ({ config: data }))
+}
+
+export function stopSync() {
+  clearTimeout(debounceTimer)
+  debounceTimer = null
+  for (const unsub of unsubscribers) unsub()
+  unsubscribers = []
+  applyingRemote = false
+  activeUid = null
+  resetLastSynced()
+}

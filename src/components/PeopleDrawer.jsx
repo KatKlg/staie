@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { useAuthStore } from '../stores/useAuthStore'
 
 export default function PeopleDrawer({ onClose }) {
   const {
@@ -9,6 +10,7 @@ export default function PeopleDrawer({ onClose }) {
     addParticipant,
     removeParticipant,
   } = useBridgeStore()
+  const { status: authStatus, user, signOut } = useAuthStore()
   const [newName, setNewName] = useState('')
 
   const handleAdd = () => {
@@ -97,6 +99,18 @@ export default function PeopleDrawer({ onClose }) {
               Add
             </button>
           </div>
+        </div>
+
+        <div className="flex-shrink-0 border-t border-[var(--border)] px-5 py-4">
+          <div className="text-[11px] app-text-meta mb-2 truncate">
+            {authStatus === 'demo' ? 'Demo mode — no account' : `Signed in as ${user?.email || ''}`}
+          </div>
+          <button
+            onClick={() => { signOut(); onClose() }}
+            className="w-full min-h-[40px] rounded-full app-surface-secondary border border-[var(--border)] app-text-primary text-[13px] font-medium hover:app-surface-tertiary transition-all press-scale"
+          >
+            {authStatus === 'demo' ? 'Leave demo' : 'Sign out'}
+          </button>
         </div>
       </div>
     </div>

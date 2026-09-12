@@ -1,7 +1,8 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { seedThreads, seedTurns } from './seedData'
+import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
 
@@ -46,7 +47,7 @@ export const USERS = {
   kat: { id: 'kat', name: 'Kat', initial: 'K' },
 }
 
-const seedSpaces = [
+export const seedSpaces = [
   { id: 'music', name: 'Hot Track', emoji: '🔥', description: 'What are you listening to right now?', color: '#f59e0b' },
   { id: 'life', name: 'Life', emoji: '📰', description: 'Updates and news about our lives', color: '#10b981' },
   { id: 'photos', name: 'Photos', emoji: '🖼️', description: 'Moments and memories', color: '#ec4899' },
@@ -71,7 +72,7 @@ const seedLearnings = [
   { text: 'Both repeatedly communicate goodwill, which is a strength to build on.', date: 'Today' },
 ]
 
-const seedFrameworks = [
+export const seedFrameworks = [
   { id: 'attachment', name: 'Attachment theory', enabled: true, note: 'Different needs for closeness and space may be relevant.' },
   { id: 'audhd', name: 'AuDHD communication patterns', enabled: true, note: 'Differences in processing speed, executive function, and emotional regulation may be relevant.' },
   { id: 'neurotypical', name: 'Neurotypical tendencies', enabled: true, note: 'Default social communication norms may not fit everyone equally.' },
@@ -79,6 +80,40 @@ const seedFrameworks = [
   { id: 'nvc', name: 'Nonviolent Communication', enabled: true, note: 'Observations, feelings, needs, and requests can clarify the message.' },
   { id: 'active-listening', name: 'Active listening', enabled: true, note: 'Reflecting, paraphrasing, and withholding judgment can deepen understanding.' },
 ]
+
+// Demo mode persists to localStorage under a dedicated key (migrated once from the
+// original bare key). Signed-in accounts use Firestore as the source of truth, so
+// local persistence is skipped to avoid leaking one account's data into another.
+const LEGACY_PERSIST_KEY = 'staie-store-v0.3.3'
+const DEMO_PERSIST_KEY = `demo-${LEGACY_PERSIST_KEY}`
+
+function migrateDemoKey() {
+  try {
+    if (localStorage.getItem(DEMO_PERSIST_KEY) === null && localStorage.getItem(LEGACY_PERSIST_KEY) !== null) {
+      localStorage.setItem(DEMO_PERSIST_KEY, localStorage.getItem(LEGACY_PERSIST_KEY))
+      localStorage.removeItem(LEGACY_PERSIST_KEY)
+    }
+  } catch {
+    // localStorage unavailable — nothing to migrate
+  }
+}
+
+const modeAwareStorage = {
+  getItem: () => {
+    if (!useAuthStore.getState().demoMode) return null
+    migrateDemoKey()
+    return localStorage.getItem(DEMO_PERSIST_KEY)
+  },
+  setItem: (_name, value) => {
+    if (!useAuthStore.getState().demoMode) return
+    try {
+      localStorage.setItem(DEMO_PERSIST_KEY, value)
+    } catch {
+      // storage full or unavailable — demo data stays in memory only
+    }
+  },
+  removeItem: () => {},
+}
 
 export const useBridgeStore = create(
   persist(
@@ -125,7 +160,7 @@ export const useBridgeStore = create(
     const threadsInSpace = s.threads.filter((t) => t.spaceId === spaceId)
     const selectedThreadId = threadsInSpace.find((t) => t.id === s.selectedThreadId)?.id
       || threadsInSpace[0]?.id
-      || s.selectedThreadId
+      || null
     return {
       activeSpace: spaceId,
       activeView: lastView,
@@ -391,8 +426,31 @@ export const useBridgeStore = create(
   addTurn: (turn) => {
     let created = null
     set((s) => {
-      const threadId = turn.threadId ?? s.selectedThreadId ?? s.threads[0]?.id ?? null
-      if (!threadId) return {}
+      let threads = s.threads
+      let threadId = turn.threadId ?? null
+      if (!threadId || !threads.some((t) => t.id === threadId)) {
+        // Resolve within the current space so messages never land in another room.
+        const inSpace = threads.find((t) => t.spaceId === s.selectedSpaceId && t.id === s.selectedThreadId)
+          || threads.find((t) => t.spaceId === s.selectedSpaceId)
+        threadId = inSpace?.id ?? null
+      }
+      if (!threadId) {
+        // No thread in this space yet: the first message creates its own thread.
+        const preview = (turn.text || '').replace(/^\[(Photo|Video|Voice note)]\s?/, '').trim().slice(0, 40)
+        const starter = {
+          id: generateId(),
+          spaceId: s.selectedSpaceId || s.spaces[0]?.id,
+          name: preview || 'New conversation',
+          kind: 'thread',
+          state: 'open',
+          topic: preview || 'New conversation',
+          lastDiscussed: 'just now',
+          openQuestion: null,
+          createdAt: nowISO(),
+        }
+        threads = [...threads, starter]
+        threadId = starter.id
+      }
       const createdAt = turn.createdAt || nowISO()
       const time = turn.time || nowTime()
       created = {
@@ -406,7 +464,7 @@ export const useBridgeStore = create(
         reactions: turn.reactions || {},
         comments: turn.comments || [],
       }
-      const nextThreads = s.threads.map((t) =>
+      const nextThreads = threads.map((t) =>
         t.id === threadId ? { ...t, lastDiscussed: 'just now', state: t.state === 'resolved' ? 'open' : t.state } : t
       )
       const nextTurns = [...s.turns, created]
@@ -484,7 +542,22 @@ export const useBridgeStore = create(
   updateThreadAnalysis: (threadId, result) => set((s) => ({
     threads: s.threads.map((t) => {
       if (t.id !== threadId) return t
-      return { ...t, analysis: result?.analysis || result || null, lastAnalyzedAt: new Date().toISOString() }
+      const analysis = result?.analysis || result || null
+      const openPoint = result?.openPoint ?? result?.analysis?.openPoint
+      const suggestedName = result?.suggestedName ?? result?.analysis?.suggestedName
+      // AI may name threads the user left with a placeholder name; never rename user-named threads.
+      const isPlaceholder = ['New thread', 'New topic', 'New conversation'].includes(t.name)
+      const feelsResolved = (result?.feelsResolved ?? result?.analysis?.feelsResolved) === true
+      return {
+        ...t,
+        analysis,
+        openQuestion: typeof openPoint === 'string' && openPoint.trim() ? openPoint : null,
+        state: feelsResolved ? 'resolved' : 'open',
+        ...(isPlaceholder && typeof suggestedName === 'string' && suggestedName.trim()
+          ? { name: suggestedName.trim().slice(0, 60) }
+          : {}),
+        lastAnalyzedAt: new Date().toISOString(),
+      }
     }),
   })),
 
@@ -504,6 +577,73 @@ export const useBridgeStore = create(
 
   addHealthSnapshot: (snapshot) => set((s) => ({
     healthSnapshots: [...s.healthSnapshots, snapshot].slice(-50),
+  })),
+
+  // ---- Firestore sync (signed-in accounts only; demo mode never calls these) ----
+  hydrateFromRemote: ({ threads, turns, memory, config }) => set((s) => ({
+    threads: threads ?? [],
+    turns: turns ?? [],
+    sharedNotes: memory?.sharedNotes ?? [],
+    learnings: memory?.learnings ?? [],
+    frameworks: memory?.frameworks ?? s.frameworks,
+    spaces: config?.spaces ?? s.spaces,
+    conversationName: config?.conversationName ?? s.conversationName,
+    participants: config?.participants ?? s.participants,
+    currentUserId: config?.participants?.[0]?.id ?? s.currentUserId,
+    activeSpace: 'home',
+    activeView: 'talk',
+    selectedTurnId: null,
+    selectedVersionId: null,
+    selectedThreadId: threads?.[0]?.id ?? null,
+    selectedSpaceId: threads?.[0]?.spaceId ?? 'deep',
+    selectionMode: false,
+    selectedTurnIds: [],
+    threadSelectionMode: false,
+    selectedThreadIds: [],
+    pendingMedia: {},
+    healthSnapshots: [],
+  })),
+
+  applyRemoteTurns: (upserts, deletedIds) => set((s) => {
+    const deleted = new Set(deletedIds)
+    const upsertMap = new Map(upserts.map((t) => [t.id, t]))
+    const kept = s.turns.filter((t) => !deleted.has(t.id))
+    const existingIds = new Set(kept.map((t) => t.id))
+    return {
+      turns: [
+        ...kept.map((t) => upsertMap.get(t.id) || t),
+        ...upserts.filter((t) => !existingIds.has(t.id)),
+      ],
+    }
+  }),
+
+  applyRemoteThreads: (upserts, deletedIds) => set((s) => {
+    const deleted = new Set(deletedIds)
+    const upsertMap = new Map(upserts.map((t) => [t.id, t]))
+    const kept = s.threads.filter((t) => !deleted.has(t.id))
+    const existingIds = new Set(kept.map((t) => t.id))
+    const threads = [
+      ...kept.map((t) => upsertMap.get(t.id) || t),
+      ...upserts.filter((t) => !existingIds.has(t.id)),
+    ]
+    const selectedMissing = s.selectedThreadId && !threads.some((t) => t.id === s.selectedThreadId)
+    return {
+      threads,
+      ...(selectedMissing ? { selectedThreadId: threads[0]?.id ?? null } : {}),
+    }
+  }),
+
+  applyRemoteMeta: ({ memory, config }) => set((s) => ({
+    ...(memory ? {
+      sharedNotes: memory.sharedNotes ?? [],
+      learnings: memory.learnings ?? [],
+      frameworks: memory.frameworks ?? s.frameworks,
+    } : {}),
+    ...(config ? {
+      spaces: config.spaces ?? s.spaces,
+      conversationName: config.conversationName ?? s.conversationName,
+      participants: config.participants ?? s.participants,
+    } : {}),
   })),
 
   selectVersion: (versionId) => set({ selectedVersionId: versionId }),
@@ -624,8 +764,9 @@ export const useBridgeStore = create(
     return { turns: nextTurns, threads, selectedThreadId }
   }),
 }), {
-  name: 'staie-store-v0.3.3',
+  name: LEGACY_PERSIST_KEY,
   version: 2,
+  storage: createJSONStorage(() => modeAwareStorage),
   migrate: (persistedState, version) => {
     const state = { ...persistedState }
     if (version < 1) {
