@@ -42,7 +42,7 @@ export default function HomeSpace() {
       <div className="max-w-2xl mx-auto">
         {/* Greeting */}
         <div className="text-center mb-10 sm:mb-12">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight app-text-primary mb-2">
+          <h1 className="font-display text-4xl sm:text-5xl app-text-primary mb-2">
             {greeting()}
           </h1>
           <p className="text-[15px] sm:text-[16px] app-text-secondary">
@@ -63,7 +63,7 @@ export default function HomeSpace() {
               <div className="flex items-center gap-3 mb-3">
                 <span className="text-2xl sm:text-3xl">{continueSpace?.emoji}</span>
                 <div className="min-w-0">
-                  <div className="text-[15px] sm:text-[16px] font-semibold app-text-primary truncate">
+                  <div className="font-display text-[16px] sm:text-[17px] app-text-primary truncate">
                     {continueThread.name}
                   </div>
                   <div className="text-[12px] app-text-meta">
@@ -102,7 +102,7 @@ export default function HomeSpace() {
                 />
                 <div className="relative">
                   <span className="text-3xl sm:text-4xl mb-3 block">{space.emoji}</span>
-                  <div className="text-[14px] sm:text-[15px] font-semibold app-text-primary leading-tight mb-1">
+                  <div className="font-display text-[15px] sm:text-[16px] app-text-primary leading-tight mb-1">
                     {space.name}
                   </div>
                   <div className="text-[11px] sm:text-[12px] app-text-secondary line-clamp-2">

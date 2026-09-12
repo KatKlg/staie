@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;550;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -122,7 +120,7 @@
   body {
     background-color: var(--bg);
     color: var(--text-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: 'Manrope Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-weight: 450;
     letter-spacing: -0.015em;
     overflow: hidden;
@@ -133,6 +131,12 @@
 @layer utilities {
   .app-bg {
     background-color: var(--bg);
+  }
+
+  .font-display {
+    font-family: 'Fredoka Variable', 'Manrope Variable', -apple-system, sans-serif;
+    font-weight: 500;
+    letter-spacing: 0;
   }
 
   .app-surface {
@@ -356,11 +360,65 @@
 
   .dark .aurora-bg::after {
     background:
-      radial-gradient(circle 480px at 28% 18%, rgba(109, 88, 235, 0.22) 0%, transparent 70%),
-      radial-gradient(circle 420px at 72% 42%, rgba(79, 90, 230, 0.16) 0%, transparent 70%),
-      radial-gradient(circle 520px at 50% 48%, rgba(124, 92, 240, 0.15) 0%, transparent 70%),
-      radial-gradient(circle 520px at 45% 95%, rgba(190, 130, 235, 0.14) 0%, transparent 70%),
-      radial-gradient(circle 260px at 88% 12%, rgba(220, 215, 255, 0.08) 0%, transparent 70%);
+      radial-gradient(circle 480px at 28% 18%, rgba(109, 88, 235, 0.17) 0%, transparent 70%),
+      radial-gradient(circle 420px at 72% 42%, rgba(79, 90, 230, 0.12) 0%, transparent 70%),
+      radial-gradient(circle 520px at 50% 48%, rgba(124, 92, 240, 0.11) 0%, transparent 70%),
+      radial-gradient(circle 520px at 45% 95%, rgba(190, 130, 235, 0.11) 0%, transparent 70%),
+      radial-gradient(circle 260px at 88% 12%, rgba(220, 215, 255, 0.06) 0%, transparent 70%);
+  }
+
+  .orb-field {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+  }
+
+  .orb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .orb-one {
+    width: 240px;
+    height: 240px;
+    background:
+      radial-gradient(circle at 45% 44%, rgba(139, 108, 245, 0.14) 0 34%, rgba(139, 108, 245, 0.06) 52%, transparent 72%),
+      radial-gradient(circle at 66% 68%, rgba(99, 102, 241, 0.06) 0 24%, transparent 68%);
+    filter: blur(16px);
+  }
+
+  .orb-two {
+    width: 280px;
+    height: 280px;
+    background:
+      radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.12) 0 36%, rgba(124, 92, 240, 0.06) 54%, transparent 74%),
+      radial-gradient(circle at 70% 70%, rgba(139, 108, 245, 0.05) 0 22%, transparent 70%);
+    filter: blur(17px);
+  }
+
+  .orb-three {
+    width: 220px;
+    height: 220px;
+    background:
+      radial-gradient(circle at 44% 44%, rgba(99, 102, 241, 0.12) 0 34%, rgba(99, 102, 241, 0.06) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(168, 150, 255, 0.05) 0 24%, transparent 70%);
+    filter: blur(16px);
+  }
+
+  .orb-four {
+    width: 200px;
+    height: 200px;
+    background:
+      radial-gradient(circle at 45% 45%, rgba(168, 150, 255, 0.11) 0 34%, rgba(168, 150, 255, 0.05) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(124, 92, 240, 0.05) 0 24%, transparent 70%);
+    filter: blur(15px);
   }
 
   @keyframes aurora-slow {
@@ -557,44 +615,44 @@
 
   .glass-card {
     background:
-      radial-gradient(140% 100% at 50% -30%, rgba(255, 255, 255, 0.08) 0%, transparent 55%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%),
-      var(--surface-glass);
-    backdrop-filter: blur(44px) saturate(200%);
-    -webkit-backdrop-filter: blur(44px) saturate(200%);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 26%),
+      rgba(255, 255, 255, 0.025);
+    background-blend-mode: luminosity;
+    backdrop-filter: blur(44px) saturate(160%);
+    -webkit-backdrop-filter: blur(44px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 1px 1px rgba(255, 255, 255, 0.24),
       0 1px 2px rgba(0, 0, 0, 0.18),
-      0 8px 32px rgba(0, 0, 0, 0.28);
+      0 22px 60px rgba(0, 0, 0, 0.26);
   }
 
   .glass-card-strong {
     background:
-      radial-gradient(140% 100% at 50% -30%, rgba(255, 255, 255, 0.10) 0%, transparent 55%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%),
-      var(--surface-glass-strong);
-    backdrop-filter: blur(52px) saturate(220%);
-    -webkit-backdrop-filter: blur(52px) saturate(220%);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.11), transparent 24%),
+      rgba(255, 255, 255, 0.03);
+    background-blend-mode: luminosity;
+    backdrop-filter: blur(52px) saturate(170%);
+    -webkit-backdrop-filter: blur(52px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.10),
-      0 1px 2px rgba(0, 0, 0, 0.20),
-      0 12px 44px rgba(0, 0, 0, 0.32);
+      inset 0 1px 1px rgba(255, 255, 255, 0.28),
+      0 1px 2px rgba(0, 0, 0, 0.2),
+      0 24px 68px rgba(0, 0, 0, 0.3);
   }
 
   .glass-panel {
     background:
-      radial-gradient(140% 100% at 50% -30%, rgba(255, 255, 255, 0.07) 0%, transparent 55%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%),
-      var(--surface-elevated);
-    backdrop-filter: blur(56px) saturate(180%);
-    -webkit-backdrop-filter: blur(56px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 24%),
+      rgba(255, 255, 255, 0.02);
+    background-blend-mode: luminosity;
+    backdrop-filter: blur(50px) saturate(150%);
+    -webkit-backdrop-filter: blur(50px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.17);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      inset 0 1px 1px rgba(255, 255, 255, 0.22),
       0 1px 2px rgba(0, 0, 0, 0.18),
-      0 10px 40px rgba(0, 0, 0, 0.30);
+      0 20px 56px rgba(0, 0, 0, 0.28);
   }
 
   /* Light mode: glass edges catch the light so panels read as frosted panes */
@@ -630,6 +688,14 @@
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+  /* Micro type: all text 12px and smaller switches to Inter — a neutral
+     grotesque that stays crisp at tiny sizes and contrasts the rounded
+     Fredoka/Manrope voices. One rule covers every component. */
+  [class*="text-[10px]"],
+  [class*="text-[11px]"],
+  [class*="text-[12px]"] {
+    font-family: 'Inter Variable', 'Manrope Variable', -apple-system, sans-serif;
   }
 }
 

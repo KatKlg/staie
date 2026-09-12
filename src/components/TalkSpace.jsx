@@ -258,7 +258,7 @@ export default function TalkSpace({ hideComposer = false }) {
       ) : (
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
           <div className="min-w-0">
-            <div className="text-[16px] font-semibold app-text-primary truncate">
+            <div className="font-display text-[19px] app-text-primary truncate">
               {selectedThread?.name || 'Conversation'}
             </div>
             {selectedThread?.openQuestion && (

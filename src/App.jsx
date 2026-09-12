@@ -10,6 +10,7 @@ import PeopleDrawer from './components/PeopleDrawer'
 import LoginScreen from './components/LoginScreen'
 import UpdatePrompt from './components/UpdatePrompt'
 import DesktopUpdateToast from './components/DesktopUpdateToast'
+import OrbField from './components/OrbField'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, theme, setTheme } = useBridgeStore()
@@ -28,6 +29,7 @@ export default function App() {
   if (authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')) {
     return (
       <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center">
+        <OrbField />
         <img
           src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
           alt="staie"
@@ -43,6 +45,7 @@ export default function App() {
 
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
+      <OrbField />
       <TopBar />
 
       <main className="flex-1 min-h-0 relative">
