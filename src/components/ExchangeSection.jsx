@@ -23,12 +23,18 @@ function timeAgo(iso) {
   return `${days}d ago`
 }
 
-function TokenIcon() {
+function TokenIcon({ size }) {
   return (
     <img
       src="/diamond-heart.png"
       alt="diamond"
-      className="inline-block w-[1.2em] h-[1.2em] align-[-0.22em] select-none"
+      className="inline-block select-none"
+      style={{
+        width: size ? `${size}px` : '1.6em',
+        height: size ? `${size}px` : '1.6em',
+        verticalAlign: '-0.3em',
+        filter: 'drop-shadow(0 0 5px rgba(168, 150, 255, 0.45))',
+      }}
       draggable="false"
     />
   )
@@ -90,7 +96,7 @@ export default function ExchangeSection() {
           className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary border border-[var(--border)] app-text-primary"
           title="Your diamonds — earn by doing asks; refills to 3 every week"
         >
-          <TokenIcon /> {balance}
+          <TokenIcon size={22} /> {balance}
         </div>
       </div>
 
