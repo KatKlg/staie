@@ -231,28 +231,32 @@ export const useBridgeStore = create(
     exchangeSuggestions: { ...suggestions, fetchedAt: Date.now() },
   }),
 
-  createExchange: ({ toId, tier, content }) => set((s) => {
-    const cost = TIER_COST[tier] ?? TIER_COST.light
-    const balance = s.tokenBalances[s.currentUserId] || 0
-    if (balance < cost) return {}
-    const exchange = {
-      id: generateExchangeId(),
-      fromId: s.currentUserId,
-      toId,
-      tier,
-      content: (content || '').trim(),
-      cost,
-      status: 'pending',
-      counter: null,
-      reply: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    return {
-      exchanges: [...s.exchanges, exchange],
-      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - cost },
-    }
-  }),
+  createExchange: ({ toId, tier, content }) => {
+    let created = null
+    set((s) => {
+      const cost = TIER_COST[tier] ?? TIER_COST.light
+      const balance = s.tokenBalances[s.currentUserId] || 0
+      if (balance < cost) return {}
+      created = {
+        id: generateExchangeId(),
+        fromId: s.currentUserId,
+        toId,
+        tier,
+        content: (content || '').trim(),
+        cost,
+        status: 'pending',
+        counter: null,
+        reply: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }
+      return {
+        exchanges: [...s.exchanges, created],
+        tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - cost },
+      }
+    })
+    return created
+  },
 
   acceptExchange: (id) => set((s) => ({
     exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'

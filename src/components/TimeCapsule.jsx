@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { TIERS, TIER_COST, TIER_LABEL, TIER_EMOJI, TIER_HINT } from '../lib/exchangeEngine'
+import { TokenIcon } from './ExchangeSection'
 
 const TIME_PRESETS = [
   { label: 'Tomorrow', days: 1 },
@@ -32,8 +34,8 @@ function countdown(unlockAt) {
 
 export default function TimeCapsule() {
   const {
-    participants, currentUserId, capsules, exchanges,
-    createCapsule, openCapsule, deleteCapsule,
+    participants, currentUserId, capsules, exchanges, tokenBalances,
+    createCapsule, openCapsule, deleteCapsule, createExchange,
   } = useBridgeStore()
 
   const partner = participants.find((p) => p.id !== currentUserId)
@@ -43,6 +45,10 @@ export default function TimeCapsule() {
   const [unlockType, setUnlockType] = useState('time')
   const [presetDays, setPresetDays] = useState(3)
   const [exchangeId, setExchangeId] = useState('')
+  const [askMode, setAskMode] = useState('existing')
+  const [newAskTier, setNewAskTier] = useState('light')
+  const [newAskText, setNewAskText] = useState('')
+  const [sealError, setSealError] = useState('')
 
   if (!partner) {
     return (
@@ -58,6 +64,12 @@ export default function TimeCapsule() {
   const eligibleAsks = exchanges.filter(
     (e) => e.toId === partner.id && ['pending', 'accepted'].includes(e.status)
   )
+  const effectiveAskMode = eligibleAsks.length === 0 ? 'new' : askMode
+  const balance = tokenBalances[currentUserId] || 0
+  const newAskCost = TIER_COST[newAskTier]
+  const canAffordAsk = balance >= newAskCost
+  const sealReady = Boolean(text.trim()) && (unlockType !== 'ask'
+    || (effectiveAskMode === 'new' ? Boolean(newAskText.trim()) && canAffordAsk : Boolean(exchangeId)))
 
   const forMe = capsules
     .filter((c) => c.toId === currentUserId)
@@ -66,23 +78,41 @@ export default function TimeCapsule() {
     .filter((c) => c.fromId === currentUserId)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
 
+  const resetCompose = () => {
+    setComposing(false)
+    setText('')
+    setExchangeId('')
+    setAskMode('existing')
+    setNewAskText('')
+    setSealError('')
+  }
+
   const seal = () => {
-    const value = text.trim()
-    if (!value) return
-    if (unlockType === 'ask' && !exchangeId) return
+    if (!sealReady) return
+    let linkedExchangeId = null
+    if (unlockType === 'ask') {
+      if (effectiveAskMode === 'new') {
+        const ex = createExchange({ toId: partner.id, tier: newAskTier, content: newAskText })
+        if (!ex) {
+          setSealError(`Not enough diamonds — that ask costs ${newAskCost}.`)
+          return
+        }
+        linkedExchangeId = ex.id
+      } else {
+        linkedExchangeId = exchangeId
+      }
+    }
     createCapsule({
       toId: partner.id,
       kind,
-      text: value,
+      text: text.trim(),
       unlockType,
       unlockAt: unlockType === 'time'
         ? new Date(Date.now() + presetDays * 86400000).toISOString()
         : null,
-      exchangeId: unlockType === 'ask' ? exchangeId : null,
+      exchangeId: linkedExchangeId,
     })
-    setText('')
-    setComposing(false)
-    setExchangeId('')
+    resetCompose()
   }
 
   const conditionLabel = (c) => {
@@ -142,10 +172,8 @@ export default function TimeCapsule() {
                 🕰 After some time
               </button>
               <button
-                onClick={() => eligibleAsks.length > 0 && setUnlockType('ask')}
-                disabled={eligibleAsks.length === 0}
-                title={eligibleAsks.length === 0 ? `No open asks waiting for ${partner.name} — send one in The Exchange first` : undefined}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale disabled:opacity-40 ${
+                onClick={() => setUnlockType('ask')}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
                   unlockType === 'ask' ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
                 }`}
               >
@@ -168,28 +196,83 @@ export default function TimeCapsule() {
               </div>
             )}
             {unlockType === 'ask' && (
-              <select
-                value={exchangeId}
-                onChange={(e) => setExchangeId(e.target.value)}
-                className="w-full text-[12px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)]"
-              >
-                <option value="">Pick the ask {partner.name} must complete…</option>
-                {eligibleAsks.map((e) => (
-                  <option key={e.id} value={e.id}>{e.content.slice(0, 60)}</option>
-                ))}
-              </select>
+              <div className="flex flex-col gap-2.5">
+                {eligibleAsks.length > 0 && (
+                  <div className="flex gap-1.5">
+                    {[
+                      { mode: 'new', label: 'New ask' },
+                      { mode: 'existing', label: `Open ask (${eligibleAsks.length})` },
+                    ].map((o) => (
+                      <button
+                        key={o.mode}
+                        onClick={() => setAskMode(o.mode)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-medium transition-all press-scale border ${
+                          effectiveAskMode === o.mode ? 'app-accent-light app-text-primary border-[var(--accent)]' : 'app-surface-tertiary app-text-secondary border-transparent'
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {effectiveAskMode === 'existing' ? (
+                  <select
+                    value={exchangeId}
+                    onChange={(e) => setExchangeId(e.target.value)}
+                    className="w-full text-[12px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  >
+                    <option value="">Pick the ask {partner.name} must complete…</option>
+                    {eligibleAsks.map((e) => (
+                      <option key={e.id} value={e.id}>{e.content.slice(0, 60)}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {TIERS.map((t) => (
+                        <button
+                          key={t}
+                          onClick={() => setNewAskTier(t)}
+                          className={`rounded-[var(--radius-sm)] py-2 text-center transition-all press-scale border ${
+                            newAskTier === t
+                              ? 'app-accent-light border-[var(--accent)]'
+                              : 'app-surface-tertiary border-transparent hover:border-[var(--border)]'
+                          }`}
+                        >
+                          <div className="text-[14px] leading-none mb-1">{TIER_EMOJI[t]}</div>
+                          <div className="text-[11px] font-semibold app-text-primary">{TIER_LABEL[t]}</div>
+                          <div className="text-[10px] app-text-meta">{TIER_COST[t]}<TokenIcon /></div>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11px] app-text-meta -mt-1">{TIER_HINT[newAskTier]}</p>
+                    <input
+                      value={newAskText}
+                      onChange={(e) => setNewAskText(e.target.value)}
+                      placeholder={`Ask ${partner.name} for something…`}
+                      className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-1 focus:ring-[var(--accent)] placeholder:app-text-meta"
+                    />
+                    <p className="text-[11px] app-text-meta">
+                      {canAffordAsk
+                        ? <>Costs {newAskCost}<TokenIcon /> — the capsule opens when {partner.name} completes it</>
+                        : <>You need {newAskCost}<TokenIcon /> but have {balance}<TokenIcon /></>}
+                    </p>
+                  </>
+                )}
+              </div>
             )}
           </div>
+          {sealError && <p className="text-[11px] app-danger">{sealError}</p>}
           <div className="flex gap-2">
             <button
               onClick={seal}
-              disabled={!text.trim() || (unlockType === 'ask' && !exchangeId)}
+              disabled={!sealReady}
               className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale disabled:opacity-40 disabled:pointer-events-none"
             >
               🔒 Seal it
             </button>
             <button
-              onClick={() => { setComposing(false); setText(''); setExchangeId('') }}
+              onClick={resetCompose}
               className="px-4 py-2 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary press-scale"
             >
               Cancel

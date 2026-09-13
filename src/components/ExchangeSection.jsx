@@ -23,7 +23,7 @@ function timeAgo(iso) {
   return `${days}d ago`
 }
 
-function TokenIcon({ size }) {
+export function TokenIcon({ size }) {
   return (
     <img
       src="/diamond-heart.png"
