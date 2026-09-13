@@ -96,7 +96,7 @@ export default function ExchangeSection() {
           className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary border border-[var(--border)] app-text-primary"
           title="Your diamonds — earn by doing asks; refills to 3 every week"
         >
-          <TokenIcon size={22} /> {balance}
+          <TokenIcon size={26} /> {balance}
         </div>
       </div>
 
