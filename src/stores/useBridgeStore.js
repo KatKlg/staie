@@ -168,6 +168,12 @@ export const useBridgeStore = create(
   // One free decline per participant per week; further declines cost DECLINE_COST.
   declineAllowance: { week: null, used: [] },
 
+  // Time capsules: locked messages/songs that open after a date or when a
+  // linked Exchange ask is completed.
+  // [{ id, fromId, toId, kind: 'message'|'song', text, unlockType: 'time'|'ask',
+  //    unlockAt, exchangeId, createdAt, openedAt }]
+  capsules: [],
+
   // ---- Navigation ----
   goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
   setSpace: (spaceId) => set((s) => {
@@ -676,6 +682,33 @@ export const useBridgeStore = create(
     play: { ...s.play, deck: (s.play.deck || []).filter((c) => c.id !== id) },
   })),
 
+  // ---- Time capsules ----
+  createCapsule: ({ toId, kind, text, unlockType, unlockAt, exchangeId }) => set((s) => {
+    const capsule = {
+      id: generateId(),
+      fromId: s.currentUserId,
+      toId,
+      kind: kind || 'message',
+      text: (text || '').trim(),
+      unlockType,
+      unlockAt: unlockAt || null,
+      exchangeId: exchangeId || null,
+      createdAt: nowISO(),
+      openedAt: null,
+    }
+    return { capsules: [...s.capsules, capsule] }
+  }),
+
+  openCapsule: (id) => set((s) => ({
+    capsules: s.capsules.map((c) =>
+      c.id === id && !c.openedAt ? { ...c, openedAt: nowISO() } : c
+    ),
+  })),
+
+  deleteCapsule: (id) => set((s) => ({
+    capsules: s.capsules.filter((c) => c.id !== id),
+  })),
+
   // ---- Pending media (keyed by threadId) ----
   getPendingMedia: (threadId) => {
     return get().pendingMedia[threadId] || []
@@ -781,6 +814,7 @@ export const useBridgeStore = create(
     exchangeSuggestions: null,
     lastAllowanceWeek: null,
     declineAllowance: { week: null, used: [] },
+    capsules: [],
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -812,7 +846,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config, play, exchange }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange, capsules }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -838,6 +872,7 @@ export const useBridgeStore = create(
       lastAllowanceWeek: exchange.lastAllowanceWeek ?? null,
       declineAllowance: exchange.declineAllowance ?? { week: null, used: [] },
     } : {}),
+    ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
   })),
 
   selectVersion: (versionId) => set({ selectedVersionId: versionId }),

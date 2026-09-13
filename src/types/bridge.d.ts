@@ -79,3 +79,19 @@ export interface PlayState {
   deck: DeckCard[]
   nudges: Nudge[]
 }
+
+export type CapsuleKind = 'message' | 'song'
+export type CapsuleUnlockType = 'time' | 'ask'
+
+export interface TimeCapsuleItem {
+  id: string
+  fromId: string
+  toId: string
+  kind: CapsuleKind
+  text: string
+  unlockType: CapsuleUnlockType
+  unlockAt: string | null
+  exchangeId: string | null
+  createdAt: string
+  openedAt: string | null
+}

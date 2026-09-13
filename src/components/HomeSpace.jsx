@@ -6,6 +6,7 @@ import NudgeBar from './NudgeBar'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
 import ExchangeSection from './ExchangeSection'
+import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
 
 const NUDGE_VERBS = {
   wave: (name) => `${name} waved 👋`,
@@ -25,7 +26,7 @@ function timeAgo(iso) {
 }
 
 export default function HomeSpace() {
-  const { spaces, threads, turns, participants, currentUserId, play, setSpace, selectThread, selectTurn } =
+  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
     useBridgeStore()
 
   useEffect(() => {
@@ -75,7 +76,12 @@ export default function HomeSpace() {
   const questionInPlay = Boolean(
     play?.question && Object.keys(play.question.answers || {}).length > 0
   )
-  const [activePlay, setActivePlay] = useState(questionInPlay ? 'question' : null)
+  const capsuleForMe = (capsules || []).filter((c) => c.toId === currentUserId && !c.openedAt)
+  const capsuleReady = capsuleForMe.some((c) => capsuleUnlocked(c, exchanges))
+  const capsuleSealed = capsuleForMe.length > 0 && !capsuleReady
+  const [activePlay, setActivePlay] = useState(
+    questionInPlay ? 'question' : capsuleReady ? 'capsule' : null
+  )
 
   const togglePlay = (which) => {
     setActivePlay((cur) => (cur === which ? null : which))
@@ -109,6 +115,18 @@ export default function HomeSpace() {
           </div>
         )}
 
+        {/* Capsule teaser: the lock is the invitation */}
+        {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
+          <button
+            onClick={() => setActivePlay('capsule')}
+            className="text-center text-[12px] app-text-ai hover:opacity-80 transition-opacity press-scale -mt-3"
+          >
+            {capsuleReady
+              ? `✨ ${partner?.name}'s capsule is ready to open`
+              : `🔒 ${partner?.name} sealed something for you`}
+          </button>
+        )}
+
         {/* Start something: content waits behind initiation */}
         <div className="flex flex-wrap justify-center gap-2.5">
           <button
@@ -131,11 +149,22 @@ export default function HomeSpace() {
           >
             <span>🎲</span> Draw a prompt
           </button>
+          <button
+            onClick={() => togglePlay('capsule')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'capsule'
+                ? 'app-accent-bg text-white'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🔒</span> Time capsule
+          </button>
         </div>
 
         {/* Only one initiated thing on the table at a time */}
         {activePlay === 'question' && <DailyQuestion />}
         {activePlay === 'prompt' && <PromptDeck />}
+        {activePlay === 'capsule' && <TimeCapsule />}
 
         {/* The Exchange: token-based asks between you two */}
         <ExchangeSection />
