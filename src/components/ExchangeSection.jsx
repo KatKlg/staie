@@ -76,7 +76,7 @@ export default function ExchangeSection() {
           <span className="font-display text-[16px] sm:text-[17px] app-text-primary">The Exchange</span>
         </div>
         <div
-          className="text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary app-text-primary"
+          className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-300/25 text-amber-100"
           title="Your tokens — earn by doing asks; refills to 3 every week"
         >
           🪙 {balance}
@@ -214,7 +214,7 @@ function InboxTab({ items, partnerName }) {
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Your reply — a sentence, a photo note, whatever fulfills the ask…"
-                className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--accent-light)] resize-none placeholder:app-text-meta"
+                className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
               />
               <div className="flex gap-2 mt-2">
                 <button onClick={() => submitComplete(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
@@ -325,7 +325,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={`Ask ${partner?.name} for something…`}
-        className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-2 focus:ring-[var(--accent-light)] resize-none placeholder:app-text-meta"
+        className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
       />
 
       <div className="flex items-center justify-between mt-3">
@@ -443,7 +443,7 @@ function CounterEditor({ tier, setTier, text, setText, onSubmit, onCancel }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Propose what you'd do instead…"
-        className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--accent-light)] resize-none placeholder:app-text-meta"
+        className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
       />
       <div className="flex gap-2 mt-2">
         <button onClick={onSubmit} disabled={!text.trim()} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm disabled:opacity-40 disabled:pointer-events-none">

@@ -46,7 +46,7 @@ export default function DailyQuestion() {
             }}
             rows={2}
             placeholder="Your answer…"
-            className="w-full rounded-[var(--radius-sm)] app-surface-secondary border border-[var(--border)] px-3.5 py-2.5 text-[14px] app-text-primary placeholder:app-text-meta focus:outline-none focus:ring-1 focus:ring-[var(--border-strong)] resize-none"
+            className="w-full rounded-[var(--radius-sm)] app-surface-secondary border border-[var(--border)] px-3.5 py-2.5 text-[14px] app-text-primary placeholder:app-text-meta focus:outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none"
           />
           <div className="flex items-center justify-between gap-3">
             <span className="text-[11px] app-text-meta">
