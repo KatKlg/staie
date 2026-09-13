@@ -23,6 +23,17 @@ function timeAgo(iso) {
   return `${days}d ago`
 }
 
+function TokenIcon() {
+  return (
+    <img
+      src="/diamond-heart.png"
+      alt="diamond"
+      className="inline-block w-[1.2em] h-[1.2em] align-[-0.22em] select-none"
+      draggable="false"
+    />
+  )
+}
+
 export default function ExchangeSection() {
   const {
     participants, currentUserId, tokenBalances, exchanges,
@@ -41,7 +52,7 @@ export default function ExchangeSection() {
       <section className="rounded-[var(--radius-lg)] glass-card p-4 sm:p-5">
         <div className="font-display text-[16px] sm:text-[17px] app-text-primary mb-2">The Exchange</div>
         <p className="text-[13px] app-text-secondary text-center py-4">
-          Tokens, asks, and counter-offers unlock when your partner joins.
+          Diamonds, asks, and counter-offers unlock when your partner joins.
         </p>
       </section>
     )
@@ -76,10 +87,10 @@ export default function ExchangeSection() {
           <span className="font-display text-[16px] sm:text-[17px] app-text-primary">The Exchange</span>
         </div>
         <div
-          className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-300/25 text-amber-100"
-          title="Your tokens — earn by doing asks; refills to 3 every week"
+          className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary border border-[var(--border)] app-text-primary"
+          title="Your diamonds — earn by doing asks; refills to 3 every week"
         >
-          🪙 {balance}
+          <TokenIcon /> {balance}
         </div>
       </div>
 
@@ -141,7 +152,7 @@ function InboxTab({ items, partnerName }) {
   if (items.length === 0) {
     return (
       <p className="text-[13px] app-text-secondary text-center py-6">
-        Nothing waiting for you. When {partnerName} asks you for something, it shows up here — and pays tokens when you do it.
+        Nothing waiting for you. When {partnerName} asks you for something, it shows up here — and pays diamonds when you do it.
       </p>
     )
   }
@@ -174,12 +185,12 @@ function InboxTab({ items, partnerName }) {
                   freeDecline
                     ? 'Your first decline each week is free'
                     : balance < DECLINE_COST
-                      ? `Declining costs ${DECLINE_COST} token — you don't have enough`
-                      : `Declining costs ${DECLINE_COST} token`
+                      ? `Declining costs ${DECLINE_COST} diamond — you don't have enough`
+                      : `Declining costs ${DECLINE_COST} diamond`
                 }
                 className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary hover:app-danger press-scale disabled:opacity-40 disabled:pointer-events-none"
               >
-                {freeDecline ? 'Decline (free)' : `Decline (−${DECLINE_COST}🪙)`}
+                {freeDecline ? 'Decline (free)' : <>Decline (−{DECLINE_COST}<TokenIcon />)</>}
               </button>
             </div>
           )}
@@ -200,7 +211,7 @@ function InboxTab({ items, partnerName }) {
               <span className="text-[11px] font-medium app-text-ai">Accepted — your turn</span>
               <div className="mt-2">
                 <button onClick={() => setReplyFor(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
-                  Mark done (+{ex.cost}🪙)
+                  Mark done (+{ex.cost}<TokenIcon />)
                 </button>
               </div>
             </div>
@@ -218,7 +229,7 @@ function InboxTab({ items, partnerName }) {
               />
               <div className="flex gap-2 mt-2">
                 <button onClick={() => submitComplete(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
-                  Done (+{ex.cost}🪙)
+                  Done (+{ex.cost}<TokenIcon />)
                 </button>
                 <button onClick={() => { setReplyFor(null); setReplyText('') }} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary press-scale">
                   Cancel
@@ -280,7 +291,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
           >
             <div className="text-lg mb-0.5">{TIER_EMOJI[t]}</div>
             <div className="text-[12px] font-semibold app-text-primary">{TIER_LABEL[t]}</div>
-            <div className="text-[10px] app-text-meta">{TIER_COST[t]}🪙</div>
+            <div className="text-[10px] app-text-meta">{TIER_COST[t]}<TokenIcon /></div>
           </button>
         ))}
       </div>
@@ -330,14 +341,16 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
 
       <div className="flex items-center justify-between mt-3">
         <span className="text-[11px] app-text-meta">
-          {canAfford ? `Costs ${cost}🪙 — ${partner?.name} earns ${cost}🪙 for doing it` : `You need ${cost}🪙 but have ${balance}🪙`}
+          {canAfford
+            ? <>Costs {cost}<TokenIcon /> — {partner?.name} earns {cost}<TokenIcon /> for doing it</>
+            : <>You need {cost}<TokenIcon /> but have {balance}<TokenIcon /></>}
         </span>
         <button
           onClick={send}
           disabled={!ready}
           className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg text-white app-shadow-sm press-scale disabled:opacity-40 disabled:pointer-events-none"
         >
-          Send ask (−{cost}🪙)
+          Send ask (−{cost}<TokenIcon />)
         </button>
       </div>
     </div>
@@ -350,7 +363,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
   if (items.length === 0) {
     return (
       <p className="text-[13px] app-text-secondary text-center py-6">
-        You haven't asked {partnerName} for anything yet. Switch to <span className="font-medium app-text-primary">Ask</span> to spend tokens on a request.
+        You haven't asked {partnerName} for anything yet. Switch to <span className="font-medium app-text-primary">Ask</span> to spend diamonds on a request.
       </p>
     )
   }
@@ -381,7 +394,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
                   Accept counter
                 </button>
                 <button onClick={() => onDeclineCounter(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-secondary press-scale">
-                  Cancel (refund {ex.cost}🪙)
+                  Cancel (refund {ex.cost}<TokenIcon />)
                 </button>
               </div>
             </div>
@@ -399,11 +412,11 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
           )}
 
           {ex.status === 'declined' && (
-            <p className="text-[11px] app-text-meta mt-2">Declined — your {ex.cost}🪙 was refunded.</p>
+            <p className="text-[11px] app-text-meta mt-2">Declined — your {ex.cost}<TokenIcon /> was refunded.</p>
           )}
 
           {ex.status === 'cancelled' && (
-            <p className="text-[11px] app-text-meta mt-2">Cancelled — your {ex.cost}🪙 was refunded.</p>
+            <p className="text-[11px] app-text-meta mt-2">Cancelled — your {ex.cost}<TokenIcon /> was refunded.</p>
           )}
         </div>
       ))}
@@ -416,7 +429,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
 function TierBadge({ tier }) {
   return (
     <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full app-surface-tertiary app-text-secondary">
-      {TIER_EMOJI[tier]} {TIER_LABEL[tier]} · {TIER_COST[tier]}🪙
+      {TIER_EMOJI[tier]} {TIER_LABEL[tier]} · {TIER_COST[tier]}<TokenIcon />
     </span>
   )
 }
@@ -433,7 +446,7 @@ function CounterEditor({ tier, setTier, text, setText, onSubmit, onCancel }) {
               tier === t ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
             }`}
           >
-            {TIER_EMOJI[t]} {TIER_LABEL[t]} · {TIER_COST[t]}🪙
+            {TIER_EMOJI[t]} {TIER_LABEL[t]} · {TIER_COST[t]}<TokenIcon />
           </button>
         ))}
       </div>
