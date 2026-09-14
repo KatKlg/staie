@@ -33,9 +33,9 @@
     --accent-subtle: #f6f2ff;
     --accent-glow: rgba(154, 126, 244, 0.28);
     --accent-text: #8b66f0;
-    --bubble-own-a: #a56aec;
-    --bubble-own-b: #c890f4;
-    --bubble-own-glow: rgba(176, 106, 236, 0.28);
+    --bubble-own-a: #9a6af0;
+    --bubble-own-b: #bd96f6;
+    --bubble-own-glow: rgba(158, 110, 240, 0.28);
     --ai-accent: #9a7ef4;
     --ai-accent-light: #f1eafe;
 
@@ -97,9 +97,9 @@
     --accent-subtle: #262145;
     --accent-glow: rgba(154, 126, 244, 0.30);
     --accent-text: #cdb8fb;
-    --bubble-own-a: #c184f5;
-    --bubble-own-b: #dda8f9;
-    --bubble-own-glow: rgba(203, 143, 246, 0.28);
+    --bubble-own-a: #a980f5;
+    --bubble-own-b: #c69dfa;
+    --bubble-own-glow: rgba(178, 134, 248, 0.28);
     --ai-accent: #b5a0f8;
     --ai-accent-light: #2f2952;
 
@@ -293,12 +293,14 @@
 
   .app-bubble-own {
     background:
-      radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
+      radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.28) 0%, transparent 55%),
+      radial-gradient(140% 120% at 50% 130%, rgba(88, 50, 160, 0.22) 0%, transparent 60%),
       linear-gradient(135deg, var(--bubble-own-a) 0%, var(--bubble-own-b) 100%);
     color: var(--text-on-accent);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.26);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -8px 16px rgba(74, 40, 130, 0.14),
       0 4px 20px var(--bubble-own-glow);
   }
 
@@ -403,39 +405,39 @@
   }
 
   .orb-one {
-    width: 240px;
-    height: 240px;
+    width: 380px;
+    height: 380px;
     background:
-      radial-gradient(circle at 45% 44%, rgba(139, 108, 245, 0.14) 0 34%, rgba(139, 108, 245, 0.06) 52%, transparent 72%),
-      radial-gradient(circle at 66% 68%, rgba(154, 126, 244, 0.06) 0 24%, transparent 68%);
-    filter: blur(16px);
+      radial-gradient(circle at 45% 44%, rgba(154, 126, 244, 0.13) 0 34%, rgba(154, 126, 244, 0.05) 52%, transparent 72%),
+      radial-gradient(circle at 66% 68%, rgba(154, 126, 244, 0.05) 0 24%, transparent 68%);
+    filter: blur(22px);
   }
 
   .orb-two {
-    width: 280px;
-    height: 280px;
+    width: 150px;
+    height: 150px;
     background:
-      radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.12) 0 36%, rgba(124, 92, 240, 0.06) 54%, transparent 74%),
-      radial-gradient(circle at 70% 70%, rgba(139, 108, 245, 0.05) 0 22%, transparent 70%);
-    filter: blur(17px);
+      radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.14) 0 36%, rgba(124, 92, 240, 0.07) 54%, transparent 74%),
+      radial-gradient(circle at 70% 70%, rgba(154, 126, 244, 0.06) 0 22%, transparent 70%);
+    filter: blur(11px);
   }
 
   .orb-three {
-    width: 220px;
-    height: 220px;
+    width: 260px;
+    height: 260px;
     background:
-      radial-gradient(circle at 44% 44%, rgba(154, 126, 244, 0.12) 0 34%, rgba(154, 126, 244, 0.06) 54%, transparent 72%),
-      radial-gradient(circle at 68% 68%, rgba(168, 150, 255, 0.05) 0 24%, transparent 70%);
+      radial-gradient(circle at 44% 44%, rgba(226, 160, 250, 0.13) 0 34%, rgba(226, 160, 250, 0.06) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(244, 194, 255, 0.06) 0 24%, transparent 70%);
     filter: blur(16px);
   }
 
   .orb-four {
-    width: 200px;
-    height: 200px;
+    width: 120px;
+    height: 120px;
     background:
-      radial-gradient(circle at 45% 45%, rgba(168, 150, 255, 0.11) 0 34%, rgba(168, 150, 255, 0.05) 54%, transparent 72%),
-      radial-gradient(circle at 68% 68%, rgba(124, 92, 240, 0.05) 0 24%, transparent 70%);
-    filter: blur(15px);
+      radial-gradient(circle at 45% 45%, rgba(168, 150, 255, 0.13) 0 34%, rgba(168, 150, 255, 0.06) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(124, 92, 240, 0.06) 0 24%, transparent 70%);
+    filter: blur(9px);
   }
 
   @keyframes aurora-slow {
