@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { KIND_META } from './TimeCapsule'
 import {
   TIERS,
   TIER_COST,
@@ -252,9 +253,12 @@ function InboxTab({ items, partnerName }) {
 // ---------------- Ask ----------------
 
 function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
-  const { spaces, threads, turns, participants } = useBridgeStore()
+  const { spaces, threads, turns, participants, createCapsule } = useBridgeStore()
   const [tier, setTier] = useState('light')
   const [text, setText] = useState('')
+  const [attachCapsule, setAttachCapsule] = useState(false)
+  const [capsuleKind, setCapsuleKind] = useState('message')
+  const [capsuleText, setCapsuleText] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
@@ -275,8 +279,21 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
 
   const send = () => {
     if (!ready || !partner) return
-    onSend({ toId: partner.id, tier, content: text })
+    const ex = onSend({ toId: partner.id, tier, content: text })
+    const reward = capsuleText.trim()
+    if (ex && attachCapsule && reward) {
+      createCapsule({
+        toId: partner.id,
+        kind: capsuleKind,
+        text: reward,
+        unlockType: 'ask',
+        unlockAt: null,
+        exchangeId: ex.id,
+      })
+    }
     setText('')
+    setCapsuleText('')
+    setAttachCapsule(false)
   }
 
   const tierSuggestions = suggestions?.[tier] || []
@@ -344,6 +361,49 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
         placeholder={`Ask ${partner?.name} for something…`}
         className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
       />
+
+      {/* Optional capsule reward */}
+      {!attachCapsule ? (
+        <button
+          onClick={() => setAttachCapsule(true)}
+          className="mt-2 self-start text-[11px] app-text-meta hover:app-text-secondary transition-colors press-scale"
+        >
+          + Attach a time capsule as a reward
+        </button>
+      ) : (
+        <div className="mt-2 rounded-[var(--radius)] app-surface-secondary p-3 flex flex-col gap-2 float-up">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider app-text-meta">🔒 Capsule reward</span>
+            <button
+              onClick={() => { setAttachCapsule(false); setCapsuleText('') }}
+              className="text-[11px] app-text-meta hover:app-text-secondary press-scale"
+            >
+              Remove
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            {Object.entries(KIND_META).map(([k, meta]) => (
+              <button
+                key={k}
+                onClick={() => setCapsuleKind(k)}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
+                  capsuleKind === k ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
+                }`}
+              >
+                {meta.emoji} {meta.label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            value={capsuleText}
+            onChange={(e) => setCapsuleText(e.target.value)}
+            placeholder={KIND_META[capsuleKind].placeholder}
+            className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
+          />
+          <p className="text-[11px] app-text-meta">Sealed now — opens for {partner?.name} the moment they complete this ask.</p>
+        </div>
+      )}
 
       <div className="flex items-center justify-between mt-3">
         <span className="text-[11px] app-text-meta">

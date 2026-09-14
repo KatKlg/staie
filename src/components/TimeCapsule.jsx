@@ -9,7 +9,7 @@ const TIME_PRESETS = [
   { label: 'In a week', days: 7 },
 ]
 
-const KIND_META = {
+export const KIND_META = {
   message: { emoji: '💌', label: 'Message', placeholder: 'Something for them to read later…' },
   song: { emoji: '🎧', label: 'Song', placeholder: 'A song (name, artist, or a link) for later…' },
 }
