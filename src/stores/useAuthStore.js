@@ -28,11 +28,16 @@ export const useAuthStore = create(
       },
 
       signOut: async () => {
+        const uid = get().user?.uid
         const { stopSync } = await import('../lib/firestoreSync')
         stopSync()
         if (get().demoMode) {
           set({ demoMode: false, status: 'signed-out', user: null, dataStatus: 'idle' })
         } else {
+          if (uid) {
+            const { teardownPushNotifications } = await import('../lib/pushNotifications')
+            await teardownPushNotifications(uid)
+          }
           await firebaseSignOut(auth)
         }
         // Reload so the next session (demo or another account) rehydrates cleanly
@@ -53,6 +58,8 @@ onAuthStateChanged(auth, async (user) => {
     try {
       const { startSync } = await import('../lib/firestoreSync')
       await startSync(user.uid, user.email || '')
+      const { setupPushNotifications } = await import('../lib/pushNotifications')
+      await setupPushNotifications(user.uid)
     } catch (err) {
       console.error('[auth] Firestore sync failed to start', err)
     } finally {

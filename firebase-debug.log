@@ -1,0 +1,184 @@
+[debug] [2026-09-14T19:16:29.780Z] ----------------------------------------------------------------------
+[debug] [2026-09-14T19:16:29.782Z] Command:       /opt/homebrew/Cellar/node/24.4.0/bin/node /opt/homebrew/bin/firebase login:list
+[debug] [2026-09-14T19:16:29.782Z] CLI Version:   15.9.1
+[debug] [2026-09-14T19:16:29.782Z] Platform:      darwin
+[debug] [2026-09-14T19:16:29.782Z] Node Version:  v24.4.0
+[debug] [2026-09-14T19:16:29.782Z] Time:          Mon Sep 14 2026 22:16:29 GMT+0300 (Eastern European Summer Time)
+[debug] [2026-09-14T19:16:29.782Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-09-14T19:16:29.783Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[info] Logged in as katerina__4ever@hotmail.com
+[debug] [2026-09-14T19:17:26.392Z] ----------------------------------------------------------------------
+[debug] [2026-09-14T19:17:26.394Z] Command:       /opt/homebrew/Cellar/node/24.4.0/bin/node /opt/homebrew/bin/firebase deploy --only firestore:rules --project getstaie
+[debug] [2026-09-14T19:17:26.394Z] CLI Version:   15.9.1
+[debug] [2026-09-14T19:17:26.394Z] Platform:      darwin
+[debug] [2026-09-14T19:17:26.394Z] Node Version:  v24.4.0
+[debug] [2026-09-14T19:17:26.394Z] Time:          Mon Sep 14 2026 22:17:26 GMT+0300 (Eastern European Summer Time)
+[debug] [2026-09-14T19:17:26.394Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-09-14T19:17:26.395Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-09-14T19:17:27.250Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-09-14T19:17:27.250Z] > authorizing via signed-in user (katerina__4ever@hotmail.com)
+[debug] [2026-09-14T19:17:27.250Z] [iam] checking project getstaie for permissions ["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]
+[debug] [2026-09-14T19:17:27.250Z] Checked if tokens are valid: false, expires at: 1787868974264
+[debug] [2026-09-14T19:17:27.250Z] Checked if tokens are valid: false, expires at: 1787868974264
+[debug] [2026-09-14T19:17:27.251Z] > refreshing access token with scopes: []
+[debug] [2026-09-14T19:17:27.251Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-09-14T19:17:27.251Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-09-14T19:17:27.513Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-09-14T19:17:27.513Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-09-14T19:17:27.538Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions [none]
+[debug] [2026-09-14T19:17:27.538Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:17:27.538Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[debug] [2026-09-14T19:17:27.710Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2026-09-14T19:17:27.710Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[debug] [2026-09-14T19:17:28.419Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions 200
+[debug] [2026-09-14T19:17:28.419Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[info] 
+[info] === Deploying to 'getstaie'...
+[info] 
+[info] i  deploying firestore 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-09-14T19:17:28.420Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:28.420Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:28.420Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/firestore.googleapis.com [none]
+[debug] [2026-09-14T19:17:28.421Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/firestore.googleapis.com  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:17:29.512Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/firestore.googleapis.com 200
+[debug] [2026-09-14T19:17:29.512Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/firestore.googleapis.com [omitted]
+[info] ✔  firestore: required API firestore.googleapis.com is enabled 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-09-14T19:17:29.519Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:29.519Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:29.520Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/getstaie/databases/(default) [none]
+[debug] [2026-09-14T19:17:29.993Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/getstaie/databases/(default) 200
+[debug] [2026-09-14T19:17:29.993Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/getstaie/databases/(default) {"name":"projects/getstaie/databases/(default)","uid":"71b2c5e6-0781-4c38-806b-bba729fcf22a","createTime":"2026-09-11T15:40:04.515384Z","updateTime":"2026-09-11T15:40:04.515384Z","locationId":"eur3","type":"FIRESTORE_NATIVE","concurrencyMode":"PESSIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-09-14T18:17:29.971765Z","appEngineIntegrationMode":"DISABLED","keyPrefix":"e","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"STANDARD","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","enhancedTextSearchQueryMode":"ENHANCED_QUERY_MODE_ENABLED","etag":"IN3rqsjk7pYDMIGmyqTw5pYD"}
+[info] i  cloud.firestore: checking firestore.rules for compilation errors... 
+[debug] [2026-09-14T19:17:29.995Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:29.995Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:29.995Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/getstaie:test [none]
+[debug] [2026-09-14T19:17:29.996Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/getstaie:test [omitted]
+[debug] [2026-09-14T19:17:30.936Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/getstaie:test 200
+[debug] [2026-09-14T19:17:30.937Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/getstaie:test {}
+[info] ✔  cloud.firestore: rules file firestore.rules compiled successfully 
+[debug] [2026-09-14T19:17:30.937Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:30.938Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:30.938Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/getstaie/releases pageSize=10&pageToken=
+[debug] [2026-09-14T19:17:31.665Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/getstaie/releases 200
+[debug] [2026-09-14T19:17:31.665Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/getstaie/releases {"releases":[{"name":"projects/getstaie/releases/cloud.firestore","rulesetName":"projects/getstaie/rulesets/d8a3bf97-fff6-42e3-9755-124085ab4013","createTime":"2026-09-11T15:40:07.527Z","updateTime":"2026-09-11T15:43:23.525947Z"}]}
+[debug] [2026-09-14T19:17:31.666Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:31.666Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:31.666Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets/d8a3bf97-fff6-42e3-9755-124085ab4013 [none]
+[debug] [2026-09-14T19:17:32.408Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets/d8a3bf97-fff6-42e3-9755-124085ab4013 200
+[debug] [2026-09-14T19:17:32.408Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets/d8a3bf97-fff6-42e3-9755-124085ab4013 [omitted]
+[info] i  firestore: uploading rules firestore.rules... 
+[debug] [2026-09-14T19:17:32.409Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:32.409Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:32.410Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets [none]
+[debug] [2026-09-14T19:17:32.410Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets [omitted]
+[debug] [2026-09-14T19:17:32.941Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets 200
+[debug] [2026-09-14T19:17:32.941Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/getstaie/rulesets {"name":"projects/getstaie/rulesets/d95b6cfa-86a3-49dd-ae3b-8504bd7cb337","source":{"files":[{"content":"rules_version = '2';\n\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    // Every user's tree is private to that account. Cross-user features\n    // (push fan-out) run through Cloud Functions with admin access.\n    match /users/{uid}/{document=**} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n  }\n}\n","name":"firestore.rules"}]},"createTime":"2026-09-14T19:17:32.856047Z","metadata":{"services":["cloud.firestore"]}}
+[debug] [2026-09-14T19:17:32.941Z] [rules] created ruleset projects/getstaie/rulesets/d95b6cfa-86a3-49dd-ae3b-8504bd7cb337
+[debug] [2026-09-14T19:17:32.942Z] [rules] releasing cloud.firestore/(default) with ruleset projects/getstaie/rulesets/d95b6cfa-86a3-49dd-ae3b-8504bd7cb337
+[debug] [2026-09-14T19:17:32.942Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:32.942Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:17:32.942Z] >>> [apiv2][query] PATCH https://firebaserules.googleapis.com/v1/projects/getstaie/releases/cloud.firestore/(default) [none]
+[debug] [2026-09-14T19:17:32.942Z] >>> [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/getstaie/releases/cloud.firestore/(default) {"release":{"name":"projects/getstaie/releases/cloud.firestore/(default)","rulesetName":"projects/getstaie/rulesets/d95b6cfa-86a3-49dd-ae3b-8504bd7cb337"}}
+[debug] [2026-09-14T19:17:33.849Z] <<< [apiv2][status] PATCH https://firebaserules.googleapis.com/v1/projects/getstaie/releases/cloud.firestore/(default) 200
+[debug] [2026-09-14T19:17:33.849Z] <<< [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/getstaie/releases/cloud.firestore/(default) {"name":"projects/getstaie/releases/cloud.firestore","rulesetName":"projects/getstaie/rulesets/d95b6cfa-86a3-49dd-ae3b-8504bd7cb337","createTime":"2026-09-11T15:40:07.527Z","updateTime":"2026-09-14T19:17:33.767131Z"}
+[debug] [2026-09-14T19:17:33.849Z] [rules] updated release projects/getstaie/releases/cloud.firestore
+[info] ✔  firestore: released rules firestore.rules to cloud.firestore 
+[info] 
+[info] ✔  Deploy complete! 
+[info] 
+[info] Project Console: https://console.firebase.google.com/project/getstaie/overview
+[debug] [2026-09-14T19:18:37.123Z] ----------------------------------------------------------------------
+[debug] [2026-09-14T19:18:37.125Z] Command:       /opt/homebrew/Cellar/node/24.4.0/bin/node /opt/homebrew/bin/firebase deploy --only functions --project getstaie
+[debug] [2026-09-14T19:18:37.125Z] CLI Version:   15.9.1
+[debug] [2026-09-14T19:18:37.125Z] Platform:      darwin
+[debug] [2026-09-14T19:18:37.125Z] Node Version:  v24.4.0
+[debug] [2026-09-14T19:18:37.125Z] Time:          Mon Sep 14 2026 22:18:37 GMT+0300 (Eastern European Summer Time)
+[debug] [2026-09-14T19:18:37.125Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-09-14T19:18:37.843Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-09-14T19:18:37.843Z] > authorizing via signed-in user (katerina__4ever@hotmail.com)
+[debug] [2026-09-14T19:18:37.844Z] [iam] checking project getstaie for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[debug] [2026-09-14T19:18:37.844Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:37.844Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:37.845Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions [none]
+[debug] [2026-09-14T19:18:37.845Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:37.845Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-09-14T19:18:38.872Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions 200
+[debug] [2026-09-14T19:18:38.872Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/getstaie:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-09-14T19:18:38.873Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:38.873Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:38.873Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/getstaie/serviceAccounts/getstaie@appspot.gserviceaccount.com:testIamPermissions [none]
+[debug] [2026-09-14T19:18:38.873Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/getstaie/serviceAccounts/getstaie@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-09-14T19:18:39.895Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/getstaie/serviceAccounts/getstaie@appspot.gserviceaccount.com:testIamPermissions 404
+[debug] [2026-09-14T19:18:39.895Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/getstaie/serviceAccounts/getstaie@appspot.gserviceaccount.com:testIamPermissions {"error":{"code":404,"message":"Unknown service account","status":"NOT_FOUND"}}
+[debug] [2026-09-14T19:18:39.896Z] [functions] service account IAM check errored, deploy may fail: Request to https://iam.googleapis.com/v1/projects/getstaie/serviceAccounts/getstaie@appspot.gserviceaccount.com:testIamPermissions had HTTP Error: 404, Unknown service account {"name":"FirebaseError","children":[],"context":{"body":{"error":{"code":404,"message":"Unknown service account","status":"NOT_FOUND"}},"response":{"statusCode":404}},"exit":1,"message":"Request to https://iam.googleapis.com/v1/projects/getstaie/serviceAccounts/getstaie@appspot.gserviceaccount.com:testIamPermissions had HTTP Error: 404, Unknown service account","status":404}
+[info] 
+[info] === Deploying to 'getstaie'...
+[info] 
+[info] i  deploying functions 
+[debug] [2026-09-14T19:18:39.899Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:39.899Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:39.899Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudresourcemanager.googleapis.com [none]
+[debug] [2026-09-14T19:18:39.899Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudresourcemanager.googleapis.com  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:40.995Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudresourcemanager.googleapis.com 200
+[debug] [2026-09-14T19:18:40.995Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudresourcemanager.googleapis.com [omitted]
+[debug] [2026-09-14T19:18:41.008Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.008Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.008Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/getstaie [none]
+[debug] [2026-09-14T19:18:41.292Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/getstaie 200
+[debug] [2026-09-14T19:18:41.293Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/getstaie {"projectNumber":"722373135814","projectId":"getstaie","lifecycleState":"ACTIVE","name":"Staie","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2026-09-11T14:23:47.168Z"}
+[info] i  functions: preparing codebase default for deployment 
+[info] i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+[debug] [2026-09-14T19:18:41.293Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[info] i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[info] i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.294Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:41.294Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com [none]
+[debug] [2026-09-14T19:18:41.294Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:41.295Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/runtimeconfig.googleapis.com [none]
+[debug] [2026-09-14T19:18:41.295Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/runtimeconfig.googleapis.com  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:41.296Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com [none]
+[debug] [2026-09-14T19:18:41.296Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:41.297Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/artifactregistry.googleapis.com [none]
+[debug] [2026-09-14T19:18:41.297Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/artifactregistry.googleapis.com  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:42.245Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com 200
+[debug] [2026-09-14T19:18:42.245Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com [omitted]
+[warn] ⚠  functions: missing required API cloudfunctions.googleapis.com. Enabling now... 
+[debug] [2026-09-14T19:18:42.246Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:42.246Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:42.246Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com:enable [none]
+[debug] [2026-09-14T19:18:42.246Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com:enable  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:42.346Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/runtimeconfig.googleapis.com 200
+[debug] [2026-09-14T19:18:42.346Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/runtimeconfig.googleapis.com [omitted]
+[debug] [2026-09-14T19:18:42.355Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com 200
+[debug] [2026-09-14T19:18:42.356Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com [omitted]
+[warn] ⚠  functions: missing required API cloudbuild.googleapis.com. Enabling now... 
+[debug] [2026-09-14T19:18:42.356Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:42.356Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:42.356Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com:enable [none]
+[debug] [2026-09-14T19:18:42.356Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com:enable  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:42.357Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/artifactregistry.googleapis.com 200
+[debug] [2026-09-14T19:18:42.357Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/getstaie/services/artifactregistry.googleapis.com [omitted]
+[warn] ⚠  artifactregistry: missing required API artifactregistry.googleapis.com. Enabling now... 
+[debug] [2026-09-14T19:18:42.357Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:42.357Z] Checked if tokens are valid: true, expires at: 1789417046513
+[debug] [2026-09-14T19:18:42.357Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/artifactregistry.googleapis.com:enable [none]
+[debug] [2026-09-14T19:18:42.357Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/artifactregistry.googleapis.com:enable  x-goog-user-project=getstaie
+[debug] [2026-09-14T19:18:42.760Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com:enable 400
+[debug] [2026-09-14T19:18:42.760Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudbuild.googleapis.com:enable [omitted]
+[debug] [2026-09-14T19:18:43.001Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com:enable 200
+[debug] [2026-09-14T19:18:43.002Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1/projects/getstaie/services/cloudfunctions.googleapis.com:enable [omitted]
+[error] 
+[error] Error: Your project getstaie must be on the Blaze (pay-as-you-go) plan to complete this command. Required API cloudbuild.googleapis.com can't be enabled until the upgrade is complete. To upgrade, visit the following URL:
+
+https://console.firebase.google.com/project/getstaie/usage/details

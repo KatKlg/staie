@@ -1,0 +1,74 @@
+import { Capacitor } from '@capacitor/core'
+import { PushNotifications } from '@capacitor/push-notifications'
+import { arrayRemove, arrayUnion, doc, setDoc } from 'firebase/firestore'
+import { db } from './firebase'
+
+// Native push via FCM. Android only for now — iOS needs an Apple Developer
+// account for APNs. Device tokens live at users/{uid}/meta/push so the Cloud
+// Functions can fan notifications out to conversation partners.
+
+export const PUSH_CHANNEL_ID = 'staie_messages'
+
+let lastToken = null
+
+export async function setupPushNotifications(uid) {
+  if (Capacitor.getPlatform() !== 'android') return
+  try {
+    let perm = await PushNotifications.checkPermissions()
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+      perm = await PushNotifications.requestPermissions()
+    }
+    if (perm.receive !== 'granted') return
+
+    await PushNotifications.createChannel({
+      id: PUSH_CHANNEL_ID,
+      name: 'Messages',
+      description: 'New messages, asks, and time capsules',
+      importance: 5, // IMPORTANCE_HIGH
+      visibility: 1, // VISIBILITY_PUBLIC
+      vibration: true,
+    })
+
+    PushNotifications.addListener('registration', async (token) => {
+      lastToken = token.value
+      try {
+        await setDoc(
+          doc(db, 'users', uid, 'meta', 'push'),
+          { tokens: arrayUnion(token.value), platform: 'android', updatedAt: new Date().toISOString() },
+          { merge: true }
+        )
+      } catch (err) {
+        console.error('[push] failed to save token', err)
+      }
+    })
+
+    PushNotifications.addListener('registrationError', (err) => {
+      console.error('[push] registration failed', err)
+    })
+
+    // Foreground: the Firestore listeners already refresh the UI live,
+    // so no in-app banner here. Tap handling (deep link) comes later.
+    PushNotifications.addListener('pushNotificationActionPerformed', () => {})
+
+    await PushNotifications.register()
+  } catch (err) {
+    console.error('[push] setup failed', err)
+  }
+}
+
+export async function teardownPushNotifications(uid) {
+  if (Capacitor.getPlatform() !== 'android') return
+  try {
+    if (lastToken) {
+      await setDoc(
+        doc(db, 'users', uid, 'meta', 'push'),
+        { tokens: arrayRemove(lastToken), updatedAt: new Date().toISOString() },
+        { merge: true }
+      )
+      lastToken = null
+    }
+    await PushNotifications.removeAllListeners()
+  } catch (err) {
+    console.error('[push] teardown failed', err)
+  }
+}
