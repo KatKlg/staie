@@ -11,10 +11,10 @@ export default function OrbField() {
 
   return (
     <div className="orb-field" ref={fieldRef} aria-hidden="true">
-      <span className="orb orb-one" />
-      <span className="orb orb-two" />
-      <span className="orb orb-three" />
-      <span className="orb orb-four" />
+      <span className="orb orb-one"><span className="orb-core" /></span>
+      <span className="orb orb-two"><span className="orb-core" /></span>
+      <span className="orb orb-three"><span className="orb-core" /></span>
+      <span className="orb orb-four"><span className="orb-core" /></span>
     </div>
   )
 }

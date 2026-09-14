@@ -399,45 +399,60 @@
     position: absolute;
     left: 0;
     top: 0;
-    border-radius: 999px;
     pointer-events: none;
     will-change: transform;
+  }
+
+  .orb-core {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    filter: blur(16px);
   }
 
   .orb-one {
     width: 380px;
     height: 380px;
+  }
+
+  .orb-one .orb-core {
     background:
       radial-gradient(circle at 45% 44%, rgba(154, 126, 244, 0.13) 0 34%, rgba(154, 126, 244, 0.05) 52%, transparent 72%),
       radial-gradient(circle at 66% 68%, rgba(154, 126, 244, 0.05) 0 24%, transparent 68%);
-    filter: blur(22px);
   }
 
   .orb-two {
-    width: 150px;
-    height: 150px;
+    width: 280px;
+    height: 280px;
+  }
+
+  .orb-two .orb-core {
     background:
-      radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.14) 0 36%, rgba(124, 92, 240, 0.07) 54%, transparent 74%),
-      radial-gradient(circle at 70% 70%, rgba(154, 126, 244, 0.06) 0 22%, transparent 70%);
-    filter: blur(11px);
+      radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.12) 0 36%, rgba(124, 92, 240, 0.06) 54%, transparent 74%),
+      radial-gradient(circle at 70% 70%, rgba(154, 126, 244, 0.05) 0 22%, transparent 70%);
   }
 
   .orb-three {
-    width: 260px;
-    height: 260px;
+    width: 240px;
+    height: 240px;
+  }
+
+  .orb-three .orb-core {
     background:
-      radial-gradient(circle at 44% 44%, rgba(226, 160, 250, 0.13) 0 34%, rgba(226, 160, 250, 0.06) 54%, transparent 72%),
-      radial-gradient(circle at 68% 68%, rgba(244, 194, 255, 0.06) 0 24%, transparent 70%);
-    filter: blur(16px);
+      radial-gradient(circle at 44% 44%, rgba(168, 150, 255, 0.12) 0 34%, rgba(168, 150, 255, 0.05) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(124, 92, 240, 0.05) 0 24%, transparent 70%);
   }
 
   .orb-four {
-    width: 120px;
-    height: 120px;
+    width: 130px;
+    height: 130px;
+  }
+
+  .orb-four .orb-core {
     background:
-      radial-gradient(circle at 45% 45%, rgba(168, 150, 255, 0.13) 0 34%, rgba(168, 150, 255, 0.06) 54%, transparent 72%),
-      radial-gradient(circle at 68% 68%, rgba(124, 92, 240, 0.06) 0 24%, transparent 70%);
-    filter: blur(9px);
+      radial-gradient(circle at 45% 45%, rgba(232, 162, 252, 0.16) 0 34%, rgba(232, 162, 252, 0.07) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(244, 194, 255, 0.07) 0 24%, transparent 70%);
   }
 
   @keyframes aurora-slow {

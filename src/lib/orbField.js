@@ -161,7 +161,7 @@ export function startOrbPhysics(orbField) {
 
     for (const orb of state) {
       bounceBounds(orb)
-      orb.el.style.transform = `translate3d(${orb.x}px, ${orb.y}px, 0)`
+      orb.el.style.transform = `translate3d(${Math.round(orb.x)}px, ${Math.round(orb.y)}px, 0)`
     }
   }
 
