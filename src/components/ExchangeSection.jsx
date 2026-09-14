@@ -107,7 +107,7 @@ export default function ExchangeSection() {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`flex-1 px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
-              tab === t.key ? 'app-accent-bg text-white app-shadow-sm' : 'app-text-secondary hover:app-text-primary'
+              tab === t.key ? 'app-accent-bg app-shadow-sm' : 'app-text-secondary hover:app-text-primary'
             }`}
           >
             {t.label}
@@ -176,7 +176,7 @@ function InboxTab({ items, partnerName }) {
 
           {ex.status === 'pending' && counterFor !== ex.id && (
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => acceptExchange(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
+              <button onClick={() => acceptExchange(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
                 Accept
               </button>
               <button
@@ -217,7 +217,7 @@ function InboxTab({ items, partnerName }) {
             <div>
               <span className="text-[11px] font-medium app-text-ai">Accepted — your turn</span>
               <div className="mt-2">
-                <button onClick={() => setReplyFor(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
+                <button onClick={() => setReplyFor(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
                   Mark done (+{ex.cost}<TokenIcon />)
                 </button>
               </div>
@@ -235,7 +235,7 @@ function InboxTab({ items, partnerName }) {
                 className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
               />
               <div className="flex gap-2 mt-2">
-                <button onClick={() => submitComplete(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
+                <button onClick={() => submitComplete(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
                   Done (+{ex.cost}<TokenIcon />)
                 </button>
                 <button onClick={() => { setReplyFor(null); setReplyText('') }} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary press-scale">
@@ -387,7 +387,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
                 key={k}
                 onClick={() => setCapsuleKind(k)}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
-                  capsuleKind === k ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
+                  capsuleKind === k ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'
                 }`}
               >
                 {meta.emoji} {meta.label}
@@ -414,7 +414,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
         <button
           onClick={send}
           disabled={!ready}
-          className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg text-white app-shadow-sm press-scale disabled:opacity-40 disabled:pointer-events-none"
+          className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg app-shadow-sm press-scale disabled:opacity-40 disabled:pointer-events-none"
         >
           Send ask (−{cost}<TokenIcon />)
         </button>
@@ -456,7 +456,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
               </div>
               <p className="text-[13px] app-text-primary leading-relaxed mb-2.5">{ex.counter.content}</p>
               <div className="flex gap-2">
-                <button onClick={() => onAcceptCounter(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm">
+                <button onClick={() => onAcceptCounter(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
                   Accept counter
                 </button>
                 <button onClick={() => onDeclineCounter(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-secondary press-scale">
@@ -509,7 +509,7 @@ function CounterEditor({ tier, setTier, text, setText, onSubmit, onCancel }) {
             key={t}
             onClick={() => setTier(t)}
             className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all press-scale ${
-              tier === t ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
+              tier === t ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'
             }`}
           >
             {TIER_EMOJI[t]} {TIER_LABEL[t]} · {TIER_COST[t]}<TokenIcon />
@@ -525,7 +525,7 @@ function CounterEditor({ tier, setTier, text, setText, onSubmit, onCancel }) {
         className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
       />
       <div className="flex gap-2 mt-2">
-        <button onClick={onSubmit} disabled={!text.trim()} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm disabled:opacity-40 disabled:pointer-events-none">
+        <button onClick={onSubmit} disabled={!text.trim()} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm disabled:opacity-40 disabled:pointer-events-none">
           Send counter (free)
         </button>
         <button onClick={onCancel} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary press-scale">

@@ -72,7 +72,7 @@ export default function PromptDeck() {
       <div className="flex items-center justify-center gap-2.5">
         <button
           onClick={handleUse}
-          className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale"
+          className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg press-scale"
         >
           Send to {space?.name || 'Chat'} →
         </button>

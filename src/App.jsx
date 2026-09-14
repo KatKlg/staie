@@ -132,7 +132,7 @@ function TopBar() {
             className="flex items-center gap-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex-shrink-0"
             title="People"
           >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg text-white flex items-center justify-center text-[12px] font-semibold ring-2 ring-transparent hover:ring-[var(--accent-glow)] transition-all">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg flex items-center justify-center text-[12px] font-semibold ring-2 ring-transparent hover:ring-[var(--accent-glow)] transition-all">
               {currentUser?.initial}
             </div>
             <span className="text-[12px] sm:text-[13px] font-medium hidden sm:inline">{currentUser?.name}</span>
@@ -189,7 +189,7 @@ function SpaceView() {
                 onClick={() => setView(tab.key)}
                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium transition-all press-scale ${
                   active
-                    ? 'app-accent-bg text-white app-shadow-sm'
+                    ? 'app-accent-bg app-shadow-sm'
                     : 'app-text-secondary hover:app-text-primary hover:app-surface-secondary'
                 }`}
               >

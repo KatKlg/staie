@@ -64,7 +64,7 @@ export default function MemoryPanel() {
             <button
               onClick={addNote}
               disabled={!newNote.trim()}
-              className="px-4 py-2 rounded-xl app-accent-bg text-white text-[13px] font-medium disabled:opacity-50 hover:app-accent-hover-bg transition-all app-shadow-sm press-scale"
+              className="px-4 py-2 rounded-xl app-accent-bg text-[13px] font-medium disabled:opacity-50 hover:app-accent-hover-bg transition-all app-shadow-sm press-scale"
             >
               Add
             </button>
@@ -108,7 +108,7 @@ export default function MemoryPanel() {
             <button
               onClick={addNewLearning}
               disabled={!newLearning.trim()}
-              className="px-4 py-2 rounded-xl app-accent-bg text-white text-[13px] font-medium disabled:opacity-50 hover:app-accent-hover-bg transition-all app-shadow-sm press-scale"
+              className="px-4 py-2 rounded-xl app-accent-bg text-[13px] font-medium disabled:opacity-50 hover:app-accent-hover-bg transition-all app-shadow-sm press-scale"
             >
               Add
             </button>

@@ -59,7 +59,7 @@ export default function DailyQuestion() {
             <button
               onClick={submit}
               disabled={!draft.trim()}
-              className="px-4 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale disabled:opacity-40 flex-shrink-0"
+              className="px-4 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale disabled:opacity-40 flex-shrink-0"
             >
               Answer
             </button>

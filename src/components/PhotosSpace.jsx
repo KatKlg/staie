@@ -37,7 +37,7 @@ function TabButton({ active, onClick, label }) {
       onClick={onClick}
       className={`px-4 py-1.5 rounded-full text-[13px] font-medium transition-all press-scale ${
         active
-          ? 'app-accent-bg text-white app-shadow-sm'
+          ? 'app-accent-bg app-shadow-sm'
           : 'app-text-secondary hover:app-text-primary hover:app-surface-secondary'
       }`}
     >

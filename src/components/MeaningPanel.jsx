@@ -136,15 +136,15 @@ export default function MeaningPanel({ turn }) {
                     onClick={() => selectVersion(version.id)}
                     className={`w-full text-left rounded-lg border px-3 py-2 transition-colors press-scale ${
                       selectedVersionId === version.id
-                        ? 'app-accent-bg text-white border-transparent app-shadow-sm'
+                        ? 'app-accent-bg border-transparent app-shadow-sm'
                         : 'app-surface-elevated border-[var(--border)] hover:app-surface-secondary'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className={`text-[10px] font-medium uppercase tracking-wide ${selectedVersionId === version.id ? 'text-white/80' : 'app-text-meta'}`}>{version.kind || 'original'}</span>
-                      <span className={`text-[10px] ${selectedVersionId === version.id ? 'text-white/70' : 'app-text-meta'}`}>{version.createdAt || turn.time}</span>
+                      <span className={`text-[10px] font-medium uppercase tracking-wide ${selectedVersionId === version.id ? 'app-on-accent-80' : 'app-text-meta'}`}>{version.kind || 'original'}</span>
+                      <span className={`text-[10px] ${selectedVersionId === version.id ? 'app-on-accent-70' : 'app-text-meta'}`}>{version.createdAt || turn.time}</span>
                     </div>
-                    <p className={`text-[12px] leading-relaxed mt-1 ${selectedVersionId === version.id ? 'text-white' : 'app-text-primary'}`}>{version.text}</p>
+                    <p className={`text-[12px] leading-relaxed mt-1 ${selectedVersionId === version.id ? '' : 'app-text-primary'}`}>{version.text}</p>
                   </button>
                 ))}
               </div>

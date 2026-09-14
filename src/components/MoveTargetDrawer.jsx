@@ -119,7 +119,7 @@ export default function MoveTargetDrawer({ selectedTurnIds, onClose }) {
                       />
                       <button
                         onClick={() => handleCreate(space.id)}
-                        className="px-3 py-1.5 rounded-full app-accent-bg text-white text-[12px] font-medium press-scale"
+                        className="px-3 py-1.5 rounded-full app-accent-bg text-[12px] font-medium press-scale"
                       >
                         Move
                       </button>

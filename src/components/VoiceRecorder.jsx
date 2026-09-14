@@ -177,7 +177,7 @@ export default function VoiceRecorder({ onSend }) {
         <audio src={previewUrl} controls className="h-8 w-36 sm:w-44" />
         <button
           onClick={confirmSend}
-          className="w-8 h-8 rounded-full app-accent-bg text-white flex items-center justify-center app-shadow-sm press-scale"
+          className="w-8 h-8 rounded-full app-accent-bg flex items-center justify-center app-shadow-sm press-scale"
           title="Send voice note"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

@@ -24,7 +24,7 @@ export default function DesktopUpdateToast() {
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[90%]">
       <div className="glass-card rounded-full border border-[var(--border)] app-shadow-lg px-4 py-3 flex items-center gap-3 panel-scale">
-        <div className="w-8 h-8 rounded-full app-accent-bg text-white flex items-center justify-center flex-shrink-0">
+        <div className="w-8 h-8 rounded-full app-accent-bg flex items-center justify-center flex-shrink-0">
           <RefreshIcon className="w-4 h-4" />
         </div>
 
@@ -45,7 +45,7 @@ export default function DesktopUpdateToast() {
         {message.type === 'ready' && (
           <button
             onClick={() => window.staieElectron?.installUpdate?.()}
-            className="px-3 py-1.5 rounded-full app-accent-bg text-white text-xs font-medium app-shadow press-scale flex-shrink-0"
+            className="px-3 py-1.5 rounded-full app-accent-bg text-xs font-medium app-shadow press-scale flex-shrink-0"
           >
             Restart
           </button>

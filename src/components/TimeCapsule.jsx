@@ -130,7 +130,7 @@ export default function TimeCapsule() {
         {!composing && (
           <button
             onClick={() => setComposing(true)}
-            className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale app-shadow-sm"
+            className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm"
           >
             + Seal one
           </button>
@@ -145,7 +145,7 @@ export default function TimeCapsule() {
                 key={k}
                 onClick={() => setKind(k)}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
-                  kind === k ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
+                  kind === k ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'
                 }`}
               >
                 {meta.emoji} {meta.label}
@@ -166,7 +166,7 @@ export default function TimeCapsule() {
               <button
                 onClick={() => setUnlockType('time')}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
-                  unlockType === 'time' ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
+                  unlockType === 'time' ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'
                 }`}
               >
                 🕰 After some time
@@ -174,7 +174,7 @@ export default function TimeCapsule() {
               <button
                 onClick={() => setUnlockType('ask')}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
-                  unlockType === 'ask' ? 'app-accent-bg text-white' : 'app-surface-tertiary app-text-secondary'
+                  unlockType === 'ask' ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'
                 }`}
               >
                 💎 When an ask is done
@@ -267,7 +267,7 @@ export default function TimeCapsule() {
             <button
               onClick={seal}
               disabled={!sealReady}
-              className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg text-white press-scale disabled:opacity-40 disabled:pointer-events-none"
+              className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg press-scale disabled:opacity-40 disabled:pointer-events-none"
             >
               🔒 Seal it
             </button>

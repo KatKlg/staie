@@ -74,7 +74,7 @@ export default function LoginScreen() {
           <button
             type="submit"
             disabled={!email.trim() || !password || busy}
-            className="w-full min-h-[44px] rounded-full app-accent-bg text-white text-[14px] font-medium disabled:opacity-50 app-shadow-sm hover:app-accent-hover-bg transition-all press-scale"
+            className="w-full min-h-[44px] rounded-full app-accent-bg text-[14px] font-medium disabled:opacity-50 app-shadow-sm hover:app-accent-hover-bg transition-all press-scale"
           >
             {busy ? 'One moment…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
           </button>

@@ -430,10 +430,10 @@ export default function TalkSpace({ hideComposer = false }) {
                 <button
                   onClick={send}
                   disabled={sending || (!draftInput.trim() && pendingForThread.length === 0)}
-                  className="w-11 h-11 rounded-full app-accent-bg text-white flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed app-shadow-sm hover:app-accent-hover-bg"
+                  className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed app-shadow-sm hover:app-accent-hover-bg"
                 >
                   {sending ? (
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: 'color-mix(in srgb, var(--text-on-accent) 30%, transparent)', borderTopColor: 'var(--text-on-accent)' }} />
                   ) : (
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/>

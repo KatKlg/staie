@@ -32,6 +32,10 @@
     --accent-light: #ece4fe;
     --accent-subtle: #f6f2ff;
     --accent-glow: rgba(154, 126, 244, 0.28);
+    --accent-text: #8b66f0;
+    --bubble-own-a: #a56aec;
+    --bubble-own-b: #c890f4;
+    --bubble-own-glow: rgba(176, 106, 236, 0.28);
     --ai-accent: #9a7ef4;
     --ai-accent-light: #f1eafe;
 
@@ -79,19 +83,23 @@
     --surface-popover: rgba(23, 25, 40, 0.94);
     --surface-secondary: rgba(255, 255, 255, 0.055);
     --surface-tertiary: rgba(255, 255, 255, 0.10);
-    --surface-ai: rgba(38, 34, 72, 0.52);
+    --surface-ai: rgba(52, 40, 90, 0.52);
 
     --text-primary: #f2f3f7;
     --text-secondary: #9aa2b8;
     --text-meta: #6c728a;
-    --text-on-accent: #ffffff;
-    --text-ai: #c9b6fb;
+    --text-on-accent: #2a1a4d;
+    --text-ai: #d3c2fc;
 
     --accent: #9a7ef4;
     --accent-hover: #b39bf8;
     --accent-light: #312b54;
     --accent-subtle: #262145;
     --accent-glow: rgba(154, 126, 244, 0.30);
+    --accent-text: #cdb8fb;
+    --bubble-own-a: #c184f5;
+    --bubble-own-b: #dda8f9;
+    --bubble-own-glow: rgba(203, 143, 246, 0.28);
     --ai-accent: #b5a0f8;
     --ai-accent-light: #2f2952;
 
@@ -102,7 +110,7 @@
 
     --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.14);
-    --border-ai: rgba(165, 155, 255, 0.24);
+    --border-ai: rgba(192, 168, 250, 0.3);
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.20), 0 1px 1px rgba(154, 126, 244, 0.04);
     --shadow: 0 6px 20px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(154, 126, 244, 0.06);
@@ -227,7 +235,7 @@
   }
 
   .app-accent {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .app-ai-accent {
@@ -236,6 +244,15 @@
 
   .app-accent-bg {
     background-color: var(--accent);
+    color: var(--text-on-accent);
+  }
+
+  .app-on-accent-80 {
+    color: color-mix(in srgb, var(--text-on-accent) 80%, transparent);
+  }
+
+  .app-on-accent-70 {
+    color: color-mix(in srgb, var(--text-on-accent) 70%, transparent);
   }
 
   .app-accent-hover-bg:hover {
@@ -276,13 +293,13 @@
 
   .app-bubble-own {
     background:
-      radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.16) 0%, transparent 55%),
-      linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 72%, white) 100%);
+      radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
+      linear-gradient(135deg, var(--bubble-own-a) 0%, var(--bubble-own-b) 100%);
     color: var(--text-on-accent);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      0 4px 20px var(--accent-glow);
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 4px 20px var(--bubble-own-glow);
   }
 
   .app-bubble-other {

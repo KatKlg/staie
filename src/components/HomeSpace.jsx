@@ -133,7 +133,7 @@ export default function HomeSpace() {
             onClick={() => togglePlay('question')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
               activePlay === 'question'
-                ? 'app-accent-bg text-white'
+                ? 'app-accent-bg'
                 : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
             }`}
           >
@@ -143,7 +143,7 @@ export default function HomeSpace() {
             onClick={() => togglePlay('prompt')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
               activePlay === 'prompt'
-                ? 'app-accent-bg text-white'
+                ? 'app-accent-bg'
                 : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
             }`}
           >
@@ -153,7 +153,7 @@ export default function HomeSpace() {
             onClick={() => togglePlay('capsule')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
               activePlay === 'capsule'
-                ? 'app-accent-bg text-white'
+                ? 'app-accent-bg'
                 : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
             }`}
           >
@@ -206,7 +206,7 @@ export default function HomeSpace() {
             </p>
             <button
               onClick={() => setSpace('deep')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-medium app-accent-bg text-white app-shadow press-scale"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-medium app-accent-bg app-shadow press-scale"
             >
               Start in Deep
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>

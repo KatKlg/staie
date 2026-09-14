@@ -145,7 +145,7 @@ export default function ThreadManagerDrawer({ spaceId, onClose }) {
                   />
                   <button
                     onClick={handleMergeNew}
-                    className="px-3 py-1.5 rounded-full app-accent-bg text-white text-[12px] font-medium press-scale"
+                    className="px-3 py-1.5 rounded-full app-accent-bg text-[12px] font-medium press-scale"
                   >
                     Merge
                   </button>
@@ -172,7 +172,7 @@ export default function ThreadManagerDrawer({ spaceId, onClose }) {
                   <span
                     className={`w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-bold flex-shrink-0 transition-colors ${
                       isSelected
-                        ? 'app-accent-bg border-[var(--accent)] text-white'
+                        ? 'app-accent-bg border-[var(--accent)]'
                         : 'app-surface-elevated border-[var(--border)] app-text-secondary'
                     }`}
                   >
@@ -184,7 +184,7 @@ export default function ThreadManagerDrawer({ spaceId, onClose }) {
                       {thread.topic || 'No topic'} · {threadTurnCounts[thread.id] || 0} message{threadTurnCounts[thread.id] !== 1 ? 's' : ''}
                     </div>
                   </div>
-                  <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full flex-shrink-0 ${thread.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg text-white'}`}>
+                  <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full flex-shrink-0 ${thread.state === 'resolved' ? 'app-surface-tertiary app-text-secondary' : 'app-accent-bg'}`}>
                     {thread.state}
                   </span>
                 </button>

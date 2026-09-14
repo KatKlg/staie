@@ -62,7 +62,7 @@ export default function PeopleDrawer({ onClose }) {
                   {currentUserId !== p.id && (
                     <button
                       onClick={() => setCurrentUserId(p.id)}
-                      className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-accent-bg hover:text-white hover:border-transparent transition-all app-shadow-sm press-scale"
+                      className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-accent-bg hover:[color:var(--text-on-accent)] hover:border-transparent transition-all app-shadow-sm press-scale"
                     >
                       Be {p.name}
                     </button>
@@ -94,7 +94,7 @@ export default function PeopleDrawer({ onClose }) {
             <button
               onClick={handleAdd}
               disabled={!newName.trim()}
-              className="px-5 py-2 rounded-full app-accent-bg text-white text-[14px] font-medium disabled:opacity-50 app-shadow-sm hover:app-accent-hover-bg transition-all press-scale"
+              className="px-5 py-2 rounded-full app-accent-bg text-[14px] font-medium disabled:opacity-50 app-shadow-sm hover:app-accent-hover-bg transition-all press-scale"
             >
               Add
             </button>

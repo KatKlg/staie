@@ -84,7 +84,7 @@ export default function UpdatePrompt() {
           <div className="flex gap-2">
             <button
               onClick={handleReload}
-              className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-white text-sm font-medium app-shadow press-scale"
+              className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-sm font-medium app-shadow press-scale"
             >
               Restart now
             </button>
@@ -100,7 +100,7 @@ export default function UpdatePrompt() {
             <button
               onClick={handleInstall}
               disabled={status === 'downloading'}
-              className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-white text-sm font-medium app-shadow press-scale disabled:opacity-60"
+              className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-sm font-medium app-shadow press-scale disabled:opacity-60"
             >
               {status === 'downloading' ? 'Downloading…' : 'Update'}
             </button>

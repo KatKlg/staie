@@ -69,7 +69,7 @@ export default function ThoughtLab() {
               </button>
               <button onClick={() => setDraft('')} className="text-[13px] app-text-secondary px-3 py-2 rounded-full hover:app-surface-secondary transition-colors press-scale">Clear</button>
             </div>
-            <button onClick={() => moveToDraft()} className="text-[13px] font-medium text-white px-4 py-2 rounded-full app-accent-bg hover:app-accent-hover-bg transition-all app-shadow-sm app-glow press-scale">
+            <button onClick={() => moveToDraft()} className="text-[13px] font-medium px-4 py-2 rounded-full app-accent-bg hover:app-accent-hover-bg transition-all app-shadow-sm app-glow press-scale">
               Move to draft
             </button>
           </div>
