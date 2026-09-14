@@ -24,16 +24,16 @@
     --text-secondary: #5c6074;
     --text-meta: #717792;
     --text-on-accent: #ffffff;
-    --text-ai: #453cd4;
+    --text-ai: #7b54e0;
 
     /* Accents: one violet family, everything derives from --accent */
-    --accent: #4a43e3;
-    --accent-hover: #3b34cf;
-    --accent-light: #e6e3ff;
-    --accent-subtle: #f3f2ff;
-    --accent-glow: rgba(74, 67, 227, 0.25);
-    --ai-accent: #6a5df0;
-    --ai-accent-light: #efecff;
+    --accent: #8b66f0;
+    --accent-hover: #7a52e8;
+    --accent-light: #ece4fe;
+    --accent-subtle: #f6f2ff;
+    --accent-glow: rgba(154, 126, 244, 0.28);
+    --ai-accent: #9a7ef4;
+    --ai-accent-light: #f1eafe;
 
     /* Sentiment colors */
     --danger: #dc2626;
@@ -85,15 +85,15 @@
     --text-secondary: #9aa2b8;
     --text-meta: #6c728a;
     --text-on-accent: #ffffff;
-    --text-ai: #b8b0ff;
+    --text-ai: #c9b6fb;
 
-    --accent: #6a67f6;
-    --accent-hover: #8582ff;
-    --accent-light: #2a2d5a;
-    --accent-subtle: #1f2142;
-    --accent-glow: rgba(106, 103, 246, 0.28);
-    --ai-accent: #9b91ff;
-    --ai-accent-light: #2d2856;
+    --accent: #9a7ef4;
+    --accent-hover: #b39bf8;
+    --accent-light: #312b54;
+    --accent-subtle: #262145;
+    --accent-glow: rgba(154, 126, 244, 0.30);
+    --ai-accent: #b5a0f8;
+    --ai-accent-light: #2f2952;
 
     --danger: #f87171;
     --danger-bg: #3a1c21;
@@ -104,12 +104,12 @@
     --border-strong: rgba(255, 255, 255, 0.14);
     --border-ai: rgba(165, 155, 255, 0.24);
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.20), 0 1px 1px rgba(106, 103, 246, 0.04);
-    --shadow: 0 6px 20px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(106, 103, 246, 0.06);
-    --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.30), 0 6px 16px rgba(106, 103, 246, 0.08);
-    --shadow-xl: 0 28px 68px rgba(0, 0, 0, 0.36), 0 10px 24px rgba(106, 103, 246, 0.10);
-    --glow: 0 0 36px rgba(106, 103, 246, 0.2);
-    --glow-strong: 0 0 56px rgba(106, 103, 246, 0.3);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.20), 0 1px 1px rgba(154, 126, 244, 0.04);
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(154, 126, 244, 0.06);
+    --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.30), 0 6px 16px rgba(154, 126, 244, 0.08);
+    --shadow-xl: 0 28px 68px rgba(0, 0, 0, 0.36), 0 10px 24px rgba(154, 126, 244, 0.10);
+    --glow: 0 0 36px rgba(154, 126, 244, 0.2);
+    --glow-strong: 0 0 56px rgba(154, 126, 244, 0.3);
     --glow-ai: 0 0 36px rgba(155, 145, 255, 0.18);
   }
 
@@ -326,7 +326,7 @@
   }
 
   .app-gradient-radial {
-    background: radial-gradient(circle at 50% 0%, rgba(106, 103, 246, 0.12) 0%, transparent 55%);
+    background: radial-gradient(circle at 50% 0%, rgba(154, 126, 244, 0.12) 0%, transparent 55%);
   }
 
   .aurora-bg {
@@ -349,7 +349,7 @@
     z-index: -1;
     background:
       radial-gradient(circle 480px at 28% 18%, rgba(124, 92, 240, 0.65) 0%, transparent 70%),
-      radial-gradient(circle 420px at 72% 42%, rgba(99, 102, 241, 0.55) 0%, transparent 70%),
+      radial-gradient(circle 420px at 72% 42%, rgba(154, 126, 244, 0.55) 0%, transparent 70%),
       radial-gradient(circle 520px at 50% 48%, rgba(139, 108, 245, 0.5) 0%, transparent 70%),
       radial-gradient(circle 520px at 45% 95%, rgba(233, 170, 250, 0.6) 0%, transparent 70%),
       radial-gradient(circle 260px at 88% 12%, rgba(255, 255, 255, 0.55) 0%, transparent 70%);
@@ -390,7 +390,7 @@
     height: 240px;
     background:
       radial-gradient(circle at 45% 44%, rgba(139, 108, 245, 0.14) 0 34%, rgba(139, 108, 245, 0.06) 52%, transparent 72%),
-      radial-gradient(circle at 66% 68%, rgba(99, 102, 241, 0.06) 0 24%, transparent 68%);
+      radial-gradient(circle at 66% 68%, rgba(154, 126, 244, 0.06) 0 24%, transparent 68%);
     filter: blur(16px);
   }
 
@@ -407,7 +407,7 @@
     width: 220px;
     height: 220px;
     background:
-      radial-gradient(circle at 44% 44%, rgba(99, 102, 241, 0.12) 0 34%, rgba(99, 102, 241, 0.06) 54%, transparent 72%),
+      radial-gradient(circle at 44% 44%, rgba(154, 126, 244, 0.12) 0 34%, rgba(154, 126, 244, 0.06) 54%, transparent 72%),
       radial-gradient(circle at 68% 68%, rgba(168, 150, 255, 0.05) 0 24%, transparent 70%);
     filter: blur(16px);
   }
@@ -572,8 +572,8 @@
   }
 
   @keyframes pulse-glow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(106, 103, 246, 0.22); }
-    50% { box-shadow: 0 0 0 10px rgba(106, 103, 246, 0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(154, 126, 244, 0.22); }
+    50% { box-shadow: 0 0 0 10px rgba(154, 126, 244, 0); }
   }
 
   .pulse-glow {
