@@ -418,8 +418,8 @@
 
   .orb-one .orb-core {
     background:
-      radial-gradient(circle at 45% 44%, rgba(154, 126, 244, 0.13) 0 34%, rgba(154, 126, 244, 0.05) 52%, transparent 72%),
-      radial-gradient(circle at 66% 68%, rgba(154, 126, 244, 0.05) 0 24%, transparent 68%);
+      radial-gradient(circle at 45% 44%, rgba(106, 64, 245, 0.066) 0 34%, rgba(112, 83, 205, 0.05) 52%, transparent 72%),
+      radial-gradient(circle at 66% 68%, rgba(133, 111, 206, 0.05) 0 24%, transparent 68%);
   }
 
   .orb-two {
@@ -440,18 +440,18 @@
 
   .orb-three .orb-core {
     background:
-      radial-gradient(circle at 44% 44%, rgba(240, 186, 253, 0.15) 0 34%, rgba(240, 186, 253, 0.07) 54%, transparent 72%),
-      radial-gradient(circle at 68% 68%, rgba(250, 222, 255, 0.08) 0 24%, transparent 70%);
+      radial-gradient(circle at 44% 44%, rgba(157, 102, 233, 0.105) 0 34%, rgba(220, 155, 247, 0.051) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(243, 178, 255, 0.08) 0 24%, transparent 70%);
   }
 
   .orb-four {
-    width: 130px;
-    height: 130px;
+    width: 150px;
+    height: 150px;
   }
 
   .orb-four .orb-core {
     background:
-      radial-gradient(circle at 45% 45%, rgba(232, 162, 252, 0.16) 0 34%, rgba(232, 162, 252, 0.07) 54%, transparent 72%),
+      radial-gradient(circle at 45% 45%, rgba(197, 111, 221, 0.107) 0 34%, rgba(232, 162, 252, 0.07) 54%, transparent 72%),
       radial-gradient(circle at 68% 68%, rgba(244, 194, 255, 0.07) 0 24%, transparent 70%);
   }
 
