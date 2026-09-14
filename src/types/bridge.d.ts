@@ -50,3 +50,48 @@ export interface Pattern {
   desc: string
   frequency: string
 }
+
+export type DeckCardType = 'question' | 'dare' | 'thisOrThat' | 'song' | 'photo'
+
+export interface DeckCard {
+  id: string
+  type: DeckCardType
+  emoji: string
+  text: string
+}
+
+export interface Nudge {
+  id: string
+  from: string
+  to: string | null
+  type: 'wave' | 'hug' | 'thinking' | 'miss'
+  createdAt: string
+}
+
+export interface DailyQuestionState {
+  text: string
+  answers: Record<string, { text: string; createdAt: string }>
+}
+
+export interface PlayState {
+  date: string | null
+  question: DailyQuestionState | null
+  deck: DeckCard[]
+  nudges: Nudge[]
+}
+
+export type CapsuleKind = 'message' | 'song'
+export type CapsuleUnlockType = 'time' | 'ask'
+
+export interface TimeCapsuleItem {
+  id: string
+  fromId: string
+  toId: string
+  kind: CapsuleKind
+  text: string
+  unlockType: CapsuleUnlockType
+  unlockAt: string | null
+  exchangeId: string | null
+  createdAt: string
+  openedAt: string | null
+}

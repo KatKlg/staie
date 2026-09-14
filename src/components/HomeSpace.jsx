@@ -1,8 +1,37 @@
+import { useEffect, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { ensureDailyPlay } from '../lib/playGenerator'
+import NudgeBar from './NudgeBar'
+import DailyQuestion from './DailyQuestion'
+import PromptDeck from './PromptDeck'
+import ExchangeSection from './ExchangeSection'
+import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
+
+const NUDGE_VERBS = {
+  wave: (name) => `${name} waved 👋`,
+  hug: (name) => `${name} sent a hug 🤗`,
+  thinking: (name) => `${name} is thinking of you 💭`,
+  miss: (name) => `${name} misses you 🌙`,
+}
+
+function timeAgo(iso) {
+  const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  if (seconds < 60) return 'just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
+}
 
 export default function HomeSpace() {
-  const { spaces, threads, turns, setSpace, selectThread, selectTurn } = useBridgeStore()
+  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
+    useBridgeStore()
+
+  useEffect(() => {
+    ensureDailyPlay()
+  }, [])
 
   // Most recent active thread to suggest continuing
   const continueThread = threads
@@ -16,12 +45,6 @@ export default function HomeSpace() {
     })[0]
 
   const continueSpace = spaces.find((s) => s.id === continueThread?.spaceId)
-  const continueLastTurn = continueThread
-    ? sortByCreatedAt(
-        turns.filter((t) => t.threadId === continueThread.id),
-        'desc'
-      )[0]
-    : null
 
   const handleContinue = () => {
     if (!continueThread) return
@@ -30,6 +53,8 @@ export default function HomeSpace() {
     setSpace(continueThread.spaceId)
   }
 
+  const partner = participants.find((p) => p.id !== currentUserId)
+
   const greeting = () => {
     const hour = new Date().getHours()
     if (hour < 12) return 'Good morning'
@@ -37,12 +62,37 @@ export default function HomeSpace() {
     return 'Good evening'
   }
 
+  const recentNudges = (play?.nudges || [])
+    .filter((n) => Date.now() - new Date(n.createdAt).getTime() < 24 * 60 * 60 * 1000)
+    .slice(0, 2)
+  const nudgeText = (nudge) => {
+    const from = participants.find((p) => p.id === nudge.from)
+    const verb = NUDGE_VERBS[nudge.type] || ((name) => `${name} says hi ✨`)
+    return verb(from?.name || 'Someone')
+  }
+
+  // Content that is already in play surfaces on its own; untouched content
+  // waits behind an initiation tap.
+  const questionInPlay = Boolean(
+    play?.question && Object.keys(play.question.answers || {}).length > 0
+  )
+  const capsuleForMe = (capsules || []).filter((c) => c.toId === currentUserId && !c.openedAt)
+  const capsuleReady = capsuleForMe.some((c) => capsuleUnlocked(c, exchanges))
+  const capsuleSealed = capsuleForMe.length > 0 && !capsuleReady
+  const [activePlay, setActivePlay] = useState(
+    questionInPlay ? 'question' : capsuleReady ? 'capsule' : null
+  )
+
+  const togglePlay = (which) => {
+    setActivePlay((cur) => (cur === which ? null : which))
+  }
+
   return (
     <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 py-10 sm:py-14">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-2xl mx-auto flex flex-col gap-8 sm:gap-10">
         {/* Greeting */}
-        <div className="text-center mb-10 sm:mb-12">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight app-text-primary mb-2">
+        <div className="text-center">
+          <h1 className="font-display text-4xl sm:text-5xl app-text-primary mb-2">
             {greeting()}
           </h1>
           <p className="text-[15px] sm:text-[16px] app-text-secondary">
@@ -50,73 +100,107 @@ export default function HomeSpace() {
           </p>
         </div>
 
+        {/* Playful one-tap nudges */}
+        <NudgeBar />
+
+        {/* Moments: latest nudges between you */}
+        {recentNudges.length > 0 && (
+          <div className="text-center text-[12px] app-text-meta -mt-4">
+            {recentNudges.map((n, i) => (
+              <span key={n.id}>
+                {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
+                {nudgeText(n)} <span className="opacity-60">{timeAgo(n.createdAt)}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Capsule teaser: the lock is the invitation */}
+        {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
+          <button
+            onClick={() => setActivePlay('capsule')}
+            className="text-center text-[12px] app-text-ai hover:opacity-80 transition-opacity press-scale -mt-3"
+          >
+            {capsuleReady
+              ? `✨ ${partner?.name}'s capsule is ready to open`
+              : `🔒 ${partner?.name} sealed something for you`}
+          </button>
+        )}
+
+        {/* Start something: content waits behind initiation */}
+        <div className="flex flex-wrap justify-center gap-2.5">
+          <button
+            onClick={() => togglePlay('question')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'question'
+                ? 'app-accent-bg text-white'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>❓</span> Duo question
+          </button>
+          <button
+            onClick={() => togglePlay('prompt')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'prompt'
+                ? 'app-accent-bg text-white'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🎲</span> Draw a prompt
+          </button>
+          <button
+            onClick={() => togglePlay('capsule')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'capsule'
+                ? 'app-accent-bg text-white'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🔒</span> Time capsule
+          </button>
+        </div>
+
+        {/* Only one initiated thing on the table at a time */}
+        {activePlay === 'question' && <DailyQuestion />}
+        {activePlay === 'prompt' && <PromptDeck />}
+        {activePlay === 'capsule' && <TimeCapsule />}
+
+        {/* The Exchange: token-based asks between you two */}
+        <ExchangeSection />
+
         {/* Continue where you left off */}
         {continueThread && (
-          <div className="mb-10 sm:mb-12">
+          <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
               Continue where you left off
             </div>
             <button
               onClick={handleContinue}
-              className="w-full text-left rounded-[var(--radius-lg)] glass-card p-5 sm:p-6 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale group"
+              className="w-full text-left rounded-[var(--radius-lg)] glass-card p-4 sm:p-5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale group"
             >
-              <div className="flex items-center gap-3 mb-3">
-                <span className="text-2xl sm:text-3xl">{continueSpace?.emoji}</span>
-                <div className="min-w-0">
-                  <div className="text-[15px] sm:text-[16px] font-semibold app-text-primary truncate">
+              <div className="flex items-center gap-3">
+                <span className="text-xl sm:text-2xl">{continueSpace?.emoji}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-display text-[15px] sm:text-[16px] app-text-primary truncate">
                     {continueThread.name}
                   </div>
                   <div className="text-[12px] app-text-meta">
                     {continueSpace?.name}
                   </div>
                 </div>
-              </div>
-              {continueLastTurn && (
-                <p className="text-[14px] app-text-secondary leading-relaxed line-clamp-2">
-                  “{continueLastTurn.text.slice(0, 160)}{continueLastTurn.text.length > 160 ? '…' : ''}”
-                </p>
-              )}
-              <div className="mt-4 flex items-center gap-1.5 text-[13px] font-medium app-text-ai group-hover:opacity-80 transition-opacity">
-                Continue talking
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+                <div className="flex items-center gap-1.5 text-[12px] font-medium app-text-ai group-hover:opacity-80 transition-opacity flex-shrink-0">
+                  Continue
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+                </div>
               </div>
             </button>
           </div>
         )}
 
-        {/* Space launcher */}
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-4 text-center">
-            Jump into a space
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            {spaces.map((space) => (
-              <button
-                key={space.id}
-                onClick={() => setSpace(space.id)}
-                className="relative text-left rounded-[var(--radius-lg)] glass-card p-4 sm:p-5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale overflow-hidden group"
-              >
-                <div
-                  className="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-20 pointer-events-none transition-opacity group-hover:opacity-30"
-                  style={{ background: `radial-gradient(circle, ${space.color} 0%, transparent 70%)` }}
-                />
-                <div className="relative">
-                  <span className="text-3xl sm:text-4xl mb-3 block">{space.emoji}</span>
-                  <div className="text-[14px] sm:text-[15px] font-semibold app-text-primary leading-tight mb-1">
-                    {space.name}
-                  </div>
-                  <div className="text-[11px] sm:text-[12px] app-text-secondary line-clamp-2">
-                    {space.description}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Empty state helper */}
         {!continueThread && (
-          <div className="mt-10 text-center">
+          <div className="text-center">
             <p className="text-[14px] app-text-secondary mb-4">
               Pick a space above to start your first conversation.
             </p>
@@ -128,6 +212,13 @@ export default function HomeSpace() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
             </button>
           </div>
+        )}
+
+        {/* Partner hint for solo accounts */}
+        {!partner && (
+          <p className="text-center text-[12px] app-text-meta">
+            This is where the two of you will play — invite your partner to unlock it fully.
+          </p>
         )}
       </div>
     </div>

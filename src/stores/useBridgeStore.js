@@ -5,6 +5,7 @@ import { seedThreads, seedTurns } from './seedData'
 import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
+import { TIER_COST, DECLINE_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -153,6 +154,26 @@ export const useBridgeStore = create(
   // Per-space last active view so returning to a space feels continuous
   spaceLastView: {},
 
+  // Home playground: daily AI-generated content + playful interactions.
+  // date is the local day (YYYY-MM-DD) the question/deck were generated for.
+  play: { date: null, question: null, deck: [], nudges: [] },
+
+  // The Exchange: token-based ask/decline economy between participants.
+  // tokenBalances: { [userId]: number }
+  // exchanges: [{ id, fromId, toId, tier, content, cost, status, counter, reply, createdAt, updatedAt }]
+  tokenBalances: {},
+  exchanges: [],
+  exchangeSuggestions: null,
+  lastAllowanceWeek: null,
+  // One free decline per participant per week; further declines cost DECLINE_COST.
+  declineAllowance: { week: null, used: [] },
+
+  // Time capsules: locked messages/songs that open after a date or when a
+  // linked Exchange ask is completed.
+  // [{ id, fromId, toId, kind: 'message'|'song', text, unlockType: 'time'|'ask',
+  //    unlockAt, exchangeId, createdAt, openedAt }]
+  capsules: [],
+
   // ---- Navigation ----
   goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
   setSpace: (spaceId) => set((s) => {
@@ -191,6 +212,136 @@ export const useBridgeStore = create(
     persistTheme(next)
     applyTheme(next)
     return { theme: next }
+  }),
+
+  // ---- The Exchange ----
+  // Weekly: balances refill UP TO the grant — earned tokens are never wiped,
+  // and unused grants don't pile up (keeps scarcity without punishing earners).
+  ensureWeeklyAllowance: () => set((s) => {
+    const week = currentWeekKey()
+    if (s.lastAllowanceWeek === week) return {}
+    const balances = { ...s.tokenBalances }
+    for (const p of s.participants) {
+      balances[p.id] = Math.max(balances[p.id] || 0, WEEKLY_GRANT)
+    }
+    return { tokenBalances: balances, lastAllowanceWeek: week }
+  }),
+
+  setExchangeSuggestions: (suggestions) => set({
+    exchangeSuggestions: { ...suggestions, fetchedAt: Date.now() },
+  }),
+
+  createExchange: ({ toId, tier, content }) => {
+    let created = null
+    set((s) => {
+      const cost = TIER_COST[tier] ?? TIER_COST.light
+      const balance = s.tokenBalances[s.currentUserId] || 0
+      if (balance < cost) return {}
+      created = {
+        id: generateExchangeId(),
+        fromId: s.currentUserId,
+        toId,
+        tier,
+        content: (content || '').trim(),
+        cost,
+        status: 'pending',
+        counter: null,
+        reply: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }
+      return {
+        exchanges: [...s.exchanges, created],
+        tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - cost },
+      }
+    })
+    return created
+  },
+
+  acceptExchange: (id) => set((s) => ({
+    exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'
+      ? { ...e, status: 'accepted', updatedAt: new Date().toISOString() }
+      : e),
+  })),
+
+  declineExchange: (id) => set((s) => {
+    const ex = s.exchanges.find((e) => e.id === id)
+    if (!ex || ex.status !== 'pending') return {}
+    const week = currentWeekKey()
+    const allowance = s.declineAllowance?.week === week ? s.declineAllowance : { week, used: [] }
+    const isFree = !allowance.used.includes(s.currentUserId)
+    const recipientBalance = s.tokenBalances[s.currentUserId] || 0
+    if (!isFree && recipientBalance < DECLINE_COST) return {}
+    return {
+      exchanges: s.exchanges.map((e) => e.id === id
+        ? { ...e, status: 'declined', updatedAt: new Date().toISOString() }
+        : e),
+      tokenBalances: {
+        ...s.tokenBalances,
+        ...(isFree ? {} : { [s.currentUserId]: recipientBalance - DECLINE_COST }),
+        [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + ex.cost,
+      },
+      declineAllowance: { week, used: isFree ? [...allowance.used, s.currentUserId] : allowance.used },
+    }
+  }),
+
+  counterExchange: (id, counter) => set((s) => ({
+    exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'
+      ? {
+          ...e,
+          status: 'countered',
+          counter: {
+            tier: counter.tier,
+            content: (counter.content || '').trim(),
+            cost: TIER_COST[counter.tier] ?? TIER_COST.light,
+          },
+          updatedAt: new Date().toISOString(),
+        }
+      : e),
+  })),
+
+  acceptCounter: (id) => set((s) => {
+    const ex = s.exchanges.find((e) => e.id === id)
+    if (!ex || ex.status !== 'countered' || !ex.counter) return {}
+    const diff = ex.counter.cost - ex.cost
+    const balance = s.tokenBalances[s.currentUserId] || 0
+    if (diff > 0 && balance < diff) return {}
+    return {
+      exchanges: s.exchanges.map((e) => e.id === id
+        ? {
+            ...e,
+            tier: e.counter.tier,
+            content: e.counter.content,
+            cost: e.counter.cost,
+            counter: null,
+            status: 'accepted',
+            updatedAt: new Date().toISOString(),
+          }
+        : e),
+      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - diff },
+    }
+  }),
+
+  declineCounter: (id) => set((s) => {
+    const ex = s.exchanges.find((e) => e.id === id)
+    if (!ex || ex.status !== 'countered') return {}
+    return {
+      exchanges: s.exchanges.map((e) => e.id === id
+        ? { ...e, status: 'cancelled', counter: null, updatedAt: new Date().toISOString() }
+        : e),
+      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: (s.tokenBalances[s.currentUserId] || 0) + ex.cost },
+    }
+  }),
+
+  completeExchange: (id, reply) => set((s) => {
+    const ex = s.exchanges.find((e) => e.id === id)
+    if (!ex || ex.status !== 'accepted' || ex.toId !== s.currentUserId) return {}
+    return {
+      exchanges: s.exchanges.map((e) => e.id === id
+        ? { ...e, status: 'completed', reply: (reply || '').trim(), updatedAt: new Date().toISOString() }
+        : e),
+      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: (s.tokenBalances[s.currentUserId] || 0) + ex.cost },
+    }
   }),
 
   // ---- People ----
@@ -503,6 +654,65 @@ export const useBridgeStore = create(
     ),
   })),
 
+  // ---- Home playground ----
+  setPlayContent: ({ date, question, deck }) => set((s) => ({
+    play: { ...s.play, date, question, deck },
+  })),
+
+  answerDailyQuestion: (userId, text) => set((s) => {
+    if (!s.play.question) return {}
+    return {
+      play: {
+        ...s.play,
+        question: {
+          ...s.play.question,
+          answers: {
+            ...(s.play.question.answers || {}),
+            [userId]: { text, createdAt: nowISO() },
+          },
+        },
+      },
+    }
+  }),
+
+  sendNudge: (type) => set((s) => {
+    const from = s.currentUserId
+    const to = s.participants.find((p) => p.id !== from)?.id ?? null
+    const nudge = { id: generateId(), from, to, type, createdAt: nowISO() }
+    return { play: { ...s.play, nudges: [nudge, ...(s.play.nudges || [])].slice(0, 10) } }
+  }),
+
+  useDeckCard: (id) => set((s) => ({
+    play: { ...s.play, deck: (s.play.deck || []).filter((c) => c.id !== id) },
+  })),
+
+  // ---- Time capsules ----
+  createCapsule: ({ toId, kind, text, unlockType, unlockAt, exchangeId }) => set((s) => {
+    const capsule = {
+      id: generateId(),
+      fromId: s.currentUserId,
+      toId,
+      kind: kind || 'message',
+      text: (text || '').trim(),
+      unlockType,
+      unlockAt: unlockAt || null,
+      exchangeId: exchangeId || null,
+      createdAt: nowISO(),
+      openedAt: null,
+    }
+    return { capsules: [...s.capsules, capsule] }
+  }),
+
+  openCapsule: (id) => set((s) => ({
+    capsules: s.capsules.map((c) =>
+      c.id === id && !c.openedAt ? { ...c, openedAt: nowISO() } : c
+    ),
+  })),
+
+  deleteCapsule: (id) => set((s) => ({
+    capsules: s.capsules.filter((c) => c.id !== id),
+  })),
+
   // ---- Pending media (keyed by threadId) ----
   getPendingMedia: (threadId) => {
     return get().pendingMedia[threadId] || []
@@ -602,6 +812,13 @@ export const useBridgeStore = create(
     selectedThreadIds: [],
     pendingMedia: {},
     healthSnapshots: [],
+    play: { date: null, question: null, deck: [], nudges: [] },
+    tokenBalances: {},
+    exchanges: [],
+    exchangeSuggestions: null,
+    lastAllowanceWeek: null,
+    declineAllowance: { week: null, used: [] },
+    capsules: [],
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -633,7 +850,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange, capsules }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -644,6 +861,22 @@ export const useBridgeStore = create(
       conversationName: config.conversationName ?? s.conversationName,
       participants: config.participants ?? s.participants,
     } : {}),
+    ...(play ? {
+      play: {
+        date: play.date ?? null,
+        question: play.question ?? null,
+        deck: play.deck ?? [],
+        nudges: play.nudges ?? [],
+      },
+    } : {}),
+    ...(exchange ? {
+      tokenBalances: exchange.tokenBalances ?? {},
+      exchanges: exchange.exchanges ?? [],
+      exchangeSuggestions: exchange.exchangeSuggestions ?? null,
+      lastAllowanceWeek: exchange.lastAllowanceWeek ?? null,
+      declineAllowance: exchange.declineAllowance ?? { week: null, used: [] },
+    } : {}),
+    ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
   })),
 
   selectVersion: (versionId) => set({ selectedVersionId: versionId }),

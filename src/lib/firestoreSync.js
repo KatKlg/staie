@@ -18,6 +18,9 @@ import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeS
 //   users/{uid}/turns/{turnId}
 //   users/{uid}/meta/memory   { sharedNotes, learnings, frameworks }
 //   users/{uid}/meta/config   { spaces, conversationName, participants }
+//   users/{uid}/meta/play     { date, question, deck, nudges }
+//   users/{uid}/meta/exchange { tokenBalances, exchanges, exchangeSuggestions, lastAllowanceWeek, declineAllowance }
+//   users/{uid}/meta/capsules { capsules }
 //
 // Loop prevention: `lastSynced` holds the JSON of every doc as we last saw it
 // (locally written or remotely received). Local pushes and remote snapshots both
@@ -33,6 +36,9 @@ const lastSynced = {
   turns: new Map(),
   memory: null,
   config: null,
+  play: null,
+  exchange: null,
+  capsules: null,
 }
 
 function resetLastSynced() {
@@ -40,6 +46,9 @@ function resetLastSynced() {
   lastSynced.turns = new Map()
   lastSynced.memory = null
   lastSynced.config = null
+  lastSynced.play = null
+  lastSynced.exchange = null
+  lastSynced.capsules = null
 }
 
 // Firestore rejects undefined values; round-tripping through JSON drops them and
@@ -63,6 +72,9 @@ function refs(uid) {
     turns: collection(db, 'users', uid, 'turns'),
     memory: doc(db, 'users', uid, 'meta', 'memory'),
     config: doc(db, 'users', uid, 'meta', 'config'),
+    play: doc(db, 'users', uid, 'meta', 'play'),
+    exchange: doc(db, 'users', uid, 'meta', 'exchange'),
+    capsules: doc(db, 'users', uid, 'meta', 'capsules'),
   }
 }
 
@@ -72,6 +84,16 @@ function memoryOf(s) {
 
 function configOf(s) {
   return { spaces: s.spaces, conversationName: s.conversationName, participants: s.participants }
+}
+
+function exchangeOf(s) {
+  return {
+    tokenBalances: s.tokenBalances,
+    exchanges: s.exchanges,
+    exchangeSuggestions: s.exchangeSuggestions,
+    lastAllowanceWeek: s.lastAllowanceWeek,
+    declineAllowance: s.declineAllowance,
+  }
 }
 
 function nameFromEmail(email) {
@@ -84,11 +106,14 @@ export async function startSync(uid, email) {
   activeUid = uid
   const r = refs(uid)
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
     getDoc(r.config),
+    getDoc(r.play),
+    getDoc(r.exchange),
+    getDoc(r.capsules),
   ])
 
   if (!configSnap.exists()) {
@@ -113,10 +138,22 @@ export async function startSync(uid, email) {
 
   // Register what the store now holds as the baseline for future diffs.
   const s = useBridgeStore.getState()
+  if (playSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ play: playSnap.data() })
+  }
+  if (exchangeSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ exchange: exchangeSnap.data() })
+  }
+  if (capsulesSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ capsules: capsulesSnap.data() })
+  }
   for (const t of s.threads) lastSynced.threads.set(t.id, JSON.stringify(t))
   for (const t of s.turns) lastSynced.turns.set(t.id, JSON.stringify(sanitizeTurn(t)))
   lastSynced.memory = JSON.stringify(memoryOf(s))
   lastSynced.config = JSON.stringify(configOf(s))
+  lastSynced.play = playSnap.exists() ? JSON.stringify(playSnap.data()) : null
+  lastSynced.exchange = exchangeSnap.exists() ? JSON.stringify(exchangeSnap.data()) : null
+  lastSynced.capsules = capsulesSnap.exists() ? JSON.stringify(capsulesSnap.data()) : null
 
   startPushSubscription(uid)
   startRemoteListeners(uid)
@@ -176,6 +213,30 @@ async function pushLocalChanges(uid) {
   if (lastSynced.config !== configJson) {
     batch.set(r.config, cleanForWrite(config))
     lastSynced.config = configJson
+    writes += 1
+  }
+
+  const play = cleanForWrite(s.play)
+  const playJson = JSON.stringify(play)
+  if (lastSynced.play !== playJson) {
+    batch.set(r.play, play)
+    lastSynced.play = playJson
+    writes += 1
+  }
+
+  const exchange = cleanForWrite(exchangeOf(s))
+  const exchangeJson = JSON.stringify(exchange)
+  if (lastSynced.exchange !== exchangeJson) {
+    batch.set(r.exchange, exchange)
+    lastSynced.exchange = exchangeJson
+    writes += 1
+  }
+
+  const capsules = cleanForWrite({ capsules: s.capsules })
+  const capsulesJson = JSON.stringify(capsules)
+  if (lastSynced.capsules !== capsulesJson) {
+    batch.set(r.capsules, capsules)
+    lastSynced.capsules = capsulesJson
     writes += 1
   }
 
@@ -253,6 +314,9 @@ function startRemoteListeners(uid) {
 
   listenDoc(r.memory, 'memory', (data) => ({ memory: data }))
   listenDoc(r.config, 'config', (data) => ({ config: data }))
+  listenDoc(r.play, 'play', (data) => ({ play: data }))
+  listenDoc(r.exchange, 'exchange', (data) => ({ exchange: data }))
+  listenDoc(r.capsules, 'capsules', (data) => ({ capsules: data }))
 }
 
 export function stopSync() {
