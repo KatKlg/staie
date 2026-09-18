@@ -68,7 +68,7 @@ async function notify(uids, notification, data) {
 
 // ---- New message ----
 
-exports.notifyNewMessage = onDocumentCreated('users/{uid}/turns/{turnId}', async (event) => {
+exports.notifyNewMessage = onDocumentCreated({ document: 'users/{uid}/turns/{turnId}', region: 'europe-west1' }, async (event) => {
   const turn = event.data?.data()
   if (!turn) return
   const participants = await participantsOf(event.params.uid)
@@ -92,7 +92,7 @@ exports.notifyNewMessage = onDocumentCreated('users/{uid}/turns/{turnId}', async
 
 // ---- Exchange: new ask for you / your ask completed ----
 
-exports.notifyExchange = onDocumentUpdated('users/{uid}/meta/exchange', async (event) => {
+exports.notifyExchange = onDocumentUpdated({ document: 'users/{uid}/meta/exchange', region: 'europe-west1' }, async (event) => {
   const before = event.data?.before.data()?.exchanges || []
   const after = event.data?.after.data()?.exchanges || []
   if (after.length === 0) return
@@ -127,7 +127,7 @@ exports.notifyExchange = onDocumentUpdated('users/{uid}/meta/exchange', async (e
 
 // ---- Time capsule sealed for you ----
 
-exports.notifyCapsule = onDocumentUpdated('users/{uid}/meta/capsules', async (event) => {
+exports.notifyCapsule = onDocumentUpdated({ document: 'users/{uid}/meta/capsules', region: 'europe-west1' }, async (event) => {
   const before = event.data?.before.data()?.capsules || []
   const after = event.data?.after.data()?.capsules || []
   if (after.length === 0) return
