@@ -141,7 +141,7 @@ function TopBar() {
           <NotificationBell />
           <button
             onClick={togglePeople}
-            className="flex items-center gap-2 p-1 sm:py-1.5 sm:pl-1.5 sm:pr-3 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex-shrink-0"
+            className="group flex items-center gap-2 p-1 sm:py-1.5 sm:pl-1.5 sm:pr-3 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex-shrink-0"
             title="People"
           >
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg app-avatar flex items-center justify-center text-[12px] font-semibold transition-all">
