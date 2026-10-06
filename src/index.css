@@ -29,6 +29,7 @@
     /* Accents: one violet family, everything derives from --accent */
     --accent: #8b66f0;
     --accent-hover: #7a52e8;
+    --accent-deep: #7a52e8;
     --accent-light: #ece4fe;
     --accent-subtle: #f6f2ff;
     --accent-glow: rgba(154, 126, 244, 0.28);
@@ -95,6 +96,7 @@
 
     --accent: #9a7ef4;
     --accent-hover: #b39bf8;
+    --accent-deep: #7c5ce0;
     --accent-light: #312b54;
     --accent-subtle: #262145;
     --accent-glow: rgba(154, 126, 244, 0.30);
@@ -246,21 +248,12 @@
     color: var(--ai-accent);
   }
 
-  .app-accent-bg {
-    background-color: var(--accent);
-    color: var(--text-on-accent);
-  }
-
   .app-on-accent-80 {
     color: color-mix(in srgb, var(--text-on-accent) 80%, transparent);
   }
 
   .app-on-accent-70 {
     color: color-mix(in srgb, var(--text-on-accent) 70%, transparent);
-  }
-
-  .app-accent-hover-bg:hover {
-    background-color: var(--accent-hover);
   }
 
   .app-accent-light {
@@ -353,6 +346,27 @@
 
   .app-glow-ai {
     box-shadow: var(--glow-ai);
+  }
+
+  /* Accent elements get the same glass recipe as the bubbles: lit from the
+     top, subtle vertical gradient, violet glow. Defined after the shadow
+     utilities on purpose so the glow also applies to elements that combine
+     this with app-shadow-* (send button, badges, avatars). */
+  .app-accent-bg {
+    background:
+      radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
+      linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+    color: var(--text-on-accent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.20),
+      0 2px 8px rgba(0, 0, 0, 0.18),
+      0 4px 16px var(--accent-glow);
+  }
+
+  .app-accent-hover-bg:hover {
+    background:
+      radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.30) 0%, transparent 55%),
+      linear-gradient(180deg, var(--accent-hover) 0%, var(--accent-deep) 100%);
   }
 
   .app-gradient-radial {
