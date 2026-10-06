@@ -151,7 +151,7 @@ def downsample(im, size):
 def make_launcher(size, rounded):
     S = size * SS
     im = make_background(S)
-    box = bubble_box(S, 0.66)
+    box = bubble_box(S, 0.60)
     draw_glass_bubble(im, box)
     draw_wordmark_in(im, box)
     im = downsample(im, size)
@@ -170,7 +170,7 @@ def make_foreground(size):
     """Adaptive foreground: glass bubble + wordmark inside the 66% safe zone."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    box = bubble_box(S, 0.46)
+    box = bubble_box(S, 0.50)
     draw_glass_bubble(im, box)
     draw_wordmark_in(im, box)
     return downsample(im, size)
