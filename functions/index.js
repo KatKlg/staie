@@ -6,17 +6,13 @@ const { getMessaging } = require('firebase-admin/messaging')
 initializeApp()
 const db = getFirestore()
 
-// Must match PUSH_CHANNELS in src/lib/pushNotifications.js — one channel per
-// type so users can tune sound/vibration per type in system settings.
-const CHANNEL_IDS = {
-  message: 'staie_messages',
-  exchange: 'staie_exchange',
-  capsule: 'staie_capsules',
-}
-
 // Notifications fan out from the author's own tree: config.participants holds
 // the linked accounts (real uids). Demo ids ('kat', 'alex') simply have no
 // push doc, so nothing sends.
+//
+// Messages are data-only: the app's StaieMessagingService renders the banner
+// itself (custom coloured large icon, per-type channel, replace-per-room),
+// which the FCM SDK's auto-render of notification payloads can't do.
 
 async function participantsOf(uid) {
   const snap = await db.doc(`users/${uid}/meta/config`).get()
@@ -38,21 +34,13 @@ async function notify(uids, notification, data) {
   if (pairs.length === 0) return
 
   const stringData = Object.fromEntries(
-    Object.entries(data || {}).map(([k, v]) => [k, String(v)])
+    Object.entries({ ...data, title: notification.title, body: notification.body }).map(([k, v]) => [k, String(v)])
   )
 
   const res = await getMessaging().sendEachForMulticast({
     tokens: pairs.map((p) => p.token),
-    notification,
     data: stringData,
-    android: {
-      priority: 'high',
-      notification: {
-        channelId: CHANNEL_IDS[stringData.kind] || CHANNEL_IDS.message,
-        icon: 'ic_notification',
-        color: '#9a7ef4',
-      },
-    },
+    android: { priority: 'high' },
   })
 
   // Prune tokens FCM says are dead
