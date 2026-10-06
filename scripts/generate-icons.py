@@ -2,23 +2,28 @@
 """Generate staie's Android icons.
 
 Outputs into android/app/src/main/res:
-  - mipmap-*/ic_launcher{,_round}.png      app icon (dark purple bg + white wordmark)
-  - mipmap-*/ic_launcher_foreground.png    adaptive foreground (wordmark on transparent)
+  - mipmap-*/ic_launcher{,_round}.png      legacy app icon (gradient dark bg +
+                                           glass other's-bubble + wordmark)
+  - mipmap-*/ic_launcher_background.png    adaptive background (same gradient)
+  - mipmap-*/ic_launcher_foreground.png    adaptive foreground (glass bubble +
+                                           wordmark on transparent)
   - drawable-*/ic_notification_large.png   coloured notification large icon
-                                           (filled other's-bubble + white 's')
+                                           (glass other's-bubble + 's')
   - drawable-*/ic_notification.png         status-bar small icon (alpha silhouette,
                                            bubble outline + 's'; Android tints it)
 
-Background color comes from res/values/ic_launcher_background.xml (adaptive icons).
 Re-run any time the artwork changes: python3 scripts/generate-icons.py
 """
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 import os
 
 RES = 'android/app/src/main/res'
 WHITE = (255, 255, 255, 255)
-BG = (21, 16, 41, 255)  # #151029 — staie dark purple
-EDGE = (255, 255, 255, 26)  # ~10% white, the in-app bubble border
+GLASS = (23, 26, 46, 255)   # the in-app bubble's dark glass surface
+EDGE = (255, 255, 255, 22)  # ~8% white, the in-app bubble border
+BG_TOP = (39, 32, 82)       # light source at the top
+BG_BOTTOM = (16, 12, 36)    # dark base at the bottom
+GLOW = (178, 158, 255)      # violet tint of the light source
 FONT = '/System/Library/Fonts/SF-Pro-Rounded-Bold.otf'
 WORDMARK = 'public/staie-wordmark.png'
 SS = 4  # supersample for anti-aliasing
@@ -40,81 +45,158 @@ def rounded_bubble(d, box, **kwargs):
     )
 
 
-def draw_s(d, box, size_ratio=0.52, fill=WHITE):
-    """Centered 's' inside box."""
+def bubble_box(S, width_ratio):
+    bw = S * width_ratio
+    bh = bw * 0.80
+    return ((S - bw) / 2, (S - bh) / 2, (S + bw) / 2, (S + bh) / 2)
+
+
+def bubble_mask(S, box):
+    m = Image.new('L', (S, S), 0)
+    rounded_bubble(ImageDraw.Draw(m), box, fill=255)
+    return m
+
+
+def ramp_column(h, stops):
+    """1×h L image interpolating [(pos 0..1, value 0..255), ...] vertically."""
+    px = []
+    for i in range(h):
+        t = i / max(1, h - 1)
+        for (t0, v0), (t1, v1) in zip(stops, stops[1:]):
+            if t0 <= t <= t1:
+                f = 0 if t1 == t0 else (t - t0) / (t1 - t0)
+                px.append(round(v0 + (v1 - v0) * f))
+                break
+        else:
+            px.append(stops[-1][1])
+    col = Image.new('L', (1, h))
+    col.putdata(px)
+    return col
+
+
+def draw_glass_bubble(im, box, shadow=True):
+    """The in-app other's bubble: soft drop shadow, dark glass fill, light
+    from the top fading by mid-height, faint full-height sheen, 1px edge."""
+    S = im.size[0]
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
+    mask = bubble_mask(S, box)
+    white = Image.new('RGBA', (S, S), WHITE)
+
+    if shadow:
+        blurred = mask.filter(ImageFilter.GaussianBlur(S * 0.018))
+        sh = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        sh.paste(Image.new('RGBA', (S, S), (0, 0, 0, 100)), (0, round(bw * 0.04)), blurred)
+        im.alpha_composite(sh)
+
+    im.paste(Image.new('RGBA', (S, S), GLASS), (0, 0), mask)
+
+    # light from the top (the app's radial highlight) + faint vertical sheen,
+    # both built at bubble size then clipped to the bubble shape
+    for stops in ([(0.0, 52), (0.55, 0), (1.0, 0)], [(0.0, 8), (1.0, 3)]):
+        ramp = ramp_column(round(bh), stops).resize((round(bw), round(bh)), Image.BILINEAR)
+        light = Image.new('L', (S, S), 0)
+        light.paste(ramp, (round(x0), round(y0)))
+        layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        layer.paste(white, (0, 0), ImageChops.multiply(light, mask))
+        im.alpha_composite(layer)
+
+    stroke = max(1, round(S * 0.0035))
+    rounded_bubble(ImageDraw.Draw(im), box, outline=EDGE, width=stroke)
+
+
+def draw_wordmark_in(im, box, width_ratio=0.58):
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    mark = Image.open(WORDMARK).convert('RGBA')
+    w = round(bw * width_ratio)
+    h = round(w * mark.size[1] / mark.size[0])
+    mark = mark.resize((w, h), Image.LANCZOS)
+    im.alpha_composite(mark, (round(x0 + (bw - w) / 2), round(y0 + (bh - h) / 2)))
+
+
+def draw_s(im, box, size_ratio=0.52):
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    d = ImageDraw.Draw(im)
     font = ImageFont.truetype(FONT, int(bh * size_ratio))
     bb = d.textbbox((0, 0), 's', font=font)
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
-    cx = x0 + (bw - tw) / 2 - bb[0]
-    cy = y0 + (bh - th) / 2 - bb[1]
-    d.text((cx, cy), 's', font=font, fill=fill)
+    d.text((x0 + (bw - tw) / 2 - bb[0], y0 + (bh - th) / 2 - bb[1]), 's', font=font, fill=WHITE)
 
 
-def draw_glyph(size, pad_ratio, stroke_ratio):
-    """Bubble outline + 's', white on transparent. Alpha-only asset — the OS
-    tints it (black or white) from the alpha channel."""
-    S = size * SS
-    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    stroke = max(1, round(S * stroke_ratio))
-    pad = S * pad_ratio
-    bw = S - 2 * pad
-    bh = bw * 0.80
-    y0 = pad + (S - 2 * pad - bh) / 2
-    box = (pad, y0, pad + bw, y0 + bh)
-    rounded_bubble(d, box, outline=WHITE, width=stroke)
-    draw_s(d, box)
+def make_background(S):
+    """Dark vertical gradient with a soft violet light source at the top."""
+    col = Image.new('RGB', (1, 256))
+    col.putdata([
+        tuple(round(a + (b - a) * (i / 255)) for a, b in zip(BG_TOP, BG_BOTTOM))
+        for i in range(256)
+    ])
+    im = col.resize((S, S), Image.BILINEAR).convert('RGBA')
+
+    glow_mask = Image.new('L', (S, S), 0)
+    r = S * 0.7
+    ImageDraw.Draw(glow_mask).ellipse((S / 2 - r, -r, S / 2 + r, r), fill=30)
+    glow_mask = glow_mask.filter(ImageFilter.GaussianBlur(S * 0.12))
+    glow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    glow.paste(Image.new('RGBA', (S, S), GLOW + (255,)), (0, 0), glow_mask)
+    im.alpha_composite(glow)
+    return im
+
+
+def downsample(im, size):
     return im.resize((size, size), Image.LANCZOS)
 
 
-def make_notification_icon(size):
-    return draw_glyph(size, pad_ratio=0.06, stroke_ratio=0.085)
-
-
-def make_notification_large(size):
-    """Coloured large icon for the lockscreen/shade: filled dark-purple
-    other's-bubble with a white 's', transparent outside the bubble."""
+def make_launcher(size, rounded):
     S = size * SS
-    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    pad = S * 0.04
-    bw = S - 2 * pad
-    bh = bw * 0.80
-    y0 = pad + (S - 2 * pad - bh) / 2
-    box = (pad, y0, pad + bw, y0 + bh)
-    stroke = max(1, round(S * 0.012))
-    rounded_bubble(d, box, fill=BG, outline=EDGE, width=stroke)
-    draw_s(d, box)
-    return im.resize((size, size), Image.LANCZOS)
-
-
-def draw_wordmark(size, width_ratio):
-    """White wordmark centered on a transparent canvas."""
-    S = size * SS
-    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    mark = Image.open(WORDMARK).convert('RGBA')
-    w = round(S * width_ratio)
-    h = round(w * mark.size[1] / mark.size[0])
-    mark = mark.resize((w, h), Image.LANCZOS)
-    im.alpha_composite(mark, ((S - w) // 2, (S - h) // 2))
-    return im.resize((size, size), Image.LANCZOS)
-
-
-def make_foreground(size):
-    """Adaptive foreground: wordmark inside the 66% safe zone."""
-    return draw_wordmark(size, width_ratio=0.52)
-
-
-def make_legacy(size, rounded):
-    im = Image.new('RGBA', (size, size), BG)
-    im.alpha_composite(draw_wordmark(size, width_ratio=0.66))
+    im = make_background(S)
+    box = bubble_box(S, 0.66)
+    draw_glass_bubble(im, box)
+    draw_wordmark_in(im, box)
+    im = downsample(im, size)
     if rounded:
         mask = Image.new('L', (size, size), 0)
         ImageDraw.Draw(mask).ellipse((0, 0, size, size), fill=255)
         im.putalpha(mask)
     return im
+
+
+def make_background_asset(size):
+    return downsample(make_background(size * SS), size)
+
+
+def make_foreground(size):
+    """Adaptive foreground: glass bubble + wordmark inside the 66% safe zone."""
+    S = size * SS
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    box = bubble_box(S, 0.46)
+    draw_glass_bubble(im, box)
+    draw_wordmark_in(im, box)
+    return downsample(im, size)
+
+
+def make_notification_large(size):
+    """Coloured large icon for the lockscreen/shade: glass other's-bubble
+    with a white 's', transparent outside the bubble."""
+    S = size * SS
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    box = bubble_box(S, 0.92)
+    draw_glass_bubble(im, box)
+    draw_s(im, box)
+    return downsample(im, size)
+
+
+def make_notification_icon(size):
+    """Alpha silhouette for the status bar: bubble outline + 's', white on
+    transparent. The OS tints it (black or white) from the alpha channel."""
+    S = size * SS
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    stroke = max(1, round(S * 0.085))
+    box = bubble_box(S, 0.88)
+    rounded_bubble(ImageDraw.Draw(im), box, outline=WHITE, width=stroke)
+    draw_s(im, box)
+    return downsample(im, size)
 
 
 def main():
@@ -134,12 +216,13 @@ def main():
         out = os.path.join(RES, f'mipmap-{name}')
         os.makedirs(out, exist_ok=True)
         make_foreground(px).save(os.path.join(out, 'ic_launcher_foreground.png'))
-        print('ic_launcher_foreground', name, px)
+        make_background_asset(px).save(os.path.join(out, 'ic_launcher_background.png'))
+        print('ic_launcher_foreground/background', name, px)
 
     for name, px in LAUNCHER_DENSITIES.items():
         out = os.path.join(RES, f'mipmap-{name}')
-        make_legacy(px, rounded=False).save(os.path.join(out, 'ic_launcher.png'))
-        make_legacy(px, rounded=True).save(os.path.join(out, 'ic_launcher_round.png'))
+        make_launcher(px, rounded=False).save(os.path.join(out, 'ic_launcher.png'))
+        make_launcher(px, rounded=True).save(os.path.join(out, 'ic_launcher_round.png'))
         print('ic_launcher', name, px)
 
 
