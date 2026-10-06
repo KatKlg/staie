@@ -19,7 +19,7 @@ import os
 
 RES = 'android/app/src/main/res'
 WHITE = (255, 255, 255, 255)
-GLASS_FILL = (16, 18, 34, 118)  # translucent card glass, lets the bg glow through
+GLASS_FILL = (238, 233, 255, 30)  # frosted white card glass, light shines through
 SOLID_TOP = (44, 47, 82)        # notification bubble fill, lit at the top
 SOLID_BOTTOM = (24, 26, 46)     # ...dark at the bottom
 BG_TOP = (39, 32, 82)       # light source at the top
@@ -55,7 +55,26 @@ def bubble_box(S, width_ratio):
 def bubble_mask(S, box):
     m = Image.new('L', (S, S), 0)
     rounded_bubble(ImageDraw.Draw(m), box, fill=255)
+    tighten_corner(m, box)
     return m
+
+
+def tighten_corner(mask, box):
+    """The bottom-left corner is only slightly rounded (8px vs 20px in the
+    app) — shave the square corner the rounded_rectangle left behind."""
+    x0, y0, x1, y1 = box
+    rs = (x1 - x0) * 0.08
+    region = Image.new('L', mask.size, 0)
+    ImageDraw.Draw(region).rectangle((x0, y1 - rs, x0 + rs, y1), fill=255)
+    disk = Image.new('L', mask.size, 0)
+    ImageDraw.Draw(disk).pieslice((x0, y1 - 2 * rs, x0 + 2 * rs, y1), 90, 180, fill=255)
+    mask.paste(Image.new('L', mask.size, 0), (0, 0), ImageChops.subtract(region, disk))
+
+
+def edge_mask(mask, stroke):
+    """Inner stroke of a shape mask: the mask minus its erosion."""
+    eroded = mask.filter(ImageFilter.MinFilter(max(3, stroke * 2 + 1)))
+    return ImageChops.subtract(mask, eroded)
 
 
 def ramp_column(h, stops):
@@ -132,11 +151,11 @@ def draw_glass_bubble(im, box, style='solid', shadow=True):
         im.alpha_composite(layer)
 
     stroke = max(1, round(S * 0.0035))
-    edge = (255, 255, 255, 22 if style == 'solid' else 44)
-    rounded_bubble(ImageDraw.Draw(im), box, outline=edge, width=stroke)
+    edge = (255, 255, 255, 24 if style == 'solid' else 52)
+    composite_masked(im, Image.new('RGBA', (S, S), edge), edge_mask(mask, stroke))
 
 
-def draw_wordmark_in(im, box, width_ratio=0.62):
+def draw_wordmark_in(im, box, width_ratio=0.66):
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
     mark = Image.open(WORDMARK).convert('RGBA')
@@ -166,8 +185,8 @@ def make_background(S):
     im = col.resize((S, S), Image.BILINEAR).convert('RGBA')
 
     glow_mask = Image.new('L', (S, S), 0)
-    r = S * 0.7
-    ImageDraw.Draw(glow_mask).ellipse((S / 2 - r, -r, S / 2 + r, r), fill=30)
+    r = S * 0.52
+    ImageDraw.Draw(glow_mask).ellipse((S / 2 - r, S * 0.44 - r, S / 2 + r, S * 0.44 + r), fill=42)
     glow_mask = glow_mask.filter(ImageFilter.GaussianBlur(S * 0.12))
     glow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     glow.paste(Image.new('RGBA', (S, S), GLOW + (255,)), (0, 0), glow_mask)
@@ -182,7 +201,7 @@ def downsample(im, size):
 def make_launcher(size, rounded):
     S = size * SS
     im = make_background(S)
-    box = bubble_box(S, 0.66)
+    box = bubble_box(S, 0.72)
     draw_glass_bubble(im, box, style='glass')
     draw_wordmark_in(im, box)
     im = downsample(im, size)
@@ -201,7 +220,7 @@ def make_foreground(size):
     """Adaptive foreground: glass bubble + wordmark inside the 66% safe zone."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    box = bubble_box(S, 0.54)
+    box = bubble_box(S, 0.58)
     draw_glass_bubble(im, box, style='glass')
     draw_wordmark_in(im, box)
     return downsample(im, size)
@@ -212,9 +231,9 @@ def make_notification_large(size):
     (subtle vertical gradient) with a white 's', transparent outside."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    box = bubble_box(S, 0.92)
+    box = bubble_box(S, 0.94)
     draw_glass_bubble(im, box, style='solid')
-    draw_s(im, box, size_ratio=0.60)
+    draw_s(im, box, size_ratio=0.66)
     return downsample(im, size)
 
 
@@ -225,7 +244,8 @@ def make_notification_icon(size):
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     stroke = max(1, round(S * 0.085))
     box = bubble_box(S, 0.88)
-    rounded_bubble(ImageDraw.Draw(im), box, outline=WHITE, width=stroke)
+    mask = bubble_mask(S, box)
+    composite_masked(im, Image.new('RGBA', (S, S), WHITE), edge_mask(mask, stroke))
     draw_s(im, box)
     return downsample(im, size)
 
