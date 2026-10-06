@@ -1,4 +1,4 @@
-package app.bridge;
+package app.staie;
 
 import com.getcapacitor.BridgeActivity;
 

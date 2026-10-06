@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Bridge</string>
     <string name="title_activity_main">Bridge</string>
-    <string name="package_name">app.bridge</string>
-    <string name="custom_url_scheme">app.bridge</string>
+    <string name="package_name">app.staie</string>
+    <string name="custom_url_scheme">app.staie</string>
 </resources>

@@ -13,4 +13,6 @@ ext {
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
+    // Same as the push-notifications plugin's default, kept in sync on purpose
+    firebaseMessagingVersion = '25.0.1'
 }
