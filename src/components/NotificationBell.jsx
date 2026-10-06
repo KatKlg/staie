@@ -21,17 +21,17 @@ const PREF_ROWS = [
 
 export default function NotificationBell() {
   const {
-    turns, exchanges, capsules, participants, currentUserId, spaces, play,
-    notifState, notifPrefs, markFeedRead, setNotifPref, setSpace, goHome,
+    turns, threads, exchanges, capsules, participants, currentUserId, spaces, play,
+    notifState, notifPrefs, markFeedRead, setNotifPref, setSpace, selectThread, goHome,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
 
   const feed = useMemo(
     () => buildFeed({
-      turns, exchanges, capsules, participants, currentUserId, spaces,
+      turns, threads, exchanges, capsules, participants, currentUserId, spaces,
       nudges: play?.nudges, spaceVisitedAt: notifState.spaceVisitedAt,
     }),
-    [turns, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt]
+    [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt]
   )
   const unread = unreadFeedCount(feed, notifState.feedReadAt)
   const readSince = notifState.feedReadAt ? new Date(notifState.feedReadAt).getTime() : 0
@@ -39,8 +39,12 @@ export default function NotificationBell() {
   const jump = (item) => {
     markFeedRead()
     setOpen(false)
-    if (item.link.type === 'space' && item.link.spaceId) setSpace(item.link.spaceId)
-    else goHome()
+    if (item.link.type === 'space' && item.link.spaceId) {
+      setSpace(item.link.spaceId)
+      if (item.link.threadId) selectThread(item.link.threadId)
+    } else {
+      goHome()
+    }
   }
 
   return (

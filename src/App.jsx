@@ -80,12 +80,12 @@ export default function App() {
 }
 
 function TopBar() {
-  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, turns, notifState } = useBridgeStore()
+  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, turns, threads, notifState } = useBridgeStore()
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
   const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
-  const spaceUnread = unreadBySpace({ turns, spaces, currentUserId, spaceVisitedAt: notifState.spaceVisitedAt })
+  const spaceUnread = unreadBySpace({ turns, threads, spaces, currentUserId, spaceVisitedAt: notifState.spaceVisitedAt })
 
   return (
     <header className="flex-shrink-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2">

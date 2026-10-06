@@ -23,9 +23,12 @@ const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' 
 // Actionable items (pending asks, ready capsules) stay until handled.
 const RECENT_WINDOW_MS = 7 * 86400000
 
-export function buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt }) {
+export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
+  // Older turns carry no spaceId — the room lives on the thread.
+  const threadSpace = new Map((threads || []).map((t) => [t.id, t.spaceId]))
+  const roomOf = (t) => t.spaceId || threadSpace.get(t.threadId)
   const cutoff = Date.now() - RECENT_WINDOW_MS
 
   // One item per room per sender — a newer message replaces the older one.
@@ -34,22 +37,25 @@ export function buildFeed({ turns, exchanges, capsules, participants, currentUse
   const latestByRoom = new Map()
   for (const t of turns) {
     if (!t.user || t.user === currentUserId || !t.createdAt) continue
+    const roomId = roomOf(t)
+    if (!roomId) continue
     const at = new Date(t.createdAt).getTime()
-    const visitedAt = spaceVisitedAt?.[t.spaceId] ? new Date(spaceVisitedAt[t.spaceId]).getTime() : 0
+    const visitedAt = spaceVisitedAt?.[roomId] ? new Date(spaceVisitedAt[roomId]).getTime() : 0
     if (at <= visitedAt && at < cutoff) continue
-    const key = `${t.spaceId}-${t.user}`
+    const key = `${roomId}-${t.user}`
     const prev = latestByRoom.get(key)
     if (!prev || at > new Date(prev.createdAt).getTime()) latestByRoom.set(key, t)
   }
   for (const t of latestByRoom.values()) {
-    const room = spaceName(t.spaceId)
+    const roomId = roomOf(t)
+    const room = spaceName(roomId)
     items.push({
       id: `msg-${t.id}`,
       kind: 'message',
       at: t.createdAt,
       title: room ? `${nameOf(participants, t.user)} · ${room}` : nameOf(participants, t.user),
       body: turnPreview(t),
-      link: { type: 'space', spaceId: t.spaceId },
+      link: { type: 'space', spaceId: roomId, threadId: t.threadId },
     })
   }
 
@@ -122,12 +128,14 @@ export function unreadFeedCount(items, feedReadAt) {
   return items.filter((i) => new Date(i.at).getTime() > since).length
 }
 
-export function unreadBySpace({ turns, spaces, currentUserId, spaceVisitedAt }) {
+export function unreadBySpace({ turns, threads, spaces, currentUserId, spaceVisitedAt }) {
+  const threadSpace = new Map((threads || []).map((t) => [t.id, t.spaceId]))
+  const roomOf = (t) => t.spaceId || threadSpace.get(t.threadId)
   const counts = {}
   for (const space of spaces) {
     const since = spaceVisitedAt[space.id] ? new Date(spaceVisitedAt[space.id]).getTime() : 0
     counts[space.id] = turns.filter(
-      (t) => t.spaceId === space.id && t.user && t.user !== currentUserId
+      (t) => roomOf(t) === space.id && t.user && t.user !== currentUserId
         && new Date(t.createdAt).getTime() > since
     ).length
   }
