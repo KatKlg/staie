@@ -23,14 +23,14 @@ const PREF_ROWS = [
 
 export default function NotificationBell() {
   const {
-    turns, exchanges, capsules, participants, currentUserId,
+    turns, exchanges, capsules, participants, currentUserId, spaces,
     notifState, notifPrefs, markFeedRead, setNotifPref, setSpace, goHome,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
 
   const feed = useMemo(
-    () => buildFeed({ turns, exchanges, capsules, participants, currentUserId }),
-    [turns, exchanges, capsules, participants, currentUserId]
+    () => buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces }),
+    [turns, exchanges, capsules, participants, currentUserId, spaces]
   )
   const unread = unreadFeedCount(feed, notifState.feedReadAt)
   const readSince = notifState.feedReadAt ? new Date(notifState.feedReadAt).getTime() : 0

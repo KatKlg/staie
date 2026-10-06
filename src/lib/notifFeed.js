@@ -17,16 +17,18 @@ function capsuleReady(capsule, exchanges) {
   return exchanges.find((e) => e.id === capsule.exchangeId)?.status === 'completed'
 }
 
-export function buildFeed({ turns, exchanges, capsules, participants, currentUserId }) {
+export function buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces }) {
   const items = []
+  const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
 
   for (const t of turns) {
     if (!t.user || t.user === currentUserId || !t.createdAt) continue
+    const room = spaceName(t.spaceId)
     items.push({
       id: `msg-${t.id}`,
       kind: 'message',
       at: t.createdAt,
-      title: nameOf(participants, t.user),
+      title: room ? `${nameOf(participants, t.user)} · ${room}` : nameOf(participants, t.user),
       body: turnPreview(t),
       link: { type: 'space', spaceId: t.spaceId },
     })

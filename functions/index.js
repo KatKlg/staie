@@ -76,10 +76,14 @@ async function notify(uids, notification, data) {
 exports.notifyNewMessage = onDocumentCreated({ document: 'users/{uid}/turns/{turnId}', region: 'europe-west1' }, async (event) => {
   const turn = event.data?.data()
   if (!turn) return
-  const participants = await participantsOf(event.params.uid)
+  const configSnap = await db.doc(`users/${event.params.uid}/meta/config`).get()
+  const config = configSnap.exists ? configSnap.data() : {}
+  const participants = config.participants || []
   const recipients = participants.filter((p) => p.id && p.id !== turn.user).map((p) => p.id)
   if (recipients.length === 0) return
 
+  const room = (config.spaces || []).find((s) => s.id === turn.spaceId)?.name
+  const sender = nameOf(participants, turn.user)
   const body = turn.text
     ? turn.text.slice(0, 120)
     : turn.mediaType === 'image'
@@ -90,7 +94,7 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'users/{uid}/turns/{tur
 
   await notify(
     recipients,
-    { title: nameOf(participants, turn.user), body },
+    { title: room ? `${sender} · ${room}` : sender, body },
     { kind: 'message', turnId: event.params.turnId, spaceId: turn.spaceId || '', threadId: turn.threadId || '' }
   )
 })
