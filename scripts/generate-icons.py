@@ -19,8 +19,9 @@ import os
 
 RES = 'android/app/src/main/res'
 WHITE = (255, 255, 255, 255)
-GLASS = (23, 26, 46, 255)   # the in-app bubble's dark glass surface
-EDGE = (255, 255, 255, 22)  # ~8% white, the in-app bubble border
+GLASS_FILL = (16, 18, 34, 118)  # translucent card glass, lets the bg glow through
+SOLID_TOP = (44, 47, 82)        # notification bubble fill, lit at the top
+SOLID_BOTTOM = (24, 26, 46)     # ...dark at the bottom
 BG_TOP = (39, 32, 82)       # light source at the top
 BG_BOTTOM = (16, 12, 36)    # dark base at the bottom
 GLOW = (178, 158, 255)      # violet tint of the light source
@@ -74,9 +75,30 @@ def ramp_column(h, stops):
     return col
 
 
-def draw_glass_bubble(im, box, shadow=True):
-    """The in-app other's bubble: soft drop shadow, dark glass fill, light
-    from the top fading by mid-height, faint full-height sheen, 1px edge."""
+def color_column(h, top, bottom):
+    """1×h RGB image interpolating two colors vertically."""
+    col = Image.new('RGB', (1, h))
+    col.putdata([
+        tuple(round(a + (b - a) * (i / max(1, h - 1))) for a, b in zip(top, bottom))
+        for i in range(h)
+    ])
+    return col
+
+
+def composite_masked(im, src, mask):
+    layer = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    layer.paste(src, (0, 0), mask)
+    im.alpha_composite(layer)
+
+
+def draw_glass_bubble(im, box, style='solid', shadow=True):
+    """The bubble with soft drop shadow, light from the top fading by
+    mid-height, faint full-height sheen, 1px edge.
+
+    style='solid' — opaque fill with a subtle vertical gradient (notification
+    large icon; must hold up on any shade background).
+    style='glass' — translucent card glass (app icon; the gradient bg and
+    its light source shine through)."""
     S = im.size[0]
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -86,14 +108,22 @@ def draw_glass_bubble(im, box, shadow=True):
     if shadow:
         blurred = mask.filter(ImageFilter.GaussianBlur(S * 0.018))
         sh = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-        sh.paste(Image.new('RGBA', (S, S), (0, 0, 0, 100)), (0, round(bw * 0.04)), blurred)
+        sh.paste(Image.new('RGBA', (S, S), (0, 0, 0, 100 if style == 'solid' else 60)),
+                 (0, round(bw * 0.04)), blurred)
         im.alpha_composite(sh)
 
-    im.paste(Image.new('RGBA', (S, S), GLASS), (0, 0), mask)
+    if style == 'solid':
+        grad = color_column(round(bh), SOLID_TOP, SOLID_BOTTOM)
+        fill = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        fill.paste(grad.resize((round(bw), round(bh)), Image.BILINEAR), (round(x0), round(y0)))
+    else:
+        fill = Image.new('RGBA', (S, S), GLASS_FILL)
+    composite_masked(im, fill, mask)
 
     # light from the top (the app's radial highlight) + faint vertical sheen,
     # both built at bubble size then clipped to the bubble shape
-    for stops in ([(0.0, 52), (0.55, 0), (1.0, 0)], [(0.0, 8), (1.0, 3)]):
+    peak = 52 if style == 'solid' else 64
+    for stops in ([(0.0, peak), (0.55, 0), (1.0, 0)], [(0.0, 8), (1.0, 3)]):
         ramp = ramp_column(round(bh), stops).resize((round(bw), round(bh)), Image.BILINEAR)
         light = Image.new('L', (S, S), 0)
         light.paste(ramp, (round(x0), round(y0)))
@@ -102,10 +132,11 @@ def draw_glass_bubble(im, box, shadow=True):
         im.alpha_composite(layer)
 
     stroke = max(1, round(S * 0.0035))
-    rounded_bubble(ImageDraw.Draw(im), box, outline=EDGE, width=stroke)
+    edge = (255, 255, 255, 22 if style == 'solid' else 44)
+    rounded_bubble(ImageDraw.Draw(im), box, outline=edge, width=stroke)
 
 
-def draw_wordmark_in(im, box, width_ratio=0.58):
+def draw_wordmark_in(im, box, width_ratio=0.62):
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
     mark = Image.open(WORDMARK).convert('RGBA')
@@ -151,8 +182,8 @@ def downsample(im, size):
 def make_launcher(size, rounded):
     S = size * SS
     im = make_background(S)
-    box = bubble_box(S, 0.60)
-    draw_glass_bubble(im, box)
+    box = bubble_box(S, 0.66)
+    draw_glass_bubble(im, box, style='glass')
     draw_wordmark_in(im, box)
     im = downsample(im, size)
     if rounded:
@@ -170,20 +201,20 @@ def make_foreground(size):
     """Adaptive foreground: glass bubble + wordmark inside the 66% safe zone."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    box = bubble_box(S, 0.50)
-    draw_glass_bubble(im, box)
+    box = bubble_box(S, 0.54)
+    draw_glass_bubble(im, box, style='glass')
     draw_wordmark_in(im, box)
     return downsample(im, size)
 
 
 def make_notification_large(size):
-    """Coloured large icon for the lockscreen/shade: glass other's-bubble
-    with a white 's', transparent outside the bubble."""
+    """Coloured large icon for the lockscreen/shade: solid other's-bubble
+    (subtle vertical gradient) with a white 's', transparent outside."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     box = bubble_box(S, 0.92)
-    draw_glass_bubble(im, box)
-    draw_s(im, box)
+    draw_glass_bubble(im, box, style='solid')
+    draw_s(im, box, size_ratio=0.60)
     return downsample(im, size)
 
 
