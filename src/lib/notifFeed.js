@@ -7,8 +7,8 @@ function nameOf(participants, id) {
 
 function turnPreview(t) {
   if (t.text) return t.text.slice(0, 80)
-  if (t.mediaType === 'image') return '📷 Photo'
-  if (t.mediaType === 'audio') return '🎤 Voice message'
+  if (t.mediaType === 'image') return 'Sent a photo'
+  if (t.mediaType === 'audio') return 'Sent a voice message'
   return 'Sent you something'
 }
 
@@ -17,12 +17,20 @@ function capsuleReady(capsule, exchanges) {
   return exchanges.find((e) => e.id === capsule.exchangeId)?.status === 'completed'
 }
 
-export function buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces }) {
+const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' }
+
+// Messages, nudges, and completed asks older than this stop being "activity".
+// Actionable items (pending asks, ready capsules) stay until handled.
+const RECENT_WINDOW_MS = 7 * 86400000
+
+export function buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces, nudges }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
+  const cutoff = Date.now() - RECENT_WINDOW_MS
 
   for (const t of turns) {
     if (!t.user || t.user === currentUserId || !t.createdAt) continue
+    if (new Date(t.createdAt).getTime() < cutoff) continue
     const room = spaceName(t.spaceId)
     items.push({
       id: `msg-${t.id}`,
@@ -34,6 +42,29 @@ export function buildFeed({ turns, exchanges, capsules, participants, currentUse
     })
   }
 
+  // Nudges condense: same type from the same person on the same day collapses
+  // into one item, with the count in the preview spot.
+  const nudgeGroups = new Map()
+  for (const n of nudges || []) {
+    if (n.to !== currentUserId || !n.createdAt) continue
+    if (new Date(n.createdAt).getTime() < cutoff) continue
+    const key = `${n.type}-${n.from}-${n.createdAt.slice(0, 10)}`
+    const group = nudgeGroups.get(key) || { count: 0, latest: n }
+    group.count += 1
+    if (new Date(n.createdAt).getTime() > new Date(group.latest.createdAt).getTime()) group.latest = n
+    nudgeGroups.set(key, group)
+  }
+  for (const { count, latest } of nudgeGroups.values()) {
+    items.push({
+      id: `nudge-${latest.id}`,
+      kind: 'nudge',
+      at: latest.createdAt,
+      title: `${NUDGE_EMOJI[latest.type] || '👋'} · ${nameOf(participants, latest.from)}`,
+      body: count > 1 ? `${count} times today` : null,
+      link: { type: 'home' },
+    })
+  }
+
   for (const ex of exchanges) {
     if (ex.toId === currentUserId && ex.status === 'pending') {
       items.push({
@@ -41,17 +72,18 @@ export function buildFeed({ turns, exchanges, capsules, participants, currentUse
         kind: 'exchange',
         at: ex.createdAt,
         title: `${nameOf(participants, ex.fromId)} asked you something`,
-        body: (ex.content || '').slice(0, 80),
+        body: null,
         link: { type: 'home' },
       })
     }
-    if (ex.fromId === currentUserId && ex.status === 'completed') {
+    if (ex.fromId === currentUserId && ex.status === 'completed'
+        && new Date(ex.updatedAt).getTime() >= cutoff) {
       items.push({
         id: `done-${ex.id}`,
         kind: 'exchange',
         at: ex.updatedAt,
-        title: `${nameOf(participants, ex.toId)} did it ✨`,
-        body: (ex.content || '').slice(0, 80),
+        title: `${nameOf(participants, ex.toId)} did it`,
+        body: null,
         link: { type: 'home' },
       })
     }
@@ -64,8 +96,8 @@ export function buildFeed({ turns, exchanges, capsules, participants, currentUse
       id: `cap-${c.id}`,
       kind: 'capsule',
       at: c.createdAt,
-      title: ready ? `${nameOf(participants, c.fromId)}'s capsule is ready ✨` : `${nameOf(participants, c.fromId)} sealed a time capsule 🔒`,
-      body: ready ? 'Open it' : c.unlockType === 'ask' ? 'Opens when you complete the ask' : 'Opens when the time comes',
+      title: ready ? `${nameOf(participants, c.fromId)}'s capsule is ready` : `${nameOf(participants, c.fromId)} sealed a time capsule`,
+      body: null,
       link: { type: 'home' },
     })
   }

@@ -13,8 +13,6 @@ function timeAgo(iso) {
   return `${Math.floor(hours / 24)}d ago`
 }
 
-const KIND_EMOJI = { message: '💬', exchange: '🤝', capsule: '🔒' }
-
 const PREF_ROWS = [
   { kind: 'message', label: 'Messages' },
   { kind: 'exchange', label: 'Asks' },
@@ -23,19 +21,20 @@ const PREF_ROWS = [
 
 export default function NotificationBell() {
   const {
-    turns, exchanges, capsules, participants, currentUserId, spaces,
+    turns, exchanges, capsules, participants, currentUserId, spaces, play,
     notifState, notifPrefs, markFeedRead, setNotifPref, setSpace, goHome,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
 
   const feed = useMemo(
-    () => buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces }),
-    [turns, exchanges, capsules, participants, currentUserId, spaces]
+    () => buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces, nudges: play?.nudges }),
+    [turns, exchanges, capsules, participants, currentUserId, spaces, play]
   )
   const unread = unreadFeedCount(feed, notifState.feedReadAt)
   const readSince = notifState.feedReadAt ? new Date(notifState.feedReadAt).getTime() : 0
 
   const jump = (item) => {
+    markFeedRead()
     setOpen(false)
     if (item.link.type === 'space' && item.link.spaceId) setSpace(item.link.spaceId)
     else goHome()
@@ -89,12 +88,11 @@ export default function NotificationBell() {
                       onClick={() => jump(item)}
                       className="w-full flex items-start gap-2.5 px-2.5 py-2.5 rounded-[var(--radius-sm)] text-left hover:app-surface-secondary transition-colors press-scale"
                     >
-                      <span className="text-[15px] leading-none mt-0.5 flex-shrink-0">{KIND_EMOJI[item.kind]}</span>
                       <span className="flex-1 min-w-0">
                         <span className={`block text-[12px] truncate ${isUnread ? 'font-semibold app-text-primary' : 'app-text-secondary'}`}>
                           {item.title}
                         </span>
-                        <span className="block text-[11px] app-text-meta truncate">{item.body}</span>
+                        {item.body && <span className="block text-[11px] app-text-meta truncate">{item.body}</span>}
                       </span>
                       <span className="flex flex-col items-end gap-1 flex-shrink-0">
                         <span className="text-[10px] app-text-meta">{timeAgo(item.at)}</span>
