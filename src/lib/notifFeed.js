@@ -23,14 +23,25 @@ const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' 
 // Actionable items (pending asks, ready capsules) stay until handled.
 const RECENT_WINDOW_MS = 7 * 86400000
 
-export function buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces, nudges }) {
+export function buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
   const cutoff = Date.now() - RECENT_WINDOW_MS
 
+  // One item per room per sender — a newer message replaces the older one.
+  // Unread messages (room not visited since they arrived) never age out;
+  // seen ones leave the feed after RECENT_WINDOW_MS.
+  const latestByRoom = new Map()
   for (const t of turns) {
     if (!t.user || t.user === currentUserId || !t.createdAt) continue
-    if (new Date(t.createdAt).getTime() < cutoff) continue
+    const at = new Date(t.createdAt).getTime()
+    const visitedAt = spaceVisitedAt?.[t.spaceId] ? new Date(spaceVisitedAt[t.spaceId]).getTime() : 0
+    if (at <= visitedAt && at < cutoff) continue
+    const key = `${t.spaceId}-${t.user}`
+    const prev = latestByRoom.get(key)
+    if (!prev || at > new Date(prev.createdAt).getTime()) latestByRoom.set(key, t)
+  }
+  for (const t of latestByRoom.values()) {
     const room = spaceName(t.spaceId)
     items.push({
       id: `msg-${t.id}`,

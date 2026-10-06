@@ -27,8 +27,11 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false)
 
   const feed = useMemo(
-    () => buildFeed({ turns, exchanges, capsules, participants, currentUserId, spaces, nudges: play?.nudges }),
-    [turns, exchanges, capsules, participants, currentUserId, spaces, play]
+    () => buildFeed({
+      turns, exchanges, capsules, participants, currentUserId, spaces,
+      nudges: play?.nudges, spaceVisitedAt: notifState.spaceVisitedAt,
+    }),
+    [turns, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt]
   )
   const unread = unreadFeedCount(feed, notifState.feedReadAt)
   const readSince = notifState.feedReadAt ? new Date(notifState.feedReadAt).getTime() : 0
