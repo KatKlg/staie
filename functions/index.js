@@ -47,7 +47,11 @@ async function notify(uids, notification, data) {
     data: stringData,
     android: {
       priority: 'high',
-      notification: { channelId: CHANNEL_IDS[stringData.kind] || CHANNEL_IDS.message },
+      notification: {
+        channelId: CHANNEL_IDS[stringData.kind] || CHANNEL_IDS.message,
+        icon: 'ic_notification',
+        color: '#9a7ef4',
+      },
     },
   })
 
