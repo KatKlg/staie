@@ -8,12 +8,14 @@ import HomeSpace from './components/HomeSpace'
 import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
 import LoginScreen from './components/LoginScreen'
+import NotificationBell from './components/NotificationBell'
+import { unreadBySpace } from './lib/notifFeed'
 import UpdatePrompt from './components/UpdatePrompt'
 import DesktopUpdateToast from './components/DesktopUpdateToast'
 import OrbField from './components/OrbField'
 
 export default function App() {
-  const { activeSpace, peopleOpen, closePeople, theme, setTheme, ensureWeeklyAllowance } = useBridgeStore()
+  const { activeSpace, peopleOpen, closePeople, theme, setTheme, ensureWeeklyAllowance, turns, markSpaceVisited } = useBridgeStore()
   const authStatus = useAuthStore((s) => s.status)
   const dataStatus = useAuthStore((s) => s.dataStatus)
 
@@ -21,6 +23,13 @@ export default function App() {
   useEffect(() => {
     ensureWeeklyAllowance()
   }, [ensureWeeklyAllowance])
+
+  // Being in a room marks it seen — the unread dot only counts what arrives
+  // while you're elsewhere.
+  const turnCount = turns.length
+  useEffect(() => {
+    if (activeSpace && activeSpace !== 'home') markSpaceVisited(activeSpace)
+  }, [activeSpace, turnCount, markSpaceVisited])
 
   // staie ships dark-only for now (brand theme); light theme CSS is kept for later.
   useEffect(() => {
@@ -71,11 +80,12 @@ export default function App() {
 }
 
 function TopBar() {
-  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme } = useBridgeStore()
+  const { activeSpace, togglePeople, spaces, currentUserId, participants, goHome, setSpace, theme, turns, notifState } = useBridgeStore()
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
   const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
+  const spaceUnread = unreadBySpace({ turns, spaces, currentUserId, spaceVisitedAt: notifState.spaceVisitedAt })
 
   return (
     <header className="flex-shrink-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2">
@@ -112,6 +122,7 @@ function TopBar() {
                 emoji={space.emoji}
                 color={space.color}
                 label={space.name}
+                badge={spaceUnread[space.id] || 0}
               />
             ))}
           </div>
@@ -125,8 +136,9 @@ function TopBar() {
           )}
         </nav>
 
-        {/* Right: people */}
+        {/* Right: activity + people */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 mt-2 sm:mt-0">
+          <NotificationBell />
           <button
             onClick={togglePeople}
             className="flex items-center gap-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex-shrink-0"
@@ -143,7 +155,7 @@ function TopBar() {
   )
 }
 
-function RoomToggle({ active, onClick, emoji, color, label }) {
+function RoomToggle({ active, onClick, emoji, color, label, badge = 0 }) {
   return (
     <button
       onClick={onClick}
@@ -154,6 +166,11 @@ function RoomToggle({ active, onClick, emoji, color, label }) {
       style={active ? { backgroundColor: `${color}1a` } : {}}
     >
       {emoji}
+      {badge > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 rounded-full app-accent-bg text-[9px] font-bold flex items-center justify-center app-shadow-sm">
+          {badge > 99 ? '99' : badge}
+        </span>
+      )}
       {active && (
         <span
           className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"

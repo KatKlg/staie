@@ -174,6 +174,27 @@ export const useBridgeStore = create(
   //    unlockAt, exchangeId, createdAt, openedAt }]
   capsules: [],
 
+  // Notifications: read marker for the activity feed, per-space visit stamps
+  // (drive the unread dots), and per-type in-app sound preferences
+  // ('off' | 'soft' | 'chime' | 'pop').
+  notifState: { feedReadAt: null, spaceVisitedAt: {} },
+  notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft' },
+
+  markSpaceVisited: (spaceId) => set((s) => ({
+    notifState: {
+      ...s.notifState,
+      spaceVisitedAt: { ...s.notifState.spaceVisitedAt, [spaceId]: nowISO() },
+    },
+  })),
+
+  markFeedRead: () => set((s) => ({
+    notifState: { ...s.notifState, feedReadAt: nowISO() },
+  })),
+
+  setNotifPref: (kind, sound) => set((s) => ({
+    notifPrefs: { ...s.notifPrefs, [kind]: sound },
+  })),
+
   // ---- Navigation ----
   goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
   setSpace: (spaceId) => set((s) => {
@@ -819,6 +840,8 @@ export const useBridgeStore = create(
     lastAllowanceWeek: null,
     declineAllowance: { week: null, used: [] },
     capsules: [],
+    notifState: { feedReadAt: null, spaceVisitedAt: {} },
+    notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft' },
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -850,7 +873,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config, play, exchange, capsules }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -877,6 +900,17 @@ export const useBridgeStore = create(
       declineAllowance: exchange.declineAllowance ?? { week: null, used: [] },
     } : {}),
     ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
+    ...(notif ? {
+      notifState: {
+        feedReadAt: notif.feedReadAt ?? null,
+        spaceVisitedAt: notif.spaceVisitedAt ?? {},
+      },
+      notifPrefs: {
+        message: notif.prefs?.message ?? 'chime',
+        exchange: notif.prefs?.exchange ?? 'soft',
+        capsule: notif.prefs?.capsule ?? 'soft',
+      },
+    } : {}),
   })),
 
   selectVersion: (versionId) => set({ selectedVersionId: versionId }),

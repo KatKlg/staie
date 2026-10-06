@@ -6,8 +6,15 @@ import { db } from './firebase'
 // Native push via FCM. Android only for now — iOS needs an Apple Developer
 // account for APNs. Device tokens live at users/{uid}/meta/push so the Cloud
 // Functions can fan notifications out to conversation partners.
+//
+// One channel per notification type so each gets its own sound/vibration
+// control in the phone's system settings.
 
-export const PUSH_CHANNEL_ID = 'staie_messages'
+export const PUSH_CHANNELS = {
+  message: { id: 'staie_messages', name: 'Messages', description: 'New messages' },
+  exchange: { id: 'staie_exchange', name: 'The Exchange', description: 'New asks and completions' },
+  capsule: { id: 'staie_capsules', name: 'Time Capsules', description: 'Sealed time capsules' },
+}
 
 let lastToken = null
 
@@ -20,14 +27,14 @@ export async function setupPushNotifications(uid) {
     }
     if (perm.receive !== 'granted') return
 
-    await PushNotifications.createChannel({
-      id: PUSH_CHANNEL_ID,
-      name: 'Messages',
-      description: 'New messages, asks, and time capsules',
-      importance: 5, // IMPORTANCE_HIGH
-      visibility: 1, // VISIBILITY_PUBLIC
-      vibration: true,
-    })
+    for (const channel of Object.values(PUSH_CHANNELS)) {
+      await PushNotifications.createChannel({
+        ...channel,
+        importance: 5, // IMPORTANCE_HIGH
+        visibility: 1, // VISIBILITY_PUBLIC
+        vibration: true,
+      })
+    }
 
     PushNotifications.addListener('registration', async (token) => {
       lastToken = token.value

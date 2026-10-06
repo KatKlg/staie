@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeStore'
+import { playNotifSound } from './notifSounds'
 
 // Two-way sync between Firestore and the bridge store. Only runs for signed-in
 // accounts; demo mode never touches this module.
@@ -21,6 +22,7 @@ import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeS
 //   users/{uid}/meta/play     { date, question, deck, nudges }
 //   users/{uid}/meta/exchange { tokenBalances, exchanges, exchangeSuggestions, lastAllowanceWeek, declineAllowance }
 //   users/{uid}/meta/capsules { capsules }
+//   users/{uid}/meta/notifications { feedReadAt, spaceVisitedAt, prefs }
 //
 // Loop prevention: `lastSynced` holds the JSON of every doc as we last saw it
 // (locally written or remotely received). Local pushes and remote snapshots both
@@ -39,6 +41,7 @@ const lastSynced = {
   play: null,
   exchange: null,
   capsules: null,
+  notif: null,
 }
 
 function resetLastSynced() {
@@ -49,6 +52,7 @@ function resetLastSynced() {
   lastSynced.play = null
   lastSynced.exchange = null
   lastSynced.capsules = null
+  lastSynced.notif = null
 }
 
 // Firestore rejects undefined values; round-tripping through JSON drops them and
@@ -75,6 +79,7 @@ function refs(uid) {
     play: doc(db, 'users', uid, 'meta', 'play'),
     exchange: doc(db, 'users', uid, 'meta', 'exchange'),
     capsules: doc(db, 'users', uid, 'meta', 'capsules'),
+    notif: doc(db, 'users', uid, 'meta', 'notifications'),
   }
 }
 
@@ -96,6 +101,45 @@ function exchangeOf(s) {
   }
 }
 
+function notifOf(s) {
+  return {
+    feedReadAt: s.notifState.feedReadAt,
+    spaceVisitedAt: s.notifState.spaceVisitedAt,
+    prefs: s.notifPrefs,
+  }
+}
+
+// In-app chimes for activity that arrives over the remote listeners
+// (initial hydration never reaches these — the baseline diff suppresses it).
+function playFor(kind) {
+  playNotifSound(useBridgeStore.getState().notifPrefs[kind])
+}
+
+function soundForRemoteTurns(upserts) {
+  const me = useBridgeStore.getState().currentUserId
+  if (upserts.some((t) => t.user && t.user !== me)) playFor('message')
+}
+
+function soundForRemoteExchange(after, before) {
+  const me = useBridgeStore.getState().currentUserId
+  const beforeById = new Map((before || []).map((e) => [e.id, e]))
+  for (const ex of after || []) {
+    const prev = beforeById.get(ex.id)
+    const newAskForMe = !prev && ex.status === 'pending' && ex.toId === me
+    const myAskCompleted = prev && prev.status !== 'completed' && ex.status === 'completed' && ex.fromId === me
+    if (newAskForMe || myAskCompleted) {
+      playFor('exchange')
+      return
+    }
+  }
+}
+
+function soundForRemoteCapsules(after, before) {
+  const me = useBridgeStore.getState().currentUserId
+  const beforeIds = new Set((before || []).map((c) => c.id))
+  if ((after || []).some((c) => !beforeIds.has(c.id) && c.toId === me)) playFor('capsule')
+}
+
 function nameFromEmail(email) {
   const prefix = (email || '').split('@')[0] || 'Me'
   return prefix.charAt(0).toUpperCase() + prefix.slice(1)
@@ -106,7 +150,7 @@ export async function startSync(uid, email) {
   activeUid = uid
   const r = refs(uid)
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
@@ -114,6 +158,7 @@ export async function startSync(uid, email) {
     getDoc(r.play),
     getDoc(r.exchange),
     getDoc(r.capsules),
+    getDoc(r.notif),
   ])
 
   if (!configSnap.exists()) {
@@ -147,6 +192,9 @@ export async function startSync(uid, email) {
   if (capsulesSnap.exists()) {
     useBridgeStore.getState().applyRemoteMeta({ capsules: capsulesSnap.data() })
   }
+  if (notifSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ notif: notifSnap.data() })
+  }
   for (const t of s.threads) lastSynced.threads.set(t.id, JSON.stringify(t))
   for (const t of s.turns) lastSynced.turns.set(t.id, JSON.stringify(sanitizeTurn(t)))
   lastSynced.memory = JSON.stringify(memoryOf(s))
@@ -154,6 +202,7 @@ export async function startSync(uid, email) {
   lastSynced.play = playSnap.exists() ? JSON.stringify(playSnap.data()) : null
   lastSynced.exchange = exchangeSnap.exists() ? JSON.stringify(exchangeSnap.data()) : null
   lastSynced.capsules = capsulesSnap.exists() ? JSON.stringify(capsulesSnap.data()) : null
+  lastSynced.notif = notifSnap.exists() ? JSON.stringify(notifSnap.data()) : null
 
   startPushSubscription(uid)
   startRemoteListeners(uid)
@@ -240,6 +289,14 @@ async function pushLocalChanges(uid) {
     writes += 1
   }
 
+  const notif = cleanForWrite(notifOf(s))
+  const notifJson = JSON.stringify(notif)
+  if (lastSynced.notif !== notifJson) {
+    batch.set(r.notif, notif)
+    lastSynced.notif = notifJson
+    writes += 1
+  }
+
   if (writes > 0) {
     try {
       await batch.commit()
@@ -289,9 +346,10 @@ function startRemoteListeners(uid) {
   listenCollection(r.threads, lastSynced.threads, (t) => t, (upserts, deleted) =>
     useBridgeStore.getState().applyRemoteThreads(upserts, deleted)
   )
-  listenCollection(r.turns, lastSynced.turns, sanitizeTurn, (upserts, deleted) =>
+  listenCollection(r.turns, lastSynced.turns, sanitizeTurn, (upserts, deleted) => {
+    soundForRemoteTurns(upserts)
     useBridgeStore.getState().applyRemoteTurns(upserts, deleted)
-  )
+  })
 
   const listenDoc = (ref, key, pick) => {
     unsubscribers.push(
@@ -302,9 +360,10 @@ function startRemoteListeners(uid) {
           const data = snap.data()
           const json = JSON.stringify(data)
           if (lastSynced[key] === json) return
+          const prev = lastSynced[key] ? JSON.parse(lastSynced[key]) : null
           lastSynced[key] = json
           applyingRemote = true
-          useBridgeStore.getState().applyRemoteMeta(pick(data))
+          useBridgeStore.getState().applyRemoteMeta(pick(data, prev))
           applyingRemote = false
         },
         (err) => console.error('[firestoreSync] listener error', err)
@@ -315,8 +374,15 @@ function startRemoteListeners(uid) {
   listenDoc(r.memory, 'memory', (data) => ({ memory: data }))
   listenDoc(r.config, 'config', (data) => ({ config: data }))
   listenDoc(r.play, 'play', (data) => ({ play: data }))
-  listenDoc(r.exchange, 'exchange', (data) => ({ exchange: data }))
-  listenDoc(r.capsules, 'capsules', (data) => ({ capsules: data }))
+  listenDoc(r.exchange, 'exchange', (data, prev) => {
+    soundForRemoteExchange(data.exchanges, prev?.exchanges)
+    return { exchange: data }
+  })
+  listenDoc(r.capsules, 'capsules', (data, prev) => {
+    soundForRemoteCapsules(data.capsules, prev?.capsules)
+    return { capsules: data }
+  })
+  listenDoc(r.notif, 'notif', (data) => ({ notif: data }))
 }
 
 export function stopSync() {

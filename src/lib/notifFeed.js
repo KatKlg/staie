@@ -1,0 +1,90 @@
+// Derives the activity feed + unread counts from store data — no separate
+// event log to sync, everything recomputes from turns/exchanges/capsules.
+
+function nameOf(participants, id) {
+  return participants.find((p) => p.id === id)?.name || 'Your person'
+}
+
+function turnPreview(t) {
+  if (t.text) return t.text.slice(0, 80)
+  if (t.mediaType === 'image') return '📷 Photo'
+  if (t.mediaType === 'audio') return '🎤 Voice message'
+  return 'Sent you something'
+}
+
+function capsuleReady(capsule, exchanges) {
+  if (capsule.unlockType === 'time') return Date.now() >= new Date(capsule.unlockAt).getTime()
+  return exchanges.find((e) => e.id === capsule.exchangeId)?.status === 'completed'
+}
+
+export function buildFeed({ turns, exchanges, capsules, participants, currentUserId }) {
+  const items = []
+
+  for (const t of turns) {
+    if (!t.user || t.user === currentUserId || !t.createdAt) continue
+    items.push({
+      id: `msg-${t.id}`,
+      kind: 'message',
+      at: t.createdAt,
+      title: nameOf(participants, t.user),
+      body: turnPreview(t),
+      link: { type: 'space', spaceId: t.spaceId },
+    })
+  }
+
+  for (const ex of exchanges) {
+    if (ex.toId === currentUserId && ex.status === 'pending') {
+      items.push({
+        id: `ask-${ex.id}`,
+        kind: 'exchange',
+        at: ex.createdAt,
+        title: `${nameOf(participants, ex.fromId)} asked you something`,
+        body: (ex.content || '').slice(0, 80),
+        link: { type: 'home' },
+      })
+    }
+    if (ex.fromId === currentUserId && ex.status === 'completed') {
+      items.push({
+        id: `done-${ex.id}`,
+        kind: 'exchange',
+        at: ex.updatedAt,
+        title: `${nameOf(participants, ex.toId)} did it ✨`,
+        body: (ex.content || '').slice(0, 80),
+        link: { type: 'home' },
+      })
+    }
+  }
+
+  for (const c of capsules) {
+    if (c.toId !== currentUserId || c.openedAt) continue
+    const ready = capsuleReady(c, exchanges)
+    items.push({
+      id: `cap-${c.id}`,
+      kind: 'capsule',
+      at: c.createdAt,
+      title: ready ? `${nameOf(participants, c.fromId)}'s capsule is ready ✨` : `${nameOf(participants, c.fromId)} sealed a time capsule 🔒`,
+      body: ready ? 'Open it' : c.unlockType === 'ask' ? 'Opens when you complete the ask' : 'Opens when the time comes',
+      link: { type: 'home' },
+    })
+  }
+
+  return items.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30)
+}
+
+export function unreadFeedCount(items, feedReadAt) {
+  if (!feedReadAt) return items.length
+  const since = new Date(feedReadAt).getTime()
+  return items.filter((i) => new Date(i.at).getTime() > since).length
+}
+
+export function unreadBySpace({ turns, spaces, currentUserId, spaceVisitedAt }) {
+  const counts = {}
+  for (const space of spaces) {
+    const since = spaceVisitedAt[space.id] ? new Date(spaceVisitedAt[space.id]).getTime() : 0
+    counts[space.id] = turns.filter(
+      (t) => t.spaceId === space.id && t.user && t.user !== currentUserId
+        && new Date(t.createdAt).getTime() > since
+    ).length
+  }
+  return counts
+}

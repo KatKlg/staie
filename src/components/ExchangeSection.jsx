@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { KIND_META } from './TimeCapsule'
+import NotifBadge from './NotifBadge'
 import {
   TIERS,
   TIER_COST,
@@ -92,6 +93,7 @@ export default function ExchangeSection() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <span className="font-display text-[16px] sm:text-[17px] app-text-primary">The Exchange</span>
+          <NotifBadge count={actionableCount + outgoing.filter((e) => e.status === 'countered').length} />
         </div>
         <div
           className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary border border-[var(--border)] app-text-primary"

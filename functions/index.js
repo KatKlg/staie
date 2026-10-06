@@ -6,8 +6,13 @@ const { getMessaging } = require('firebase-admin/messaging')
 initializeApp()
 const db = getFirestore()
 
-// Must match PUSH_CHANNEL_ID in src/lib/pushNotifications.js
-const CHANNEL_ID = 'staie_messages'
+// Must match PUSH_CHANNELS in src/lib/pushNotifications.js — one channel per
+// type so users can tune sound/vibration per type in system settings.
+const CHANNEL_IDS = {
+  message: 'staie_messages',
+  exchange: 'staie_exchange',
+  capsule: 'staie_capsules',
+}
 
 // Notifications fan out from the author's own tree: config.participants holds
 // the linked accounts (real uids). Demo ids ('kat', 'alex') simply have no
@@ -42,7 +47,7 @@ async function notify(uids, notification, data) {
     data: stringData,
     android: {
       priority: 'high',
-      notification: { channelId: CHANNEL_ID },
+      notification: { channelId: CHANNEL_IDS[stringData.kind] || CHANNEL_IDS.message },
     },
   })
 
