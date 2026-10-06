@@ -563,7 +563,7 @@ function StatusIcon({ status, isOwn }) {
     return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={colorClass}><path d="M20 6L9 17l-5-5"/></svg>
   }
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={status === 'read' ? (isOwn ? '[color:var(--text-on-accent)]' : 'app-accent') : colorClass}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={status === 'read' ? (isOwn ? 'app-on-own' : 'app-accent') : colorClass}>
       <path d="M18 6L7 17l-5-5" />
       <path d="M22 10L11 21l-5-5" />
     </svg>
