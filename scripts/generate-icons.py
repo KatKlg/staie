@@ -61,14 +61,13 @@ def bubble_mask(S, box):
 
 def tighten_corner(mask, box):
     """The bottom-left corner is only slightly rounded (8px vs 20px in the
-    app) — shave the square corner the rounded_rectangle left behind."""
+    app) — cut a quarter-circle out of the square corner the
+    rounded_rectangle left behind. Integer-local canvas: no raster seams."""
     x0, y0, x1, y1 = box
-    rs = (x1 - x0) * 0.08
-    region = Image.new('L', mask.size, 0)
-    ImageDraw.Draw(region).rectangle((x0, y1 - rs, x0 + rs, y1), fill=255)
-    disk = Image.new('L', mask.size, 0)
-    ImageDraw.Draw(disk).pieslice((x0, y1 - 2 * rs, x0 + 2 * rs, y1), 90, 180, fill=255)
-    mask.paste(Image.new('L', mask.size, 0), (0, 0), ImageChops.subtract(region, disk))
+    rs = max(2, round((x1 - x0) * 0.08))
+    square = Image.new('L', (rs + 1, rs + 1), 255)
+    ImageDraw.Draw(square).pieslice((0, -rs, 2 * rs, rs), 90, 180, fill=0)
+    mask.paste(Image.new('L', square.size, 0), (round(x0), round(y1) - rs), square)
 
 
 def edge_mask(mask, stroke):
@@ -110,14 +109,13 @@ def composite_masked(im, src, mask):
     im.alpha_composite(layer)
 
 
-def draw_glass_bubble(im, box, style='solid', shadow=True):
+def draw_glass_bubble(im, box, style='solid', fill=None, shadow=True):
     """The bubble with soft drop shadow, light from the top fading by
     mid-height, faint full-height sheen, 1px edge.
 
-    style='solid' — opaque fill with a subtle vertical gradient (notification
-    large icon; must hold up on any shade background).
-    style='glass' — translucent card glass (app icon; the gradient bg and
-    its light source shine through)."""
+    style='solid' — opaque fill with a subtle vertical gradient.
+    style='glass' — translucent frosted glass (fill overridable); whatever
+    is behind the bubble shines through."""
     S = im.size[0]
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -136,7 +134,7 @@ def draw_glass_bubble(im, box, style='solid', shadow=True):
         fill = Image.new('RGBA', (S, S), (0, 0, 0, 0))
         fill.paste(grad.resize((round(bw), round(bh)), Image.BILINEAR), (round(x0), round(y0)))
     else:
-        fill = Image.new('RGBA', (S, S), GLASS_FILL)
+        fill = Image.new('RGBA', (S, S), fill or GLASS_FILL)
     composite_masked(im, fill, mask)
 
     # light from the top (the app's radial highlight) + faint vertical sheen,
@@ -155,7 +153,7 @@ def draw_glass_bubble(im, box, style='solid', shadow=True):
     composite_masked(im, Image.new('RGBA', (S, S), edge), edge_mask(mask, stroke))
 
 
-def draw_wordmark_in(im, box, width_ratio=0.66):
+def draw_wordmark_in(im, box, width_ratio=0.72):
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
     mark = Image.open(WORDMARK).convert('RGBA')
@@ -201,7 +199,7 @@ def downsample(im, size):
 def make_launcher(size, rounded):
     S = size * SS
     im = make_background(S)
-    box = bubble_box(S, 0.72)
+    box = bubble_box(S, 0.66)
     draw_glass_bubble(im, box, style='glass')
     draw_wordmark_in(im, box)
     im = downsample(im, size)
@@ -217,23 +215,26 @@ def make_background_asset(size):
 
 
 def make_foreground(size):
-    """Adaptive foreground: glass bubble + wordmark inside the 66% safe zone."""
+    """Adaptive foreground: every painted pixel sits inside Android's
+    guaranteed-visible circle (33dp radius of the 108dp canvas), tight
+    corner included."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    box = bubble_box(S, 0.58)
+    box = bubble_box(S, 0.50)
     draw_glass_bubble(im, box, style='glass')
     draw_wordmark_in(im, box)
     return downsample(im, size)
 
 
 def make_notification_large(size):
-    """Coloured large icon for the lockscreen/shade: solid other's-bubble
-    (subtle vertical gradient) with a white 's', transparent outside."""
+    """Coloured large icon for the lockscreen/shade: the same frosted glass
+    as the app icon with a whisper of dark purple, white 's', transparent
+    outside the bubble."""
     S = size * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     box = bubble_box(S, 0.94)
-    draw_glass_bubble(im, box, style='solid')
-    draw_s(im, box, size_ratio=0.66)
+    draw_glass_bubble(im, box, style='glass', fill=(158, 146, 214, 60))
+    draw_s(im, box, size_ratio=0.72)
     return downsample(im, size)
 
 
@@ -246,7 +247,7 @@ def make_notification_icon(size):
     box = bubble_box(S, 0.88)
     mask = bubble_mask(S, box)
     composite_masked(im, Image.new('RGBA', (S, S), WHITE), edge_mask(mask, stroke))
-    draw_s(im, box)
+    draw_s(im, box, size_ratio=0.56)
     return downsample(im, size)
 
 
