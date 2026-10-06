@@ -363,32 +363,16 @@
       0 4px 16px var(--accent-glow);
   }
 
+  /* Interactive accent elements also get app-accent-hover-bg: hover brightens
+     the fill and intensifies the glow. One recipe, no per-element overrides. */
   .app-accent-hover-bg:hover {
     background:
       radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.30) 0%, transparent 55%),
       linear-gradient(180deg, var(--accent-hover) 0%, var(--accent-deep) 100%);
-  }
-
-  /* Small round accents (avatars): same lit-glass recipe as the larger accent
-     buttons, with the top light tuned for a tiny circle. Hovering the parent
-     .group (People button) intensifies the glow like the other accent hovers. */
-  .app-accent-bg.app-avatar {
-    background:
-      radial-gradient(140% 140% at 50% -40%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 50%),
-      linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      0 3px 12px var(--accent-glow);
-  }
-
-  .group:hover .app-accent-bg.app-avatar,
-  .app-accent-bg.app-avatar:hover {
-    background:
-      radial-gradient(140% 140% at 50% -40%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 50%),
-      linear-gradient(180deg, var(--accent-hover) 0%, var(--accent-deep) 100%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.30),
-      0 4px 18px var(--accent-glow);
+      0 2px 8px rgba(0, 0, 0, 0.18),
+      0 6px 22px var(--accent-glow);
   }
 
   .app-gradient-radial {

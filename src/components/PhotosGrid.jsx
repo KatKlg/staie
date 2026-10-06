@@ -184,7 +184,7 @@ function PhotoLightbox({ item, currentUserId, onClose, onReact, onComment }) {
         {/* Detail panel */}
         <div className="flex-1 flex flex-col min-w-0 sm:w-[380px] border-t sm:border-t-0 sm:border-l border-[var(--border)]">
           <div className="flex-shrink-0 p-4 border-b border-[var(--border)] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full app-accent-bg app-avatar flex items-center justify-center text-sm font-semibold">
+            <div className="w-9 h-9 rounded-full app-accent-bg flex items-center justify-center text-sm font-semibold">
               {item.user.initial}
             </div>
             <div className="min-w-0">
