@@ -195,9 +195,8 @@ function setupPeer(callId, role) {
 
   pc.onicecandidate = (event) => {
     if (!event.candidate) return
-    dbgLocalCands += 1
     const sub = role === 'caller' ? 'callerCandidates' : 'calleeCandidates'
-    addDoc(collection(db, 'calls', callId, sub), event.candidate.toJSON()).catch(() => { dbgLocalCands -= 1 })
+    addDoc(collection(db, 'calls', callId, sub), event.candidate.toJSON()).catch(() => {})
   }
 
   pc.oniceconnectionstatechange = () => {
@@ -226,15 +225,12 @@ function setupPeer(callId, role) {
 
   // Watch the other side's candidates.
   const otherSub = role === 'caller' ? 'calleeCandidates' : 'callerCandidates'
-  dbgLocalCands = 0
-  dbgRemoteCands = 0
   pendingRemoteCandidates = []
   candidateUnsub = onSnapshot(
     collection(db, 'calls', callId, otherSub),
     (snap) => {
       for (const change of snap.docChanges()) {
         if (change.type !== 'added') continue
-        dbgRemoteCands += 1
         const cand = new RTCIceCandidate(change.doc.data())
         if (pc?.remoteDescription) {
           pc.addIceCandidate(cand).catch(() => {})
@@ -523,30 +519,4 @@ export function listenIncomingCalls(uid) {
     },
     (err) => console.error('[calls] incoming listener error', err)
   )
-}
-
-// Dev-only handle for automated tests: peer connection + track internals.
-let dbgLocalCands = 0
-let dbgRemoteCands = 0
-if (import.meta.env.DEV && typeof window !== 'undefined') {
-  window.__callDebug = () => ({
-    ice: pc?.iceConnectionState ?? null,
-    conn: pc?.connectionState ?? null,
-    signaling: pc?.signalingState ?? null,
-    gathering: pc?.iceGatheringState ?? null,
-    localCands: dbgLocalCands,
-    remoteCands: dbgRemoteCands,
-    senders: pc?.getSenders().map((s) => ({ kind: s.track?.kind, enabled: s.track?.enabled, state: s.track?.readyState })) ?? null,
-    receivers: pc?.getReceivers().map((r) => ({ kind: r.track?.kind, muted: r.track?.muted, state: r.track?.readyState })) ?? null,
-  })
-  window.__callPairs = async () => {
-    if (!pc) return null
-    const pairs = []
-    ;(await pc.getStats()).forEach((s) => {
-      if (s.type === 'candidate-pair') pairs.push({ state: s.state, reqSent: s.requestsSent, reqRecv: s.requestsReceived, resSent: s.responsesSent, resRecv: s.responsesReceived })
-      if (s.type === 'remote-candidate') pairs.push({ remote: { type: s.candidateType, proto: s.protocol, addr: s.address, port: s.port } })
-      if (s.type === 'local-candidate') pairs.push({ local: { type: s.candidateType, proto: s.protocol, addr: s.address, port: s.port } })
-    })
-    return pairs
-  }
 }
