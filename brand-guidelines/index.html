@@ -85,8 +85,8 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(circle 480px at 28% 18%, rgba(109, 88, 235, 0.12) 0%, transparent 70%),
-      radial-gradient(circle 420px at 72% 42%, rgba(79, 90, 230, 0.10) 0%, transparent 70%),
+      radial-gradient(circle 480px at 28% 18%, rgba(109, 88, 235, 0.17) 0%, transparent 70%),
+      radial-gradient(circle 420px at 72% 42%, rgba(79, 90, 230, 0.12) 0%, transparent 70%),
       radial-gradient(circle 520px at 50% 48%, rgba(124, 92, 240, 0.11) 0%, transparent 70%),
       radial-gradient(circle 520px at 45% 95%, rgba(190, 130, 235, 0.11) 0%, transparent 70%),
       radial-gradient(circle 260px at 88% 12%, rgba(220, 215, 255, 0.06) 0%, transparent 70%);
@@ -134,8 +134,8 @@
       linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 26%),
       rgba(255, 255, 255, 0.025);
     background-blend-mode: luminosity;
-    backdrop-filter: blur(44px) saturate(160%);
-    -webkit-backdrop-filter: blur(44px) saturate(160%);
+    backdrop-filter: blur(44px) saturate(140%);
+    -webkit-backdrop-filter: blur(44px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: var(--radius);
     box-shadow:
@@ -466,7 +466,7 @@
     <p class="lead">The surface system is a single recipe applied at increasing strength: a top-lit white gradient, a translucent tint, heavy backdrop blur with boosted saturation, a hairline border and an inset top edge that catches the light. What you see below is the live CSS — the same declarations that ship in the app.</p>
     <div class="grid3">
       <div class="glass-panel card"><h4>Panel</h4><p class="note">blur 50 · sat 150%<br>rails, drawers, side sheets</p></div>
-      <div class="glass-card card"><h4>Card</h4><p class="note">blur 44 · sat 160%<br>feed items, summaries, lists</p></div>
+      <div class="glass-card card"><h4>Card</h4><p class="note">blur 44 · sat 140%<br>feed items, summaries, lists</p></div>
       <div class="glass-card-strong card"><h4>Card strong</h4><p class="note">blur 52 · sat 170%<br>hero surfaces, dialogs</p></div>
     </div>
     <p class="body">Floating layers that sit above message content (menus, popovers) go near-opaque with an 80px blur, so text never shows through and readability is guaranteed. In the light theme the same panes skip the white overlays — milk reads as fog, not glass — and let the violet background pools show through instead.</p>
