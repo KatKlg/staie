@@ -1,4 +1,12 @@
-const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent'
+// Free-tier daily quotas are per model. If the primary model's quota (or a
+// transient 503 spike) blocks a call, fall back down the chain — slightly
+// older/cheaper models are better than silently serving mock data.
+const MODEL_FALLBACKS = [
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+]
+const apiUrlFor = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 
 const AGENT_PROMPTS = {
   listener: `You are a casual, helpful communication assistant inside a private chat app. The app has different "spaces" for different kinds of sharing. The current space description is provided in the input below. Adapt your analysis to feel natural for that space.
@@ -260,30 +268,47 @@ export async function callGemini(agentKey, payload) {
     return getMockResponse(agentKey, payload)
   }
 
-  const response = await fetch(`${API_URL}?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{
-        parts: [{
-          text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:`,
-        }],
+  const body = JSON.stringify({
+    contents: [{
+      parts: [{
+        text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:`,
       }],
-    }),
+    }],
   })
 
-  if (!response.ok) {
-    const body = await response.text().catch(() => '')
-    throw new Error(`Gemini API ${response.status}: ${body}`)
+  let lastError = null
+  for (const model of MODEL_FALLBACKS) {
+    let response
+    try {
+      response = await fetch(`${apiUrlFor(model)}?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      })
+    } catch (err) {
+      lastError = err
+      continue // network-level failure — try the next model
+    }
+
+    if (response.status === 429 || response.status === 503) {
+      lastError = new Error(`Gemini API ${response.status} on ${model}`)
+      continue // quota exhausted / overload — next model has its own quota
+    }
+    if (!response.ok) {
+      const errBody = await response.text().catch(() => '')
+      throw new Error(`Gemini API ${response.status}: ${errBody}`)
+    }
+
+    const data = await response.json()
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
+    try {
+      return JSON.parse(text.replace(/```json|```/g, '').trim())
+    } catch (parseErr) {
+      throw new Error(`Failed to parse Gemini response: ${parseErr.message}\nRaw: ${text}`)
+    }
   }
 
-  const data = await response.json()
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
-  try {
-    return JSON.parse(text.replace(/```json|```/g, '').trim())
-  } catch (parseErr) {
-    throw new Error(`Failed to parse Gemini response: ${parseErr.message}\nRaw: ${text}`)
-  }
+  throw lastError || new Error('Gemini API: all models unavailable')
 }
 
 function getMockResponse(agentKey, payload) {
