@@ -144,8 +144,8 @@ export default function HomeSpace() {
   }
 
   return (
-    <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 py-10 sm:py-14">
-      <div className="max-w-2xl mx-auto flex flex-col gap-8 sm:gap-10">
+    <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
+      <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-8 sm:gap-10">
         {/* Greeting */}
         <div className="text-center">
           <h1 className="font-display text-4xl sm:text-5xl app-text-primary mb-2">
@@ -310,13 +310,14 @@ export default function HomeSpace() {
           </p>
         )}
 
-        {/* Calls: voice (own-bubble violet glass) + video (accent glass) */}
-        <div className="flex items-start justify-center gap-10 pt-2 pb-4">
+        {/* Calls: last row, pushed to the far bottom of the screen;
+            voice (own-bubble violet glass) + video (accent glass) */}
+        <div className="mt-auto flex items-start justify-center gap-10 pt-6 pb-1">
           <div className="flex flex-col items-center gap-2">
             <button
               onClick={() => handleCall('voice')}
               title="Voice call"
-              className="w-14 h-14 rounded-full app-bubble-glass app-bubble-glass-hover flex items-center justify-center transition-all press-scale"
+              className="w-14 h-14 rounded-full glass-card hover:ring-1 hover:ring-[var(--border-strong)] app-text-primary flex items-center justify-center transition-all press-scale"
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
