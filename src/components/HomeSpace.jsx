@@ -30,14 +30,11 @@ function timeAgo(iso) {
 }
 
 export default function HomeSpace() {
-  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn, togglePeople } =
+  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
     useBridgeStore()
-  const authStatus = useAuthStore((s) => s.status)
   const profile = useAuthStore((s) => s.profile)
   const incomingLinkRequests = useAuthStore((s) => s.incomingLinkRequests)
   const callPhase = useCallStore((s) => s.phase)
-
-  const [demoToast, setDemoToast] = useState(false)
 
   // Incoming link requests addressed to me (link type only — unlink requests
   // are auto-consumed by the listener in lib/partnerLink).
@@ -46,24 +43,9 @@ export default function HomeSpace() {
 
   const handleCall = (type) => {
     if (callPhase !== 'idle') return
-    if (authStatus === 'demo') {
-      setDemoToast(true)
-      return
-    }
-    if (authStatus !== 'signed-in') return
-    if (!profile?.partnerUid) {
-      // No linked partner yet — the People drawer link section is the fix.
-      togglePeople()
-      return
-    }
+    // Demo/unlinked accounts get a UI preview inside startCall.
     startCall(type)
   }
-
-  useEffect(() => {
-    if (!demoToast) return
-    const timer = setTimeout(() => setDemoToast(false), 2600)
-    return () => clearTimeout(timer)
-  }, [demoToast])
 
   const handleAcceptRequest = async () => {
     if (!pendingLinkRequest || requestBusy) return
@@ -340,13 +322,6 @@ export default function HomeSpace() {
           </div>
         </div>
       </div>
-
-      {/* Demo mode: calls are real-account only — honest toast, no fake ring */}
-      {demoToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] glass-card rounded-full px-5 py-2.5 text-[13px] app-text-primary app-shadow-lg float-up whitespace-nowrap">
-          Calls need a linked partner — demo mode is local.
-        </div>
-      )}
     </div>
   )
 }

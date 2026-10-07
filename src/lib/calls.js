@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
 
 const ICE_SERVERS = [
@@ -102,8 +103,12 @@ let pc = null
 let callUnsub = null
 let candidateUnsub = null
 let ringTimer = null
+let iceDisconnectTimer = null
 let activeCallId = null
 let finishing = false
+// Candidates that arrive before the remote description is set must be queued;
+// addIceCandidate rejects (silently, via .catch) without one, losing them.
+let pendingRemoteCandidates = []
 
 function callDocRef(callId) {
   return doc(db, 'calls', callId)
@@ -118,6 +123,7 @@ function teardownPeer() {
   if (candidateUnsub) { candidateUnsub(); candidateUnsub = null }
   if (callUnsub) { callUnsub(); callUnsub = null }
   if (ringTimer) { clearTimeout(ringTimer); ringTimer = null }
+  if (iceDisconnectTimer) { clearTimeout(iceDisconnectTimer); iceDisconnectTimer = null }
   stopTones()
   if (pc) {
     pc.onicecandidate = null
@@ -128,6 +134,16 @@ function teardownPeer() {
   }
   stopLocalMedia()
   activeCallId = null
+  pendingRemoteCandidates = []
+}
+
+function flushPendingCandidates() {
+  if (!pc?.remoteDescription || pendingRemoteCandidates.length === 0) return
+  const queued = pendingRemoteCandidates
+  pendingRemoteCandidates = []
+  for (const cand of queued) {
+    pc.addIceCandidate(cand).catch(() => {})
+  }
 }
 
 // Every exit path lands here: detach everything, then show the brief
@@ -179,26 +195,52 @@ function setupPeer(callId, role) {
 
   pc.onicecandidate = (event) => {
     if (!event.candidate) return
+    dbgLocalCands += 1
     const sub = role === 'caller' ? 'callerCandidates' : 'calleeCandidates'
-    addDoc(collection(db, 'calls', callId, sub), event.candidate.toJSON()).catch(() => {})
+    addDoc(collection(db, 'calls', callId, sub), event.candidate.toJSON()).catch(() => { dbgLocalCands -= 1 })
   }
 
   pc.oniceconnectionstatechange = () => {
-    if (pc?.iceConnectionState === 'failed' || pc?.iceConnectionState === 'disconnected') {
+    // 'disconnected' is often a transient network flap — give it a grace
+    // window to recover; 'failed' is terminal.
+    if (pc?.iceConnectionState === 'failed') {
       if (activeCallId) markCallState(activeCallId, 'ended')
       finish('ended')
+      return
+    }
+    if (pc?.iceConnectionState === 'disconnected') {
+      if (iceDisconnectTimer) clearTimeout(iceDisconnectTimer)
+      iceDisconnectTimer = setTimeout(() => {
+        if (pc?.iceConnectionState === 'disconnected' || pc?.iceConnectionState === 'failed') {
+          if (activeCallId) markCallState(activeCallId, 'ended')
+          finish('ended')
+        }
+      }, 5000)
+      return
+    }
+    if (iceDisconnectTimer) {
+      clearTimeout(iceDisconnectTimer)
+      iceDisconnectTimer = null
     }
   }
 
   // Watch the other side's candidates.
   const otherSub = role === 'caller' ? 'calleeCandidates' : 'callerCandidates'
+  dbgLocalCands = 0
+  dbgRemoteCands = 0
+  pendingRemoteCandidates = []
   candidateUnsub = onSnapshot(
     collection(db, 'calls', callId, otherSub),
     (snap) => {
       for (const change of snap.docChanges()) {
         if (change.type !== 'added') continue
-        const data = change.doc.data()
-        pc?.addIceCandidate(new RTCIceCandidate(data)).catch(() => {})
+        dbgRemoteCands += 1
+        const cand = new RTCIceCandidate(change.doc.data())
+        if (pc?.remoteDescription) {
+          pc.addIceCandidate(cand).catch(() => {})
+        } else {
+          pendingRemoteCandidates.push(cand)
+        }
       }
     },
     (err) => console.error('[calls] candidate listener error', err)
@@ -217,6 +259,7 @@ function watchCall(callId, role, { onAnswer } = {}) {
       if (role === 'caller' && data.answer && pc && !pc.currentRemoteDescription) {
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer))
+          flushPendingCandidates()
         } catch (err) {
           console.error('[calls] setRemoteDescription failed', err)
         }
@@ -241,13 +284,49 @@ function watchCall(callId, role, { onAnswer } = {}) {
 
 // ---- Public API ----
 
-export async function startCall(type) {
-  const { user, profile } = useAuthStore.getState()
+// Demo accounts (kat/alex) stay unlinked on purpose, so no real call can be
+// placed. Show the outgoing-call UI as a visual preview instead: no Firestore
+// call doc, no peer connection — just the ringing screen until cancelled.
+function previewPartnerName(demoMode, profile) {
+  if (demoMode) {
+    const s = useBridgeStore.getState()
+    const other = s.participants?.find((p) => p.id !== s.currentUserId)
+    if (other?.name) return other.name
+  }
+  return profile?.partnerName || profile?.partnerUsername || 'Partner'
+}
+
+async function startPreviewCall(type, demoMode, profile) {
   const store = useCallStore.getState()
-  if (!user?.uid || store.phase !== 'idle') return
-  if (!profile?.partnerUid) {
-    store.setCall({ error: 'Link your partner first.', phase: 'ended', endReason: 'error' })
-    return
+  store.setCall({
+    phase: 'outgoing',
+    callType: type,
+    callId: null,
+    remoteName: previewPartnerName(demoMode, profile),
+    error: null,
+    endReason: null,
+  })
+  startRingback()
+  // Real local camera makes the video preview's PiP honest; the preview
+  // still works (avatar only) if permission is denied.
+  if (type === 'video') {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+      if (useCallStore.getState().phase === 'outgoing' && !useCallStore.getState().callId) {
+        useCallStore.getState().setCall({ localStream: stream })
+      } else {
+        stream.getTracks().forEach((t) => t.stop())
+      }
+    } catch { /* preview without camera */ }
+  }
+}
+
+export async function startCall(type) {
+  const { user, profile, demoMode } = useAuthStore.getState()
+  const store = useCallStore.getState()
+  if (store.phase !== 'idle') return
+  if (demoMode || !user?.uid || !profile?.partnerUid) {
+    return startPreviewCall(type, demoMode, profile)
   }
 
   store.setCall({
@@ -338,6 +417,7 @@ export async function acceptCall() {
     if (!data?.offer) throw new Error('Call offer is missing.')
 
     await pc.setRemoteDescription(new RTCSessionDescription(data.offer))
+    flushPendingCandidates()
     const answer = await pc.createAnswer()
     await pc.setLocalDescription(answer)
     await updateDoc(callDocRef(callId), {
@@ -430,8 +510,11 @@ export function listenIncomingCalls(uid) {
         if (change.type === 'modified' || change.type === 'removed') {
           const current = useCallStore.getState()
           if (current.phase === 'incoming' && current.callId === change.doc.id) {
-            const state = change.type === 'removed' ? 'ended' : data.state
-            if (state !== 'ringing') {
+            // 'removed' here only means the doc left the `ringing` query —
+            // which is exactly what answering it ourselves does. Read the
+            // actual state; only terminal states dismiss the overlay.
+            const state = data.state
+            if (state !== 'ringing' && state !== 'active') {
               finish(state === 'missed' ? 'missed' : state === 'declined' ? 'declined' : 'ended')
             }
           }
@@ -440,4 +523,30 @@ export function listenIncomingCalls(uid) {
     },
     (err) => console.error('[calls] incoming listener error', err)
   )
+}
+
+// Dev-only handle for automated tests: peer connection + track internals.
+let dbgLocalCands = 0
+let dbgRemoteCands = 0
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  window.__callDebug = () => ({
+    ice: pc?.iceConnectionState ?? null,
+    conn: pc?.connectionState ?? null,
+    signaling: pc?.signalingState ?? null,
+    gathering: pc?.iceGatheringState ?? null,
+    localCands: dbgLocalCands,
+    remoteCands: dbgRemoteCands,
+    senders: pc?.getSenders().map((s) => ({ kind: s.track?.kind, enabled: s.track?.enabled, state: s.track?.readyState })) ?? null,
+    receivers: pc?.getReceivers().map((r) => ({ kind: r.track?.kind, muted: r.track?.muted, state: r.track?.readyState })) ?? null,
+  })
+  window.__callPairs = async () => {
+    if (!pc) return null
+    const pairs = []
+    ;(await pc.getStats()).forEach((s) => {
+      if (s.type === 'candidate-pair') pairs.push({ state: s.state, reqSent: s.requestsSent, reqRecv: s.requestsReceived, resSent: s.responsesSent, resRecv: s.responsesReceived })
+      if (s.type === 'remote-candidate') pairs.push({ remote: { type: s.candidateType, proto: s.protocol, addr: s.address, port: s.port } })
+      if (s.type === 'local-candidate') pairs.push({ local: { type: s.candidateType, proto: s.protocol, addr: s.address, port: s.port } })
+    })
+    return pairs
+  }
 }

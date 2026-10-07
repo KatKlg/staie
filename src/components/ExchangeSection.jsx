@@ -55,17 +55,6 @@ export default function ExchangeSection() {
 
   const [tab, setTab] = useState('inbox')
 
-  if (!partner) {
-    return (
-      <section className="rounded-[var(--radius-lg)] glass-card p-4 sm:p-5">
-        <div className="font-display text-[16px] sm:text-[17px] app-text-primary mb-2">The Exchange</div>
-        <p className="text-[13px] app-text-secondary text-center py-4">
-          Diamonds, asks, and counter-offers unlock when your partner joins.
-        </p>
-      </section>
-    )
-  }
-
   const incoming = useMemo(
     () => exchanges
       .filter((e) => e.toId === currentUserId && ['pending', 'accepted'].includes(e.status))
@@ -79,6 +68,19 @@ export default function ExchangeSection() {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
     [exchanges, currentUserId]
   )
+
+  // NOTE: early return stays below the hooks — a partner linking mid-session
+  // flips this branch, and hooks before/after must stay in the same order.
+  if (!partner) {
+    return (
+      <section className="rounded-[var(--radius-lg)] glass-card p-4 sm:p-5">
+        <div className="font-display text-[16px] sm:text-[17px] app-text-primary mb-2">The Exchange</div>
+        <p className="text-[13px] app-text-secondary text-center py-4">
+          Diamonds, asks, and counter-offers unlock when your partner joins.
+        </p>
+      </section>
+    )
+  }
 
   const actionableCount = incoming.filter((e) => e.status === 'pending').length
 

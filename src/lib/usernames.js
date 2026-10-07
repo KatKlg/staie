@@ -2,7 +2,7 @@
 // username, which is how partners find and link each other.
 //
 // Layout:
-//   usernames/{username}        { uid }                 — uniqueness + lookup
+//   usernames/{username}        { uid, displayName }    — uniqueness + lookup
 //   users/{uid}/meta/profile    { username, displayName, ... }
 
 import {
@@ -60,7 +60,7 @@ export async function claimUsername(raw, displayName) {
     if (existing.exists() && existing.data().uid !== uid) {
       throw new Error('That username is taken.')
     }
-    tx.set(usernameRef, { uid })
+    tx.set(usernameRef, { uid, displayName: name })
     tx.set(
       profileRef(uid),
       { username, displayName: name, updatedAt: serverTimestamp() },

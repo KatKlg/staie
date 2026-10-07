@@ -34,3 +34,8 @@ export const useCallStore = create((set) => ({
     error: null,
   }),
 }))
+
+// Dev-only handle for automated tests and debugging.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  window.__useCallStore = useCallStore
+}

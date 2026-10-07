@@ -43,9 +43,11 @@ export default function App() {
         const { fetchProfile } = await import('./lib/usernames')
         const { listenProfile, listenIncomingLinkRequests, listenOutgoingLinkRequests } = await import('./lib/partnerLink')
         const { listenIncomingCalls } = await import('./lib/calls')
-        const loaded = await fetchProfile(authUid).catch(() => null)
-        if (cancelled) return
-        useAuthStore.getState().setProfile(loaded)
+        const loaded = await fetchProfile(authUid).catch(() => undefined)
+        if (cancelled || loaded === undefined) return
+        // No profile doc yet (fresh account) -> {} so the username gate opens;
+        // `null` is reserved for "not loaded yet".
+        useAuthStore.getState().setProfile(loaded || {})
         unsubs = [
           listenProfile(authUid),
           listenIncomingLinkRequests(authUid, {

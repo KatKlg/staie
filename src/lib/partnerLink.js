@@ -24,7 +24,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
-import { lookupUsername, fetchProfile, profileRef, saveProfileFields } from './usernames'
+import { lookupUsername, profileRef, saveProfileFields } from './usernames'
 
 function linkRequestsCol() {
   return collection(db, 'linkRequests')
@@ -49,7 +49,6 @@ export async function sendLinkRequest(rawUsername) {
 
   const hit = await lookupUsername(target)
   if (!hit?.uid) throw new Error('No staie account with that username.')
-  const targetProfile = await fetchProfile(hit.uid)
 
   await addDoc(linkRequestsCol(), {
     fromUid: me.uid,
@@ -57,7 +56,7 @@ export async function sendLinkRequest(rawUsername) {
     fromName: me.name,
     toUid: hit.uid,
     toUsername: target,
-    toName: targetProfile?.displayName || target,
+    toName: hit.displayName || target,
     type: 'link',
     status: 'pending',
     createdAt: serverTimestamp(),
