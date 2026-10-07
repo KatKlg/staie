@@ -8,6 +8,26 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Shared couple room: both linked accounts read/write the whole tree.
+    // The room doc holds an immutable two-member list; membership gates
+    // everything below it.
+    match /rooms/{roomId} {
+      // get is open to any signed-in user so the bootstrap existence check
+      // works on a not-yet-created room; the doc only lists member uids.
+      // Rooms are never listable.
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members.hasAll([request.auth.uid]);
+      allow update, delete: if false;
+
+      match /{document=**} {
+        allow read, write: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.members;
+      }
+    }
+
     // Username registry: readable for partner lookup; a claim writes your own
     // uid exactly once (create implies the doc does not exist yet).
     match /usernames/{username} {

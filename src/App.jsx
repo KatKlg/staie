@@ -71,6 +71,16 @@ export default function App() {
   // Reflect the linked partner as a real participant so Home/People show them.
   const partnerUid = profile?.partnerUid || null
   const prevPartnerRef = useRef(null)
+
+  // Move the sync target between the solo tree and the shared couple room as
+  // the partner link resolves or changes (link/unlink). No-op when unchanged.
+  useEffect(() => {
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid || profile === null) return
+    import('./lib/firestoreSync')
+      .then(({ ensureSyncTarget }) => ensureSyncTarget(authUid, authUser?.email || '', partnerUid))
+      .catch((err) => console.error('[app] sync retarget failed', err))
+  }, [authStatus, dataStatus, authUid, authUser?.email, partnerUid, profile === null])
+
   useEffect(() => {
     if (authStatus !== 'signed-in') return
     if (partnerUid) {

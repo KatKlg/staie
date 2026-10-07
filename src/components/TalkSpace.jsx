@@ -1,4 +1,5 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { useAuthStore } from '../stores/useAuthStore'
 import MessageBubble from './MessageBubble'
 import KeyboardToolbar from './KeyboardToolbar'
 import ThoughtLab from './ThoughtLab'
@@ -10,6 +11,7 @@ import ThreadManagerDrawer from './ThreadManagerDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { mediaLimitError, uploadChatMedia } from '../lib/mediaUpload'
 
 export default function TalkSpace({ hideComposer = false }) {
   const {
@@ -52,6 +54,15 @@ export default function TalkSpace({ hideComposer = false }) {
   const [moveDrawerOpen, setMoveDrawerOpen] = useState(false)
   const [threadManagerOpen, setThreadManagerOpen] = useState(false)
   const [threadMenu, setThreadMenu] = useState(null)
+  const [mediaError, setMediaError] = useState(null)
+  const authStatus = useAuthStore((s) => s.status)
+  const authUser = useAuthStore((s) => s.user)
+
+  useEffect(() => {
+    if (!mediaError) return
+    const timer = setTimeout(() => setMediaError(null), 5000)
+    return () => clearTimeout(timer)
+  }, [mediaError])
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const selectedThread = threads.find((t) => t.id === selectedThreadId && t.spaceId === selectedSpaceId)
@@ -103,13 +114,33 @@ export default function TalkSpace({ hideComposer = false }) {
   }
 
   const sendVoiceNote = async ({ blob, transcript, durationSeconds }) => {
-    const url = URL.createObjectURL(blob)
+    let mediaUrl = URL.createObjectURL(blob)
+    let mediaType = blob.type || 'audio/webm'
+    let storagePath = null
+
+    if (authStatus === 'signed-in') {
+      try {
+        const ext = mediaType.includes('mp4') || mediaType.includes('m4a') ? 'm4a' : 'webm'
+        const file = new File([blob], `voice-note.${ext}`, { type: mediaType })
+        const uploaded = await uploadChatMedia(file, authUser.uid)
+        URL.revokeObjectURL(mediaUrl)
+        mediaUrl = uploaded.url
+        mediaType = uploaded.mediaType
+        storagePath = uploaded.storagePath
+      } catch (err) {
+        console.error('Voice note upload failed:', err)
+        setMediaError(err?.message || 'Could not upload the voice note. Try again.')
+        return
+      }
+    }
+
     const payload = createTurnBase({
       kind: 'voice',
       text: transcript || '[Voice note]',
       transcript: transcript || '[Voice note — transcription pending]',
-      mediaUrl: url,
-      mediaType: blob.type || 'audio/webm',
+      mediaUrl,
+      mediaType,
+      storagePath,
       durationSeconds,
     })
 
@@ -133,29 +164,53 @@ export default function TalkSpace({ hideComposer = false }) {
     const files = Array.from(e.target.files || [])
     if (files.length === 0) return
 
-    // TODO: upload files to Firebase Storage once Firebase is wired; object URLs do not survive reloads.
-    const newItems = files
-      .filter((file) => file.type.startsWith('image/') || file.type.startsWith('video/'))
-      .map((file) => ({
+    const accepted = []
+    for (const file of files) {
+      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) continue
+      const limitError = mediaLimitError(file.type, file.size)
+      if (limitError) {
+        setMediaError(limitError)
+        continue
+      }
+      accepted.push({
         id: crypto.randomUUID(),
         url: URL.createObjectURL(file),
         file,
         kind: file.type.startsWith('video/') ? 'video' : 'image',
-      }))
+      })
+    }
 
     // Attach to the thread that was selected when the user picked the files
-    addPendingMedia(selectedThread?.id ?? null, newItems)
+    if (accepted.length > 0) addPendingMedia(selectedThread?.id ?? null, accepted)
     e.target.value = ''
   }
 
   const sendMediaItem = async (item, caption = '') => {
     const text = caption.trim()
+    let mediaUrl = item.url
+    let mediaType = item.file.type
+    let storagePath = null
+
+    if (authStatus === 'signed-in') {
+      try {
+        const uploaded = await uploadChatMedia(item.file, authUser.uid)
+        mediaUrl = uploaded.url
+        mediaType = uploaded.mediaType
+        storagePath = uploaded.storagePath
+      } catch (err) {
+        console.error('Media upload failed:', err)
+        setMediaError(err?.message || 'Could not upload. Try again.')
+        throw err // abort the batch; the staged items stay so the user can retry
+      }
+    }
+
     const payload = createTurnBase({
       kind: item.kind,
       text,
-      mediaUrl: item.url,
+      mediaUrl,
       filename: item.file.name || item.kind,
-      mediaType: item.file.type,
+      mediaType,
+      storagePath,
     })
 
     const turn = addTurn(payload)
@@ -188,9 +243,12 @@ export default function TalkSpace({ hideComposer = false }) {
           const caption = i === 0 ? text : ''
           await sendMediaItem(item, caption)
         }
-      } finally {
+        // Only on success — a failed upload keeps the staged items for retry.
         clearPendingMedia(sendThreadId)
         clearInput()
+      } catch {
+        // Already surfaced via setMediaError inside sendMediaItem.
+      } finally {
         setSending(false)
       }
       return
@@ -371,6 +429,11 @@ export default function TalkSpace({ hideComposer = false }) {
             </div>
 
             <div className="glass-card rounded-[32px] p-1.5 sm:p-2 transition-all focus-within:ring-1 focus-within:ring-[var(--accent)]/40 focus-within:app-shadow-xl">
+              {mediaError && (
+                <div className="px-3 pt-2 pb-1 text-[12px] text-rose-500">
+                  {mediaError}
+                </div>
+              )}
               {pendingForThread.length > 0 && (
                 <div className="flex items-center gap-2 px-2 pt-1.5 pb-2 overflow-x-auto app-scrollbar">
                   <span className="text-[11px] app-text-meta whitespace-nowrap">Adding to {currentSpace?.name}:</span>

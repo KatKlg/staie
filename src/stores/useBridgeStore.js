@@ -828,7 +828,7 @@ export const useBridgeStore = create(
   })),
 
   // ---- Firestore sync (signed-in accounts only; demo mode never calls these) ----
-  hydrateFromRemote: ({ threads, turns, memory, config }) => set((s) => ({
+  hydrateFromRemote: ({ threads, turns, memory, config, asUserId }) => set((s) => ({
     threads: threads ?? [],
     turns: turns ?? [],
     sharedNotes: memory?.sharedNotes ?? [],
@@ -837,7 +837,11 @@ export const useBridgeStore = create(
     spaces: config?.spaces ?? s.spaces,
     conversationName: config?.conversationName ?? s.conversationName,
     participants: config?.participants ?? s.participants,
-    currentUserId: config?.participants?.[0]?.id ?? s.currentUserId,
+    // In a shared room the creator is participants[0]; the partner hydrating
+    // the same room must still be themselves.
+    currentUserId: (asUserId && config?.participants?.some((p) => p.id === asUserId))
+      ? asUserId
+      : config?.participants?.[0]?.id ?? s.currentUserId,
     activeSpace: 'home',
     activeView: 'talk',
     selectedTurnId: null,

@@ -6,16 +6,21 @@ const { getMessaging } = require('firebase-admin/messaging')
 initializeApp()
 const db = getFirestore()
 
-// Notifications fan out from the author's own tree: config.participants holds
-// the linked accounts (real uids). Demo ids ('kat', 'alex') simply have no
-// push doc, so nothing sends.
+// Notifications fan out from the couple's shared room: rooms/{roomId}/meta/config
+// holds both participants (real uids) and rooms/{roomId} holds { members }.
+// Recipients are the room members minus the author.
 //
 // Messages are data-only: the app's StaieMessagingService renders the banner
 // itself (custom coloured large icon, per-type channel, replace-per-room),
 // which the FCM SDK's auto-render of notification payloads can't do.
 
-async function participantsOf(uid) {
-  const snap = await db.doc(`users/${uid}/meta/config`).get()
+async function membersOf(roomId) {
+  const snap = await db.doc(`rooms/${roomId}`).get()
+  return snap.exists ? snap.data().members || [] : []
+}
+
+async function participantsOf(roomId) {
+  const snap = await db.doc(`rooms/${roomId}/meta/config`).get()
   return snap.exists ? snap.data().participants || [] : []
 }
 
@@ -65,24 +70,28 @@ async function notify(uids, notification, data) {
 
 // ---- New message ----
 
-exports.notifyNewMessage = onDocumentCreated({ document: 'users/{uid}/turns/{turnId}', region: 'europe-west1' }, async (event) => {
+exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{turnId}', region: 'europe-west1' }, async (event) => {
   const turn = event.data?.data()
   if (!turn) return
-  const configSnap = await db.doc(`users/${event.params.uid}/meta/config`).get()
-  const config = configSnap.exists ? configSnap.data() : {}
-  const participants = config.participants || []
-  const recipients = participants.filter((p) => p.id && p.id !== turn.user).map((p) => p.id)
+  const roomId = event.params.roomId
+  const participants = await participantsOf(roomId)
+  const members = await membersOf(roomId)
+  const recipients = members.filter((id) => id && id !== turn.user)
   if (recipients.length === 0) return
 
-  const room = (config.spaces || []).find((s) => s.id === turn.spaceId)?.name
+  const configSnap = await db.doc(`rooms/${roomId}/meta/config`).get()
+  const spaces = configSnap.exists ? configSnap.data().spaces || [] : []
+  const room = spaces.find((s) => s.id === turn.spaceId)?.name
   const sender = nameOf(participants, turn.user)
   const body = turn.text
     ? turn.text.slice(0, 120)
-    : turn.mediaType === 'image'
+    : (turn.mediaType || '').startsWith('image/')
       ? '📷 Photo'
-      : turn.mediaType === 'audio'
-        ? '🎤 Voice message'
-        : 'Sent you something'
+      : (turn.mediaType || '').startsWith('video/')
+        ? '🎬 Video'
+        : (turn.mediaType || '').startsWith('audio/')
+          ? '🎤 Voice message'
+          : 'Sent you something'
 
   await notify(
     recipients,
@@ -93,12 +102,12 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'users/{uid}/turns/{tur
 
 // ---- Exchange: new ask for you / your ask completed ----
 
-exports.notifyExchange = onDocumentUpdated({ document: 'users/{uid}/meta/exchange', region: 'europe-west1' }, async (event) => {
+exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exchange', region: 'europe-west1' }, async (event) => {
   const before = event.data?.before.data()?.exchanges || []
   const after = event.data?.after.data()?.exchanges || []
   if (after.length === 0) return
 
-  const participants = await participantsOf(event.params.uid)
+  const participants = await participantsOf(event.params.roomId)
   const beforeById = new Map(before.map((e) => [e.id, e]))
   const jobs = []
 
@@ -128,12 +137,12 @@ exports.notifyExchange = onDocumentUpdated({ document: 'users/{uid}/meta/exchang
 
 // ---- Time capsule sealed for you ----
 
-exports.notifyCapsule = onDocumentUpdated({ document: 'users/{uid}/meta/capsules', region: 'europe-west1' }, async (event) => {
+exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsules', region: 'europe-west1' }, async (event) => {
   const before = event.data?.before.data()?.capsules || []
   const after = event.data?.after.data()?.capsules || []
   if (after.length === 0) return
 
-  const participants = await participantsOf(event.params.uid)
+  const participants = await participantsOf(event.params.roomId)
   const beforeIds = new Set(before.map((c) => c.id))
   const jobs = []
 

@@ -4,17 +4,19 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  serverTimestamp,
   setDoc,
   writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeStore'
 import { playNotifSound } from './notifSounds'
 
 // Two-way sync between Firestore and the bridge store. Only runs for signed-in
 // accounts; demo mode never touches this module.
 //
-// Layout:
+// Layout (solo workspace, unlinked account):
 //   users/{uid}/threads/{threadId}
 //   users/{uid}/turns/{turnId}
 //   users/{uid}/meta/memory   { sharedNotes, learnings, frameworks }
@@ -22,7 +24,13 @@ import { playNotifSound } from './notifSounds'
 //   users/{uid}/meta/play     { date, question, deck, nudges }
 //   users/{uid}/meta/exchange { tokenBalances, exchanges, exchangeSuggestions, lastAllowanceWeek, declineAllowance }
 //   users/{uid}/meta/capsules { capsules }
-//   users/{uid}/meta/notifications { feedReadAt, spaceVisitedAt, prefs }
+//
+// Layout (linked couple): the same tree under rooms/{coupleId}/ where
+// coupleId = the two uids sorted and joined. rooms/{coupleId} itself holds
+// { members: [uidA, uidB] } and is immutable after creation.
+//
+// meta/notifications (feedReadAt, spaceVisitedAt, prefs) is personal read/UI
+// state and stays under users/{uid}/ in both modes.
 //
 // Loop prevention: `lastSynced` holds the JSON of every doc as we last saw it
 // (locally written or remotely received). Local pushes and remote snapshots both
@@ -32,6 +40,8 @@ let unsubscribers = []
 let debounceTimer = null
 let applyingRemote = false
 let activeUid = null
+let activePartnerUid = null
+let activeTarget = null
 
 const lastSynced = {
   threads: new Map(),
@@ -61,7 +71,8 @@ function cleanForWrite(obj) {
   return JSON.parse(JSON.stringify(obj))
 }
 
-// blob: object URLs are local-only until file upload is wired; strip them.
+// blob: object URLs are local-only (demo mode never syncs, and a failed upload
+// should never reach Firestore); strip them so a blob can never be persisted.
 function sanitizeTurn(t) {
   if (t.mediaUrl && typeof t.mediaUrl === 'string' && t.mediaUrl.startsWith('blob:')) {
     const { mediaUrl, filename, mediaType, ...rest } = t
@@ -70,8 +81,34 @@ function sanitizeTurn(t) {
   return t
 }
 
-function refs(uid) {
+// Deterministic room id for a pair of accounts — both sides compute the same
+// id without a round trip.
+export function coupleIdFor(uidA, uidB) {
+  return [uidA, uidB].sort().join('_')
+}
+
+function refs(uid, partnerUid) {
+  if (partnerUid) {
+    const roomId = coupleIdFor(uid, partnerUid)
+    return {
+      target: `rooms/${roomId}`,
+      roomId,
+      roomDoc: doc(db, 'rooms', roomId),
+      threads: collection(db, 'rooms', roomId, 'threads'),
+      turns: collection(db, 'rooms', roomId, 'turns'),
+      memory: doc(db, 'rooms', roomId, 'meta', 'memory'),
+      config: doc(db, 'rooms', roomId, 'meta', 'config'),
+      play: doc(db, 'rooms', roomId, 'meta', 'play'),
+      exchange: doc(db, 'rooms', roomId, 'meta', 'exchange'),
+      capsules: doc(db, 'rooms', roomId, 'meta', 'capsules'),
+      // Personal read/notification state stays in the user's own tree.
+      notif: doc(db, 'users', uid, 'meta', 'notifications'),
+    }
+  }
   return {
+    target: `users/${uid}`,
+    roomId: null,
+    roomDoc: null,
     threads: collection(db, 'users', uid, 'threads'),
     turns: collection(db, 'users', uid, 'turns'),
     memory: doc(db, 'users', uid, 'meta', 'memory'),
@@ -145,10 +182,25 @@ function nameFromEmail(email) {
   return prefix.charAt(0).toUpperCase() + prefix.slice(1)
 }
 
-export async function startSync(uid, email) {
+export async function startSync(uid, email, partnerUid = null) {
   stopSync()
   activeUid = uid
-  const r = refs(uid)
+  activePartnerUid = partnerUid
+  const r = refs(uid, partnerUid)
+  activeTarget = r.target
+
+  if (r.roomId) {
+    // First linker creates the room doc; the member list is immutable and
+    // gates every rule below it. Both sides compute the same sorted list, so
+    // a simultaneous create writes identical content.
+    const roomSnap = await getDoc(r.roomDoc)
+    if (!roomSnap.exists()) {
+      await setDoc(r.roomDoc, {
+        members: [uid, partnerUid].sort(),
+        createdAt: serverTimestamp(),
+      })
+    }
+  }
 
   const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap] = await Promise.all([
     getDocs(r.threads),
@@ -162,14 +214,24 @@ export async function startSync(uid, email) {
   ])
 
   if (!configSnap.exists()) {
-    // Brand-new account: empty workspace with default spaces and frameworks.
+    // Brand-new workspace: default spaces and frameworks. In a room, both
+    // partners are participants from the start.
+    const profile = useAuthStore.getState().profile
+    const myName = profile?.displayName || profile?.username || nameFromEmail(email)
+    const partnerName = profile?.partnerName || profile?.partnerUsername || 'Partner'
+    const participants = partnerUid
+      ? [
+          { id: uid, name: myName, initial: myName.charAt(0).toUpperCase() },
+          { id: partnerUid, name: partnerName, initial: partnerName.charAt(0).toUpperCase() },
+        ]
+      : [{ id: uid, name: myName, initial: myName.charAt(0).toUpperCase() }]
     const config = {
       spaces: seedSpaces,
       conversationName: 'staie',
-      participants: [{ id: uid, name: nameFromEmail(email), initial: nameFromEmail(email).charAt(0) }],
+      participants,
     }
     const memory = { sharedNotes: [], learnings: [], frameworks: seedFrameworks }
-    useBridgeStore.getState().hydrateFromRemote({ threads: [], turns: [], memory, config })
+    useBridgeStore.getState().hydrateFromRemote({ threads: [], turns: [], memory, config, asUserId: uid })
     await setDoc(r.config, cleanForWrite(config))
     await setDoc(r.memory, cleanForWrite(memory))
   } else {
@@ -178,6 +240,7 @@ export async function startSync(uid, email) {
       turns: turnsSnap.docs.map((d) => d.data()),
       memory: memorySnap.exists() ? memorySnap.data() : null,
       config: configSnap.data(),
+      asUserId: uid,
     })
   }
 
@@ -221,7 +284,7 @@ function startPushSubscription(uid) {
 async function pushLocalChanges(uid) {
   if (applyingRemote || activeUid !== uid) return
   const s = useBridgeStore.getState()
-  const r = refs(uid)
+  const r = refs(uid, activePartnerUid)
   const batch = writeBatch(db)
   let writes = 0
 
@@ -307,7 +370,7 @@ async function pushLocalChanges(uid) {
 }
 
 function startRemoteListeners(uid) {
-  const r = refs(uid)
+  const r = refs(uid, activePartnerUid)
 
   const listenCollection = (ref, registry, sanitize, apply) => {
     unsubscribers.push(
@@ -392,5 +455,16 @@ export function stopSync() {
   unsubscribers = []
   applyingRemote = false
   activeUid = null
+  activePartnerUid = null
+  activeTarget = null
   resetLastSynced()
+}
+
+// Restarts sync only when the link state actually changed the target tree
+// (solo users/{uid} ↔ shared rooms/{coupleId}). Called when the profile's
+// partnerUid resolves or changes (link/unlink).
+export async function ensureSyncTarget(uid, email, partnerUid) {
+  const target = refs(uid, partnerUid).target
+  if (target === activeTarget) return
+  await startSync(uid, email, partnerUid)
 }
