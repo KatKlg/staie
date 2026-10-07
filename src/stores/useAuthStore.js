@@ -10,6 +10,8 @@ import { auth } from '../lib/firebase'
 
 // status: 'loading' | 'signed-out' | 'demo' | 'signed-in'
 // dataStatus: 'idle' | 'loading' | 'ready' — Firestore hydration for signed-in users
+// profile: users/{uid}/meta/profile — username + partner link fields (null until loaded)
+// incomingLinkRequests / outgoingLinkRequests: live linkRequests docs involving me
 export const useAuthStore = create(
   persist(
     (set, get) => ({
@@ -17,6 +19,13 @@ export const useAuthStore = create(
       dataStatus: 'idle',
       user: null,
       demoMode: false,
+      profile: null,
+      incomingLinkRequests: [],
+      outgoingLinkRequests: [],
+
+      setProfile: (profile) => set({ profile }),
+      setIncomingLinkRequests: (requests) => set({ incomingLinkRequests: requests }),
+      setOutgoingLinkRequests: (requests) => set({ outgoingLinkRequests: requests }),
 
       signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
       signUp: (email, password) => createUserWithEmailAndPassword(auth, email, password),
@@ -75,8 +84,8 @@ onAuthStateChanged(auth, async (user) => {
   stopSync()
 
   if (useAuthStore.getState().demoMode) {
-    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle' })
+    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle', profile: null, incomingLinkRequests: [], outgoingLinkRequests: [] })
   } else {
-    useAuthStore.setState({ status: 'signed-out', user: null, dataStatus: 'idle' })
+    useAuthStore.setState({ status: 'signed-out', user: null, dataStatus: 'idle', profile: null, incomingLinkRequests: [], outgoingLinkRequests: [] })
   }
 })

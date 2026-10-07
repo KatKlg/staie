@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { useAuthStore } from '../stores/useAuthStore'
+import { useCallStore } from '../stores/useCallStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { ensureDailyPlay } from '../lib/playGenerator'
+import { startCall } from '../lib/calls'
+import { acceptLinkRequest, declineLinkRequest } from '../lib/partnerLink'
 import NudgeBar from './NudgeBar'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
@@ -26,8 +30,60 @@ function timeAgo(iso) {
 }
 
 export default function HomeSpace() {
-  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
+  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn, togglePeople } =
     useBridgeStore()
+  const authStatus = useAuthStore((s) => s.status)
+  const profile = useAuthStore((s) => s.profile)
+  const incomingLinkRequests = useAuthStore((s) => s.incomingLinkRequests)
+  const callPhase = useCallStore((s) => s.phase)
+
+  const [demoToast, setDemoToast] = useState(false)
+
+  // Incoming link requests addressed to me (link type only — unlink requests
+  // are auto-consumed by the listener in lib/partnerLink).
+  const pendingLinkRequest = (incomingLinkRequests || []).find((r) => r.type === 'link')
+  const [requestBusy, setRequestBusy] = useState(false)
+
+  const handleCall = (type) => {
+    if (callPhase !== 'idle') return
+    if (authStatus === 'demo') {
+      setDemoToast(true)
+      return
+    }
+    if (authStatus !== 'signed-in') return
+    if (!profile?.partnerUid) {
+      // No linked partner yet — the People drawer link section is the fix.
+      togglePeople()
+      return
+    }
+    startCall(type)
+  }
+
+  useEffect(() => {
+    if (!demoToast) return
+    const timer = setTimeout(() => setDemoToast(false), 2600)
+    return () => clearTimeout(timer)
+  }, [demoToast])
+
+  const handleAcceptRequest = async () => {
+    if (!pendingLinkRequest || requestBusy) return
+    setRequestBusy(true)
+    try {
+      await acceptLinkRequest(pendingLinkRequest)
+    } finally {
+      setRequestBusy(false)
+    }
+  }
+
+  const handleDeclineRequest = async () => {
+    if (!pendingLinkRequest || requestBusy) return
+    setRequestBusy(true)
+    try {
+      await declineLinkRequest(pendingLinkRequest)
+    } finally {
+      setRequestBusy(false)
+    }
+  }
 
   useEffect(() => {
     ensureDailyPlay()
@@ -102,6 +158,39 @@ export default function HomeSpace() {
 
         {/* Playful one-tap nudges */}
         <NudgeBar />
+
+        {/* Incoming partner-link request */}
+        {pendingLinkRequest && (
+          <div className="glass-card rounded-[var(--radius-lg)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 panel-scale">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
+                {(pendingLinkRequest.fromName || '?').charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-[15px] app-text-primary truncate">
+                  {pendingLinkRequest.fromName} wants to link with you
+                </div>
+                <div className="text-[12px] app-text-meta truncate">@{pendingLinkRequest.fromUsername}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                onClick={handleAcceptRequest}
+                disabled={requestBusy}
+                className="px-4 py-2 rounded-full text-[13px] font-medium app-accent-bg app-accent-hover-bg disabled:opacity-50 app-shadow-sm transition-all press-scale"
+              >
+                Accept
+              </button>
+              <button
+                onClick={handleDeclineRequest}
+                disabled={requestBusy}
+                className="px-4 py-2 rounded-full text-[13px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary disabled:opacity-50 transition-all press-scale"
+              >
+                Decline
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Moments: latest nudges between you */}
         {recentNudges.length > 0 && (
@@ -220,7 +309,43 @@ export default function HomeSpace() {
             This is where the two of you will play — invite your partner to unlock it fully.
           </p>
         )}
+
+        {/* Calls: voice (own-bubble violet glass) + video (accent glass) */}
+        <div className="flex items-start justify-center gap-10 pt-2 pb-4">
+          <div className="flex flex-col items-center gap-2">
+            <button
+              onClick={() => handleCall('voice')}
+              title="Voice call"
+              className="w-14 h-14 rounded-full app-bubble-glass app-bubble-glass-hover flex items-center justify-center transition-all press-scale"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </button>
+            <span className="text-[11px] app-text-meta">Voice</span>
+          </div>
+          <div className="flex flex-col items-center gap-2">
+            <button
+              onClick={() => handleCall('video')}
+              title="Video call"
+              className="w-14 h-14 rounded-full app-accent-bg app-accent-hover-bg flex items-center justify-center transition-all press-scale"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M23 7l-7 5 7 5V7z"/>
+                <rect x="1" y="5" width="15" height="14" rx="2"/>
+              </svg>
+            </button>
+            <span className="text-[11px] app-text-meta">Video</span>
+          </div>
+        </div>
       </div>
+
+      {/* Demo mode: calls are real-account only — honest toast, no fake ring */}
+      {demoToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] glass-card rounded-full px-5 py-2.5 text-[13px] app-text-primary app-shadow-lg float-up whitespace-nowrap">
+          Calls need a linked partner — demo mode is local.
+        </div>
+      )}
     </div>
   )
 }

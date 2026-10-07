@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
@@ -8,6 +8,9 @@ import HomeSpace from './components/HomeSpace'
 import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
 import LoginScreen from './components/LoginScreen'
+import UsernameGate from './components/UsernameGate'
+import CallOverlay from './components/CallOverlay'
+import IncomingCallOverlay from './components/IncomingCallOverlay'
 import NotificationBell from './components/NotificationBell'
 import { unreadBySpace } from './lib/notifFeed'
 import UpdatePrompt from './components/UpdatePrompt'
@@ -16,13 +19,68 @@ import OrbField from './components/OrbField'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, theme, setTheme, ensureWeeklyAllowance, turns, markSpaceVisited } = useBridgeStore()
+  const linkPartnerParticipant = useBridgeStore((s) => s.linkPartnerParticipant)
+  const unlinkPartnerParticipant = useBridgeStore((s) => s.unlinkPartnerParticipant)
   const authStatus = useAuthStore((s) => s.status)
   const dataStatus = useAuthStore((s) => s.dataStatus)
+  const authUser = useAuthStore((s) => s.user)
+  const profile = useAuthStore((s) => s.profile)
 
   // Weekly Exchange token allowance for all participants.
   useEffect(() => {
     ensureWeeklyAllowance()
   }, [ensureWeeklyAllowance])
+
+  // Signed-in identity: load the profile and subscribe to partner-link +
+  // incoming-call listeners once the workspace is hydrated.
+  const authUid = authUser?.uid
+  useEffect(() => {
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid) return
+    let cancelled = false
+    let unsubs = []
+    ;(async () => {
+      try {
+        const { fetchProfile } = await import('./lib/usernames')
+        const { listenProfile, listenIncomingLinkRequests, listenOutgoingLinkRequests } = await import('./lib/partnerLink')
+        const { listenIncomingCalls } = await import('./lib/calls')
+        const loaded = await fetchProfile(authUid).catch(() => null)
+        if (cancelled) return
+        useAuthStore.getState().setProfile(loaded)
+        unsubs = [
+          listenProfile(authUid),
+          listenIncomingLinkRequests(authUid, {
+            onChange: (requests) => useAuthStore.getState().setIncomingLinkRequests(requests),
+          }),
+          listenOutgoingLinkRequests(authUid, {
+            onChange: (requests) => useAuthStore.getState().setOutgoingLinkRequests(requests),
+          }),
+          listenIncomingCalls(authUid),
+        ]
+      } catch (err) {
+        console.error('[app] identity listeners failed to start', err)
+      }
+    })()
+    return () => {
+      cancelled = true
+      for (const unsub of unsubs) unsub()
+    }
+  }, [authStatus, dataStatus, authUid])
+
+  // Reflect the linked partner as a real participant so Home/People show them.
+  const partnerUid = profile?.partnerUid || null
+  const prevPartnerRef = useRef(null)
+  useEffect(() => {
+    if (authStatus !== 'signed-in') return
+    if (partnerUid) {
+      linkPartnerParticipant({
+        uid: partnerUid,
+        name: profile?.partnerName || profile?.partnerUsername || 'Partner',
+      })
+    }
+    const prev = prevPartnerRef.current
+    if (prev && prev !== partnerUid) unlinkPartnerParticipant(prev)
+    prevPartnerRef.current = partnerUid
+  }, [authStatus, partnerUid, profile?.partnerName, profile?.partnerUsername, linkPartnerParticipant, unlinkPartnerParticipant])
 
   // Being in a room marks it seen — the unread dot only counts what arrives
   // while you're elsewhere.
@@ -57,6 +115,13 @@ export default function App() {
     return <LoginScreen />
   }
 
+  // Post-signup gate: signed-in accounts claim a username before the app
+  // unlocks. `profile === null` means it hasn't loaded yet — render the app
+  // behind and the gate drops in as soon as we know there is no username.
+  if (authStatus === 'signed-in' && profile && !profile.username) {
+    return <UsernameGate />
+  }
+
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
       <OrbField />
@@ -73,6 +138,8 @@ export default function App() {
       </main>
 
       {peopleOpen && <PeopleDrawer onClose={closePeople} />}
+      <CallOverlay />
+      <IncomingCallOverlay />
       <UpdatePrompt />
       <DesktopUpdateToast />
     </div>

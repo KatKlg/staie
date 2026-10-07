@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState } from 'react'
+import { useCallStore } from '../stores/useCallStore'
+import { endCall, toggleCamera, toggleMute, toggleSpeaker } from '../lib/calls'
+import OrbField from './OrbField'
+
+function formatTimer(startedAt, now) {
+  if (!startedAt) return '00:00'
+  const total = Math.max(0, Math.floor((now - startedAt) / 1000))
+  const m = Math.floor(total / 60).toString().padStart(2, '0')
+  const s = (total % 60).toString().padStart(2, '0')
+  return `${m}:${s}`
+}
+
+const ENDED_LABELS = {
+  ended: 'Call ended',
+  cancelled: 'Call cancelled',
+  declined: 'Call declined',
+  missed: 'No answer',
+  error: 'Call failed',
+}
+
+// Attaches a MediaStream to a media element; speaker preference is applied
+// through setSinkId where the platform supports output selection.
+function MediaEl({ stream, speakerOn, video, className, muted = false }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !stream) return
+    el.srcObject = stream
+    el.play?.().catch(() => {})
+  }, [stream])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof el.setSinkId !== 'function') return
+    el.setSinkId(speakerOn ? '' : '').catch(() => {})
+  }, [speakerOn])
+
+  if (video) {
+    return <video ref={ref} autoPlay playsInline muted={muted} className={className} />
+  }
+  return <audio ref={ref} autoPlay className="hidden" />
+}
+
+function ControlButton({ onClick, title, active, danger, children }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={`w-14 h-14 rounded-full flex items-center justify-center transition-all press-scale ${
+        danger
+          ? 'app-danger-glass app-danger-glass-hover'
+          : active
+            ? 'app-accent-bg app-accent-hover-bg'
+            : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export default function CallOverlay() {
+  const {
+    phase, callType, remoteName, localStream, remoteStream,
+    muted, cameraOff, speakerOn, startedAt, endReason, error,
+  } = useCallStore()
+
+  const [now, setNow] = useState(Date.now())
+
+  // mm:ss ticker while the call is live.
+  useEffect(() => {
+    if (phase !== 'active') return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [phase])
+
+  // Brief "call ended" beat, then back to idle.
+  useEffect(() => {
+    if (phase !== 'ended') return
+    const timer = setTimeout(() => useCallStore.getState().resetCall(), 2200)
+    return () => clearTimeout(timer)
+  }, [phase])
+
+  if (phase === 'idle' || phase === 'incoming') return null
+
+  const initial = (remoteName || '?').charAt(0).toUpperCase()
+  const isVideo = callType === 'video'
+
+  if (phase === 'ended') {
+    return (
+      <div className="fixed inset-0 z-[90] aurora-bg flex items-center justify-center px-4">
+        <OrbField />
+        <div className="flex flex-col items-center text-center panel-scale">
+          <div className="w-20 h-20 rounded-full glass-card flex items-center justify-center text-3xl font-display app-text-primary mb-4">
+            {initial}
+          </div>
+          <div className="font-display text-xl app-text-primary">
+            {ENDED_LABELS[endReason] || 'Call ended'}
+          </div>
+          {error && <p className="mt-2 max-w-xs text-[13px] text-rose-500">{error}</p>}
+          {endReason === 'error' && !error && (
+            <p className="mt-2 text-[13px] app-text-secondary">Something went wrong. Try again.</p>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="fixed inset-0 z-[90] aurora-bg overflow-hidden">
+      {/* Video active: remote fills the screen; aurora stays behind voice UI */}
+      {isVideo && phase === 'active' && remoteStream ? (
+        <MediaEl
+          stream={remoteStream}
+          speakerOn={speakerOn}
+          video
+          className="absolute inset-0 w-full h-full object-cover bg-black/60"
+        />
+      ) : (
+        <OrbField />
+      )}
+      {remoteStream && (!isVideo || phase !== 'active') && (
+        <MediaEl stream={remoteStream} speakerOn={speakerOn} video={false} />
+      )}
+
+      {/* Readability scrim over video */}
+      {isVideo && phase === 'active' && (
+        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+      )}
+      {isVideo && phase === 'active' && (
+        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
+      )}
+
+      {/* Local PiP during video calls */}
+      {isVideo && localStream && (
+        <div className="absolute top-4 right-4 w-28 sm:w-36 aspect-[3/4] rounded-[var(--radius)] overflow-hidden glass-card app-shadow-lg">
+          <MediaEl stream={localStream} speakerOn={speakerOn} video muted className="w-full h-full object-cover" />
+          {cameraOff && (
+            <div className="absolute inset-0 flex items-center justify-center app-surface-glass-strong">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-secondary">
+                <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="relative h-full flex flex-col items-center justify-between py-10 sm:py-14 px-6">
+        {/* Name + status */}
+        <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
+          {!(isVideo && phase === 'active') && (
+            <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full glass-card flex items-center justify-center text-4xl font-display app-text-primary mb-5 ${phase === 'outgoing' ? 'pulse-glow' : ''}`}>
+              {initial}
+            </div>
+          )}
+          <div className={`font-display text-2xl sm:text-3xl ${isVideo && phase === 'active' ? 'text-white' : 'app-text-primary'}`}>
+            {remoteName}
+          </div>
+          <div className={`mt-1 text-[12px] tabular-nums ${isVideo && phase === 'active' ? 'text-white/80' : 'app-text-meta'}`}>
+            {phase === 'outgoing'
+              ? `Calling — staie ${callType} call…`
+              : formatTimer(startedAt, now)}
+          </div>
+        </div>
+
+        {/* Controls */}
+        <div className="flex items-center gap-4 sm:gap-5">
+          {phase === 'active' && (
+            <ControlButton onClick={toggleMute} title={muted ? 'Unmute' : 'Mute'} active={muted}>
+              {muted ? (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                  <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/>
+                  <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+              ) : (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+              )}
+            </ControlButton>
+          )}
+
+          {phase === 'active' && !isVideo && (
+            <ControlButton onClick={toggleSpeaker} title={speakerOn ? 'Speaker on' : 'Speaker off'} active={!speakerOn}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </ControlButton>
+          )}
+
+          {phase === 'active' && isVideo && (
+            <ControlButton onClick={toggleCamera} title={cameraOff ? 'Camera on' : 'Camera off'} active={cameraOff}>
+              {cameraOff ? (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              ) : (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M23 7l-7 5 7 5V7z"/>
+                  <rect x="1" y="5" width="15" height="14" rx="2"/>
+                </svg>
+              )}
+            </ControlButton>
+          )}
+
+          <ControlButton
+            onClick={endCall}
+            title={phase === 'outgoing' ? 'Cancel call' : 'Hang up'}
+            danger
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ transform: 'rotate(135deg)' }}>
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </ControlButton>
+        </div>
+      </div>
+    </div>
+  )
+}

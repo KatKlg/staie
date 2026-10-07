@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
+import LinkPartner from './LinkPartner'
 
 export default function PeopleDrawer({ onClose }) {
   const {
@@ -10,8 +11,10 @@ export default function PeopleDrawer({ onClose }) {
     addParticipant,
     removeParticipant,
   } = useBridgeStore()
-  const { status: authStatus, user, signOut } = useAuthStore()
+  const { status: authStatus, user, profile, signOut } = useAuthStore()
   const [newName, setNewName] = useState('')
+
+  const linkedPartnerUid = profile?.partnerUid || null
 
   const handleAdd = () => {
     const name = newName.trim()
@@ -38,7 +41,9 @@ export default function PeopleDrawer({ onClose }) {
 
         <div className="flex-1 overflow-y-auto app-scrollbar p-5">
           <p className="text-[13px] app-text-secondary mb-5 leading-relaxed">
-            Choose who you are writing as. In a real version, each person would sign in with their own account.
+            {authStatus === 'signed-in'
+              ? 'Choose who you are writing as, and link your partner by username below.'
+              : 'Choose who you are writing as. In a real version, each person would sign in with their own account.'}
           </p>
 
           <div className="flex flex-col gap-2.5">
@@ -55,11 +60,13 @@ export default function PeopleDrawer({ onClose }) {
                   </div>
                   <div>
                     <div className="text-[15px] font-medium app-text-primary">{p.name}</div>
-                    <div className="text-[11px] app-text-secondary">{currentUserId === p.id ? 'Writing as you' : 'Participant'}</div>
+                    <div className="text-[11px] app-text-secondary">
+                      {currentUserId === p.id ? 'Writing as you' : p.id === linkedPartnerUid ? 'Linked partner' : 'Participant'}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {currentUserId !== p.id && (
+                  {currentUserId !== p.id && p.id !== linkedPartnerUid && (
                     <button
                       onClick={() => setCurrentUserId(p.id)}
                       className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-accent-bg hover:[color:var(--text-on-accent)] hover:border-transparent transition-all app-shadow-sm press-scale"
@@ -99,6 +106,8 @@ export default function PeopleDrawer({ onClose }) {
               Add
             </button>
           </div>
+
+          {authStatus === 'signed-in' && <LinkPartner />}
         </div>
 
         <div className="flex-shrink-0 border-t border-[var(--border)] px-5 py-4">

@@ -379,6 +379,23 @@ export const useBridgeStore = create(
     currentUserId: s.currentUserId === id ? s.participants[0]?.id : s.currentUserId,
   })),
 
+  // ---- Linked partner (real account) ----
+  // Upserted from the auth profile when a partner link (or name change) lands.
+  linkPartnerParticipant: ({ uid, name }) => set((s) => {
+    const initial = (name || '?').charAt(0).toUpperCase()
+    if (s.participants.some((p) => p.id === uid)) {
+      return {
+        participants: s.participants.map((p) =>
+          p.id === uid ? { ...p, name, initial } : p
+        ),
+      }
+    }
+    return { participants: [...s.participants, { id: uid, name, initial }] }
+  }),
+  unlinkPartnerParticipant: (uid) => set((s) => ({
+    participants: s.participants.filter((p) => p.id !== uid),
+  })),
+
   // ---- Input & workspace ----
   setInput: (text) => set((s) => ({ draftInput: typeof text === 'function' ? text(s.draftInput) : text })),
   clearInput: () => set({ draftInput: '', activeScaffold: null }),
