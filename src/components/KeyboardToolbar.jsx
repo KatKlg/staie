@@ -154,9 +154,27 @@ export default function KeyboardToolbar({ text, onChange }) {
     return null
   }, [threadTurns, currentUserId])
 
+  const lastOwnTurn = useMemo(() => {
+    for (let i = threadTurns.length - 1; i >= 0; i--) {
+      if (threadTurns[i].user === currentUserId) return threadTurns[i]
+    }
+    return null
+  }, [threadTurns, currentUserId])
+
+  // Once you've replied to their latest message, the bar goes quiet until
+  // they answer. Stale suggestions lingering after your own reply read as
+  // noise and repeat things you already said.
+  const answeredTarget = Boolean(
+    targetTurn && lastOwnTurn && threadTurns.indexOf(lastOwnTurn) > threadTurns.indexOf(targetTurn)
+  )
+
+  // Three states: null = turn not analyzed yet (show static fallback),
+  // [] = analyzed and the exchange reads as closed (stay quiet),
+  // non-empty = per-turn strategies.
   const strategies = useMemo(() => {
     const s = targetTurn?.analysis?.replyStrategies
-    return Array.isArray(s) && s.length > 0 ? s : null
+    if (!Array.isArray(s)) return null
+    return s
   }, [targetTurn])
 
   const targetName = participants.find((p) => p.id === targetTurn?.user)?.name || 'them'
@@ -180,16 +198,18 @@ export default function KeyboardToolbar({ text, onChange }) {
   }, [text, phase])
 
   // Seeded or legacy turns have no strategies: analyze them once so the bar
-  // lights up without anyone having to send first.
+  // lights up without anyone having to send first. Skip turns you already
+  // answered, the bar stays quiet for those anyway.
   useEffect(() => {
-    if (!targetTurn || strategies || strategyFetchAttempted.has(targetTurn.id)) return
+    if (!targetTurn || strategies !== null || answeredTarget) return
+    if (strategyFetchAttempted.has(targetTurn.id)) return
     strategyFetchAttempted.add(targetTurn.id)
     const state = useBridgeStore.getState()
     analyze(targetTurn, {
       sharedNotes: state.sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: state.learnings.map((d) => d.text),
     }).catch(() => {})
-  }, [targetTurn, strategies, analyze])
+  }, [targetTurn, strategies, answeredTarget, analyze])
 
   const fetchContinuations = async (draft, strategyLabel) => {
     const seq = ++requestSeq.current
@@ -253,6 +273,22 @@ export default function KeyboardToolbar({ text, onChange }) {
     )
   }
 
+  if (answeredTarget) {
+    return (
+      <div className="text-[11px] app-text-meta mb-2">
+        Waiting for {targetName} to reply.
+      </div>
+    )
+  }
+
+  if (strategies !== null && strategies.length === 0) {
+    return (
+      <div className="text-[11px] app-text-meta mb-2">
+        This exchange reads as wrapped up.
+      </div>
+    )
+  }
+
   const chipClass =
     'flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm'
 
@@ -269,7 +305,7 @@ export default function KeyboardToolbar({ text, onChange }) {
           </button>
         )}
 
-        {phase === 'strategies' && strategies && strategies.map((s) => (
+        {phase === 'strategies' && strategies !== null && strategies.map((s) => (
           <button
             key={s.label}
             onClick={() => handleStrategyTap(s)}

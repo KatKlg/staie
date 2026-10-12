@@ -188,8 +188,9 @@ function normalizeReplyStrategies(value) {
         .slice(0, 3)
         .map((x) => humanizeText(x))
       if (starters.length === 0) return null
+      const cleanLabel = humanizeText(s.label).replace(/([a-z])([A-Z])/g, '$1 $2')
       return {
-        label: humanizeText(s.label).slice(0, 24),
+        label: (cleanLabel.charAt(0).toUpperCase() + cleanLabel.slice(1)).slice(0, 24),
         icon: typeof s.icon === 'string' && s.icon.trim() ? s.icon.trim().slice(0, 4) : '💬',
         starters,
       }
