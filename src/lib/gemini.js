@@ -73,7 +73,7 @@ Output JSON with these fields:
 - neutralTranslation: one neutral sentence explaining how the other person might naturally read this, without diagnosing or rewriting
 - curiosityQuestions: array of 2-4 short, natural questions the other person could ask. Match the tone of the space — don't be heavy in light spaces. Questions only, never advice. Prefer "What was that like?" over "Why did you do that?"
 - suggestions: array of 2-4 casual, short suggestions for the other person. Keep them natural, not robotic.
-- frameworks: array of 0-2 objects { "id", "name", "relevance": 0-100, "note" } from: attachment (Attachment theory), audhd (AuDHD communication patterns), neurotypical (Neurotypical tendencies), gottman (Gottman research), nvc (Nonviolent Communication), activeListening (Active listening). Only include one if it genuinely helps; often zero is right. Frameworks are hypotheses, never diagnoses.
+- frameworks: array of 0-2 objects { "id", "name", "relevance": 0-100, "note" }. Only use lenses from the enabledFrameworks list provided in the input — if it is empty or missing, return an empty array. Frameworks are hypotheses about the interaction, never diagnoses of a person.
 - confidence: number 0-100. Be honest — if the message is short, ambiguous, sarcastic, or relies on private context, score low.
 - clarificationQuestion: ONLY include when confidence is below 70 — a single gentle, non-accusatory question the partner could answer to reduce ambiguity (about the communication, never about their private thoughts). Omit the field otherwise.
 

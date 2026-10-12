@@ -29,6 +29,9 @@ export function useTurnAnalysis() {
         threadName: thread?.name || null,
         threadTurns: threadTurns.map((t) => contextTurn(t, state.participants)),
         memoryFacts: contextFacts(state.memoryFacts),
+        enabledFrameworks: (state.frameworks || [])
+          .filter((f) => f.enabled)
+          .map((f) => ({ id: f.id, name: f.name, note: f.note })),
       }
       const turnForAi = {
         kind: turn.kind,
