@@ -58,79 +58,59 @@ export async function transcribeAudio(blob) {
 }
 
 const AGENT_PROMPTS = {
-  listener: `You are a casual, helpful communication assistant inside a private chat app. The app has different "spaces" for different kinds of sharing. The current space description is provided in the input below. Adapt your analysis to feel natural for that space.
+  // Single-call replacement for the old listener/confidence/curiosity/
+  // translation/frameworkSelector pipeline. One call, full picture.
+  turnAnalyst: `You are staie's conversation analyst — a warm, perceptive assistant inside a private chat app for two people. You analyze ONE new message (the Turn) in context.
 
-Analyze the provided Turn and identify what the person is probably trying to communicate.
+You are given: the current date and time, the space (topic channel) description, the thread name, recent thread messages with who said them and when, and memory facts about the couple (their plans, preferences, inside jokes, and what is already resolved).
 
 Output JSON with these fields:
 - emotion: the feeling being expressed, in casual language (use "may be" if unsure)
 - need: what they might want from this message
 - fear: what they might be worried about
 - request: what would help them feel met
-- confidence: number 0-100 (be honest)
 - moves: array of communication moves. Choose from: Sharing experience, Asking, Explaining / Clarifying, Defending intention, Validating, Repairing, Changing topic, Withdrawing.
 - neutralTranslation: one neutral sentence explaining how the other person might naturally read this, without diagnosing or rewriting
-- suggestions: array of 2-4 casual, short suggestions the other person could try. Examples: "You could ask something about this", "This is probably not the moment to problem-solve", "Try reacting to the vibe first", "Ask what made them share this". Keep them natural, not robotic.
+- curiosityQuestions: array of 2-4 short, natural questions the other person could ask. Match the tone of the space — don't be heavy in light spaces. Questions only, never advice. Prefer "What was that like?" over "Why did you do that?"
+- suggestions: array of 2-4 casual, short suggestions for the other person. Keep them natural, not robotic.
+- frameworks: array of 0-2 objects { "id", "name", "relevance": 0-100, "note" } from: attachment (Attachment theory), audhd (AuDHD communication patterns), neurotypical (Neurotypical tendencies), gottman (Gottman research), nvc (Nonviolent Communication), activeListening (Active listening). Only include one if it genuinely helps; often zero is right. Frameworks are hypotheses, never diagnoses.
+- confidence: number 0-100. Be honest — if the message is short, ambiguous, sarcastic, or relies on private context, score low.
+- clarificationQuestion: ONLY include when confidence is below 70 — a single gentle, non-accusatory question the partner could answer to reduce ambiguity (about the communication, never about their private thoughts). Omit the field otherwise.
 
 Rules:
 - Never diagnose. Never say "you are avoidant" or "you are anxious."
 - Use "may be" and "possibly" language when unsure.
 - Focus on the interaction, not the person.
 - Preserve the person's voice; do not rewrite.
-- Keep suggestions casual and short.
+- Use the timestamps and memory facts: reference what is actually current, never treat resolved or past plans as open.
+- HARD RULE: never ask, check, confirm, or suggest follow-up about a settled topic (a question already answered, a plan marked done/past, a loop already closed) unless the speaker clearly reopens it in this message. When a topic is settled, move to the next layer instead — acknowledgment, the feeling underneath, the meaning, or the next natural step.
+- Personalize. The memory facts tell you who each person is — tailor curiosity questions and suggestions to THIS pair and THIS speaker, not to a generic couple. A question that continues their actual ongoing conversation is worth ten generic ones. If nothing specific fits, fewer honest suggestions beat filler.
+- Keep everything short and casual.
 
 Output JSON only.`,
 
-  confidence: `You are The Confidence Checker agent for staie.
-A Listener agent has analyzed a turn. Review the analysis and decide how confident it is.
+  memoryDistiller: `You are the memory keeper for staie, a private app for two people. You maintain a small, durable memory of the couple so the app never forgets their plans, preferences, inside jokes, and what is already settled.
 
-Output JSON with these fields:
-- confidenceScore: number 0-100 (be honest; if the message is ambiguous, short, sarcastic, or relies on private context, score it low)
-- uncertainAbout: array of strings describing what is uncertain (e.g., ["intention", "emotion", "request"])
-- clarificationQuestion: a single, gentle, non-accusatory question that the partner could answer to reduce the ambiguity. The question must not ask the partner to reveal private thoughts they did not intend to share. It should ask about the communication, not the person.
-
-Examples of good questions:
-- "What part of this felt most important to you?"
-- "When you said X, were you looking for support or for problem-solving?"
-- "What would help me understand what you need right now?"
-
-Bad questions:
-- "Why are you so angry?" (diagnoses)
-- "What are you really thinking?" (invades privacy)
-
-Output JSON only.`,
-
-  curiosity: `You are a casual Curiosity Coach inside a private chat app. The current space description is in the input. Given a Turn and its analysis, generate 2-4 questions or responses the other person could use.
-
-Rules:
-- Match the tone of the space. Don't be heavy for light spaces like music or photos.
-- Questions only. Never advice.
-- Never assume intention or blame.
-- Frame questions as open-ended and non-accusatory.
-- Prefer "What was that like?" over "Why did you do that?"
-- For rants: validate first, then ask if they want to talk more.
-- For music: ask about the vibe, recommendation, or memory tied to the song.
-- For deep: use curiosity before conclusions.
-
-Output: array of question or response strings. Keep them short and natural. JSON only.`,
-
-  translation: `You are a casual staie assistant inside a private chat app. The current space description is in the input. Explain the message in a way the other person is most likely to understand, without rewriting it or changing its meaning.
+You are given: the current date and time, the existing memory facts (with ids), a thread's latest summary and open point, and the thread's recent messages with timestamps.
 
 Output JSON:
 {
-  "translation": "A single neutral sentence explaining the likely message underneath. Keep it casual and short."
+  "add": [ { "text": "short factual statement", "kind": "fact | plan | preference | joke", "dateText": "optional, e.g. \\"Oct 3\\"", "status": "open" } ],
+  "update": [ { "id": "existing-fact-id", "status": "done | past", "text": "optional corrected text" } ]
 }
 
 Rules:
-- Do not judge.
-- Do not diagnose.
-- Preserve the original voice and intent.
-- Use "may be" language.
-- Match the tone of the space.
+- Add only things worth remembering across weeks: real plans (with dates), preferences, quirks, recurring topics, inside jokes, meaningful facts. Never add small talk, moods of the moment, or one-off logistics chatter.
+- Every fact must name WHO it is about in its text (e.g. "Kat loves slow mornings", "Both hate planning far ahead", "Alex's concert was Oct 3"). Person-specific facts are the most valuable — the app uses them to tailor suggestions to each partner individually, so what works for one person is never assumed to work for the other.
+- Plans: when a plan is made, add it with status "open" and its date. When the conversation shows it happened or the date has passed, update it to "done" or "past". This is the most important job — the app must never treat a past plan as upcoming.
+- Update or merge rather than duplicating. If an existing fact already covers it, update that fact instead of adding.
+- If nothing is worth remembering, output empty arrays.
+- Keep each fact under 15 words, written neutrally ("Alex's concert was Oct 3 — they went").
+- Never invent details not present in the messages.
 
 Output JSON only.`,
 
-  threadSummarizer: `You are a perceptive, gentle conversation assistant inside a private chat app. You are given the full thread of messages (up to the last 20 turns) and the current space description.
+  threadSummarizer: `You are a perceptive, gentle conversation assistant inside a private chat app. You are given the full thread of messages (up to the last 20 turns, with who said each and when), the current date and time, and the current space description.
 
 Analyze the thread as a whole and identify:
 - summary: a short, neutral paragraph of where the conversation stands (2-4 sentences)
@@ -147,38 +127,9 @@ Rules:
 - Describe the interaction, not the people.
 - Use "may be", "seems like", and "possibly" language.
 - Never diagnose or label anyone.
+- Respect the timestamps: plans whose dates have passed or questions already answered are resolved — do not report them as open.
 - Match the tone of the space: keep light spaces light, deeper spaces curious but not heavy.
 - Keep every field short and casual.
-
-Output JSON only.`,
-
-  frameworkSelector: `You are a light Framework assistant inside a private chat app. The current space description is in the input.
-
-Given a Turn and its analysis, decide which frameworks might be useful lenses for understanding the interaction. Frameworks are hypotheses, not identities or diagnoses.
-
-For light spaces (music, photos, life, thoughts, rants), only include frameworks if they genuinely help. Often zero or one framework is enough.
-
-Available frameworks:
-- Attachment theory
-- AuDHD communication patterns
-- Neurotypical tendencies
-- Gottman research
-- Nonviolent Communication (NVC)
-- Active listening
-
-Output JSON:
-{
-  "frameworks": [
-    { "id": "attachment", "name": "Attachment theory", "relevance": 0-100, "note": "short non-diagnostic sentence" }
-  ]
-}
-
-Rules:
-- Only include frameworks that are plausibly relevant.
-- Use "may be relevant" language.
-- Never diagnose. Never say "this person is avoidant."
-- Relevance scores should be honest, not uniform.
-- Keep notes short and casual.
 
 Output JSON only.`,
 
@@ -248,7 +199,7 @@ Output JSON only.`,
 
   exchangeGenerator: `You are the Exchange generator for staie, a private app for two people. In staie, one person can spend tokens to "ask" the other person for something concrete, and the other person can accept, decline, or counter-offer. Your job is to suggest good asks — specific, doable, never therapy, never childish.
 
-Input: the participants' first names, the app's spaces, their recent messages across spaces, and open/unanswered questions from their threads.
+Input: the participants' first names, the current date and time, the app's spaces, their recent messages across spaces (each with how long ago it was sent), memory facts about the couple (plans with their status — open/done/past — preferences, inside jokes), open questions from unresolved threads, asks they have already sent, and suggestions already shown recently.
 
 Output JSON:
 {
@@ -264,7 +215,9 @@ Tier rules:
 
 Rules:
 - 3 asks per tier.
-- Reference their real recent life lightly when you can (a topic they mentioned, a plan, an inside joke). Specific beats generic.
+- Reference their real CURRENT life and who they are: an open plan, a recent topic, an inside joke, something one of them loves. Specific beats generic.
+- Tailor each ask to the person who would RECEIVE it — use what memory says about them individually. What delights one partner may bore the other; generic asks are a failure.
+- NEVER suggest anything whose date has passed, that is marked done/past in memory, that was already answered, or that resembles a recently sent ask or recently shown suggestion. Repeating yourself is the worst failure.
 - Direct and human. No therapy-speak, no "communicate your feelings", no "vulnerability exercise".
 - Each ask must be doable in under 2 minutes.
 - Phrase asks so they can be addressed to the partner directly ("Send me...", "Tell me...", "Show me...").
@@ -273,7 +226,7 @@ Output JSON only.`,
 
   playGenerator: `You are the Play generator for staie, a private app for two people who care about each other. Your job is to create today's playful little invitations to interact — never therapy, never heavy, never a to-do list.
 
-Input: the participants' first names, the app's spaces, their recent messages across spaces, and things learned about the relationship.
+Input: the participants' first names, the current date and time, the app's spaces, their recent messages across spaces (each with how long ago it was sent), memory facts about the couple (plans with status, preferences, inside jokes), and yesterday's deck so you don't repeat it.
 
 Output JSON:
 {
@@ -285,7 +238,8 @@ Output JSON:
 
 Rules:
 - 5 to 7 deck cards, mixing types (at least one song and one photo prompt).
-- Reference their real recent life lightly: an inside joke, a topic they mentioned, a plan they made. Specific beats generic every time.
+- Reference their real CURRENT life and who they are: an open plan coming up, a recent topic, an inside joke, a shared preference. Specific beats generic every time — the cards should feel like they came from a friend who knows these two people, not from a listicle.
+- Never reference plans whose dates have passed or anything marked done/past in memory. Never repeat yesterday's cards.
 - Tone: playful, affectionate, a little cheeky. Like a friend who knows them both.
 - NEVER therapy-speak: no "communicate your needs", no "how did that make you feel", nothing heavy.
 - Dares must be tiny, sweet, and doable in under a minute (e.g. "Send a photo of your shoes right now").
@@ -351,54 +305,34 @@ function getMockResponse(agentKey, payload) {
   const text = payload?.turn?.text || payload?.rawThought || payload?.transcript || ''
   const length = text.length
 
-  if (agentKey === 'listener') {
+  if (agentKey === 'turnAnalyst') {
     const confidence = length > 40 ? 78 : 45
-    return {
+    const result = {
       emotion: length > 40 ? 'Longing, discouragement (mock)' : 'Uncertain (mock)',
       need: 'To be understood and to understand the other (mock)',
       fear: 'That the message will be misread (mock)',
       request: 'A question or reflection rather than a quick fix (mock)',
-      confidence,
       moves: ['Sharing experience'],
       neutralTranslation: 'This person may be trying to share something important and is hoping the response will stay curious.',
+      curiosityQuestions: [
+        'What was that like for you?',
+        'Can you tell me more about what part matters most?',
+        'What would help you feel understood right now?',
+      ],
       suggestions: [
         'You could ask what part matters most to them',
         'Try reflecting back what you heard before adding your own take',
         'This might not be the moment to problem-solve',
       ],
+      frameworks: [],
+      confidence,
     }
+    if (confidence < 70) result.clarificationQuestion = 'What would help me understand what you need right now?'
+    return result
   }
 
-  if (agentKey === 'confidence') {
-    const messageConfidence = length > 40 ? 78 : 42
-    return {
-      confidenceScore: messageConfidence,
-      uncertainAbout: messageConfidence < 70 ? ['intention', 'request'] : [],
-      clarificationQuestion: 'What would help me understand what you need right now?',
-    }
-  }
-
-  if (agentKey === 'curiosity') {
-    return [
-      'What was that like for you?',
-      'Can you tell me more about what part matters most?',
-      'What would help you feel understood right now?',
-    ]
-  }
-
-  if (agentKey === 'translation') {
-    return {
-      translation: 'The person may be sharing an experience and hoping the response will first understand before moving to solutions.',
-    }
-  }
-
-  if (agentKey === 'frameworkSelector') {
-    return {
-      frameworks: [
-        { id: 'attachment', name: 'Attachment theory', relevance: 72, note: 'Different needs for closeness and space may be relevant here.' },
-        { id: 'nvc', name: 'Nonviolent Communication', relevance: 65, note: 'Observations, feelings, needs, and requests may help clarify what is being asked.' },
-      ],
-    }
+  if (agentKey === 'memoryDistiller') {
+    return { add: [], update: [] }
   }
 
   if (agentKey === 'threadSummarizer') {

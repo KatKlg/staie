@@ -1,18 +1,13 @@
 import { useCallback } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { analyzeThread } from '../lib/agentOrchestrator'
+import { analyzeThread, distillMemory } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { spaceContextOf, contextTurn } from '../lib/aiContext'
 
 const inFlight = new Set()
 
 export function useThreadAnalysis() {
-  const buildSpaceContext = (spaceId) => {
-    const space = useBridgeStore.getState().spaces.find((s) => s.id === spaceId)
-    if (!space) return 'general chat'
-    return `${space.id}: ${space.name} — ${space.description}`
-  }
-
   const analyze = useCallback(async (thread) => {
     try {
       const state = useBridgeStore.getState()
@@ -21,10 +16,11 @@ export function useThreadAnalysis() {
       )
 
       const context = {
-        spaceContext: buildSpaceContext(thread.spaceId),
+        spaceContext: spaceContextOf(state.spaces, thread.spaceId),
       }
 
-      const result = await analyzeThread(thread, threadTurns, context)
+      const namedTurns = threadTurns.map((t) => contextTurn(t, state.participants))
+      const result = await analyzeThread(thread, namedTurns, context)
 
       // Read fresh state after the await: new turns may have arrived mid-analysis.
       const after = useBridgeStore.getState()
@@ -34,6 +30,24 @@ export function useThreadAnalysis() {
       const previousHealth = after.healthSnapshots.length > 0 ? after.healthSnapshots[after.healthSnapshots.length - 1] : null
       const health = calculateHealth(after.turns, after.threads, previousHealth)
       after.addHealthSnapshot({ ...health, timestamp: new Date().toISOString() })
+
+      // Distill durable memory from what this thread just taught us. Failure
+      // here must never block the analysis path.
+      distillMemory({
+        thread,
+        turns: threadTurns.map((t) => ({
+          ...t,
+          user: after.participants.find((p) => p.id === t.user)?.name || t.user,
+        })),
+        existingFacts: after.memoryFacts,
+        threadAnalysis: result,
+      })
+        .then((ops) => {
+          if (ops.add.length > 0 || ops.update.length > 0) {
+            useBridgeStore.getState().upsertMemoryFacts(ops)
+          }
+        })
+        .catch((err) => console.warn('Memory distillation failed:', err))
 
       return result
     } catch (err) {

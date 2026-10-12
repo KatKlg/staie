@@ -1,0 +1,45 @@
+// Shared context builders for every AI call in the app. One place that knows
+// how a turn, a participant, or a memory fact is presented to the model, so
+// the analyst, the distiller, and the generators all see the world the same way.
+
+export function relativeAge(dateLike) {
+  const t = typeof dateLike === 'string' ? Date.parse(dateLike) : dateLike
+  if (!t || Number.isNaN(t)) return null
+  const mins = Math.round((Date.now() - t) / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `${days}d ago`
+  return `${Math.round(days / 30)}mo ago`
+}
+
+export function speakerName(turn, participants) {
+  return participants.find((p) => p.id === turn.user)?.name || turn.user
+}
+
+// A turn as the model sees it: who, what, when.
+export function contextTurn(turn, participants) {
+  return {
+    from: speakerName(turn, participants),
+    text: (turn.text || turn.transcript || '').slice(0, 200),
+    age: relativeAge(turn.createdAt) || turn.dateLabel || null,
+  }
+}
+
+// Memory facts as the model sees them.
+export function contextFacts(facts, limit = 20) {
+  return (facts || []).slice(-limit).map((f) => ({
+    text: f.text,
+    kind: f.kind,
+    status: f.status,
+    date: f.dateText || null,
+  }))
+}
+
+export function spaceContextOf(spaces, spaceId) {
+  const space = spaces.find((s) => s.id === spaceId)
+  if (!space) return 'general chat'
+  return `${space.id}: ${space.name} — ${space.description}`
+}

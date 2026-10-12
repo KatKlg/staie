@@ -3,6 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { analyzeTurn, analyzeWithClarification } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { contextTurn, contextFacts, spaceContextOf } from '../lib/aiContext'
 
 export function useTurnAnalysis() {
   const updateTurnAnalysis = useBridgeStore((s) => s.updateTurnAnalysis)
@@ -13,14 +14,9 @@ export function useTurnAnalysis() {
   const selectedSpaceId = useBridgeStore((s) => s.selectedSpaceId)
   const healthSnapshots = useBridgeStore((s) => s.healthSnapshots)
 
-  const buildSpaceContext = () => {
-    const space = spaces.find((s) => s.id === selectedSpaceId)
-    if (!space) return 'general chat'
-    return `${space.id}: ${space.name} — ${space.description}`
-  }
-
   const analyze = useCallback(async (turn, context, clarification = null) => {
     try {
+      const state = useBridgeStore.getState()
       const thread = threads.find((t) => t.id === turn.threadId)
       const threadTurns = sortByCreatedAt(
         turns.filter((t) => t.threadId === turn.threadId && t.id !== turn.id)
@@ -28,18 +24,19 @@ export function useTurnAnalysis() {
 
       const fullContext = {
         ...context,
-        spaceContext: buildSpaceContext(),
+        spaceContext: spaceContextOf(spaces, selectedSpaceId),
         threadId: turn.threadId,
         threadName: thread?.name || null,
-        threadTurns: threadTurns.map((t) => ({
-          user: t.user,
-          text: t.text,
-          analysis: t.analysis,
-        })),
+        threadTurns: threadTurns.map((t) => contextTurn(t, state.participants)),
+        memoryFacts: contextFacts(state.memoryFacts),
+      }
+      const turnForAi = {
+        kind: turn.kind,
+        ...contextTurn(turn, state.participants),
       }
       const result = clarification
-        ? await analyzeWithClarification(turn, fullContext, clarification)
-        : await analyzeTurn(turn, fullContext)
+        ? await analyzeWithClarification(turnForAi, fullContext, clarification)
+        : await analyzeTurn(turnForAi, fullContext)
 
       updateTurnAnalysis(turn.id, result)
 

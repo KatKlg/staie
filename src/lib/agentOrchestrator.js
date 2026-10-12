@@ -1,80 +1,48 @@
 import { callGemini } from './gemini'
+import { filterSuggestions, settledFactTexts } from './suggestionFilter'
 
 const CONFIDENCE_THRESHOLD = 70
+const MAX_MEMORY_FACTS = 30
 
 /**
- * Orchestrates the multi-agent analysis pipeline for a normal turn:
- * 1. Listener — extracts meaning, need, fear, request, moves, confidence.
- * 2. Confidence Checker — validates the Listener result.
- * 3. If confidence is high enough, runs Curiosity Coach, Staie, and Framework Selector in parallel.
- * 4. If confidence is low, returns a clarification request (Communication Staie).
+ * Analyzes a normal turn with a single consolidated Gemini call. The analyst
+ * sees the thread history (with names and timestamps), the space, the couple's
+ * memory facts, and the current time — and returns every field the UI needs.
+ * Low confidence + a clarification question maps to the clarification flow.
  */
 export async function analyzeTurn(turn, context, previousClarifications = []) {
-  const listenerResult = await callGemini('listener', {
+  const result = await callGemini('turnAnalyst', {
     turn,
     context,
     spaceId: context.spaceId,
     previousClarifications,
+    now: new Date().toISOString(),
   })
 
-  const confidenceResult = await callGemini('confidence', {
-    turn,
-    listenerAnalysis: listenerResult,
-    spaceId: context.spaceId,
-  })
+  const confidenceScore = Number(result.confidence) || 50
+  const analysis = {
+    ...normalizeTurnAnalysis(result),
+    confidence: confidenceScore,
+  }
 
-  const confidenceScore = Number(confidenceResult.confidenceScore) || Number(listenerResult.confidence) || 50
+  // Safety net: never surface suggestions about settled/past topics.
+  const blocked = settledFactTexts(context.memoryFacts)
+  analysis.suggestions = filterSuggestions(analysis.suggestions, blocked)
+  analysis.curiosityQuestions = filterSuggestions(analysis.curiosityQuestions, blocked)
 
-  if (confidenceScore < CONFIDENCE_THRESHOLD) {
+  if (confidenceScore < CONFIDENCE_THRESHOLD && result.clarificationQuestion) {
     return {
       status: 'clarification_needed',
-      analysis: {
-        ...normalizeListenerResult(listenerResult),
-        confidence: confidenceScore,
-        moves: listenerResult.moves || ['Sharing experience'],
-        suggestions: listenerResult.suggestions || [],
-      },
+      analysis,
       clarification: {
-        question: confidenceResult.clarificationQuestion || 'What did you mean here?',
-        uncertainAbout: Array.isArray(confidenceResult.uncertainAbout) ? confidenceResult.uncertainAbout : [],
+        question: result.clarificationQuestion,
+        uncertainAbout: [],
         answers: [],
       },
     }
   }
 
-  const [curiosityResult, translationResult, frameworkResult] = await Promise.all([
-    callGemini('curiosity', {
-      turn,
-      analysis: listenerResult,
-      context,
-      spaceId: context.spaceId,
-    }),
-    callGemini('translation', {
-      turn,
-      analysis: listenerResult,
-      context,
-      spaceId: context.spaceId,
-    }),
-    callGemini('frameworkSelector', {
-      turn,
-      analysis: listenerResult,
-      context,
-      spaceId: context.spaceId,
-    }),
-  ])
-
-  return {
-    status: 'complete',
-    analysis: {
-      ...normalizeListenerResult(listenerResult),
-      confidence: confidenceScore,
-      moves: listenerResult.moves || ['Sharing experience'],
-      neutralTranslation: translationResult.translation || listenerResult.neutralTranslation || '',
-      curiosityQuestions: Array.isArray(curiosityResult) ? curiosityResult : [],
-      frameworks: Array.isArray(frameworkResult.frameworks) ? frameworkResult.frameworks : [],
-      suggestions: listenerResult.suggestions || [],
-    },
-  }
+  return { status: 'complete', analysis }
 }
 
 /**
@@ -93,7 +61,53 @@ export async function analyzeThread(thread, turns, context) {
     thread,
     turns: turns.slice(-20),
     context,
+    now: new Date().toISOString(),
   })
+}
+
+/**
+ * Distills durable couple memory from a freshly analyzed thread. Returns
+ * normalized ops { add: [...], update: [...] } for the store to apply.
+ */
+export async function distillMemory({ thread, turns, existingFacts, threadAnalysis }) {
+  const raw = await callGemini('memoryDistiller', {
+    now: new Date().toISOString(),
+    existingFacts: existingFacts.map((f) => ({ id: f.id, text: f.text, kind: f.kind, status: f.status, dateText: f.dateText })),
+    threadName: thread?.name || null,
+    threadSummary: threadAnalysis?.summary || null,
+    openPoint: threadAnalysis?.openPoint || null,
+    feelsResolved: threadAnalysis?.feelsResolved ?? null,
+    recentTurns: turns.slice(-10).map((t) => ({
+      user: t.user,
+      text: (t.text || t.transcript || '').slice(0, 200),
+      at: t.createdAt || null,
+    })),
+  })
+
+  const VALID_KINDS = new Set(['fact', 'plan', 'preference', 'joke'])
+  const add = (Array.isArray(raw?.add) ? raw.add : [])
+    .filter((f) => f && typeof f.text === 'string' && f.text.trim())
+    .slice(0, 5)
+    .map((f) => ({
+      id: crypto.randomUUID(),
+      text: f.text.trim().slice(0, 120),
+      kind: VALID_KINDS.has(f.kind) ? f.kind : 'fact',
+      status: f.status === 'open' ? 'open' : null,
+      dateText: typeof f.dateText === 'string' ? f.dateText.slice(0, 30) : null,
+      updatedAt: new Date().toISOString(),
+    }))
+
+  const existingIds = new Set(existingFacts.map((f) => f.id))
+  const update = (Array.isArray(raw?.update) ? raw.update : [])
+    .filter((u) => u && existingIds.has(u.id))
+    .slice(0, 10)
+    .map((u) => ({
+      id: u.id,
+      status: ['done', 'past', 'open'].includes(u.status) ? u.status : undefined,
+      text: typeof u.text === 'string' && u.text.trim() ? u.text.trim().slice(0, 120) : undefined,
+    }))
+
+  return { add, update }
 }
 
 /**
@@ -117,11 +131,18 @@ export async function runTimeTravel(turn, context) {
   })
 }
 
-function normalizeListenerResult(result) {
+function normalizeTurnAnalysis(result) {
   return {
     emotion: result.emotion || 'TBD',
     need: result.need || 'TBD',
     fear: result.fear || 'TBD',
     request: result.request || 'TBD',
+    moves: Array.isArray(result.moves) && result.moves.length > 0 ? result.moves : ['Sharing experience'],
+    neutralTranslation: result.neutralTranslation || '',
+    curiosityQuestions: Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : [],
+    suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
+    frameworks: Array.isArray(result.frameworks) ? result.frameworks : [],
   }
 }
+
+export { MAX_MEMORY_FACTS }

@@ -136,6 +136,7 @@ export const useBridgeStore = create(
   turns: seedTurns,
   sharedNotes: seedSharedNotes,
   learnings: seedLearnings,
+  memoryFacts: [],
   frameworks: seedFrameworks,
   healthSnapshots: [],
   repairMode: false,
@@ -595,6 +596,31 @@ export const useBridgeStore = create(
   addLearning: (text) => set((s) => ({
     learnings: [...s.learnings, { text, date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }],
   })),
+  // Durable AI-distilled couple memory (plans, preferences, jokes). Applies
+  // ops from the memory distiller; keeps at most 30 facts, dropping the
+  // oldest resolved ones first.
+  upsertMemoryFacts: ({ add = [], update = [] }) => set((s) => {
+    let facts = s.memoryFacts.map((f) => {
+      const u = update.find((x) => x.id === f.id)
+      if (!u) return f
+      return {
+        ...f,
+        ...(u.status !== undefined ? { status: u.status } : {}),
+        ...(u.text !== undefined ? { text: u.text } : {}),
+        updatedAt: new Date().toISOString(),
+      }
+    })
+    const existingTexts = new Set(facts.map((f) => f.text.toLowerCase()))
+    const fresh = add.filter((f) => !existingTexts.has(f.text.toLowerCase()))
+    facts = [...facts, ...fresh]
+    if (facts.length > 30) {
+      const resolved = facts.filter((f) => f.status === 'done' || f.status === 'past')
+      const open = facts.filter((f) => f.status !== 'done' && f.status !== 'past')
+      const resolvedKept = resolved.slice(-Math.max(0, 30 - open.length))
+      facts = [...open, ...resolvedKept]
+    }
+    return { memoryFacts: facts }
+  }),
   toggleFramework: (id) => set((s) => ({
     frameworks: s.frameworks.map((f) => f.id === id ? { ...f, enabled: !f.enabled } : f),
   })),
@@ -837,6 +863,7 @@ export const useBridgeStore = create(
     turns: turns ?? [],
     sharedNotes: memory?.sharedNotes ?? [],
     learnings: memory?.learnings ?? [],
+    memoryFacts: memory?.facts ?? [],
     frameworks: memory?.frameworks ?? s.frameworks,
     spaces: config?.spaces ?? s.spaces,
     conversationName: config?.conversationName ?? s.conversationName,
@@ -902,6 +929,7 @@ export const useBridgeStore = create(
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
+      memoryFacts: memory.facts ?? [],
       frameworks: memory.frameworks ?? s.frameworks,
     } : {}),
     ...(config ? {

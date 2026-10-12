@@ -1,6 +1,7 @@
 import { callGemini } from './gemini'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from './sortByCreatedAt'
+import { relativeAge } from './aiContext'
 
 // Generates the Home playground content (duo question + prompt deck) once per
 // local day, personalized from the couple's recent activity. Keeps yesterday's
@@ -48,15 +49,25 @@ export async function ensureDailyPlay() {
       .map((t) => {
         const thread = s.threads.find((th) => th.id === t.threadId)
         const space = s.spaces.find((sp) => sp.id === thread?.spaceId)
-        return { space: space?.name || 'Chat', text: (t.text || '').slice(0, 120) }
+        return {
+          space: space?.name || 'Chat',
+          from: s.participants.find((p) => p.id === t.user)?.name || t.user,
+          text: (t.text || t.transcript || '').slice(0, 120),
+          age: relativeAge(t.createdAt),
+        }
       })
       .filter((t) => t.text)
 
+    const previousDeck = (s.play?.deck || []).map((c) => c.text).filter(Boolean)
+
     const result = await callGemini('playGenerator', {
       participants: s.participants.map((p) => p.name),
+      now: new Date().toISOString(),
       spaces: s.spaces.map((sp) => ({ id: sp.id, name: sp.name, emoji: sp.emoji })),
       recentTurns,
+      memoryFacts: (s.memoryFacts || []).map((f) => ({ text: f.text, kind: f.kind, status: f.status, date: f.dateText || null })),
       learnings: (s.learnings || []).map((l) => l.text).slice(0, 5),
+      previousDeck,
     })
 
     const deck = Array.isArray(result.deck)

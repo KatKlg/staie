@@ -257,7 +257,7 @@ function InboxTab({ items, partnerName }) {
 // ---------------- Ask ----------------
 
 function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
-  const { spaces, threads, turns, participants, createCapsule } = useBridgeStore()
+  const { spaces, threads, turns, participants, memoryFacts, exchanges, exchangeSuggestions, createCapsule } = useBridgeStore()
   const [tier, setTier] = useState('light')
   const [text, setText] = useState('')
   const [attachCapsule, setAttachCapsule] = useState(false)
@@ -273,7 +273,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
   useEffect(() => {
     if (!suggestionsFresh(suggestions) && !loading) {
       setLoading(true)
-      fetchExchangeSuggestions({ participants, spaces, turns, threads })
+      fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions })
         .then((result) => setSuggestions(result))
         .catch(() => setError("Couldn't load suggestions — you can still write your own."))
         .finally(() => setLoading(false))
