@@ -8,6 +8,55 @@ const MODEL_FALLBACKS = [
 ]
 const apiUrlFor = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 
+// ---- Voice-note transcription (real audio, not an agent persona) ----
+
+const TRANSCRIBE_PROMPT = `Transcribe this voice message exactly as spoken, in the language it was spoken in. Output plain text only — no quotes, no commentary, no timestamps. If the audio is silent or unintelligible, output exactly: [inaudible]`
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result.split(',')[1])
+    reader.onerror = () => reject(new Error('Could not read the recording.'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+// Returns the transcript text, or null when transcription is unavailable
+// (no key, quota out on every fallback model, unreadable audio).
+export async function transcribeAudio(blob) {
+  const apiKey = import.meta.env.VITE_GEMINI_KEY
+  if (!apiKey || !blob) return null
+
+  const body = JSON.stringify({
+    contents: [{
+      parts: [
+        { inline_data: { mime_type: blob.type || 'audio/webm', data: await blobToBase64(blob) } },
+        { text: TRANSCRIBE_PROMPT },
+      ],
+    }],
+  })
+
+  for (const model of MODEL_FALLBACKS) {
+    let response
+    try {
+      response = await fetch(`${apiUrlFor(model)}?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      })
+    } catch {
+      continue
+    }
+    if (response.status === 429 || response.status === 503) continue
+    if (!response.ok) return null
+    const data = await response.json().catch(() => null)
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
+    if (text && text !== '[inaudible]') return text
+    return null
+  }
+  return null
+}
+
 const AGENT_PROMPTS = {
   listener: `You are a casual, helpful communication assistant inside a private chat app. The app has different "spaces" for different kinds of sharing. The current space description is provided in the input below. Adapt your analysis to feel natural for that space.
 
@@ -174,19 +223,6 @@ Rules:
 - Do not diagnose.
 - Use "probably", "may have", and "in hindsight" language.
 - Focus on the interaction, not individual fault.
-
-Output JSON only.`,
-
-  transcribe: `You are a speech-to-text placeholder for staie.
-A voice note was recorded. For this demo, return a plausible transcript placeholder that captures the likely emotional tone and main topic of the voice note, based on the surrounding context.
-
-Output JSON:
-{
-  "transcript": "A short plausible transcript or placeholder in the user's voice.",
-  "durationSeconds": number
-}
-
-The transcript should be short (1-3 sentences) and reflect the likely content.
 
 Output JSON only.`,
 
@@ -396,13 +432,6 @@ function getMockResponse(agentKey, payload) {
       likelyReceived: 'The other person may have heard a request to start a long, abstract discussion when they were ready for a concrete example.',
       divergence: 'The turn moved from a specific invitation to a meta-framework before both people agreed on that shift.',
       compassionNote: 'Both people were trying to protect the relationship; the mismatch was in the starting point, not in the caring.',
-    }
-  }
-
-  if (agentKey === 'transcribe') {
-    return {
-      transcript: '[Voice note — "I have more to say about this but I need to think out loud first."]',
-      durationSeconds: 12,
     }
   }
 

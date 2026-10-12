@@ -117,18 +117,6 @@ export async function runTimeTravel(turn, context) {
   })
 }
 
-/**
- * Transcribes a voice note. Returns a placeholder transcript for demo.
- */
-export async function transcribeVoiceNote(blob, context) {
-  // In a real implementation, this would send the audio to a transcription service.
-  // For the demo, we ask Gemini for a plausible placeholder transcript based on context.
-  return callGemini('transcribe', {
-    context,
-    transcript: '[Voice note placeholder]',
-  })
-}
-
 function normalizeListenerResult(result) {
   return {
     emotion: result.emotion || 'TBD',

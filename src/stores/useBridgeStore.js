@@ -787,13 +787,17 @@ export const useBridgeStore = create(
       return { ...t, analysis, clarification }
     }),
   })),
+
+  // Generic field patch (e.g. async voice-note transcript landing after send).
+  updateTurnFields: (id, patch) => set((s) => ({
+    turns: s.turns.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+  })),
   updateThreadAnalysis: (threadId, result) => set((s) => ({
     threads: s.threads.map((t) => {
       if (t.id !== threadId) return t
       const analysis = result?.analysis || result || null
       const openPoint = result?.openPoint ?? result?.analysis?.openPoint
-      const suggestedName = result?.suggestedName ?? result?.analysis?.suggestedName
-      // AI may name threads the user left with a placeholder name; never rename user-named threads.
+      const suggestedName = result?.suggestedName ?? result?.analysis?.suggestedName      // AI may name threads the user left with a placeholder name; never rename user-named threads.
       const isPlaceholder = ['New thread', 'New topic', 'New conversation'].includes(t.name)
       const feelsResolved = (result?.feelsResolved ?? result?.analysis?.feelsResolved) === true
       return {

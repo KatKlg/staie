@@ -133,8 +133,6 @@ export default function VoiceRecorder({ onSend }) {
 
   const confirmSend = useCallback(() => {
     if (!blob) return
-    // TODO: replace with real speech-to-text before AI integration is live.
-    // For now the transcript is a placeholder so the message is searchable and the AI knows it's a voice note.
     const durationText = durationRef.current > 0 ? ` (${durationRef.current}s)` : ''
     onSend({ blob, transcript: `[Voice note${durationText}]`, durationSeconds: durationRef.current })
     reset()

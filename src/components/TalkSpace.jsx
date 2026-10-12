@@ -12,6 +12,7 @@ import { useRef, useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { mediaLimitError, uploadChatMedia } from '../lib/mediaUpload'
+import { transcribeAudio } from '../lib/gemini'
 
 export default function TalkSpace({ hideComposer = false }) {
   const {
@@ -137,7 +138,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const payload = createTurnBase({
       kind: 'voice',
       text: transcript || '[Voice note]',
-      transcript: transcript || '[Voice note — transcription pending]',
+      transcript: transcript || '[Voice note — transcribing…]',
       mediaUrl,
       mediaType,
       storagePath,
@@ -149,6 +150,17 @@ export default function TalkSpace({ hideComposer = false }) {
     selectTurn(turn.id)
     maybeAnalyzeThread(turn.threadId)
 
+    // Real transcription lands asynchronously and syncs to the partner like
+    // any turn update. Failure leaves the placeholder — the audio is the
+    // source of truth anyway.
+    if (authStatus === 'signed-in') {
+      transcribeAudio(blob)
+        .then((text) => {
+          if (text) useBridgeStore.getState().updateTurnFields(turn.id, { transcript: text, text })
+        })
+        .catch(() => {})
+    }
+
     const context = {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
@@ -156,7 +168,7 @@ export default function TalkSpace({ hideComposer = false }) {
     try {
       await analyze(turn, context)
     } finally {
-      // voice transcription placeholder: do not keep sending stuck if AI fails
+      // analysis failure must never block the send flow
     }
   }
 
