@@ -8,58 +8,86 @@ import { contextTurn, contextFacts, spaceContextOf } from '../lib/aiContext'
 export function useTurnAnalysis() {
   const updateTurnAnalysis = useBridgeStore((s) => s.updateTurnAnalysis)
   const addHealthSnapshot = useBridgeStore((s) => s.addHealthSnapshot)
-  const turns = useBridgeStore((s) => s.turns)
-  const threads = useBridgeStore((s) => s.threads)
-  const spaces = useBridgeStore((s) => s.spaces)
-  const selectedSpaceId = useBridgeStore((s) => s.selectedSpaceId)
-  const healthSnapshots = useBridgeStore((s) => s.healthSnapshots)
+
+  // Everything the analyst sees about a thread: names, timestamps, memory,
+  // per-person profiles. Built from live state so drafts and fresh turns see
+  // the same world.
+  const buildFullContext = useCallback((threadId, extraContext = {}, excludeTurnId = null) => {
+    const state = useBridgeStore.getState()
+    const thread = state.threads.find((t) => t.id === threadId)
+    const threadTurns = sortByCreatedAt(
+      state.turns.filter((t) => t.threadId === threadId && t.id !== excludeTurnId)
+    ).slice(-8)
+
+    return {
+      ...extraContext,
+      spaceContext: spaceContextOf(state.spaces, thread?.spaceId || state.selectedSpaceId),
+      threadId,
+      threadName: thread?.name || null,
+      threadTurns: threadTurns.map((t) => contextTurn(t, state.participants)),
+      memoryFacts: contextFacts(state.memoryFacts),
+      people: state.participants
+        .map((p) => ({
+          name: p.name,
+          profile: Object.entries(state.profiles[p.id] || {}).map(([fwId, d]) => ({
+            lens: state.frameworks.find((f) => f.id === fwId)?.name || fwId,
+            note: d.note,
+          })),
+        }))
+        .filter((p) => p.profile.length > 0),
+    }
+  }, [])
+
+  const runAnalysis = useCallback(async (turnLike, fullContext, clarification = null) => {
+    const result = clarification
+      ? await analyzeWithClarification(turnLike, fullContext, clarification)
+      : await analyzeTurn(turnLike, fullContext)
+    return result
+  }, [])
+
+  const recordHealth = useCallback(() => {
+    const state = useBridgeStore.getState()
+    const previousHealth = state.healthSnapshots.length > 0 ? state.healthSnapshots[state.healthSnapshots.length - 1] : null
+    const health = calculateHealth(state.turns, state.threads, previousHealth)
+    addHealthSnapshot({ ...health, timestamp: new Date().toISOString() })
+  }, [addHealthSnapshot])
 
   const analyze = useCallback(async (turn, context, clarification = null) => {
     try {
       const state = useBridgeStore.getState()
-      const thread = threads.find((t) => t.id === turn.threadId)
-      const threadTurns = sortByCreatedAt(
-        turns.filter((t) => t.threadId === turn.threadId && t.id !== turn.id)
-      ).slice(-8)
-
-      const fullContext = {
-        ...context,
-        spaceContext: spaceContextOf(spaces, selectedSpaceId),
-        threadId: turn.threadId,
-        threadName: thread?.name || null,
-        threadTurns: threadTurns.map((t) => contextTurn(t, state.participants)),
-        memoryFacts: contextFacts(state.memoryFacts),
-        people: state.participants
-          .map((p) => ({
-            name: p.name,
-            profile: Object.entries(state.profiles[p.id] || {}).map(([fwId, d]) => ({
-              lens: state.frameworks.find((f) => f.id === fwId)?.name || fwId,
-              note: d.note,
-            })),
-          }))
-          .filter((p) => p.profile.length > 0),
-      }
+      const fullContext = buildFullContext(turn.threadId, context, turn.id)
       const turnForAi = {
         kind: turn.kind,
         ...contextTurn(turn, state.participants),
       }
-      const result = clarification
-        ? await analyzeWithClarification(turnForAi, fullContext, clarification)
-        : await analyzeTurn(turnForAi, fullContext)
-
+      const result = await runAnalysis(turnForAi, fullContext, clarification)
       updateTurnAnalysis(turn.id, result)
-
-      // Compute health based on the updated conversation state
-      const previousHealth = healthSnapshots.length > 0 ? healthSnapshots[healthSnapshots.length - 1] : null
-      const health = calculateHealth(turns, threads, previousHealth)
-      addHealthSnapshot({ ...health, timestamp: new Date().toISOString() })
-
+      recordHealth()
       return result
     } catch (err) {
       console.error('Turn analysis failed:', err)
       throw err
     }
-  }, [updateTurnAnalysis, addHealthSnapshot, turns, threads, spaces, selectedSpaceId, healthSnapshots])
+  }, [buildFullContext, runAnalysis, recordHealth, updateTurnAnalysis])
 
-  return { analyze }
+  // Analyzes a not-yet-sent draft against the current thread — the pre-send
+  // guardrail. Returns the full analysis (never written to the store) or null
+  // when the check can't run; callers must treat null as "send normally".
+  const analyzeDraft = useCallback(async (draftText, threadId) => {
+    try {
+      const state = useBridgeStore.getState()
+      const me = state.participants.find((p) => p.id === state.currentUserId)
+      const fullContext = buildFullContext(threadId)
+      fullContext.isDraft = true
+      return await runAnalysis(
+        { kind: 'text', from: me?.name || 'me', text: draftText, age: 'not sent yet — a draft being checked' },
+        fullContext
+      )
+    } catch (err) {
+      console.warn('Draft check failed:', err)
+      return null
+    }
+  }, [buildFullContext, runAnalysis])
+
+  return { analyze, analyzeDraft }
 }

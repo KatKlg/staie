@@ -45,8 +45,9 @@ export default function TalkSpace({ hideComposer = false }) {
     exitSelectionMode,
     deleteTurns,
     markPendingChipSent,
+    updateTurnAnalysis,
   } = useBridgeStore()
-  const { analyze } = useTurnAnalysis()
+  const { analyze, analyzeDraft } = useTurnAnalysis()
   const { maybeAnalyze: maybeAnalyzeThread } = useThreadAnalysis()
   const inputRef = useRef(null)
   const scrollRef = useRef(null)
@@ -59,6 +60,8 @@ export default function TalkSpace({ hideComposer = false }) {
   const [mediaError, setMediaError] = useState(null)
   const [recorderPhase, setRecorderPhase] = useState('idle')
   const [voiceQueue, setVoiceQueue] = useState([])
+  const [pendingIntervention, setPendingIntervention] = useState(null)
+  const [interventionDismissedFor, setInterventionDismissedFor] = useState(null)
   const authStatus = useAuthStore((s) => s.status)
   const authUser = useAuthStore((s) => s.user)
 
@@ -284,8 +287,27 @@ export default function TalkSpace({ hideComposer = false }) {
     if (!text) return
 
     setSending(true)
-    const payload = createTurnBase({ text })
 
+    // Pre-send guardrail: when replying to the partner's latest message, the
+    // draft gets analyzed BEFORE it posts. A clean draft posts instantly with
+    // its analysis already done; a dismissive one is held for a quiet nudge.
+    // Any check failure means send normally — the guardrail never blocks.
+    const lastTurn = visibleTurns[visibleTurns.length - 1]
+    const isReplyToPartner = lastTurn && lastTurn.user !== currentUserId
+    const dismissalKey = `${selectedThread?.id}:${lastTurn?.id}`
+    let prechecked = null
+    if (isReplyToPartner && interventionDismissedFor !== dismissalKey) {
+      const result = await analyzeDraft(text, selectedThread?.id)
+      const intervention = result?.analysis?.intervention
+      if (intervention?.needed) {
+        setPendingIntervention({ text, result, dismissalKey, intervention })
+        setSending(false)
+        return
+      }
+      prechecked = result
+    }
+
+    const payload = createTurnBase({ text })
     const turn = addTurn(payload)
     if (!turn) {
       setSending(false)
@@ -294,6 +316,12 @@ export default function TalkSpace({ hideComposer = false }) {
     clearInput()
     selectTurn(turn.id)
     maybeAnalyzeThread(turn.threadId)
+
+    if (prechecked) {
+      updateTurnAnalysis(turn.id, prechecked)
+      setSending(false)
+      return
+    }
 
     const context = {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
@@ -306,6 +334,34 @@ export default function TalkSpace({ hideComposer = false }) {
     } finally {
       setSending(false)
     }
+  }
+
+  const handleSendAnyway = async () => {
+    if (!pendingIntervention) return
+    const { text, result, dismissalKey } = pendingIntervention
+    setInterventionDismissedFor(dismissalKey)
+    setPendingIntervention(null)
+    setSending(true)
+    const payload = createTurnBase({ text })
+    const turn = addTurn(payload)
+    if (!turn) {
+      setSending(false)
+      return
+    }
+    clearInput()
+    selectTurn(turn.id)
+    maybeAnalyzeThread(turn.threadId)
+    updateTurnAnalysis(turn.id, result)
+    setSending(false)
+  }
+
+  const handleUseSuggestion = () => {
+    if (!pendingIntervention) return
+    const { intervention, text, dismissalKey } = pendingIntervention
+    setInput(`${intervention.suggestion} ${text}`)
+    setInterventionDismissedFor(dismissalKey)
+    setPendingIntervention(null)
+    inputRef.current?.focus()
   }
 
   return (
@@ -446,6 +502,46 @@ export default function TalkSpace({ hideComposer = false }) {
         <div className="flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
           <div className="max-w-5xl mx-auto">
             <ThoughtLab />
+
+            {pendingIntervention && (
+              <div className="mb-2 glass-card rounded-3xl p-4 border border-[var(--accent)]/40 float-up">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full app-accent-subtle app-accent flex items-center justify-center flex-shrink-0">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-semibold app-text-primary">Before you send…</div>
+                    <p className="text-[12.5px] app-text-secondary leading-relaxed mt-0.5">
+                      {pendingIntervention.intervention.reason}
+                    </p>
+                    {pendingIntervention.intervention.suggestion && (
+                      <button
+                        onClick={handleUseSuggestion}
+                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium app-surface-ai app-text-ai border border-[var(--border-ai)] hover:opacity-90 transition-opacity press-scale"
+                      >
+                        Try: “{pendingIntervention.intervention.suggestion}”
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 mt-3">
+                  <button
+                    onClick={() => setPendingIntervention(null)}
+                    className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-text-secondary hover:app-text-primary transition-colors press-scale"
+                  >
+                    Keep editing
+                  </button>
+                  <button
+                    onClick={handleSendAnyway}
+                    className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-primary border border-[var(--border)] hover:app-surface-tertiary transition-colors press-scale"
+                  >
+                    Send anyway
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="mb-2">
               {repairMode ? (

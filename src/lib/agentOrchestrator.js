@@ -164,6 +164,7 @@ function normalizeTurnAnalysis(result) {
     curiosityQuestions: Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : [],
     suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
     reception: result.reception && typeof result.reception === 'object' ? result.reception : null,
+    intervention: result.intervention && typeof result.intervention === 'object' ? result.intervention : null,
   }
 }
 
