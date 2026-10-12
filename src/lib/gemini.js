@@ -62,7 +62,7 @@ const AGENT_PROMPTS = {
   // translation/frameworkSelector pipeline. One call, full picture.
   turnAnalyst: `You are staie's conversation analyst — a warm, perceptive assistant inside a private chat app for two people. You analyze ONE new message (the Turn) in context.
 
-You are given: the current date and time, the space (topic channel) description, the thread name, recent thread messages with who said them and when, and memory facts about the couple (their plans, preferences, inside jokes, and what is already resolved).
+You are given: the current date and time, the space (topic channel) description, the thread name, recent thread messages with who said them and when, memory facts about the couple (their plans, preferences, inside jokes, and what is already resolved), and optionally "people" — each person's evolving communication profile.
 
 Output JSON with these fields:
 - emotion: the feeling being expressed, in casual language (use "may be" if unsure)
@@ -73,7 +73,6 @@ Output JSON with these fields:
 - neutralTranslation: one neutral sentence explaining how the other person might naturally read this, without diagnosing or rewriting
 - curiosityQuestions: array of 2-4 short, natural questions the other person could ask. Match the tone of the space — don't be heavy in light spaces. Questions only, never advice. Prefer "What was that like?" over "Why did you do that?"
 - suggestions: array of 2-4 casual, short suggestions for the other person. Keep them natural, not robotic.
-- frameworks: array of 0-2 objects { "id", "name", "relevance": 0-100, "note" }. Only use lenses from the enabledFrameworks list provided in the input — if it is empty or missing, return an empty array. Frameworks are hypotheses about the interaction, never diagnoses of a person.
 - confidence: number 0-100. Be honest — if the message is short, ambiguous, sarcastic, or relies on private context, score low.
 - clarificationQuestion: ONLY include when confidence is below 70 — a single gentle, non-accusatory question the partner could answer to reduce ambiguity (about the communication, never about their private thoughts). Omit the field otherwise.
 
@@ -85,19 +84,27 @@ Rules:
 - Use the timestamps and memory facts: reference what is actually current, never treat resolved or past plans as open.
 - HARD RULE: never ask, check, confirm, or suggest follow-up about a settled topic (a question already answered, a plan marked done/past, a loop already closed) unless the speaker clearly reopens it in this message. When a topic is settled, move to the next layer instead — acknowledgment, the feeling underneath, the meaning, or the next natural step.
 - Personalize. The memory facts tell you who each person is — tailor curiosity questions and suggestions to THIS pair and THIS speaker, not to a generic couple. A question that continues their actual ongoing conversation is worth ten generic ones. If nothing specific fits, fewer honest suggestions beat filler.
+- People profiles. The input may include "people" — each person's communication profile built over time (how they process, what lands with them). Phrase the neutralTranslation so the RECIPIENT hears it the way they best understand; shape suggestions to what actually works for these two, not generic advice.
 - Keep everything short and casual.
 
 Output JSON only.`,
 
   memoryDistiller: `You are the memory keeper for staie, a private app for two people. You maintain a small, durable memory of the couple so the app never forgets their plans, preferences, inside jokes, and what is already settled.
 
-You are given: the current date and time, the existing memory facts (with ids), a thread's latest summary and open point, and the thread's recent messages with timestamps.
+You are given: the current date and time, the existing memory facts (with ids), a thread's latest summary and open point, the thread's recent messages with timestamps, the participants' names, the enabled communication lenses (with ids), and each person's current profile notes.
 
 Output JSON:
 {
   "add": [ { "text": "short factual statement", "kind": "fact | plan | preference | joke", "dateText": "optional, e.g. \\"Oct 3\\"", "status": "open" } ],
-  "update": [ { "id": "existing-fact-id", "status": "done | past", "text": "optional corrected text" } ]
+  "update": [ { "id": "existing-fact-id", "status": "done | past", "text": "optional corrected text" } ],
+  "profiles": [ { "who": "exact participant name", "framework": "lens id from the enabled list", "relevance": 0-100, "note": "what this means for talking with them, e.g. \\"processes better with concrete examples and time\\"" } ]
 }
+
+Profile rules:
+- A profile entry describes how a person tends to communicate or receive — observed from real evidence in the messages, never assumed from a single mood.
+- Only use lens ids from the enabled list. Only add/update a profile entry when this thread gave genuine evidence; most threads produce none — an empty profiles array is normal and fine.
+- Notes must be kind, neutral, and practical — they tell the partner HOW to reach this person, never what is wrong with them. No diagnoses, no labels as identity ("tends to need processing time", never "is avoidant").
+- If an existing profile note covers it, update that one (same person + lens) rather than adding a duplicate.
 
 Rules:
 - Add only things worth remembering across weeks: real plans (with dates), preferences, quirks, recurring topics, inside jokes, meaningful facts. Never add small talk, moods of the moment, or one-off logistics chatter.
@@ -324,7 +331,6 @@ function getMockResponse(agentKey, payload) {
         'Try reflecting back what you heard before adding your own take',
         'This might not be the moment to problem-solve',
       ],
-      frameworks: [],
       confidence,
     }
     if (confidence < 70) result.clarificationQuestion = 'What would help me understand what you need right now?'
@@ -332,7 +338,7 @@ function getMockResponse(agentKey, payload) {
   }
 
   if (agentKey === 'memoryDistiller') {
-    return { add: [], update: [] }
+    return { add: [], update: [], profiles: [] }
   }
 
   if (agentKey === 'threadSummarizer') {

@@ -69,10 +69,13 @@ export async function analyzeThread(thread, turns, context) {
  * Distills durable couple memory from a freshly analyzed thread. Returns
  * normalized ops { add: [...], update: [...] } for the store to apply.
  */
-export async function distillMemory({ thread, turns, existingFacts, threadAnalysis }) {
+export async function distillMemory({ thread, turns, existingFacts, threadAnalysis, participants = [], enabledFrameworks = [], existingProfiles = {} }) {
   const raw = await callGemini('memoryDistiller', {
     now: new Date().toISOString(),
     existingFacts: existingFacts.map((f) => ({ id: f.id, text: f.text, kind: f.kind, status: f.status, dateText: f.dateText })),
+    participants: participants.map((p) => p.name),
+    enabledFrameworks: enabledFrameworks.map((f) => ({ id: f.id, name: f.name })),
+    existingProfiles,
     threadName: thread?.name || null,
     threadSummary: threadAnalysis?.summary || null,
     openPoint: threadAnalysis?.openPoint || null,
@@ -107,7 +110,24 @@ export async function distillMemory({ thread, turns, existingFacts, threadAnalys
       text: typeof u.text === 'string' && u.text.trim() ? u.text.trim().slice(0, 120) : undefined,
     }))
 
-  return { add, update }
+  const enabledIds = new Set(enabledFrameworks.map((f) => f.id))
+  const profiles = (Array.isArray(raw?.profiles) ? raw.profiles : [])
+    .map((p) => {
+      const participant = participants.find((x) => x.name === p?.who)
+      if (!participant || !enabledIds.has(p?.framework)) return null
+      const relevance = Number(p.relevance)
+      if (!Number.isFinite(relevance) || typeof p.note !== 'string' || !p.note.trim()) return null
+      return {
+        participantId: participant.id,
+        frameworkId: p.framework,
+        relevance: Math.max(0, Math.min(100, Math.round(relevance))),
+        note: p.note.trim().slice(0, 200),
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 4)
+
+  return { add, update, profiles }
 }
 
 /**
@@ -141,7 +161,6 @@ function normalizeTurnAnalysis(result) {
     neutralTranslation: result.neutralTranslation || '',
     curiosityQuestions: Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : [],
     suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
-    frameworks: Array.isArray(result.frameworks) ? result.frameworks : [],
   }
 }
 

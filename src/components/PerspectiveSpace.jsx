@@ -145,7 +145,7 @@ export default function PerspectiveSpace() {
             {activeSubtab === 'questions' && <QuestionsPanel turn={selectedTurn} thread={threadForTurn} threadTurns={threadTurns} />}
             {activeSubtab === 'patterns' && <PatternsPanel thread={threadForTurn} threadTurns={threadTurns} />}
             {activeSubtab === 'memory' && <MemoryPanel />}
-            {activeSubtab === 'frameworks' && <FrameworksPanel turn={selectedTurn} thread={threadForTurn} threadTurns={threadTurns} />}
+            {activeSubtab === 'frameworks' && <FrameworksPanel />}
           </div>
         ) : (
           <EmptyPerspective message="Tap a message in Talk to see its perspective alongside the thread context." />

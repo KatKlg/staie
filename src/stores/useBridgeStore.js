@@ -137,6 +137,8 @@ export const useBridgeStore = create(
   sharedNotes: seedSharedNotes,
   learnings: seedLearnings,
   memoryFacts: [],
+  // Per-person communication profiles: { [participantId]: { [frameworkId]: { relevance, note, updatedAt } } }
+  profiles: {},
   frameworks: seedFrameworks,
   healthSnapshots: [],
   repairMode: false,
@@ -621,6 +623,18 @@ export const useBridgeStore = create(
     }
     return { memoryFacts: facts }
   }),
+  // AI-distilled per-person communication profiles (how each partner best
+  // receives and processes). Applies entries from the memory distiller.
+  upsertFrameworkProfiles: (entries) => set((s) => {
+    const profiles = { ...s.profiles }
+    for (const e of entries) {
+      profiles[e.participantId] = {
+        ...(profiles[e.participantId] || {}),
+        [e.frameworkId]: { relevance: e.relevance, note: e.note, updatedAt: new Date().toISOString() },
+      }
+    }
+    return { profiles }
+  }),
   toggleFramework: (id) => set((s) => ({
     frameworks: s.frameworks.map((f) => f.id === id ? { ...f, enabled: !f.enabled } : f),
   })),
@@ -864,6 +878,7 @@ export const useBridgeStore = create(
     sharedNotes: memory?.sharedNotes ?? [],
     learnings: memory?.learnings ?? [],
     memoryFacts: memory?.facts ?? [],
+    profiles: memory?.profiles ?? {},
     frameworks: memory?.frameworks ?? s.frameworks,
     spaces: config?.spaces ?? s.spaces,
     conversationName: config?.conversationName ?? s.conversationName,
@@ -930,6 +945,7 @@ export const useBridgeStore = create(
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
       memoryFacts: memory.facts ?? [],
+      profiles: memory.profiles ?? {},
       frameworks: memory.frameworks ?? s.frameworks,
     } : {}),
     ...(config ? {

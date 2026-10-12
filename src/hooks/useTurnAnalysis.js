@@ -29,9 +29,15 @@ export function useTurnAnalysis() {
         threadName: thread?.name || null,
         threadTurns: threadTurns.map((t) => contextTurn(t, state.participants)),
         memoryFacts: contextFacts(state.memoryFacts),
-        enabledFrameworks: (state.frameworks || [])
-          .filter((f) => f.enabled)
-          .map((f) => ({ id: f.id, name: f.name, note: f.note })),
+        people: state.participants
+          .map((p) => ({
+            name: p.name,
+            profile: Object.entries(state.profiles[p.id] || {}).map(([fwId, d]) => ({
+              lens: state.frameworks.find((f) => f.id === fwId)?.name || fwId,
+              note: d.note,
+            })),
+          }))
+          .filter((p) => p.profile.length > 0),
       }
       const turnForAi = {
         kind: turn.kind,

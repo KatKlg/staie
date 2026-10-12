@@ -33,6 +33,14 @@ export function useThreadAnalysis() {
 
       // Distill durable memory from what this thread just taught us. Failure
       // here must never block the analysis path.
+      const existingProfiles = {}
+      for (const p of after.participants) {
+        const entries = Object.entries(after.profiles[p.id] || {})
+        if (entries.length === 0) continue
+        existingProfiles[p.name] = Object.fromEntries(
+          entries.map(([fwId, d]) => [after.frameworks.find((f) => f.id === fwId)?.name || fwId, d.note])
+        )
+      }
       distillMemory({
         thread,
         turns: threadTurns.map((t) => ({
@@ -41,10 +49,17 @@ export function useThreadAnalysis() {
         })),
         existingFacts: after.memoryFacts,
         threadAnalysis: result,
+        participants: after.participants,
+        enabledFrameworks: (after.frameworks || []).filter((f) => f.enabled),
+        existingProfiles,
       })
         .then((ops) => {
+          const store = useBridgeStore.getState()
           if (ops.add.length > 0 || ops.update.length > 0) {
-            useBridgeStore.getState().upsertMemoryFacts(ops)
+            store.upsertMemoryFacts(ops)
+          }
+          if (ops.profiles.length > 0) {
+            store.upsertFrameworkProfiles(ops.profiles)
           }
         })
         .catch((err) => console.warn('Memory distillation failed:', err))
