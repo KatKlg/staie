@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import VoiceNotePlayer from './VoiceNotePlayer'
 
 const PREFERRED_TYPES = [
   'audio/mp4',
@@ -20,22 +21,40 @@ function pickMimeType() {
   return PREFERRED_TYPES.find((t) => MediaRecorder.isTypeSupported(t)) || ''
 }
 
-export default function VoiceRecorder({ onSend }) {
+export default function VoiceRecorder({ onSend, externalFile = null, onExternalFileHandled, onPhaseChange }) {
   const [phase, setPhase] = useState('idle') // idle | recording | preview
   const [duration, setDuration] = useState(0)
   const [blob, setBlob] = useState(null)
   const [error, setError] = useState(null)
   const [supported] = useState(() => isRecordingSupported())
-  const [showHelp, setShowHelp] = useState(false)
 
   const mediaRecorderRef = useRef(null)
   const streamRef = useRef(null)
   const chunksRef = useRef([])
   const timerRef = useRef(null)
   const durationRef = useRef(0)
-  const fileInputRef = useRef(null)
+  const canvasRef = useRef(null)
+  const consumedFileRef = useRef(null)
+  const externalActiveRef = useRef(false)
 
   const previewUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
+
+  useEffect(() => {
+    onPhaseChange?.(phase)
+  }, [phase, onPhaseChange])
+
+  // A file picked from the composer "+" button arrives here and goes straight
+  // into preview, same as a fresh recording.
+  useEffect(() => {
+    if (!externalFile || consumedFileRef.current === externalFile) return
+    consumedFileRef.current = externalFile
+    externalActiveRef.current = true
+    setBlob(externalFile)
+    durationRef.current = 0
+    setDuration(0)
+    setError(null)
+    setPhase('preview')
+  }, [externalFile])
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -53,6 +72,13 @@ export default function VoiceRecorder({ onSend }) {
     mediaRecorderRef.current = null
   }, [stopStream])
 
+  const finishExternal = useCallback(() => {
+    if (externalActiveRef.current) {
+      externalActiveRef.current = false
+      onExternalFileHandled?.()
+    }
+  }, [onExternalFileHandled])
+
   const reset = useCallback(() => {
     cleanup()
     setBlob(null)
@@ -60,11 +86,11 @@ export default function VoiceRecorder({ onSend }) {
     durationRef.current = 0
     setError(null)
     setPhase('idle')
-  }, [cleanup])
+    finishExternal()
+  }, [cleanup, finishExternal])
 
   const startRecording = useCallback(async () => {
     setError(null)
-    setShowHelp(false)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
@@ -96,7 +122,7 @@ export default function VoiceRecorder({ onSend }) {
 
       recorder.onerror = (e) => {
         console.error('MediaRecorder error', e)
-        setError('Recording failed. Try uploading an audio file instead.')
+        setError('Recording failed. Try again.')
         reset()
       }
 
@@ -110,7 +136,7 @@ export default function VoiceRecorder({ onSend }) {
     } catch (err) {
       console.error('Voice recording error', err)
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        setError('Microphone access is blocked. Tap the microphone icon for help, or upload an audio file.')
+        setError('Microphone access is blocked. Check the browser/system permissions.')
       } else if (err.name === 'NotFoundError') {
         setError('No microphone found on this device.')
       } else {
@@ -133,19 +159,62 @@ export default function VoiceRecorder({ onSend }) {
 
   const confirmSend = useCallback(() => {
     if (!blob) return
-    const durationText = durationRef.current > 0 ? ` (${durationRef.current}s)` : ''
-    onSend({ blob, transcript: `[Voice note${durationText}]`, durationSeconds: durationRef.current })
+    onSend({ blob, transcript: null, durationSeconds: durationRef.current })
     reset()
   }, [blob, onSend, reset])
 
-  const handleFileSelect = useCallback((e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (!file.type.startsWith('audio/') && !file.type.startsWith('video/')) return
-    setBlob(file)
-    setPhase('preview')
-    durationRef.current = 0
-  }, [])
+  // Live waveform while recording — a real level meter off the mic stream.
+  useEffect(() => {
+    if (phase !== 'recording') return
+    const stream = streamRef.current
+    const canvas = canvasRef.current
+    if (!stream || !canvas) return
+    const AC = window.AudioContext || window.webkitAudioContext
+    const audioCtx = new AC()
+    const source = audioCtx.createMediaStreamSource(stream)
+    const analyser = audioCtx.createAnalyser()
+    analyser.fftSize = 256
+    source.connect(analyser)
+    const data = new Uint8Array(analyser.frequencyBinCount)
+    let raf = 0
+    const draw = () => {
+      analyser.getByteFrequencyData(data)
+      const dpr = window.devicePixelRatio || 1
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      if (w > 0 && h > 0) {
+        if (canvas.width !== Math.round(w * dpr)) {
+          canvas.width = Math.round(w * dpr)
+          canvas.height = Math.round(h * dpr)
+        }
+        const c = canvas.getContext('2d')
+        c.setTransform(dpr, 0, 0, dpr, 0, 0)
+        c.clearRect(0, 0, w, h)
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a78bfa'
+        c.fillStyle = accent
+        const bars = 48
+        const step = Math.max(1, Math.floor(data.length / bars))
+        const bw = w / bars
+        for (let i = 0; i < bars; i++) {
+          const v = data[i * step] / 255
+          const bh = Math.max(2, v * h)
+          const x = i * bw + bw * 0.25
+          const y = (h - bh) / 2
+          c.beginPath()
+          if (c.roundRect) c.roundRect(x, y, bw * 0.5, bh, bw * 0.25)
+          else c.rect(x, y, bw * 0.5, bh)
+          c.fill()
+        }
+      }
+      raf = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => {
+      cancelAnimationFrame(raf)
+      source.disconnect()
+      audioCtx.close?.()
+    }
+  }, [phase])
 
   useEffect(() => {
     return () => {
@@ -160,22 +229,20 @@ export default function VoiceRecorder({ onSend }) {
     return `${m}:${s}`
   }
 
-  const renderHelp = () => {
-    if (!showHelp) return null
-    return (
-      <div className="ml-2 text-[11px] app-text-secondary max-w-[220px] leading-snug float-up">
-        Voice recording in browsers needs microphone permission and a secure connection (HTTPS or localhost). For reliable recording on every device, staie needs to be wrapped as a native app.
-      </div>
-    )
-  }
-
   if (phase === 'preview' && previewUrl) {
     return (
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl app-surface-elevated border border-[var(--border)] app-shadow-sm float-up">
-        <audio src={previewUrl} controls className="h-8 w-36 sm:w-44" />
+      <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded-full app-surface-elevated border border-[var(--border)] app-shadow-sm float-up min-w-0">
+        <div className="flex-1 min-w-0 app-text-primary">
+          <VoiceNotePlayer
+            src={previewUrl}
+            onDuration={(d) => {
+              if (!durationRef.current && Number.isFinite(d)) durationRef.current = Math.round(d)
+            }}
+          />
+        </div>
         <button
           onClick={confirmSend}
-          className="w-8 h-8 rounded-full app-accent-bg flex items-center justify-center app-shadow-sm press-scale"
+          className="w-9 h-9 rounded-full app-accent-bg flex items-center justify-center app-shadow-sm press-scale flex-shrink-0"
           title="Send voice note"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -184,7 +251,7 @@ export default function VoiceRecorder({ onSend }) {
         </button>
         <button
           onClick={reset}
-          className="w-8 h-8 rounded-full app-surface-secondary app-text-secondary hover:app-text-primary flex items-center justify-center press-scale"
+          className="w-9 h-9 rounded-full app-surface-secondary app-text-secondary hover:app-text-primary flex items-center justify-center press-scale flex-shrink-0"
           title="Discard"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -197,90 +264,51 @@ export default function VoiceRecorder({ onSend }) {
 
   if (phase === 'recording') {
     return (
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl app-surface-elevated border border-[var(--border)] app-shadow-sm float-up">
-        <span className="relative flex h-3 w-3">
+      <div className="flex-1 flex items-center gap-2.5 px-3 py-1.5 rounded-full app-surface-elevated border border-[var(--border)] app-shadow-sm float-up min-w-0">
+        <span className="relative flex h-3 w-3 flex-shrink-0">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
           <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
         </span>
-        <span className="text-[13px] font-medium app-text-primary tabular-nums">{formatDuration(duration)}</span>
+        <span className="text-[13px] font-medium app-text-primary tabular-nums flex-shrink-0">{formatDuration(duration)}</span>
+        <canvas ref={canvasRef} className="flex-1 h-8 min-w-0" />
         <button
           onClick={stopRecording}
-          className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center app-shadow-sm press-scale"
+          className="w-9 h-9 rounded-full bg-red-600 text-white flex items-center justify-center app-shadow-sm press-scale flex-shrink-0"
           title="Stop recording"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <rect x="7" y="7" width="10" height="10" rx="2"/>
           </svg>
         </button>
       </div>
     )
   }
 
+  if (!supported) return null
+
   return (
-    <div className="flex items-center">
-      <div className="flex items-center">
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-all press-scale app-surface-elevated border border-[var(--border)] app-text-secondary hover:app-text-primary app-shadow-sm"
-          title="Upload audio or video"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-            <line x1="12" y1="19" x2="12" y2="22"/>
-          </svg>
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="audio/*,video/*"
-          className="hidden"
-          onChange={handleFileSelect}
-        />
-      </div>
-
-      {supported && (
-        <button
-          onClick={startRecording}
-          onContextMenu={(e) => { e.preventDefault(); setShowHelp(!showHelp) }}
-          className={`ml-2 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-all press-scale ${
-            error
-              ? 'app-danger-bg text-rose-600 border border-rose-200'
-              : 'app-surface-elevated border border-[var(--border)] app-text-secondary hover:app-text-primary app-shadow-sm'
-          }`}
-          title={error || 'Record voice note'}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-            <line x1="12" y1="19" x2="12" y2="22"/>
-          </svg>
-          {error && <span className="sr-only">{error}</span>}
-        </button>
-      )}
-
-      {!supported && (
-        <button
-          onClick={() => setShowHelp(!showHelp)}
-          className="ml-2 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-all press-scale app-surface-elevated border border-[var(--border)] app-text-secondary hover:app-text-primary app-shadow-sm"
-          title="Why recording is not available"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
-          </svg>
-        </button>
-      )}
-
+    <div className="flex items-center flex-shrink-0">
+      <button
+        onClick={startRecording}
+        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all press-scale ${
+          error
+            ? 'app-danger-bg text-rose-600 border border-rose-200'
+            : 'app-surface-elevated border border-[var(--border)] app-text-secondary hover:app-text-primary app-shadow-sm'
+        }`}
+        title={error || 'Record voice note'}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        {error && <span className="sr-only">{error}</span>}
+      </button>
       {error && (
         <div className="ml-2 text-[11px] text-rose-600 max-w-[180px] leading-tight">
-          {error}{' '}
-          <button onClick={() => setShowHelp(!showHelp)} className="underline app-text-secondary hover:app-text-primary">
-            Why?
-          </button>
+          {error}
         </div>
       )}
-
-      {renderHelp()}
     </div>
   )
 }

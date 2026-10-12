@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import VoiceNotePlayer from './VoiceNotePlayer'
 
 const REPHRASE_OPTIONS = [
   'Keep my tone',
@@ -47,6 +48,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const [menuPos, setMenuPos] = useState({ x: 0, y: 0 })
   const [imageOpen, setImageOpen] = useState(false)
   const [reactionOpen, setReactionOpen] = useState(false)
+  const [showTranscript, setShowTranscript] = useState(false)
 
   const pressTimer = useRef(null)
   const bubbleRef = useRef(null)
@@ -133,18 +135,35 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
 
   const renderContent = () => {
     if (turn.kind === 'voice' && turn.mediaUrl) {
+      const transcript = turn.transcript || turn.text
+      const transcribing = !turn.transcript || turn.transcript === '[Voice note — transcribing…]'
       return (
-        <div className="space-y-2">
-          <audio controls src={turn.mediaUrl} type={turn.mediaType} className="max-w-[260px] h-8 w-full">
-            <track kind="captions" />
-          </audio>
-          {typeof turn.durationSeconds === 'number' && (
-            <div className="text-[11px] opacity-70 flex items-center gap-1">
+        <div className="space-y-2 min-w-[220px] max-w-[300px]">
+          <VoiceNotePlayer src={turn.mediaUrl} durationSeconds={turn.durationSeconds} />
+          {transcribing ? (
+            <div className="text-[12px] opacity-60 italic flex items-center gap-1.5">
               <VoiceIcon />
-              {Math.floor(turn.durationSeconds / 60).toString().padStart(2, '0')}:{(turn.durationSeconds % 60).toString().padStart(2, '0')}
+              Transcribing…
             </div>
-          )}
-          <div className="text-[13px] opacity-80 italic">{turn.transcript || turn.text}</div>
+          ) : transcript && transcript !== '[Voice note]' ? (
+            <div>
+              <button
+                onClick={(e) => { e.stopPropagation(); setShowTranscript((v) => !v) }}
+                className="flex items-center gap-1 text-[12px] font-medium opacity-70 hover:opacity-100 transition-opacity"
+              >
+                <svg
+                  width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                  className={`transition-transform ${showTranscript ? 'rotate-90' : ''}`}
+                >
+                  <path d="M9 6l6 6-6 6"/>
+                </svg>
+                Transcript
+              </button>
+              {showTranscript && (
+                <div className="text-[13px] opacity-80 italic mt-1.5 leading-snug">{transcript}</div>
+              )}
+            </div>
+          ) : null}
         </div>
       )
     }

@@ -56,6 +56,8 @@ export default function TalkSpace({ hideComposer = false }) {
   const [threadManagerOpen, setThreadManagerOpen] = useState(false)
   const [threadMenu, setThreadMenu] = useState(null)
   const [mediaError, setMediaError] = useState(null)
+  const [recorderPhase, setRecorderPhase] = useState('idle')
+  const [voiceQueue, setVoiceQueue] = useState([])
   const authStatus = useAuthStore((s) => s.status)
   const authUser = useAuthStore((s) => s.user)
 
@@ -177,13 +179,18 @@ export default function TalkSpace({ hideComposer = false }) {
     if (files.length === 0) return
 
     const accepted = []
+    const audioFiles = []
     for (const file of files) {
-      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) continue
       const limitError = mediaLimitError(file.type, file.size)
       if (limitError) {
         setMediaError(limitError)
         continue
       }
+      if (file.type.startsWith('audio/')) {
+        audioFiles.push(file)
+        continue
+      }
+      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) continue
       accepted.push({
         id: crypto.randomUUID(),
         url: URL.createObjectURL(file),
@@ -192,6 +199,8 @@ export default function TalkSpace({ hideComposer = false }) {
       })
     }
 
+    // Audio files become voice notes (preview → send), one at a time
+    if (audioFiles.length > 0) setVoiceQueue((q) => [...q, ...audioFiles])
     // Attach to the thread that was selected when the user picked the files
     if (accepted.length > 0) addPendingMedia(selectedThread?.id ?? null, accepted)
     e.target.value = ''
@@ -467,54 +476,63 @@ export default function TalkSpace({ hideComposer = false }) {
                 </div>
               )}
               <div className="flex items-end gap-1.5 sm:gap-2">
-                <VoiceRecorder onSend={sendVoiceNote} />
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-10 h-10 rounded-full flex items-center justify-center app-surface-secondary app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all flex-shrink-0 press-scale"
-                  title="Share photos or videos"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="3" width="18" height="18" rx="4" ry="4"/>
-                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                    <polyline points="21 15 16 10 5 21"/>
-                  </svg>
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,video/*"
-                  multiple
-                  className="hidden"
-                  onChange={handleMediaSelect}
+                {recorderPhase === 'idle' && (
+                  <>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center app-surface-elevated border border-[var(--border)] app-text-secondary hover:app-text-primary app-shadow-sm transition-all flex-shrink-0 press-scale"
+                      title="Add photos, videos, or audio"
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 5v14M5 12h14"/>
+                      </svg>
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,video/*,audio/*"
+                      multiple
+                      className="hidden"
+                      onChange={handleMediaSelect}
+                    />
+                    <textarea
+                      ref={inputRef}
+                      value={draftInput}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          send()
+                        }
+                      }}
+                      className="flex-1 min-h-[44px] max-h-[160px] px-3 py-3 bg-transparent text-[15px] leading-relaxed outline-none resize-none app-text-primary placeholder:app-text-meta"
+                      placeholder={`Message as ${currentUser?.name}...`}
+                      disabled={sending}
+                      rows={1}
+                    />
+                  </>
+                )}
+                <VoiceRecorder
+                  onSend={sendVoiceNote}
+                  externalFile={voiceQueue[0] || null}
+                  onExternalFileHandled={() => setVoiceQueue((q) => q.slice(1))}
+                  onPhaseChange={setRecorderPhase}
                 />
-                <textarea
-                  ref={inputRef}
-                  value={draftInput}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault()
-                      send()
-                    }
-                  }}
-                  className="flex-1 min-h-[44px] max-h-[160px] px-3 py-3 bg-transparent text-[15px] leading-relaxed outline-none resize-none app-text-primary placeholder:app-text-meta"
-                  placeholder={`Message as ${currentUser?.name}...`}
-                  disabled={sending}
-                  rows={1}
-                />
-                <button
-                  onClick={send}
-                  disabled={sending || (!draftInput.trim() && pendingForThread.length === 0)}
-                  className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed app-shadow-sm hover:app-accent-hover-bg"
-                >
-                  {sending ? (
-                    <span className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: 'color-mix(in srgb, var(--text-on-accent) 30%, transparent)', borderTopColor: 'var(--text-on-accent)' }} />
-                  ) : (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/>
-                    </svg>
-                  )}
-                </button>
+                {recorderPhase === 'idle' && (
+                  <button
+                    onClick={send}
+                    disabled={sending || (!draftInput.trim() && pendingForThread.length === 0)}
+                    className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed app-shadow-sm hover:app-accent-hover-bg"
+                  >
+                    {sending ? (
+                      <span className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: 'color-mix(in srgb, var(--text-on-accent) 30%, transparent)', borderTopColor: 'var(--text-on-accent)' }} />
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/>
+                      </svg>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           </div>
