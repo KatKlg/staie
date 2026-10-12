@@ -1,46 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { computePeaks, fallbackPeaks, BAR_COUNT } from '../lib/audioPeaks'
 
-const BAR_COUNT = 40
 const peaksCache = new Map()
-
-function fallbackPeaks(src) {
-  let hash = 0
-  for (let i = 0; i < src.length; i++) hash = (hash * 31 + src.charCodeAt(i)) | 0
-  return Array.from({ length: BAR_COUNT }, (_, i) =>
-    Math.max(0.15, 0.35 + 0.55 * Math.abs(Math.sin(i * 1.7 + hash)))
-  )
-}
-
-async function decodePeaks(src) {
-  if (peaksCache.has(src)) return peaksCache.get(src)
-  const res = await fetch(src)
-  const arr = await res.arrayBuffer()
-  const AC = window.AudioContext || window.webkitAudioContext
-  const ctx = new AC()
-  let duration = 0
-  try {
-    const buf = await ctx.decodeAudioData(arr)
-    duration = buf.duration
-    const data = buf.getChannelData(0)
-    const block = Math.max(1, Math.floor(data.length / BAR_COUNT))
-    const peaks = []
-    for (let i = 0; i < BAR_COUNT; i++) {
-      let max = 0
-      const start = i * block
-      for (let j = 0; j < block; j += 64) {
-        const v = Math.abs(data[start + j] || 0)
-        if (v > max) max = v
-      }
-      peaks.push(max)
-    }
-    const maxPeak = Math.max(...peaks, 0.01)
-    const norm = peaks.map((p) => Math.max(0.12, p / maxPeak))
-    peaksCache.set(src, norm)
-    return { peaks: norm, duration }
-  } finally {
-    ctx.close?.()
-  }
-}
 
 function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) seconds = 0
@@ -49,30 +10,52 @@ function formatTime(seconds) {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-export default function VoiceNotePlayer({ src, durationSeconds, onDuration, className = '' }) {
+export default function VoiceNotePlayer({ src, peaks: storedPeaks, durationSeconds, onDuration, className = '' }) {
   const audioRef = useRef(null)
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(durationSeconds || 0)
-  const [peaks, setPeaks] = useState(null)
+  const [peaks, setPeaks] = useState(storedPeaks || null)
+  const [error, setError] = useState(null)
 
+  // Peaks come from the turn itself when the sender computed them; only old
+  // notes without stored peaks need a local decode (works for blob: URLs,
+  // remote URLs fall back to a neutral shape).
   useEffect(() => {
+    if (storedPeaks) {
+      setPeaks(storedPeaks)
+      return
+    }
     let cancelled = false
     setPeaks(null)
-    decodePeaks(src)
+    if (peaksCache.has(src)) {
+      setPeaks(peaksCache.get(src))
+      return
+    }
+    fetch(src)
+      .then((res) => {
+        if (!res.ok) throw new Error(`audio fetch ${res.status}`)
+        return res.blob()
+      })
+      .then((blob) => computePeaks(blob))
       .then((result) => {
-        if (cancelled || !result) return
-        setPeaks(result.peaks)
-        if (result.duration) {
-          setDuration(result.duration)
-          onDuration?.(result.duration)
+        if (cancelled) return
+        if (result) {
+          peaksCache.set(src, result.peaks)
+          setPeaks(result.peaks)
+          if (result.duration) {
+            setDuration(result.duration)
+            onDuration?.(result.duration)
+          }
+        } else {
+          setPeaks(fallbackPeaks(src))
         }
       })
       .catch(() => {
         if (!cancelled) setPeaks(fallbackPeaks(src))
       })
     return () => { cancelled = true }
-  }, [src]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [src, storedPeaks]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = useCallback((e) => {
     e.stopPropagation()
@@ -81,7 +64,11 @@ export default function VoiceNotePlayer({ src, durationSeconds, onDuration, clas
     if (playing) {
       audio.pause()
     } else {
-      audio.play().catch(() => {})
+      setError(null)
+      audio.play().catch((err) => {
+        console.error('Voice note playback failed:', err, audio.error)
+        setError('Could not play this recording')
+      })
     }
   }, [playing])
 
@@ -108,6 +95,10 @@ export default function VoiceNotePlayer({ src, durationSeconds, onDuration, clas
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setCurrentTime(0) }}
+        onError={(e) => {
+          console.error('Voice note audio error:', e.currentTarget.error)
+          setError('Could not load this recording')
+        }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration
@@ -119,8 +110,8 @@ export default function VoiceNotePlayer({ src, durationSeconds, onDuration, clas
       />
       <button
         onClick={toggle}
-        className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 border border-current opacity-90 hover:opacity-100 press-scale"
-        title={playing ? 'Pause' : 'Play'}
+        className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 border border-current press-scale ${error ? 'opacity-40' : 'opacity-90 hover:opacity-100'}`}
+        title={error || (playing ? 'Pause' : 'Play')}
       >
         {playing ? (
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
@@ -146,7 +137,7 @@ export default function VoiceNotePlayer({ src, durationSeconds, onDuration, clas
         ))}
       </div>
       <span className="text-[11px] opacity-70 tabular-nums flex-shrink-0">
-        {formatTime(playing || currentTime > 0 ? currentTime : duration)}
+        {error ? '⚠' : formatTime(playing || currentTime > 0 ? currentTime : duration)}
       </span>
     </div>
   )

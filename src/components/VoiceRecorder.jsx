@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import VoiceNotePlayer from './VoiceNotePlayer'
+import { computePeaks } from '../lib/audioPeaks'
 
 const PREFERRED_TYPES = [
   'audio/mp4',
@@ -36,8 +37,23 @@ export default function VoiceRecorder({ onSend, externalFile = null, onExternalF
   const canvasRef = useRef(null)
   const consumedFileRef = useRef(null)
   const externalActiveRef = useRef(false)
+  const peaksRef = useRef(null)
 
   const previewUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
+
+  // Decode the waveform as soon as we have audio — the peaks travel with the
+  // message so neither side ever has to re-download the file to draw it.
+  useEffect(() => {
+    peaksRef.current = null
+    if (!blob) return
+    computePeaks(blob).then((r) => {
+      if (!r) return
+      peaksRef.current = r.peaks
+      if (!durationRef.current && Number.isFinite(r.duration)) {
+        durationRef.current = Math.round(r.duration)
+      }
+    })
+  }, [blob])
 
   useEffect(() => {
     onPhaseChange?.(phase)
@@ -159,7 +175,7 @@ export default function VoiceRecorder({ onSend, externalFile = null, onExternalF
 
   const confirmSend = useCallback(() => {
     if (!blob) return
-    onSend({ blob, transcript: null, durationSeconds: durationRef.current })
+    onSend({ blob, transcript: null, durationSeconds: durationRef.current, peaks: peaksRef.current })
     reset()
   }, [blob, onSend, reset])
 

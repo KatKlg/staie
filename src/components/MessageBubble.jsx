@@ -139,7 +139,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
       const transcribing = !turn.transcript || turn.transcript === '[Voice note — transcribing…]'
       return (
         <div className="space-y-2 min-w-[220px] max-w-[300px]">
-          <VoiceNotePlayer src={turn.mediaUrl} durationSeconds={turn.durationSeconds} />
+          <VoiceNotePlayer src={turn.mediaUrl} peaks={turn.peaks} durationSeconds={turn.durationSeconds} />
           {transcribing ? (
             <div className="text-[12px] opacity-60 italic flex items-center gap-1.5">
               <VoiceIcon />

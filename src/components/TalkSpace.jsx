@@ -116,7 +116,7 @@ export default function TalkSpace({ hideComposer = false }) {
     }
   }
 
-  const sendVoiceNote = async ({ blob, transcript, durationSeconds }) => {
+  const sendVoiceNote = async ({ blob, transcript, durationSeconds, peaks }) => {
     let mediaUrl = URL.createObjectURL(blob)
     let mediaType = blob.type || 'audio/webm'
     let storagePath = null
@@ -145,6 +145,7 @@ export default function TalkSpace({ hideComposer = false }) {
       mediaType,
       storagePath,
       durationSeconds,
+      peaks: peaks || null,
     })
 
     const turn = addTurn(payload)
