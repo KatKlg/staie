@@ -956,6 +956,8 @@ export const useBridgeStore = create(
       return {
         ...t,
         text: newText,
+        // On voice notes the transcript IS the text — editing one fixes the other
+        ...(t.kind === 'voice' ? { transcript: newText } : {}),
         editType: 'surface-edit',
         versions: [...existingVersions, nextVersion],
       }
