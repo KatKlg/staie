@@ -108,7 +108,7 @@ function getResponseSuggestions(lastTurn, space) {
 }
 
 export default function KeyboardToolbar({ text, onChange }) {
-  const { turns, selectedThreadId, spaces, selectedSpaceId } = useBridgeStore()
+  const { turns, selectedThreadId, spaces, selectedSpaceId, recordChipInsert } = useBridgeStore()
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
 
   const threadTurns = useMemo(
@@ -139,6 +139,7 @@ export default function KeyboardToolbar({ text, onChange }) {
             onClick={() => {
               const separator = text.trim().length > 0 ? '\n\n' : ''
               onChange(`${text.trim()}${separator}${s.prefix} `.trimStart())
+              recordChipInsert({ key: s.key, label: s.label, prefix: s.prefix, threadId: selectedThreadId })
             }}
             className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm"
             title={s.prefix}

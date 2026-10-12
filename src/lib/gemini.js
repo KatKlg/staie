@@ -74,6 +74,7 @@ Output JSON with these fields:
 - curiosityQuestions: array of 2-4 short, natural questions the other person could ask. Match the tone of the space — don't be heavy in light spaces. Questions only, never advice. Prefer "What was that like?" over "Why did you do that?"
 - suggestions: array of 2-4 casual, short suggestions for the other person. Keep them natural, not robotic.
 - confidence: number 0-100. Be honest — if the message is short, ambiguous, sarcastic, or relies on private context, score low.
+- reception: ONLY when this message replies to the other person's previous message — an object { "addressed": "full | partial | missed | ignored", "tone": "engaged | warm | neutral | flat | overwhelmed | defensive", "note": "one short sentence on what landed and what didn't" }. Judge it against what the previous message needed: "missed" when it answers a different question, "partial" when it picks up only a piece, "overwhelmed" when the reply seems flooded. Omit the field entirely when this is not a reply.
 - clarificationQuestion: ONLY include when confidence is below 70 — a single gentle, non-accusatory question the partner could answer to reduce ambiguity (about the communication, never about their private thoughts). Omit the field otherwise.
 
 Rules:
@@ -104,7 +105,8 @@ Profile rules:
 - A profile entry describes how a person tends to communicate or receive — observed from real evidence in the messages, never assumed from a single mood.
 - Only use lens ids from the enabled list. Only add/update a profile entry when this thread gave genuine evidence; most threads produce none — an empty profiles array is normal and fine.
 - Notes must be kind, neutral, and practical — they tell the partner HOW to reach this person, never what is wrong with them. No diagnoses, no labels as identity ("tends to need processing time", never "is avoidant").
-- If an existing profile note covers it, update that one (same person + lens) rather than adding a duplicate.
+- Outcome learning. The input may include "recentOutcomes" (which suggested reply templates were actually tapped and sent) and receptions on recent replies (how each message landed: full/partial/missed/ignored + tone). Use them to sharpen profiles: what consistently lands for each person, what misses the point, what overwhelms them. Repeated evidence outweighs one-off impressions.
+- If an existing profile note covers it, update that one (same person + lens) rather than adding a near-duplicate.
 
 Rules:
 - Add only things worth remembering across weeks: real plans (with dates), preferences, quirks, recurring topics, inside jokes, meaningful facts. Never add small talk, moods of the moment, or one-off logistics chatter.

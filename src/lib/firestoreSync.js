@@ -121,7 +121,7 @@ function refs(uid, partnerUid) {
 }
 
 function memoryOf(s) {
-  return { sharedNotes: s.sharedNotes, learnings: s.learnings, frameworks: s.frameworks, facts: s.memoryFacts, profiles: s.profiles }
+  return { sharedNotes: s.sharedNotes, learnings: s.learnings, frameworks: s.frameworks, facts: s.memoryFacts, profiles: s.profiles, outcomes: s.outcomes }
 }
 
 function configOf(s) {

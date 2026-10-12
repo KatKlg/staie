@@ -52,6 +52,7 @@ export function useThreadAnalysis() {
         participants: after.participants,
         enabledFrameworks: (after.frameworks || []).filter((f) => f.enabled),
         existingProfiles,
+        recentOutcomes: after.outcomes.map((o) => ({ label: o.label, action: o.action, at: o.at })),
       })
         .then((ops) => {
           const store = useBridgeStore.getState()

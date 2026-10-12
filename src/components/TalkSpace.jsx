@@ -44,6 +44,7 @@ export default function TalkSpace({ hideComposer = false }) {
     selectedTurnIds,
     exitSelectionMode,
     deleteTurns,
+    markPendingChipSent,
   } = useBridgeStore()
   const { analyze } = useTurnAnalysis()
   const { maybeAnalyze: maybeAnalyzeThread } = useThreadAnalysis()
@@ -253,6 +254,10 @@ export default function TalkSpace({ hideComposer = false }) {
 
   const send = async () => {
     const text = draftInput.trim()
+
+    // A sent draft containing an inserted template prefix means the
+    // suggestion was genuinely used — record it before clearing state.
+    if (text) markPendingChipSent(text)
 
     // Capture the thread we are sending into so switching spaces mid-send cannot leak media
     const sendThreadId = selectedThread?.id ?? null

@@ -139,6 +139,10 @@ export const useBridgeStore = create(
   memoryFacts: [],
   // Per-person communication profiles: { [participantId]: { [frameworkId]: { relevance, note, updatedAt } } }
   profiles: {},
+  // Suggestion outcomes: which reply templates were tapped and actually sent.
+  // Feeds the memory distiller so profiles learn what works for this pair.
+  outcomes: [],
+  pendingChipUse: null,
   frameworks: seedFrameworks,
   healthSnapshots: [],
   repairMode: false,
@@ -635,6 +639,34 @@ export const useBridgeStore = create(
     }
     return { profiles }
   }),
+  recordChipInsert: ({ key, label, prefix, threadId }) => set((s) => {
+    const outcome = {
+      id: crypto.randomUUID(),
+      kind: 'chip',
+      key,
+      label,
+      action: 'inserted',
+      threadId,
+      at: new Date().toISOString(),
+    }
+    return {
+      outcomes: [...s.outcomes, outcome].slice(-50),
+      pendingChipUse: { id: outcome.id, prefix },
+    }
+  }),
+  // Called when a message is sent: if the draft still contains the inserted
+  // template's prefix, the suggestion genuinely made it into the conversation.
+  markPendingChipSent: (sentText) => set((s) => {
+    if (!s.pendingChipUse || !sentText.includes(s.pendingChipUse.prefix)) {
+      return { pendingChipUse: null }
+    }
+    return {
+      pendingChipUse: null,
+      outcomes: s.outcomes.map((o) =>
+        o.id === s.pendingChipUse.id ? { ...o, action: 'sent' } : o
+      ),
+    }
+  }),
   toggleFramework: (id) => set((s) => ({
     frameworks: s.frameworks.map((f) => f.id === id ? { ...f, enabled: !f.enabled } : f),
   })),
@@ -879,6 +911,7 @@ export const useBridgeStore = create(
     learnings: memory?.learnings ?? [],
     memoryFacts: memory?.facts ?? [],
     profiles: memory?.profiles ?? {},
+    outcomes: memory?.outcomes ?? [],
     frameworks: memory?.frameworks ?? s.frameworks,
     spaces: config?.spaces ?? s.spaces,
     conversationName: config?.conversationName ?? s.conversationName,
@@ -946,6 +979,7 @@ export const useBridgeStore = create(
       learnings: memory.learnings ?? [],
       memoryFacts: memory.facts ?? [],
       profiles: memory.profiles ?? {},
+      outcomes: memory.outcomes ?? [],
       frameworks: memory.frameworks ?? s.frameworks,
     } : {}),
     ...(config ? {
