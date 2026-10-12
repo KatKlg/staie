@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { analyzeTurn, analyzeWithClarification } from '../lib/agentOrchestrator'
+import { analyzeTurn, analyzeWithClarification, continueReply } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { contextTurn, contextFacts, spaceContextOf } from '../lib/aiContext'
@@ -89,5 +89,18 @@ export function useTurnAnalysis() {
     }
   }, [buildFullContext, runAnalysis])
 
-  return { analyze, analyzeDraft }
+  // Reply autocomplete for the composer suggestion bar: a tap on a starter
+  // or continuation asks for the next few pieces. Returns [] on failure so
+  // chip taps can never break the composer.
+  const continueReplyDraft = useCallback(async (draftText, strategyLabel, threadId) => {
+    try {
+      const fullContext = buildFullContext(threadId)
+      return await continueReply({ context: fullContext, strategyLabel, draft: draftText })
+    } catch (err) {
+      console.warn('Reply continuation failed:', err)
+      return []
+    }
+  }, [buildFullContext])
+
+  return { analyze, analyzeDraft, continueReplyDraft }
 }

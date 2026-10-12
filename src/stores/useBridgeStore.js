@@ -639,10 +639,12 @@ export const useBridgeStore = create(
     }
     return { profiles }
   }),
-  recordChipInsert: ({ key, label, prefix, threadId }) => set((s) => {
+  recordChipInsert: ({ key, label, prefix, threadId, chipKind = 'template', strategy = null }) => set((s) => {
     const outcome = {
       id: crypto.randomUUID(),
       kind: 'chip',
+      chipKind,
+      strategy,
       key,
       label,
       action: 'inserted',

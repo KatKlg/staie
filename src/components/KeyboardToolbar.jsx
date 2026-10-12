@@ -1,7 +1,11 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { useMemo } from 'react'
+import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 
+// Static per-room templates are the fallback for turns that have no AI
+// analysis yet (very old seeds, or no API key). Analyzed turns get
+// per-turn replyStrategies from the analyst instead.
 const TEMPLATES = [
   { key: 'acknowledge', label: 'Acknowledge', prefix: 'I hear you. It sounds like...', icon: '👂' },
   { key: 'validate', label: 'Validate', prefix: 'I can understand why that would feel...', icon: '💜' },
@@ -20,7 +24,7 @@ const TEMPLATES = [
   { key: 'photo_story', label: 'What happened', prefix: 'What was happening here?', icon: '📸' },
   { key: 'photo_love', label: 'Love this', prefix: 'This moment is beautiful. ', icon: '❤️' },
   { key: 'rant_land', label: 'Let it land', prefix: 'That sounds really frustrating. ', icon: '🌶️' },
-  { key: 'thought_why', label: 'Why now', prefix: 'Interesting — why now?', icon: '💭' },
+  { key: 'thought_why', label: 'Why now', prefix: 'Interesting, why now?', icon: '💭' },
   { key: 'thought_relate', label: 'I relate', prefix: 'I relate to that. ', icon: '🔗' },
   { key: 'life_follow', label: 'How did it go', prefix: 'How did it go?', icon: '📰' },
   { key: 'life_congrats', label: 'Congrats', prefix: 'Congrats! ', icon: '🎊' },
@@ -107,22 +111,141 @@ function getResponseSuggestions(lastTurn, space) {
   return ordered.slice(0, 4)
 }
 
+function appendPiece(current, piece) {
+  const base = current.trimEnd()
+  if (base.length === 0) return piece
+  // A piece following a sentence break starts its own sentence.
+  const adjusted = /[.!?]$/.test(base) ? piece.charAt(0).toUpperCase() + piece.slice(1) : piece
+  return `${base} ${adjusted}`
+}
+
+// Turns that have already been (re-)analyzed for replyStrategies this
+// session, so seeded/legacy turns trigger the analyst exactly once.
+const strategyFetchAttempted = new Set()
+
 export default function KeyboardToolbar({ text, onChange }) {
-  const { turns, selectedThreadId, spaces, selectedSpaceId, recordChipInsert } = useBridgeStore()
+  const {
+    turns,
+    selectedThreadId,
+    spaces,
+    selectedSpaceId,
+    currentUserId,
+    participants,
+    recordChipInsert,
+  } = useBridgeStore()
+  const { analyze, continueReplyDraft } = useTurnAnalysis()
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
+
+  const [phase, setPhase] = useState('strategies') // strategies | starters | continuations
+  const [activeStrategy, setActiveStrategy] = useState(null)
+  const [continuations, setContinuations] = useState([])
+  const [loading, setLoading] = useState(false)
+  const requestSeq = useRef(0)
 
   const threadTurns = useMemo(
     () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThreadId)),
     [turns, selectedThreadId]
   )
-  const lastTurn = threadTurns.length > 0 ? threadTurns[threadTurns.length - 1] : null
+  // Suggestions answer the partner's latest message, whoever sent last overall.
+  const targetTurn = useMemo(() => {
+    for (let i = threadTurns.length - 1; i >= 0; i--) {
+      if (threadTurns[i].user !== currentUserId) return threadTurns[i]
+    }
+    return null
+  }, [threadTurns, currentUserId])
 
-  const suggestions = useMemo(() => {
-    const keys = getResponseSuggestions(lastTurn, currentSpace)
-    return keys.map((key) => TEMPLATES.find((t) => t.key === key)).filter(Boolean)
-  }, [lastTurn, currentSpace])
+  const strategies = useMemo(() => {
+    const s = targetTurn?.analysis?.replyStrategies
+    return Array.isArray(s) && s.length > 0 ? s : null
+  }, [targetTurn])
 
-  if (!lastTurn) {
+  const targetName = participants.find((p) => p.id === targetTurn?.user)?.name || 'them'
+
+  // A new partner message resets the bar to the strategy phase.
+  useEffect(() => {
+    setPhase('strategies')
+    setActiveStrategy(null)
+    setContinuations([])
+  }, [targetTurn?.id])
+
+  // Clearing the composer after pieces were inserted (sent or deleted)
+  // resets the flow. The starters phase has inserted nothing yet, so an
+  // empty composer there must not bounce the user back to strategies.
+  useEffect(() => {
+    if (phase === 'continuations' && text.trim() === '') {
+      setPhase('strategies')
+      setActiveStrategy(null)
+      setContinuations([])
+    }
+  }, [text, phase])
+
+  // Seeded or legacy turns have no strategies: analyze them once so the bar
+  // lights up without anyone having to send first.
+  useEffect(() => {
+    if (!targetTurn || strategies || strategyFetchAttempted.has(targetTurn.id)) return
+    strategyFetchAttempted.add(targetTurn.id)
+    const state = useBridgeStore.getState()
+    analyze(targetTurn, {
+      sharedNotes: state.sharedNotes.filter((c) => c.agreed).map((c) => c.text),
+      learnings: state.learnings.map((d) => d.text),
+    }).catch(() => {})
+  }, [targetTurn, strategies, analyze])
+
+  const fetchContinuations = async (draft, strategyLabel) => {
+    const seq = ++requestSeq.current
+    setLoading(true)
+    const pieces = await continueReplyDraft(draft, strategyLabel, selectedThreadId)
+    if (seq !== requestSeq.current) return // a newer tap superseded this one
+    setContinuations(pieces)
+    setLoading(false)
+  }
+
+  const handleStrategyTap = (strategy) => {
+    setActiveStrategy(strategy)
+    setContinuations([])
+    setPhase('starters')
+  }
+
+  const handleStarterTap = (starter) => {
+    const next = appendPiece(text, starter)
+    onChange(next)
+    recordChipInsert({
+      key: `starter:${activeStrategy?.label || ''}`,
+      label: starter,
+      prefix: starter,
+      threadId: selectedThreadId,
+      chipKind: 'starter',
+      strategy: activeStrategy?.label || null,
+    })
+    setPhase('continuations')
+    fetchContinuations(next, activeStrategy?.label)
+  }
+
+  const handleContinuationTap = (piece) => {
+    const next = appendPiece(text, piece)
+    onChange(next)
+    recordChipInsert({
+      key: 'continuation',
+      label: piece,
+      prefix: piece,
+      threadId: selectedThreadId,
+      chipKind: 'continuation',
+      strategy: activeStrategy?.label || null,
+    })
+    fetchContinuations(next, activeStrategy?.label)
+  }
+
+  const handleBack = () => {
+    if (phase === 'continuations') {
+      setPhase('starters')
+      setContinuations([])
+    } else {
+      setPhase('strategies')
+      setActiveStrategy(null)
+    }
+  }
+
+  if (!targetTurn) {
     return (
       <div className="text-[11px] app-text-meta mb-2">
         Send a message to get response suggestions.
@@ -130,27 +253,80 @@ export default function KeyboardToolbar({ text, onChange }) {
     )
   }
 
+  const chipClass =
+    'flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm'
+
   return (
     <div className="mb-2">
       <div className="flex items-center gap-1.5 overflow-x-auto app-scrollbar pb-1">
-        {suggestions.map((s) => (
+        {phase !== 'strategies' && (
           <button
-            key={s.key}
-            onClick={() => {
-              const separator = text.trim().length > 0 ? '\n\n' : ''
-              onChange(`${text.trim()}${separator}${s.prefix} `.trimStart())
-              recordChipInsert({ key: s.key, label: s.label, prefix: s.prefix, threadId: selectedThreadId })
-            }}
-            className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm"
-            title={s.prefix}
+            onClick={handleBack}
+            className={`${chipClass} app-text-secondary`}
+            title="Back"
+          >
+            ‹
+          </button>
+        )}
+
+        {phase === 'strategies' && strategies && strategies.map((s) => (
+          <button
+            key={s.label}
+            onClick={() => handleStrategyTap(s)}
+            className={chipClass}
           >
             <span className="text-[13px]">{s.icon}</span>
             {s.label}
           </button>
         ))}
+
+        {phase === 'starters' && activeStrategy?.starters.map((starter) => (
+          <button
+            key={starter}
+            onClick={() => handleStarterTap(starter)}
+            className={chipClass}
+          >
+            {starter}
+          </button>
+        ))}
+
+        {phase === 'continuations' && continuations.map((piece) => (
+          <button
+            key={piece}
+            onClick={() => handleContinuationTap(piece)}
+            className={chipClass}
+          >
+            {piece}
+          </button>
+        ))}
+
+        {phase === 'continuations' && loading && (
+          <span className="flex-shrink-0 inline-flex items-center px-3 py-1.5 text-[12px] app-text-meta animate-pulse">
+            ···
+          </span>
+        )}
+
+        {phase === 'strategies' && !strategies && getResponseSuggestions(targetTurn, currentSpace)
+          .map((key) => TEMPLATES.find((t) => t.key === key))
+          .filter(Boolean)
+          .map((s) => (
+            <button
+              key={s.key}
+              onClick={() => {
+                const separator = text.trim().length > 0 ? '\n\n' : ''
+                onChange(`${text.trim()}${separator}${s.prefix} `.trimStart())
+                recordChipInsert({ key: s.key, label: s.label, prefix: s.prefix, threadId: selectedThreadId })
+              }}
+              className={chipClass}
+              title={s.prefix}
+            >
+              <span className="text-[13px]">{s.icon}</span>
+              {s.label}
+            </button>
+          ))}
       </div>
       <p className="text-[11px] app-text-meta mt-1">
-        Suggestions for replying to {lastTurn.user === 'alex' ? 'Alex' : lastTurn.user === 'kat' ? 'Kat' : 'them'} in {currentSpace?.name || 'this space'}
+        Suggestions for replying to {targetName} in {currentSpace?.name || 'this space'}
       </p>
     </div>
   )

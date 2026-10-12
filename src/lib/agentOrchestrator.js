@@ -1,5 +1,6 @@
 import { callGemini } from './gemini'
 import { filterSuggestions, settledFactTexts } from './suggestionFilter'
+import { humanizeText } from './humanizeText'
 
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
@@ -29,6 +30,9 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
   const blocked = settledFactTexts(context.memoryFacts)
   analysis.suggestions = filterSuggestions(analysis.suggestions, blocked)
   analysis.curiosityQuestions = filterSuggestions(analysis.curiosityQuestions, blocked)
+  analysis.replyStrategies = analysis.replyStrategies
+    .map((s) => ({ ...s, starters: filterSuggestions(s.starters, blocked) }))
+    .filter((s) => s.starters.length > 0)
 
   if (confidenceScore < CONFIDENCE_THRESHOLD && result.clarificationQuestion) {
     return {
@@ -160,12 +164,57 @@ function normalizeTurnAnalysis(result) {
     fear: result.fear || 'TBD',
     request: result.request || 'TBD',
     moves: Array.isArray(result.moves) && result.moves.length > 0 ? result.moves : ['Sharing experience'],
-    neutralTranslation: result.neutralTranslation || '',
-    curiosityQuestions: Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : [],
-    suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
+    neutralTranslation: humanizeText(result.neutralTranslation || ''),
+    curiosityQuestions: (Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : []).map(humanizeText),
+    suggestions: (Array.isArray(result.suggestions) ? result.suggestions : []).map(humanizeText),
+    replyStrategies: normalizeReplyStrategies(result.replyStrategies),
     reception: result.reception && typeof result.reception === 'object' ? result.reception : null,
-    intervention: result.intervention && typeof result.intervention === 'object' ? result.intervention : null,
+    intervention: result.intervention && typeof result.intervention === 'object'
+      ? { ...result.intervention, suggestion: humanizeText(result.intervention.suggestion || '') }
+      : null,
   }
+}
+
+// Per-turn reply strategies power the composer's progressive suggestion bar:
+// 4 genuinely different approaches, each with a few openers in the writer's
+// own voice. Anything malformed is dropped rather than shown.
+function normalizeReplyStrategies(value) {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((s) => {
+      if (!s || typeof s.label !== 'string' || !s.label.trim()) return null
+      const starters = (Array.isArray(s.starters) ? s.starters : [])
+        .filter((x) => typeof x === 'string' && x.trim())
+        .slice(0, 3)
+        .map((x) => humanizeText(x))
+      if (starters.length === 0) return null
+      return {
+        label: humanizeText(s.label).slice(0, 24),
+        icon: typeof s.icon === 'string' && s.icon.trim() ? s.icon.trim().slice(0, 4) : '💬',
+        starters,
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 4)
+}
+
+/**
+ * Keyboard-style reply autocomplete: given the draft so far and the strategy
+ * the writer picked, returns a few short pieces that could come next.
+ */
+export async function continueReply({ context, strategyLabel, draft }) {
+  const raw = await callGemini('replyContinuation', {
+    context,
+    strategy: strategyLabel,
+    draftSoFar: draft,
+    now: new Date().toISOString(),
+  })
+  const blocked = settledFactTexts(context?.memoryFacts)
+  const pieces = (Array.isArray(raw?.continuations) ? raw.continuations : [])
+    .filter((c) => typeof c === 'string' && c.trim())
+    .map(humanizeText)
+    .slice(0, 4)
+  return filterSuggestions(pieces, blocked).slice(0, 3)
 }
 
 export { MAX_MEMORY_FACTS }
