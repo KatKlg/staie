@@ -357,8 +357,10 @@ export default function TalkSpace({ hideComposer = false }) {
 
   const handleUseSuggestion = () => {
     if (!pendingIntervention) return
-    const { intervention, text, dismissalKey } = pendingIntervention
-    setInput(`${intervention.suggestion} ${text}`)
+    const { intervention, dismissalKey } = pendingIntervention
+    // The suggestion is a complete reply (the drafter's reasonable point is
+    // already folded in), so it replaces the draft rather than prepending.
+    setInput(intervention.suggestion)
     setInterventionDismissedFor(dismissalKey)
     setPendingIntervention(null)
     inputRef.current?.focus()
@@ -517,12 +519,18 @@ export default function TalkSpace({ hideComposer = false }) {
                       {pendingIntervention.intervention.reason}
                     </p>
                     {pendingIntervention.intervention.suggestion && (
-                      <button
-                        onClick={handleUseSuggestion}
-                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium app-surface-ai app-text-ai border border-[var(--border-ai)] hover:opacity-90 transition-opacity press-scale"
-                      >
-                        Try: “{pendingIntervention.intervention.suggestion}”
-                      </button>
+                      <div className="mt-2.5 rounded-2xl app-surface-ai border border-[var(--border-ai)] px-3.5 py-2.5">
+                        <div className="text-[10px] uppercase tracking-wide app-text-ai opacity-70 mb-1">Try saying</div>
+                        <p className="text-[13px] app-text-ai leading-relaxed">
+                          “{pendingIntervention.intervention.suggestion}”
+                        </p>
+                        <button
+                          onClick={handleUseSuggestion}
+                          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-primary border border-[var(--border)] hover:app-surface-tertiary transition-colors press-scale"
+                        >
+                          Use this instead
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
