@@ -2,6 +2,11 @@ import { callGemini } from './gemini'
 import { filterSuggestions, settledFactTexts } from './suggestionFilter'
 import { humanizeText } from './humanizeText'
 
+// Bump when the prompt or context shape changes in ways that make older
+// cached analyses stale. The reply bar re-analyzes turns whose stored
+// analysis predates this version.
+export const ANALYSIS_VERSION = 9
+
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
 
@@ -22,7 +27,7 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
 
   const confidenceScore = Number(result.confidence) || 50
   const analysis = {
-    ...normalizeTurnAnalysis(result),
+    ...normalizeTurnAnalysis(result, context),
     confidence: confidenceScore,
   }
 
@@ -33,6 +38,7 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
   analysis.replyStrategies = analysis.replyStrategies
     .map((s) => ({ ...s, starters: filterSuggestions(s.starters, blocked) }))
     .filter((s) => s.starters.length > 0)
+  analysis.replyStrategies = await filterStartersBlindly(analysis.replyStrategies, context)
 
   if (confidenceScore < CONFIDENCE_THRESHOLD && result.clarificationQuestion) {
     return {
@@ -157,8 +163,9 @@ export async function runTimeTravel(turn, context) {
   })
 }
 
-function normalizeTurnAnalysis(result) {
+function normalizeTurnAnalysis(result, context = {}) {
   return {
+    version: ANALYSIS_VERSION,
     emotion: result.emotion || 'TBD',
     need: result.need || 'TBD',
     fear: result.fear || 'TBD',
@@ -167,7 +174,8 @@ function normalizeTurnAnalysis(result) {
     neutralTranslation: humanizeText(result.neutralTranslation || ''),
     curiosityQuestions: (Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : []).map(humanizeText),
     suggestions: (Array.isArray(result.suggestions) ? result.suggestions : []).map(humanizeText),
-    replyStrategies: normalizeReplyStrategies(result.replyStrategies),
+    replyStrategies: normalizeReplyStrategies(result.replyStrategies, context.replyFor),
+    afterSend: normalizeAfterSend(result.afterSend),
     reception: result.reception && typeof result.reception === 'object' ? result.reception : null,
     intervention: result.intervention && typeof result.intervention === 'object'
       ? { ...result.intervention, suggestion: humanizeText(result.intervention.suggestion || '') }
@@ -175,18 +183,73 @@ function normalizeTurnAnalysis(result) {
   }
 }
 
+// A line tagged as naturally spoken by someone other than the intended
+// writer is a wrong-side slip (the sender's comeback handed to the replier).
+// Same for a stance declaration: "mine" means the line continues the writer's
+// own stance, anything else means it continues the partner's. Both judgments
+// must clear before a line can reach the bar; a model that lost track of the
+// roles tends to contradict itself between the two. Untagged lines (legacy
+// shape, mocks) pass through.
+function speakerMatches(speaker, expectedName) {
+  if (!speaker || !expectedName) return true
+  const said = String(speaker).trim().toLowerCase()
+  const expected = String(expectedName).trim().toLowerCase()
+  return said === expected || said === 'me' || said === 'the replier' || said === 'the writer'
+}
+
+function stanceIsOwn(stance) {
+  if (!stance) return true
+  return ['mine', 'own', 'replier', 'writer'].includes(String(stance).trim().toLowerCase())
+}
+
+// Blind second opinion on every starter before it can reach a bar. The judge
+// is never told who the lines were written for, so it cannot inherit the
+// generator's bias: it reads the thread (with from/to direction and memory)
+// and names the natural speaker of each line. Lines attributed to anyone
+// other than the intended replier are dropped. When the judge cannot run or
+// answers malformed, the generator's own speaker/stance judgments stand.
+async function filterStartersBlindly(strategies, context) {
+  const replyFor = context?.replyFor
+  const flat = strategies.flatMap((s) => s.starters)
+  if (!replyFor || flat.length === 0) return strategies
+  try {
+    const raw = await callGemini('starterValidator', {
+      turns: context.threadTurns || [],
+      memoryFacts: context.memoryFacts || [],
+      lines: flat,
+    })
+    const speakers = Array.isArray(raw?.speakers) ? raw.speakers : []
+    if (speakers.length !== flat.length) return strategies
+    const keep = flat.map((_, i) => speakerMatches(speakers[i], replyFor))
+    let i = 0
+    return strategies
+      .map((s) => ({ ...s, starters: s.starters.filter(() => keep[i++]) }))
+      .filter((s) => s.starters.length > 0)
+  } catch (err) {
+    console.warn('Starter validation failed, keeping generator judgments:', err)
+    return strategies
+  }
+}
+
 // Per-turn reply strategies power the composer's progressive suggestion bar:
 // 4 genuinely different approaches, each with a few openers in the writer's
-// own voice. Anything malformed is dropped rather than shown.
-function normalizeReplyStrategies(value) {
+// own voice. Anything malformed or wrong-side is dropped rather than shown.
+function normalizeReplyStrategies(value, replyFor) {
   if (!Array.isArray(value)) return []
   return value
     .map((s) => {
       if (!s || typeof s.label !== 'string' || !s.label.trim()) return null
       const starters = (Array.isArray(s.starters) ? s.starters : [])
-        .filter((x) => typeof x === 'string' && x.trim())
+        .map((x) => {
+          if (typeof x === 'string') return x.trim() ? { text: humanizeText(x), speaker: null, stance: null } : null
+          if (x && typeof x.text === 'string' && x.text.trim()) return { text: humanizeText(x.text), speaker: x.speaker, stance: x.stance }
+          return null
+        })
+        .filter(Boolean)
+        .filter((x) => speakerMatches(x.speaker, replyFor))
+        .filter((x) => stanceIsOwn(x.stance))
         .slice(0, 3)
-        .map((x) => humanizeText(x))
+        .map((x) => x.text)
       if (starters.length === 0) return null
       const cleanLabel = humanizeText(s.label).replace(/([a-z])([A-Z])/g, '$1 $2')
       return {
@@ -197,6 +260,26 @@ function normalizeReplyStrategies(value) {
     })
     .filter(Boolean)
     .slice(0, 4)
+}
+
+// The waiting state after you send: a situational note plus honest openers,
+// and a separate follow-up beat for when enough silence has passed that a
+// check-in becomes appropriate. Null when the model found nothing worth
+// saying, which is a healthy default.
+function normalizeAfterSend(value) {
+  if (!value || typeof value !== 'object') return null
+  const note = typeof value.note === 'string' ? humanizeText(value.note).slice(0, 140) : ''
+  const followUpNote = typeof value.followUpNote === 'string' ? humanizeText(value.followUpNote).slice(0, 140) : ''
+  const hours = Number(value.followUpAfterHours)
+  const followUpAfterHours = Number.isFinite(hours) && hours > 0 ? Math.max(1, Math.min(72, Math.round(hours))) : null
+  const cleanPieces = (v) => (Array.isArray(v) ? v : [])
+    .filter((x) => typeof x === 'string' && x.trim())
+    .map(humanizeText)
+    .slice(0, 3)
+  const followUp = followUpAfterHours ? cleanPieces(value.followUp) : []
+  const anyway = cleanPieces(value.anyway)
+  if (!note && !followUpNote && !followUpAfterHours && followUp.length === 0 && anyway.length === 0) return null
+  return { note, followUpAfterHours, followUpNote, followUp, anyway }
 }
 
 /**
@@ -212,8 +295,15 @@ export async function continueReply({ context, strategyLabel, draft }) {
   })
   const blocked = settledFactTexts(context?.memoryFacts)
   const pieces = (Array.isArray(raw?.continuations) ? raw.continuations : [])
-    .filter((c) => typeof c === 'string' && c.trim())
-    .map(humanizeText)
+    .map((c) => {
+      if (typeof c === 'string') return c.trim() ? { text: humanizeText(c), speaker: null, stance: null } : null
+      if (c && typeof c.text === 'string' && c.text.trim()) return { text: humanizeText(c.text), speaker: c.speaker, stance: c.stance }
+      return null
+    })
+    .filter(Boolean)
+    .filter((c) => speakerMatches(c.speaker, context?.writingAs))
+    .filter((c) => stanceIsOwn(c.stance))
+    .map((c) => c.text)
     .slice(0, 4)
   return filterSuggestions(pieces, blocked).slice(0, 3)
 }

@@ -2,6 +2,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { ANALYSIS_VERSION } from '../lib/agentOrchestrator'
 
 // Static per-room templates are the fallback for turns that have no AI
 // analysis yet (very old seeds, or no API key). Analyzed turns get
@@ -136,11 +137,14 @@ export default function KeyboardToolbar({ text, onChange }) {
   const { analyze, continueReplyDraft } = useTurnAnalysis()
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
 
-  const [phase, setPhase] = useState('strategies') // strategies | starters | continuations
+  const [phase, setPhase] = useState('strategies') // strategies | starters | continuations | anyway
   const [activeStrategy, setActiveStrategy] = useState(null)
   const [continuations, setContinuations] = useState([])
   const [loading, setLoading] = useState(false)
   const requestSeq = useRef(0)
+  // Minute tick so the waiting state can flip to the follow-up beat live
+  // while the app sits open (morning arrives, the pause expires).
+  const [, setMinuteTick] = useState(0)
 
   const threadTurns = useMemo(
     () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThreadId)),
@@ -168,6 +172,23 @@ export default function KeyboardToolbar({ text, onChange }) {
     targetTurn && lastOwnTurn && threadTurns.indexOf(lastOwnTurn) > threadTurns.indexOf(targetTurn)
   )
 
+  // Your unanswered messages stacked at the end of the thread. Two or more
+  // means double texting; the waiting state should protect the pause.
+  const unansweredCount = useMemo(() => {
+    let count = 0
+    for (let i = threadTurns.length - 1; i >= 0; i--) {
+      if (threadTurns[i].user !== currentUserId) break
+      count++
+    }
+    return count
+  }, [threadTurns, currentUserId])
+
+  useEffect(() => {
+    if (!answeredTarget) return
+    const id = setInterval(() => setMinuteTick((t) => t + 1), 60000)
+    return () => clearInterval(id)
+  }, [answeredTarget])
+
   // Three states: null = turn not analyzed yet (show static fallback),
   // [] = analyzed and the exchange reads as closed (stay quiet),
   // non-empty = per-turn strategies.
@@ -179,12 +200,12 @@ export default function KeyboardToolbar({ text, onChange }) {
 
   const targetName = participants.find((p) => p.id === targetTurn?.user)?.name || 'them'
 
-  // A new partner message resets the bar to the strategy phase.
+  // A new partner message (or a new own send) resets the bar to strategies.
   useEffect(() => {
     setPhase('strategies')
     setActiveStrategy(null)
     setContinuations([])
-  }, [targetTurn?.id])
+  }, [targetTurn?.id, lastOwnTurn?.id])
 
   // Clearing the composer after pieces were inserted (sent or deleted)
   // resets the flow. The starters phase has inserted nothing yet, so an
@@ -197,11 +218,13 @@ export default function KeyboardToolbar({ text, onChange }) {
     }
   }, [text, phase])
 
-  // Seeded or legacy turns have no strategies: analyze them once so the bar
-  // lights up without anyone having to send first. Skip turns you already
+  // Analyze the target turn once per session when its analysis is missing or
+  // predates the current prompt/context shape (stale cached analyses would
+  // otherwise serve outdated suggestions forever). Skip turns you already
   // answered, the bar stays quiet for those anyway.
   useEffect(() => {
-    if (!targetTurn || strategies !== null || answeredTarget) return
+    if (!targetTurn || answeredTarget) return
+    if (targetTurn.analysis?.version === ANALYSIS_VERSION) return
     if (strategyFetchAttempted.has(targetTurn.id)) return
     strategyFetchAttempted.add(targetTurn.id)
     const state = useBridgeStore.getState()
@@ -209,7 +232,24 @@ export default function KeyboardToolbar({ text, onChange }) {
       sharedNotes: state.sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: state.learnings.map((d) => d.text),
     }).catch(() => {})
-  }, [targetTurn, strategies, answeredTarget, analyze])
+  }, [targetTurn, answeredTarget, analyze])
+
+  // A waiting state goes stale: last night's goodnight pause should become a
+  // "good morning" opener by morning. Re-analyze the last own turn once per
+  // session when it is hours old and carries no afterSend guidance.
+  useEffect(() => {
+    if (!answeredTarget || !lastOwnTurn || lastOwnTurn.analysis?.afterSend) return
+    const created = lastOwnTurn.createdAt ? new Date(lastOwnTurn.createdAt).getTime() : NaN
+    if (!Number.isFinite(created) || Date.now() - created < 3 * 60 * 60 * 1000) return
+    const key = `afterSend:${lastOwnTurn.id}`
+    if (strategyFetchAttempted.has(key)) return
+    strategyFetchAttempted.add(key)
+    const state = useBridgeStore.getState()
+    analyze(lastOwnTurn, {
+      sharedNotes: state.sharedNotes.filter((c) => c.agreed).map((c) => c.text),
+      learnings: state.learnings.map((d) => d.text),
+    }).catch(() => {})
+  }, [answeredTarget, lastOwnTurn, analyze])
 
   const fetchContinuations = async (draft, strategyLabel) => {
     const seq = ++requestSeq.current
@@ -265,6 +305,21 @@ export default function KeyboardToolbar({ text, onChange }) {
     }
   }
 
+  const handleAnywayTap = (piece) => {
+    const next = appendPiece(text, piece)
+    onChange(next)
+    recordChipInsert({
+      key: 'anyway',
+      label: piece,
+      prefix: piece,
+      threadId: selectedThreadId,
+      chipKind: 'anyway',
+    })
+  }
+
+  const chipClass =
+    'flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm'
+
   if (!targetTurn) {
     return (
       <div className="text-[11px] app-text-meta mb-2">
@@ -273,10 +328,56 @@ export default function KeyboardToolbar({ text, onChange }) {
     )
   }
 
+  // Waiting state: you already answered their latest. The analysis of your
+  // last message carries a situational note with the real reason for the
+  // pause, honest openers behind "Text anyway", and, once enough silence has
+  // passed, a follow-up beat with its own note and check-in openers.
   if (answeredTarget) {
+    const afterSend = lastOwnTurn?.analysis?.afterSend || null
+    const elapsedHours = lastOwnTurn?.createdAt
+      ? (Date.now() - new Date(lastOwnTurn.createdAt).getTime()) / 3.6e6
+      : 0
+    const followUpDue = afterSend?.followUpAfterHours != null && elapsedHours >= afterSend.followUpAfterHours
+    const pieces = followUpDue ? (afterSend?.followUp || []) : (afterSend?.anyway || [])
+    const chipLabel = followUpDue ? 'Check in' : 'Text anyway'
+    const caption = followUpDue
+      ? (afterSend?.followUpNote || `It has been a while, a gentle check-in would fit now.`)
+      : (afterSend?.note || (unansweredCount >= 2
+          ? `Give ${targetName} some room to reply.`
+          : `Waiting for ${targetName} to reply.`))
     return (
-      <div className="text-[11px] app-text-meta mb-2">
-        Waiting for {targetName} to reply.
+      <div className="mb-2">
+        {pieces.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto app-scrollbar pb-1">
+            {phase === 'anyway' ? (
+              <>
+                <button
+                  onClick={() => setPhase('strategies')}
+                  className={`${chipClass} app-text-secondary`}
+                  title="Back"
+                >
+                  ‹
+                </button>
+                {pieces.map((piece) => (
+                  <button
+                    key={piece}
+                    onClick={() => handleAnywayTap(piece)}
+                    className={chipClass}
+                  >
+                    {piece}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <button onClick={() => setPhase('anyway')} className={chipClass}>
+                {chipLabel}
+              </button>
+            )}
+          </div>
+        )}
+        <p className="text-[11px] app-text-meta mt-1">
+          {caption}
+        </p>
       </div>
     )
   }
@@ -288,9 +389,6 @@ export default function KeyboardToolbar({ text, onChange }) {
       </div>
     )
   }
-
-  const chipClass =
-    'flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm'
 
   return (
     <div className="mb-2">

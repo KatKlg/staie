@@ -19,10 +19,12 @@ export function speakerName(turn, participants) {
   return participants.find((p) => p.id === turn.user)?.name || turn.user
 }
 
-// A turn as the model sees it: who, what, when.
+// A turn as the model sees it: who said it, to whom, what, when. The "to"
+// makes direction explicit so a terse exchange cannot be read backwards.
 export function contextTurn(turn, participants) {
   return {
     from: speakerName(turn, participants),
+    to: participants.find((p) => p.id !== turn.user)?.name || 'their partner',
     text: (turn.text || turn.transcript || '').slice(0, 200),
     age: relativeAge(turn.createdAt) || turn.dateLabel || null,
   }
