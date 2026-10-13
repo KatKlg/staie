@@ -4,6 +4,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signInAnonymously,
   signOut as firebaseSignOut,
 } from 'firebase/auth'
 import { auth } from '../lib/firebase'
@@ -30,8 +31,18 @@ export const useAuthStore = create(
       signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
       signUp: (email, password) => createUserWithEmailAndPassword(auth, email, password),
 
-      enterDemo: () => {
-        set({ demoMode: true, status: 'demo', user: null })
+      enterDemo: async () => {
+        // Mark demo first so the auth listener treats the anonymous session
+        // as demo (local data, no Firestore sync).
+        set({ demoMode: true })
+        // Demo data stays local, but the AI pipeline requires a signed-in
+        // user: anonymous auth gives the demo a real session with no account.
+        try {
+          await signInAnonymously(auth)
+        } catch (err) {
+          console.warn('Anonymous sign-in unavailable, demo AI will use mock data:', err)
+        }
+        set({ status: 'demo', user: null })
         // Reload so the bridge store rehydrates from the demo persist key.
         location.reload()
       },
@@ -42,6 +53,7 @@ export const useAuthStore = create(
         stopSync()
         if (get().demoMode) {
           set({ demoMode: false, status: 'signed-out', user: null, dataStatus: 'idle' })
+          await firebaseSignOut(auth).catch(() => {})
         } else {
           if (uid) {
             const { teardownPushNotifications } = await import('../lib/pushNotifications')
@@ -62,6 +74,13 @@ export const useAuthStore = create(
 )
 
 onAuthStateChanged(auth, async (user) => {
+  // Demo mode's anonymous session exists only so the AI callables accept it.
+  // Demo data stays local: no Firestore sync, no push setup.
+  if (user?.isAnonymous && useAuthStore.getState().demoMode) {
+    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle' })
+    return
+  }
+
   if (user) {
     useAuthStore.setState({ status: 'signed-in', user, dataStatus: 'loading' })
     try {

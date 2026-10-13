@@ -1,10 +1,103 @@
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore')
+const { onCall, HttpsError } = require('firebase-functions/v2/https')
+const { defineSecret } = require('firebase-functions/params')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
+const { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS } = require('./aiPrompts.cjs')
 
 initializeApp()
 const db = getFirestore()
+
+// The Gemini key lives only here, server-side. Clients call the callable
+// functions below (signed-in users only) and never see the key or the prompts.
+const geminiApiKey = defineSecret('GEMINI_API_KEY')
+const apiUrlFor = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+
+// Tries each model in the fallback chain; 429/503 means that model's quota is
+// out for the day and the next one has its own.
+async function geminiGenerate(body) {
+  let lastError = null
+  for (const model of MODEL_FALLBACKS) {
+    let response
+    try {
+      response = await fetch(`${apiUrlFor(model)}?key=${geminiApiKey.value()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      })
+    } catch (err) {
+      lastError = err
+      continue
+    }
+    if (response.status === 429 || response.status === 503) {
+      lastError = new Error(`Gemini API ${response.status} on ${model}`)
+      continue
+    }
+    if (!response.ok) {
+      const errBody = await response.text().catch(() => '')
+      throw new Error(`Gemini API ${response.status}: ${errBody}`)
+    }
+    return response.json()
+  }
+  throw lastError || new Error('Gemini API: all models unavailable')
+}
+
+// Every staie agent (analyst, distiller, generators, validator) is a prompt +
+// JSON payload. The client names the agent; the prompt text never leaves the
+// server.
+exports.callAgent = onCall(
+  { region: 'europe-west1', secrets: [geminiApiKey], timeoutSeconds: 120 },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
+    const { agentKey, payload } = request.data || {}
+    const prompt = AGENT_PROMPTS[agentKey]
+    if (!prompt) throw new HttpsError('invalid-argument', `Unknown agent: ${agentKey}`)
+
+    const body = JSON.stringify({
+      contents: [{ parts: [{ text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:` }] }],
+    })
+    let data
+    try {
+      data = await geminiGenerate(body)
+    } catch (err) {
+      throw new HttpsError('unavailable', `AI temporarily unavailable: ${err.message}`)
+    }
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
+    try {
+      return JSON.parse(text.replace(/```json|```/g, '').trim())
+    } catch (err) {
+      throw new HttpsError('internal', `Model returned unparseable output: ${err.message}`)
+    }
+  }
+)
+
+// Voice-note transcription: audio arrives base64 (voice notes are a few
+// hundred KB, well under the callable request limit).
+exports.transcribeAudio = onCall(
+  { region: 'europe-west1', secrets: [geminiApiKey], timeoutSeconds: 120 },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
+    const { data, mimeType } = request.data || {}
+    if (!data || typeof data !== 'string') throw new HttpsError('invalid-argument', 'Missing audio data.')
+
+    const body = JSON.stringify({
+      contents: [{
+        parts: [
+          { inline_data: { mime_type: mimeType || 'audio/webm', data } },
+          { text: TRANSCRIBE_PROMPT },
+        ],
+      }],
+    })
+    try {
+      const res = await geminiGenerate(body)
+      const text = res?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
+      return { text: text && text !== '[inaudible]' ? text : null }
+    } catch {
+      return { text: null }
+    }
+  }
+)
 
 // Notifications fan out from the couple's shared room: rooms/{roomId}/meta/config
 // holds both participants (real uids) and rooms/{roomId} holds { members }.
