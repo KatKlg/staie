@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>staie — a private space for two people who want to understand each other</title>
+  <meta name="description" content="staie is a private space for two, with an AI that remembers your plans, learns how each of you communicates, and helps you say what you mean. For couples, close friends, family — any two people who want to understand each other better." />
+  <link rel="canonical" href="https://getstaie.web.app/" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#16102a" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://getstaie.web.app/" />
+  <meta property="og:title" content="staie — understand each other, for real" />
+  <meta property="og:description" content="A private space for two, with an AI that remembers your plans, learns how each of you communicates, and helps you say what you mean." />
+  <meta property="og:image" content="https://getstaie.web.app/assets/shot-suggest.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="staie — understand each other, for real" />
+  <meta name="twitter:description" content="A private space for two, with an AI that remembers your plans, learns how each of you communicates, and helps you say what you mean." />
+  <meta name="twitter:image" content="https://getstaie.web.app/assets/shot-suggest.jpg" />
+
+  <link rel="icon" type="image/png" href="/assets/ic_launcher_round.png" />
+  <link rel="apple-touch-icon" href="/assets/ic_launcher_round.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "staie",
+    "operatingSystem": "Android, macOS, Web",
+    "applicationCategory": "LifestyleApplication",
+    "description": "staie is a private space for two people who want to understand each other, with an AI that remembers your plans, learns how each of you communicates, and helps you say what you mean.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "url": "https://getstaie.web.app/"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is staie?",
+        "acceptedAnswer": { "@type": "Answer", "text": "staie is a private space for two people, with a quiet AI that remembers your plans, learns how each of you communicates, and helps you say what you mean before small misunderstandings grow." }
+      },
+      {
+        "@type": "Question",
+        "name": "Who is staie for?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Any two people who want to understand each other better: couples, close friends, siblings, a parent and a grown kid. If the relationship matters, staie fits." }
+      },
+      {
+        "@type": "Question",
+        "name": "How is staie different from a normal chat app?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Normal chat apps suggest replies that know nothing about you. staie's suggestions come from your actual relationship: your shared memory, your inside jokes, settled plans, and how each of you best hears things. It also stays quiet when a conversation is going well." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is staie private?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your space is visible only to the two of you. Private drafts and Thought Lab reflections are never shared with the other person's side." }
+      },
+      {
+        "@type": "Question",
+        "name": "Which platforms does staie run on?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Android, macOS, and the web. iOS is on the way." }
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #16102a;
+      --bg-deep: #100b20;
+      --card: rgba(255, 255, 255, 0.055);
+      --card-border: rgba(255, 255, 255, 0.10);
+      --text: #efeafc;
+      --text-soft: #b6a9d9;
+      --text-faint: #8d7fb8;
+      --accent: #a78bfa;
+      --accent-deep: #7c5ce0;
+      --radius: 26px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Outfit', system-ui, sans-serif;
+      font-weight: 300;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(60% 50% at 15% 10%, rgba(124, 92, 224, 0.28), transparent 60%),
+        radial-gradient(50% 45% at 85% 20%, rgba(167, 139, 250, 0.16), transparent 65%),
+        radial-gradient(55% 55% at 50% 90%, rgba(76, 48, 148, 0.30), transparent 60%);
+      z-index: -1;
+    }
+    h1, h2, h3, .display { font-family: 'Fredoka', 'Outfit', sans-serif; font-weight: 500; line-height: 1.15; }
+    a { color: var(--accent); text-decoration: none; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      background: rgba(16, 11, 32, 0.6);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    nav img { height: 26px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 13px 26px; border-radius: 999px;
+      font-family: 'Outfit', sans-serif; font-weight: 500; font-size: 15px;
+      border: 1px solid var(--card-border);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+      color: #fff; border: none;
+      box-shadow: 0 8px 28px rgba(124, 92, 224, 0.45);
+    }
+    .btn-primary:hover { box-shadow: 0 10px 34px rgba(124, 92, 224, 0.6); transform: translateY(-1px); }
+    .btn-ghost { color: var(--text); background: var(--card); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.09); }
+    .btn-sm { padding: 9px 18px; font-size: 14px; }
+
+    header.hero { padding: 96px 0 72px; }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: center; }
+    .hero h1 { font-size: clamp(38px, 5.4vw, 58px); margin-bottom: 20px; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p.lead { font-size: 19px; color: var(--text-soft); max-width: 30em; margin-bottom: 34px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .platforms { margin-top: 18px; font-size: 13.5px; color: var(--text-faint); }
+
+    .phone {
+      border-radius: 44px; padding: 10px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+      border: 1px solid var(--card-border);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+      max-width: 340px; margin: 0 auto;
+    }
+    .phone img { border-radius: 35px; width: 100%; display: block; }
+
+    section { padding: 84px 0; }
+    .kicker { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 500; margin-bottom: 14px; }
+    section h2 { font-size: clamp(28px, 3.6vw, 40px); margin-bottom: 18px; }
+    section .sub { color: var(--text-soft); font-size: 17px; max-width: 40em; }
+
+    .grid { display: grid; gap: 18px; margin-top: 44px; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: var(--radius); padding: 28px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .card h3 { font-size: 19px; margin: 14px 0 8px; }
+    .card p { color: var(--text-soft); font-size: 15px; }
+    .card .emoji { font-size: 26px; }
+
+    .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 44px; }
+    .shots figure { border-radius: 30px; overflow: hidden; border: 1px solid var(--card-border); box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+    .shots img { width: 100%; display: block; }
+    .shots figcaption { padding: 14px 18px; font-size: 13.5px; color: var(--text-faint); background: var(--card); }
+
+    .steps { counter-reset: step; display: grid; gap: 18px; margin-top: 44px; grid-template-columns: repeat(3, 1fr); }
+    .step { position: relative; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      font-family: 'Fredoka', sans-serif; font-size: 15px; font-weight: 600;
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-deep)); color: #fff;
+    }
+
+    .faq details {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 18px; padding: 18px 22px; margin-bottom: 12px;
+    }
+    .faq summary { cursor: pointer; font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 16.5px; list-style: none; }
+    .faq summary::before { content: '+ '; color: var(--accent); }
+    .faq details[open] summary::before { content: '– '; }
+    .faq details p { margin-top: 10px; color: var(--text-soft); font-size: 15px; }
+    .faq { margin-top: 36px; }
+
+    .download-band { text-align: center; }
+    .download-band .cta-row { justify-content: center; margin-top: 30px; }
+
+    footer { border-top: 1px solid rgba(255,255,255,0.07); padding: 40px 0 56px; color: var(--text-faint); font-size: 13.5px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }
+    footer img { height: 20px; opacity: 0.8; }
+
+    @media (max-width: 860px) {
+      .hero .wrap { grid-template-columns: 1fr; gap: 44px; }
+      header.hero { padding: 64px 0 48px; }
+      .grid-3, .grid-2, .shots, .steps { grid-template-columns: 1fr; }
+      section { padding: 56px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="wrap">
+      <a href="/"><img src="/assets/staie-wordmark.png" alt="staie" /></a>
+      <a class="btn btn-ghost btn-sm" href="/app/">Open the web app</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Understand each other, <em>for real.</em></h1>
+        <p class="lead">staie is a private space for two, with a quiet AI that remembers your plans, learns how each of you communicates, and helps you say what you mean — before small misunderstandings grow.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/downloads/staie-android.apk">Download for Android</a>
+          <a class="btn btn-ghost" href="/downloads/staie-mac-arm64.dmg">Mac app</a>
+          <a class="btn btn-ghost" href="/app/">Continue on web</a>
+        </div>
+        <p class="platforms">Android · macOS (Apple Silicon) · Web — iOS on the way</p>
+      </div>
+      <div class="phone">
+        <img src="/assets/shot-suggest.jpg" alt="A staie conversation with reply suggestions that fit the moment" width="390" height="844" />
+      </div>
+    </div>
+  </header>
+
+  <section id="why">
+    <div class="wrap">
+      <p class="kicker">Why staie exists</p>
+      <h2>Smart replies are smart about everything except you.</h2>
+      <p class="sub">Every chat app now offers quick replies that know nothing about your relationship. staie is the opposite: its suggestions come from your shared memory, your inside jokes, your settled plans, and the way each of you actually hears things. And when the conversation is flowing on its own, staie stays out of the way.</p>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="kicker">What's inside</p>
+      <h2>A quiet coach that knows your relationship.</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="emoji">💬</div>
+          <h3>Suggestions in your voice</h3>
+          <p>Reply starters that sound like you, answer what's actually open, and never re-ask what's already settled. Tap one, keep typing, the next pieces follow.</p>
+        </div>
+        <div class="card">
+          <div class="emoji">🧠</div>
+          <h3>Memory that keeps up</h3>
+          <p>Plans, preferences, inside jokes, and what's already resolved. staie remembers, so it never nags you about last month's concert.</p>
+        </div>
+        <div class="card">
+          <div class="emoji">🪞</div>
+          <h3>Perspective</h3>
+          <p>See how your message may land before you send it, and what the other person may have meant, phrased the way you best understand.</p>
+        </div>
+        <div class="card">
+          <div class="emoji">💡</div>
+          <h3>Thought Lab</h3>
+          <p>A private place to untangle what you feel before you say it. Nothing here ever reaches the other person's side.</p>
+        </div>
+        <div class="card">
+          <div class="emoji">🎁</div>
+          <h3>The Exchange</h3>
+          <p>Small asks, playful dares, and time capsules. Little rituals that keep two people curious about each other.</p>
+        </div>
+        <div class="card">
+          <div class="emoji">🌙</div>
+          <h3>Quiet when it matters</h3>
+          <p>staie speaks up when a message might miss, and goes quiet when things are good. The goal is never the AI. It's the two of you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="wrap">
+      <p class="kicker">Inside the app</p>
+      <h2>Made to feel like your space, not a dashboard.</h2>
+      <div class="shots">
+        <figure>
+          <img src="/assets/shot-home.jpg" alt="The staie home space with gentle daily rituals, the Exchange, and a time capsule" loading="lazy" width="390" height="844" />
+          <figcaption>Home — gentle rituals, not notifications screaming for attention.</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/shot-chat.jpg" alt="A playful staie conversation in a Life space" loading="lazy" width="390" height="844" />
+          <figcaption>Spaces for every register — from errands to the deep stuff.</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/shot-suggest.jpg" alt="Reply suggestions that fit the actual conversation" loading="lazy" width="390" height="844" />
+          <figcaption>Suggestions that know who said what, and what matters now.</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/shot-exchange.jpg" alt="The Exchange — asking for something small, with asks suggested for your person" loading="lazy" width="390" height="844" />
+          <figcaption>The Exchange — small asks and dares that keep you curious about each other.</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/shot-capsule.jpg" alt="Sealing a time capsule message that opens on a future date" loading="lazy" width="390" height="844" />
+          <figcaption>Time capsules — seal a note now, open it when the moment is right.</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/shot-thoughtlab.jpg" alt="The Thought Lab untangling a raw thought before it becomes a message" loading="lazy" width="390" height="844" />
+          <figcaption>Thought Lab — untangle what you feel before you say it. Privately.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>Two minutes to your own space.</h2>
+      <div class="steps">
+        <div class="card step">
+          <h3>Create your space</h3>
+          <p>Download staie, make an account, and invite your person with a link. The space belongs to the two of you, no one else.</p>
+        </div>
+        <div class="card step">
+          <h3>Talk like you already do</h3>
+          <p>Text, photos, voice notes. staie quietly learns what plans are open, what jokes are yours, and how each of you ticks.</p>
+        </div>
+        <div class="card step">
+          <h3>Say it better over time</h3>
+          <p>Suggestions get more personal as staie learns what lands between you two — and it steps back when you don't need it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <p class="kicker">Questions</p>
+      <h2>Asked often.</h2>
+      <div class="faq">
+        <details>
+          <summary>What is staie?</summary>
+          <p>staie is a private space for two people, with a quiet AI that remembers your plans, learns how each of you communicates, and helps you say what you mean before small misunderstandings grow.</p>
+        </details>
+        <details>
+          <summary>Who is staie for?</summary>
+          <p>Any two people who want to understand each other better: couples, close friends, siblings, a parent and a grown kid. If the relationship matters, staie fits.</p>
+        </details>
+        <details>
+          <summary>How is staie different from a normal chat app?</summary>
+          <p>Normal chat apps suggest replies that know nothing about you. staie's suggestions come from your actual relationship: your shared memory, your inside jokes, settled plans, and how each of you best hears things. It also stays quiet when a conversation is going well.</p>
+        </details>
+        <details>
+          <summary>Is staie private?</summary>
+          <p>Yes. Your space is visible only to the two of you. Private drafts and Thought Lab reflections are never shared with the other person's side.</p>
+        </details>
+        <details>
+          <summary>Which platforms does staie run on?</summary>
+          <p>Android, macOS, and the web. iOS is on the way.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="download-band" id="download">
+    <div class="wrap">
+      <p class="kicker">Get staie</p>
+      <h2>Your space is waiting.</h2>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/downloads/staie-android.apk">Download for Android</a>
+        <a class="btn btn-ghost" href="/downloads/staie-mac-arm64.dmg">Mac app</a>
+        <a class="btn btn-ghost" href="/app/">Continue on web</a>
+      </div>
+      <p class="platforms">Android · macOS (Apple Silicon) · Web — iOS on the way</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <img src="/assets/staie-wordmark.png" alt="staie" />
+      <span>A private space for two people who want to understand each other.</span>
+      <a href="/llms.txt">llms.txt</a>
+    </div>
+  </footer>
+
+</body>
+</html>

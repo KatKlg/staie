@@ -27,3 +27,8 @@ yarn-error.log*
 Bridge App.doc
 firebase-debug.log
 Icon?
+
+# Hosting build output and staged binaries (too large for git)
+site/app/
+site/downloads/
+.firebase/

@@ -1,0 +1,23 @@
+# staie
+
+> staie is a private space for two people who want to understand each other, with a quiet AI that remembers their plans, learns how each of them communicates, and helps them say what they mean.
+
+staie is a communication app for two-person relationships: couples, close friends, siblings, a parent and a grown kid. Unlike generic chat apps whose smart replies know nothing about the relationship, staie's suggestions come from the pair's shared memory (plans, preferences, inside jokes, settled topics), each person's communication profile, and the live conversation state. It intervenes when a message may miss its mark and stays quiet when the conversation is healthy.
+
+## Features
+
+- Reply suggestions written in the replier's own voice that never re-ask settled topics
+- Shared memory of plans, preferences, inside jokes, and resolved topics
+- Perspective: how a message may land, phrased the way the reader best understands
+- Thought Lab: a private pre-send reflection space, never shared with the other person
+- The Exchange: small asks, playful dares, and time capsules
+- Spaces (topic channels) for different registers of conversation
+
+## Platforms
+
+Android, macOS, and web. iOS planned.
+
+## Links
+
+- Website and downloads: https://getstaie.web.app/
+- Web app: https://getstaie.web.app/app/
