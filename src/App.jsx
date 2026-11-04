@@ -115,7 +115,7 @@ export default function App() {
       <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center">
         <OrbField />
         <img
-          src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
+          src={getResolvedTheme(theme) === 'dark' ? `${import.meta.env.BASE_URL}staie-wordmark.png` : `${import.meta.env.BASE_URL}staie-wordmark-purple.png`}
           alt="staie"
           className="h-8 w-auto opacity-80"
         />
@@ -176,7 +176,7 @@ function TopBar() {
           title="Home"
         >
           <img
-            src={getResolvedTheme(theme) === 'dark' ? '/staie-wordmark.png' : '/staie-wordmark-purple.png'}
+            src={getResolvedTheme(theme) === 'dark' ? `${import.meta.env.BASE_URL}staie-wordmark.png` : `${import.meta.env.BASE_URL}staie-wordmark-purple.png`}
             alt="staie"
             className="h-full w-auto object-contain"
           />

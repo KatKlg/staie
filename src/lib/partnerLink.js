@@ -43,7 +43,7 @@ function myIdentity() {
 export async function sendLinkRequest(rawUsername) {
   const me = myIdentity()
   if (!me) throw new Error('Claim a username first.')
-  const target = (rawUsername || '').trim().toLowerCase()
+  const target = (rawUsername || '').trim().toLowerCase().replace(/^@+/, '')
   if (!target) throw new Error('Enter a username.')
   if (target === me.username) throw new Error("That's you.")
 

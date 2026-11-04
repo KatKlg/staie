@@ -37,7 +37,7 @@ export default function LoginScreen() {
     taps.timer = setTimeout(() => { taps.count = 0 }, 1500)
   }
 
-  const wordmark = '/staie-wordmark.png'
+  const wordmark = `${import.meta.env.BASE_URL}staie-wordmark.png`
 
   const handleSubmit = async (e) => {
     e.preventDefault()
