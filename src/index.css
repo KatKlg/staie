@@ -465,8 +465,8 @@
   }
 
   .orb-one {
-    width: 380px;
-    height: 380px;
+    width: clamp(200px, 45vmin, 380px);
+    height: clamp(200px, 45vmin, 380px);
   }
 
   .orb-one .orb-core {
@@ -476,8 +476,8 @@
   }
 
   .orb-two {
-    width: 280px;
-    height: 280px;
+    width: clamp(150px, 34vmin, 280px);
+    height: clamp(150px, 34vmin, 280px);
   }
 
   .orb-two .orb-core {
@@ -487,8 +487,8 @@
   }
 
   .orb-three {
-    width: 240px;
-    height: 240px;
+    width: clamp(130px, 30vmin, 240px);
+    height: clamp(130px, 30vmin, 240px);
   }
 
   .orb-three .orb-core {
@@ -498,8 +498,8 @@
   }
 
   .orb-four {
-    width: 150px;
-    height: 150px;
+    width: clamp(90px, 20vmin, 150px);
+    height: clamp(90px, 20vmin, 150px);
   }
 
   .orb-four .orb-core {
