@@ -291,13 +291,19 @@ export default function TalkSpace({ hideComposer = false }) {
     // Pre-send guardrail: when replying to the partner's latest message, the
     // draft gets analyzed BEFORE it posts. A clean draft posts instantly with
     // its analysis already done; a dismissive one is held for a quiet nudge.
-    // Any check failure means send normally — the guardrail never blocks.
+    // The guardrail must never make sending feel slow: casual short messages
+    // skip it, and any check that takes too long is abandoned so the message
+    // posts normally — the guardrail never blocks.
     const lastTurn = visibleTurns[visibleTurns.length - 1]
     const isReplyToPartner = lastTurn && lastTurn.user !== currentUserId
     const dismissalKey = `${selectedThread?.id}:${lastTurn?.id}`
     let prechecked = null
-    if (isReplyToPartner && interventionDismissedFor !== dismissalKey) {
-      const result = await analyzeDraft(text, selectedThread?.id)
+    const worthChecking = text.trim().length >= 24
+    if (isReplyToPartner && worthChecking && interventionDismissedFor !== dismissalKey) {
+      const result = await Promise.race([
+        analyzeDraft(text, selectedThread?.id),
+        new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+      ])
       const intervention = result?.analysis?.intervention
       if (intervention?.needed) {
         setPendingIntervention({ text, result, dismissalKey, intervention })
