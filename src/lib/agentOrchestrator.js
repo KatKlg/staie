@@ -5,7 +5,7 @@ import { humanizeText } from './humanizeText'
 // Bump when the prompt or context shape changes in ways that make older
 // cached analyses stale. The reply bar re-analyzes turns whose stored
 // analysis predates this version.
-export const ANALYSIS_VERSION = 11
+export const ANALYSIS_VERSION = 12
 
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
