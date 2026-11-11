@@ -5,7 +5,7 @@ import { humanizeText } from './humanizeText'
 // Bump when the prompt or context shape changes in ways that make older
 // cached analyses stale. The reply bar re-analyzes turns whose stored
 // analysis predates this version.
-export const ANALYSIS_VERSION = 9
+export const ANALYSIS_VERSION = 10
 
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
@@ -175,7 +175,6 @@ function normalizeTurnAnalysis(result, context = {}) {
     curiosityQuestions: (Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : []).map(humanizeText),
     suggestions: (Array.isArray(result.suggestions) ? result.suggestions : []).map(humanizeText),
     replyStrategies: normalizeReplyStrategies(result.replyStrategies, context.replyFor),
-    afterSend: normalizeAfterSend(result.afterSend),
     reception: result.reception && typeof result.reception === 'object' ? result.reception : null,
     intervention: result.intervention && typeof result.intervention === 'object'
       ? { ...result.intervention, suggestion: humanizeText(result.intervention.suggestion || '') }
@@ -260,26 +259,6 @@ function normalizeReplyStrategies(value, replyFor) {
     })
     .filter(Boolean)
     .slice(0, 4)
-}
-
-// The waiting state after you send: a situational note plus honest openers,
-// and a separate follow-up beat for when enough silence has passed that a
-// check-in becomes appropriate. Null when the model found nothing worth
-// saying, which is a healthy default.
-function normalizeAfterSend(value) {
-  if (!value || typeof value !== 'object') return null
-  const note = typeof value.note === 'string' ? humanizeText(value.note).slice(0, 140) : ''
-  const followUpNote = typeof value.followUpNote === 'string' ? humanizeText(value.followUpNote).slice(0, 140) : ''
-  const hours = Number(value.followUpAfterHours)
-  const followUpAfterHours = Number.isFinite(hours) && hours > 0 ? Math.max(1, Math.min(72, Math.round(hours))) : null
-  const cleanPieces = (v) => (Array.isArray(v) ? v : [])
-    .filter((x) => typeof x === 'string' && x.trim())
-    .map(humanizeText)
-    .slice(0, 3)
-  const followUp = followUpAfterHours ? cleanPieces(value.followUp) : []
-  const anyway = cleanPieces(value.anyway)
-  if (!note && !followUpNote && !followUpAfterHours && followUp.length === 0 && anyway.length === 0) return null
-  return { note, followUpAfterHours, followUpNote, followUp, anyway }
 }
 
 /**

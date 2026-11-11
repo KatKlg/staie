@@ -70,33 +70,26 @@ function getMockResponse(agentKey, payload) {
         'This might not be the moment to problem-solve',
       ],
       confidence,
-      afterSend: {
-        note: '',
-        followUpAfterHours: 4,
-        followUpNote: 'It has been a while, a gentle check-in fits now.',
-        followUp: ['how did it go?', 'thinking about earlier'],
-        anyway: ['still thinking about this', 'one more thing before I forget'],
-      },
       replyStrategies: [
         {
-          label: 'Acknowledge',
-          icon: '👂',
-          starters: ['That sounds like a lot', 'I had no idea it felt like that', 'Thanks for telling me this'],
+          label: 'Deepen',
+          icon: '🌊',
+          starters: ['That sounds heavier than you let on', 'How long has this been sitting with you?', 'What is the hardest part of it?'],
         },
         {
-          label: 'Ask more',
-          icon: '❓',
-          starters: ['What was the hardest part?', 'How long has this been sitting with you?', 'What would help right now?'],
+          label: 'Discover',
+          icon: '🔍',
+          starters: ['What was that like for you?', 'What part of it matters most to you?', 'When did you first feel that?'],
+        },
+        {
+          label: 'Celebrate',
+          icon: '🎉',
+          starters: ['I love that for you', 'Okay that is actually amazing', 'Tell me everything'],
         },
         {
           label: 'Share back',
           icon: '🌱',
           starters: ['Something similar happened to me', 'I have been thinking about this too', 'From my side it looked like'],
-        },
-        {
-          label: 'Lighten it',
-          icon: '✨',
-          starters: ['Okay but imagine us', 'On a lighter note', 'You know what this calls for?'],
         },
       ],
     }
