@@ -1,16 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { startOrbPhysics } from '../lib/orbField'
-
+// Ambient drifting orbs. Movement is pure CSS (see .orb-* in index.css):
+// rAF-driven physics froze inside some Android WebViews, so there is no
+// JavaScript here on purpose.
 export default function OrbField() {
-  const fieldRef = useRef(null)
-
-  useEffect(() => {
-    if (!fieldRef.current) return
-    return startOrbPhysics(fieldRef.current)
-  }, [])
-
   return (
-    <div className="orb-field" ref={fieldRef} aria-hidden="true">
+    <div className="orb-field" aria-hidden="true">
       <span className="orb orb-one"><span className="orb-core" /></span>
       <span className="orb orb-two"><span className="orb-core" /></span>
       <span className="orb orb-three"><span className="orb-core" /></span>

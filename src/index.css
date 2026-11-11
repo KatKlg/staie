@@ -454,6 +454,9 @@
     top: 0;
     pointer-events: none;
     will-change: transform;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
   }
 
   .orb-core {
@@ -469,6 +472,69 @@
     height: 380px;
     width: clamp(200px, 45vmin, 380px);
     height: clamp(200px, 45vmin, 380px);
+    animation-name: orb-drift-one;
+    animation-duration: 38s;
+    animation-delay: -12s;
+  }
+
+  .orb-two {
+    width: 280px;
+    height: 280px;
+    width: clamp(150px, 34vmin, 280px);
+    height: clamp(150px, 34vmin, 280px);
+    animation-name: orb-drift-two;
+    animation-duration: 47s;
+    animation-delay: -31s;
+  }
+
+  .orb-three {
+    width: 240px;
+    height: 240px;
+    width: clamp(130px, 30vmin, 240px);
+    height: clamp(130px, 30vmin, 240px);
+    animation-name: orb-drift-three;
+    animation-duration: 53s;
+    animation-delay: -7s;
+  }
+
+  .orb-four {
+    width: 150px;
+    height: 150px;
+    width: clamp(90px, 20vmin, 150px);
+    height: clamp(90px, 20vmin, 150px);
+    animation-name: orb-drift-four;
+    animation-duration: 41s;
+    animation-delay: -23s;
+  }
+
+  @keyframes orb-drift-one {
+    0% { transform: translate3d(6vw, 5vh, 0); }
+    50% { transform: translate3d(48vw, 30vh, 0); }
+    100% { transform: translate3d(14vw, 58vh, 0); }
+  }
+
+  @keyframes orb-drift-two {
+    0% { transform: translate3d(58vw, 12vh, 0); }
+    50% { transform: translate3d(22vw, 46vh, 0); }
+    100% { transform: translate3d(64vw, 66vh, 0); }
+  }
+
+  @keyframes orb-drift-three {
+    0% { transform: translate3d(30vw, 62vh, 0); }
+    50% { transform: translate3d(66vw, 20vh, 0); }
+    100% { transform: translate3d(10vw, 30vh, 0); }
+  }
+
+  @keyframes orb-drift-four {
+    0% { transform: translate3d(70vw, 70vh, 0); }
+    50% { transform: translate3d(18vw, 14vh, 0); }
+    100% { transform: translate3d(56vw, 40vh, 0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orb {
+      animation: none;
+    }
   }
 
   .orb-one .orb-core {
@@ -477,37 +543,16 @@
       radial-gradient(circle at 66% 68%, rgba(133, 111, 206, 0.05) 0 24%, transparent 68%);
   }
 
-  .orb-two {
-    width: 280px;
-    height: 280px;
-    width: clamp(150px, 34vmin, 280px);
-    height: clamp(150px, 34vmin, 280px);
-  }
-
   .orb-two .orb-core {
     background:
       radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.12) 0 36%, rgba(124, 92, 240, 0.06) 54%, transparent 74%),
       radial-gradient(circle at 70% 70%, rgba(154, 126, 244, 0.05) 0 22%, transparent 70%);
   }
 
-  .orb-three {
-    width: 240px;
-    height: 240px;
-    width: clamp(130px, 30vmin, 240px);
-    height: clamp(130px, 30vmin, 240px);
-  }
-
   .orb-three .orb-core {
     background:
       radial-gradient(circle at 44% 44%, rgba(157, 102, 233, 0.105) 0 34%, rgba(220, 155, 247, 0.051) 54%, transparent 72%),
       radial-gradient(circle at 68% 68%, rgba(243, 178, 255, 0.08) 0 24%, transparent 70%);
-  }
-
-  .orb-four {
-    width: 150px;
-    height: 150px;
-    width: clamp(90px, 20vmin, 150px);
-    height: clamp(90px, 20vmin, 150px);
   }
 
   .orb-four .orb-core {
