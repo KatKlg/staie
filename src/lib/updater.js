@@ -5,7 +5,7 @@ export const BUILD_VERSION = typeof __STAIE_VERSION__ !== 'undefined'
   ? __STAIE_VERSION__
   : '0.1.0'
 
-const UPDATE_URL = 'https://staie-updates.example/update.json'
+const UPDATE_URL = 'https://getstaie.web.app/updates/update.json'
 
 export function isNative() {
   return Capacitor.isNativePlatform()
@@ -77,4 +77,19 @@ export async function reloadApp() {
 export async function notifyReady() {
   if (!isNative()) return
   await LiveUpdate.ready()
+}
+
+// Silent background update: if the manifest points at a newer bundle, fetch
+// it and stage it as the next bundle. It goes live on the next cold start,
+// so the running session is never interrupted.
+export async function autoUpdateInBackground() {
+  if (!isNative()) return
+  try {
+    const check = await checkForUpdate()
+    if (!check.available) return
+    await downloadAndApplyUpdate(check.bundleId, check.url)
+    console.log(`[updater] staged bundle ${check.bundleId} for next launch`)
+  } catch (err) {
+    console.warn('[updater] background update failed', err)
+  }
 }
