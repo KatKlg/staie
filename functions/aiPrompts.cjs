@@ -4,11 +4,15 @@
 
 // Free-tier daily quotas are per model. If the primary model's quota (or a
 // transient 503 spike) blocks a call, fall back down the chain — slightly
-// older/cheaper models are better than silently failing.
+// older/cheaper models are better than silently failing. The 2.5 series runs
+// on a separate, roomier capacity pool and rescues calls when every 3.x
+// model is spiking at once.
 const MODEL_FALLBACKS = [
   'gemini-3.6-flash',
   'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-flash-lite-latest',
 ]
 
 const TRANSCRIBE_PROMPT = `Transcribe this voice message exactly as spoken, in the language it was spoken in. Output plain text only — no quotes, no commentary, no timestamps. If the audio is silent or unintelligible, output exactly: [inaudible]`

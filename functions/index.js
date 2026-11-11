@@ -15,8 +15,20 @@ const geminiApiKey = defineSecret('GEMINI_API_KEY')
 const apiUrlFor = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 
 // Tries each model in the fallback chain; 429/503 means that model's quota is
-// out for the day and the next one has its own.
+// out for the day and the next one has its own. A 503 sweep across every
+// model is usually a seconds-long capacity spike, so after one full pass we
+// wait briefly and run the chain once more before giving up.
 async function geminiGenerate(body) {
+  let result = await geminiGenerateOnce(body)
+  if (result.error && /429|503/.test(result.error.message)) {
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    result = await geminiGenerateOnce(body)
+  }
+  if (result.error) throw result.error
+  return result.data
+}
+
+async function geminiGenerateOnce(body) {
   let lastError = null
   for (const model of MODEL_FALLBACKS) {
     let response
@@ -30,17 +42,19 @@ async function geminiGenerate(body) {
       lastError = err
       continue
     }
-    if (response.status === 429 || response.status === 503) {
+    if (response.status === 429 || response.status === 503 || response.status === 404) {
+      // 429/503: quota or capacity, next model has its own. 404: that model
+      // id does not exist (or is not enabled for this key) — skip it too.
       lastError = new Error(`Gemini API ${response.status} on ${model}`)
       continue
     }
     if (!response.ok) {
       const errBody = await response.text().catch(() => '')
-      throw new Error(`Gemini API ${response.status}: ${errBody}`)
+      return { error: new Error(`Gemini API ${response.status}: ${errBody}`) }
     }
-    return response.json()
+    return { data: await response.json() }
   }
-  throw lastError || new Error('Gemini API: all models unavailable')
+  return { error: lastError || new Error('Gemini API: all models unavailable') }
 }
 
 // Every staie agent (analyst, distiller, generators, validator) is a prompt +
