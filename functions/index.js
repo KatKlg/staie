@@ -56,6 +56,7 @@ exports.callAgent = onCall(
 
     const body = JSON.stringify({
       contents: [{ parts: [{ text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:` }] }],
+      generationConfig: { responseMimeType: 'application/json' },
     })
     let data
     try {
@@ -65,12 +66,22 @@ exports.callAgent = onCall(
     }
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
     try {
-      return JSON.parse(text.replace(/```json|```/g, '').trim())
+      return JSON.parse(extractJson(text))
     } catch (err) {
       throw new HttpsError('internal', `Model returned unparseable output: ${err.message}`)
     }
   }
 )
+
+// Models sometimes wrap JSON in fences or add a preamble despite being told
+// not to. Take the outermost {...} block rather than trusting the whole text.
+function extractJson(text) {
+  const cleaned = text.replace(/```json|```/g, '').trim()
+  const start = cleaned.indexOf('{')
+  const end = cleaned.lastIndexOf('}')
+  if (start === -1 || end <= start) return cleaned
+  return cleaned.slice(start, end + 1)
+}
 
 // Voice-note transcription: audio arrives base64 (voice notes are a few
 // hundred KB, well under the callable request limit).

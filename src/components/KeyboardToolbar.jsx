@@ -97,7 +97,8 @@ export default function KeyboardToolbar({ text, onChange }) {
   // Analyze the target turn once per session when its analysis is missing or
   // predates the current prompt/context shape (stale cached analyses would
   // otherwise serve outdated suggestions forever). Skip turns you already
-  // answered, the bar stays quiet for those anyway.
+  // answered, the bar stays quiet for those anyway. A failure clears the
+  // attempt marker so reopening the thread retries instead of staying blank.
   useEffect(() => {
     if (!targetTurn || answeredTarget) return
     if (targetTurn.analysis?.version === ANALYSIS_VERSION) return
@@ -107,7 +108,9 @@ export default function KeyboardToolbar({ text, onChange }) {
     analyze(targetTurn, {
       sharedNotes: state.sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: state.learnings.map((d) => d.text),
-    }).catch(() => {})
+    }).catch(() => {
+      strategyFetchAttempted.delete(targetTurn.id)
+    })
   }, [targetTurn, answeredTarget, analyze])
 
   const fetchContinuations = async (draft, strategyLabel) => {
