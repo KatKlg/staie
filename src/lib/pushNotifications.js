@@ -11,9 +11,9 @@ import { db } from './firebase'
 // control in the phone's system settings.
 
 export const PUSH_CHANNELS = {
-  message: { id: 'staie_messages', name: 'Messages', description: 'New messages' },
-  exchange: { id: 'staie_exchange', name: 'The Exchange', description: 'New asks and completions' },
-  capsule: { id: 'staie_capsules', name: 'Time Capsules', description: 'Sealed time capsules' },
+  message: { id: 'staie_messages_v2', name: 'Messages', description: 'New messages' },
+  exchange: { id: 'staie_exchange_v2', name: 'The Exchange', description: 'New asks and completions' },
+  capsule: { id: 'staie_capsules_v2', name: 'Time Capsules', description: 'Sealed time capsules' },
 }
 
 let lastToken = null
@@ -33,6 +33,8 @@ export async function setupPushNotifications(uid) {
         importance: 5, // IMPORTANCE_HIGH
         visibility: 1, // VISIBILITY_PUBLIC
         vibration: true,
+        lights: true,
+        lightColor: '#9A7EF4',
       })
     }
 

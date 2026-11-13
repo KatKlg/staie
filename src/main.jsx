@@ -5,7 +5,12 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/fredoka'
 import './index.css'
+import { Capacitor } from '@capacitor/core'
 import { autoUpdateInBackground, notifyReady } from './lib/updater.js'
+
+if (Capacitor.isNativePlatform()) {
+  document.documentElement.classList.add('native')
+}
 
 notifyReady().catch(() => {
   // Expected on web; native failures are non-fatal.

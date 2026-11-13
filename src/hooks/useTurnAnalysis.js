@@ -34,6 +34,10 @@ export function useTurnAnalysis() {
         }
       }),
       memoryFacts: contextFacts(state.memoryFacts),
+      recentlyShown: (state.shownStarters || [])
+        .filter((e) => e.threadId === threadId)
+        .slice(-24)
+        .map((e) => e.text),
       people: state.participants
         .map((p) => ({
           name: p.name,

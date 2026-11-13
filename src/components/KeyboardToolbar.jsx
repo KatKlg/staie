@@ -29,6 +29,7 @@ export default function KeyboardToolbar({ text, onChange }) {
     currentUserId,
     participants,
     recordChipInsert,
+    recordShownStarters,
   } = useBridgeStore()
   const { analyze, continueReplyDraft } = useTurnAnalysis()
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
@@ -75,6 +76,14 @@ export default function KeyboardToolbar({ text, onChange }) {
   }, [targetTurn])
 
   const targetName = participants.find((p) => p.id === targetTurn?.user)?.name || 'them'
+
+  // Register what the bar puts on screen so future analyses never re-offer
+  // the same joke, callback, or opener.
+  useEffect(() => {
+    if (strategies && strategies.length > 0) {
+      recordShownStarters(selectedThreadId, strategies)
+    }
+  }, [strategies, selectedThreadId, recordShownStarters])
 
   // A new partner message (or a new own send) resets the bar to strategies.
   useEffect(() => {

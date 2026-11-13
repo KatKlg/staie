@@ -426,7 +426,6 @@
       radial-gradient(circle 520px at 45% 95%, rgba(233, 170, 250, 0.6) 0%, transparent 70%),
       radial-gradient(circle 260px at 88% 12%, rgba(255, 255, 255, 0.55) 0%, transparent 70%);
     filter: blur(28px);
-    animation: aurora-slow 20s ease-in-out infinite alternate;
     pointer-events: none;
   }
 
@@ -559,21 +558,6 @@
     background:
       radial-gradient(circle at 45% 45%, rgba(197, 111, 221, 0.107) 0 34%, rgba(232, 162, 252, 0.07) 54%, transparent 72%),
       radial-gradient(circle at 68% 68%, rgba(244, 194, 255, 0.07) 0 24%, transparent 70%);
-  }
-
-  @keyframes aurora-slow {
-    0% {
-      transform: translate(-2%, -2%) scale(1.02);
-      opacity: 0.85;
-    }
-    50% {
-      transform: translate(2%, 1%) scale(1.05);
-      opacity: 1;
-    }
-    100% {
-      transform: translate(-1%, 2%) scale(1.03);
-      opacity: 0.9;
-    }
   }
 
   .panel-scale {
@@ -855,5 +839,53 @@
 @layer base {
   * {
     @apply tap-highlight-transparent;
+  }
+}
+
+/* Native (Capacitor) rendering: WebViews pay for every pixel of blur on every
+   repaint, and the giant backdrop blurs plus animated blurred orbs were
+   draining battery and heating phones. Same look, cheaper math. */
+.native .aurora-bg::after { filter: blur(18px); }
+.native .orb-core { filter: blur(9px); }
+.native .app-surface-elevated {
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+}
+.native .app-surface-glass {
+  backdrop-filter: blur(18px) saturate(200%);
+  -webkit-backdrop-filter: blur(18px) saturate(200%);
+}
+.native .app-surface-glass-strong {
+  backdrop-filter: blur(22px) saturate(220%);
+  -webkit-backdrop-filter: blur(22px) saturate(220%);
+}
+.native .app-surface-popover {
+  backdrop-filter: blur(28px) saturate(240%);
+  -webkit-backdrop-filter: blur(28px) saturate(240%);
+}
+.native .glass-card {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.native .glass-card-strong {
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+.native .glass-panel {
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Old WebViews without backdrop-filter: glass becomes a solid panel so
+   surfaces stay readable instead of collapsing into transparent layers. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-surface-elevated,
+  .app-surface-glass,
+  .app-surface-glass-strong,
+  .app-surface-popover,
+  .glass-card,
+  .glass-card-strong,
+  .glass-panel {
+    background: var(--surface-popover);
   }
 }

@@ -31,9 +31,9 @@ import java.util.Map;
 public class StaieMessagingService extends FirebaseMessagingService {
 
     // Must match PUSH_CHANNELS in src/lib/pushNotifications.js
-    private static final String CHANNEL_MESSAGES = "staie_messages";
-    private static final String CHANNEL_EXCHANGE = "staie_exchange";
-    private static final String CHANNEL_CAPSULES = "staie_capsules";
+    private static final String CHANNEL_MESSAGES = "staie_messages_v2";
+    private static final String CHANNEL_EXCHANGE = "staie_exchange_v2";
+    private static final String CHANNEL_CAPSULES = "staie_capsules_v2";
     private static final int ACCENT = 0xFF9A7EF4;
 
     @Override
@@ -116,6 +116,8 @@ public class StaieMessagingService extends FirebaseMessagingService {
         NotificationChannel channel = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription(description);
         channel.enableVibration(true);
+        channel.enableLights(true);
+        channel.setLightColor(ACCENT);
         channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         return channel;
     }

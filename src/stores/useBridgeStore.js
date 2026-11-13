@@ -656,6 +656,20 @@ export const useBridgeStore = create(
       pendingChipUse: { id: outcome.id, prefix },
     }
   }),
+  // Starter lines the bar has already put in front of this user, per thread.
+  // The analyst sees these so it never re-offers the same joke or callback:
+  // an inside joke suggested twice is a joke killed.
+  shownStarters: [],
+  recordShownStarters: (threadId, strategies) => set((s) => {
+    const texts = (strategies || []).flatMap((st) => st.starters || [])
+    if (!threadId || texts.length === 0) return {}
+    const existing = new Set(s.shownStarters.map((e) => e.text))
+    const fresh = texts
+      .filter((t) => !existing.has(t))
+      .map((text) => ({ text, threadId, at: new Date().toISOString() }))
+    if (fresh.length === 0) return {}
+    return { shownStarters: [...s.shownStarters, ...fresh].slice(-60) }
+  }),
   // Called when a message is sent: if the draft still contains the inserted
   // template's prefix, the suggestion genuinely made it into the conversation.
   markPendingChipSent: (sentText) => set((s) => {
