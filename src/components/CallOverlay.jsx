@@ -135,7 +135,7 @@ export default function CallOverlay() {
 
       {/* Local PiP during video calls */}
       {isVideo && localStream && (
-        <div className="absolute top-4 right-4 w-28 sm:w-36 aspect-[3/4] rounded-[var(--radius)] overflow-hidden glass-card app-shadow-lg">
+        <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 w-28 sm:w-36 aspect-[3/4] rounded-[var(--radius)] overflow-hidden glass-card app-shadow-lg">
           <MediaEl stream={localStream} speakerOn={speakerOn} video muted className="w-full h-full object-cover" />
           {cameraOff && (
             <div className="absolute inset-0 flex items-center justify-center app-surface-glass-strong">
@@ -148,7 +148,7 @@ export default function CallOverlay() {
         </div>
       )}
 
-      <div className="relative h-full flex flex-col items-center justify-between py-10 sm:py-14 px-6">
+      <div className="relative h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6">
         {/* Name + status */}
         <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
           {!(isVideo && phase === 'active') && (

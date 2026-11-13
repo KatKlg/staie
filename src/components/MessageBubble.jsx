@@ -431,6 +431,9 @@ function MediaLightbox({ kind, src, onClose }) {
 function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onContinue, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply, onDelete, onRemoveMedia, onEnterSelection }) {
   const menuRef = useRef(null)
   const analysis = turn?.analysis
+  // Phone: the menu becomes a bottom sheet. Anything else keeps the
+  // floating popover anchored to the press point.
+  const isPhone = typeof window !== 'undefined' && window.innerWidth < 640
 
   const suggestions = []
   if (analysis?.neutralTranslation) {
@@ -449,7 +452,11 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
         onClose()
       }
     }
-    const handleScroll = () => onClose()
+    const handleScroll = (e) => {
+      // Sheet content must be scrollable without dismissing itself.
+      if (menuRef.current && menuRef.current.contains(e.target)) return
+      onClose()
+    }
     document.addEventListener('click', handleClick)
     document.addEventListener('scroll', handleScroll, true)
     return () => {
@@ -463,12 +470,8 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
   const left = Math.min(Math.max(x - 130, 8), maxX)
   const top = Math.min(Math.max(y - 60, 8), maxY)
 
-  return (
-    <div
-      ref={menuRef}
-      className="fixed z-50 w-60 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl py-2 overflow-hidden float-up"
-      style={{ left, top }}
-    >
+  const content = (
+    <>
       {/* Header */}
       <div className="px-3 py-2 border-b border-[var(--border)]">
         <div className="flex items-center gap-2 text-[11px] app-text-meta font-medium uppercase tracking-wide">
@@ -530,6 +533,31 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
         )}
         <MenuItem onClick={onCopy} icon={<CopyIcon />} label="Copy text" />
       </div>
+    </>
+  )
+
+  if (isPhone) {
+    return (
+      <div className="fixed inset-0 z-50">
+        <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+        <div
+          ref={menuRef}
+          className="absolute bottom-0 left-0 right-0 max-h-[75dvh] overflow-y-auto app-scrollbar rounded-t-[var(--radius-lg)] border-t border-[var(--border)] app-surface-elevated app-shadow-xl py-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] float-up"
+        >
+          <div className="w-10 h-1 rounded-full bg-[var(--border)] mx-auto mb-1" />
+          {content}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      ref={menuRef}
+      className="fixed z-50 w-60 rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated app-shadow-xl py-2 overflow-hidden float-up"
+      style={{ left, top }}
+    >
+      {content}
     </div>
   )
 }

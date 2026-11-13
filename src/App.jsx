@@ -299,13 +299,13 @@ function SpaceView() {
       {/* Content area */}
       <div className={`flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] glass-panel app-shadow-lg ${isPerspective ? 'flex flex-col sm:flex-row' : ''}`}>
         {/* Talk */}
-        <div className={`${isPerspective ? 'h-[45%] sm:h-full sm:w-[58%] lg:w-[60%]' : 'h-full w-full'} min-h-0 overflow-hidden`}>
+        <div className={`${isPerspective ? 'hidden sm:block sm:h-full sm:w-[58%] lg:w-[60%]' : 'h-full w-full'} min-h-0 overflow-hidden`}>
           <TalkSpace hideComposer={isPerspective} />
         </div>
 
-        {/* Perspective panel */}
+        {/* Perspective panel: full view on phones, side-by-side on desktop */}
         {isPerspective && (
-          <div className="h-[55%] sm:h-full sm:w-[42%] lg:w-[40%] border-t sm:border-t-0 sm:border-l border-[var(--border)] min-h-0 overflow-hidden panel-slide">
+          <div className="h-full w-full sm:h-full sm:w-[42%] lg:w-[40%] border-t-0 sm:border-l border-[var(--border)] min-h-0 overflow-hidden panel-slide">
             <PerspectiveSpace />
           </div>
         )}
