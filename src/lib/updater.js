@@ -25,10 +25,7 @@ export async function checkForUpdate() {
   try {
     const response = await fetch(UPDATE_URL, {
       method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-        'X-Staie-Version': BUILD_VERSION,
-      },
+      headers: { 'Accept': 'application/json' },
     })
 
     if (!response.ok) {
