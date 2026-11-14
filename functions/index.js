@@ -338,6 +338,48 @@ exports.notifyCall = onDocumentCreated({ document: 'calls/{callId}', region: 'eu
   )
 })
 
+// ---- Partner linking (system channel) ----
+// The linkRequests handshake lives outside rooms. Both sides should hear
+// about requests and outcomes even when the app is closed.
+
+exports.notifyLinkRequest = onDocumentCreated({ document: 'linkRequests/{requestId}', region: 'europe-west1' }, async (event) => {
+  const req = event.data?.data()
+  if (!req || !req.toUid) return
+  if (req.type === 'unlink') {
+    await notify(
+      [req.toUid],
+      { title: `${req.fromName || 'Your person'} unlinked from you`, body: 'Your shared space stays, but new moments stop syncing.' },
+      { kind: 'system', event: 'unlink' }
+    )
+    return
+  }
+  await notify(
+    [req.toUid],
+    { title: `${req.fromName || 'Someone'} wants to link with you`, body: 'Accept to share one space together 💜' },
+    { kind: 'system', event: 'link_request' }
+  )
+})
+
+exports.notifyLinkOutcome = onDocumentUpdated({ document: 'linkRequests/{requestId}', region: 'europe-west1' }, async (event) => {
+  const before = event.data?.before.data()
+  const after = event.data?.after.data()
+  if (!before || !after || before.status !== 'pending' || !after.fromUid) return
+  if (after.type !== 'link') return
+  if (after.status === 'accepted') {
+    await notify(
+      [after.fromUid],
+      { title: `${after.toName || 'Your person'} accepted`, body: "You're linked — your spaces are shared now 💜" },
+      { kind: 'system', event: 'link_accepted' }
+    )
+  } else if (after.status === 'declined') {
+    await notify(
+      [after.fromUid],
+      { title: `${after.toName || 'They'} declined the link request`, body: 'No changes were made to your space.' },
+      { kind: 'system', event: 'link_declined' }
+    )
+  }
+})
+
 // ---- Missed call ----
 // Rings time out client-side (45s without an answer) and whichever side
 // notices first writes state: 'missed' — so the push fires on the UPDATE,

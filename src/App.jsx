@@ -43,6 +43,7 @@ export default function App() {
         const { fetchProfile } = await import('./lib/usernames')
         const { listenProfile, listenIncomingLinkRequests, listenOutgoingLinkRequests } = await import('./lib/partnerLink')
         const { listenIncomingCalls, listenMissedCalls } = await import('./lib/calls')
+        const { setupReminders } = await import('./lib/reminders')
         const loaded = await fetchProfile(authUid).catch(() => undefined)
         if (cancelled || loaded === undefined) return
         // No profile doc yet (fresh account) -> {} so the username gate opens;
@@ -58,6 +59,7 @@ export default function App() {
           }),
           listenIncomingCalls(authUid),
           listenMissedCalls(authUid),
+          setupReminders(),
         ]
       } catch (err) {
         console.error('[app] identity listeners failed to start', err)
