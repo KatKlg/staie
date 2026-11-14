@@ -16,6 +16,7 @@ function timeAgo(iso) {
 
 const PREF_ROWS = [
   { kind: 'message', label: 'Messages' },
+  { kind: 'nudge', label: 'Nudges' },
   { kind: 'exchange', label: 'Asks' },
   { kind: 'capsule', label: 'Capsules' },
 ]

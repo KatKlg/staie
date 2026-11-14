@@ -177,6 +177,12 @@ function soundForRemoteCapsules(after, before) {
   if ((after || []).some((c) => !beforeIds.has(c.id) && c.toId === me)) playFor('capsule')
 }
 
+function soundForRemoteNudges(after, before) {
+  const me = useBridgeStore.getState().currentUserId
+  const beforeIds = new Set((before || []).map((n) => n.id))
+  if ((after || []).some((n) => !beforeIds.has(n.id) && n.to === me)) playFor('nudge')
+}
+
 function nameFromEmail(email) {
   const prefix = (email || '').split('@')[0] || 'Me'
   return prefix.charAt(0).toUpperCase() + prefix.slice(1)
@@ -436,7 +442,10 @@ function startRemoteListeners(uid) {
 
   listenDoc(r.memory, 'memory', (data) => ({ memory: data }))
   listenDoc(r.config, 'config', (data) => ({ config: data }))
-  listenDoc(r.play, 'play', (data) => ({ play: data }))
+  listenDoc(r.play, 'play', (data, prev) => {
+    soundForRemoteNudges(data.nudges, prev?.nudges)
+    return { play: data }
+  })
   listenDoc(r.exchange, 'exchange', (data, prev) => {
     soundForRemoteExchange(data.exchanges, prev?.exchanges)
     return { exchange: data }

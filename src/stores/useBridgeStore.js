@@ -185,7 +185,7 @@ export const useBridgeStore = create(
   // (drive the unread dots), and per-type in-app sound preferences
   // ('off' | 'soft' | 'chime' | 'pop').
   notifState: { feedReadAt: null, spaceVisitedAt: {} },
-  notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft' },
+  notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft' },
 
   markSpaceVisited: (spaceId) => set((s) => ({
     notifState: {
@@ -957,7 +957,7 @@ export const useBridgeStore = create(
     declineAllowance: { week: null, used: [] },
     capsules: [],
     notifState: { feedReadAt: null, spaceVisitedAt: {} },
-    notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft' },
+    notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft' },
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -1028,6 +1028,7 @@ export const useBridgeStore = create(
         message: notif.prefs?.message ?? 'chime',
         exchange: notif.prefs?.exchange ?? 'soft',
         capsule: notif.prefs?.capsule ?? 'soft',
+        nudge: notif.prefs?.nudge ?? 'soft',
       },
     } : {}),
   })),
