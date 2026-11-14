@@ -1,7 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
+import { BUILD_VERSION, getCurrentBundle, isNative } from '../lib/updater'
 import LinkPartner from './LinkPartner'
+
+// Small build marker so support conversations always know exactly which
+// code a device is running: app version plus the live-update bundle id.
+function VersionBadge() {
+  const [bundleId, setBundleId] = useState(null)
+  useEffect(() => {
+    if (!isNative()) return
+    getCurrentBundle().then((id) => setBundleId(id)).catch(() => {})
+  }, [])
+  return (
+    <div className="text-[10px] app-text-meta mb-2 truncate">
+      v{BUILD_VERSION}{isNative() ? ` · ${bundleId || 'builtin'}` : ' · web'}
+    </div>
+  )
+}
 
 export default function PeopleDrawer({ onClose }) {
   const {
@@ -114,6 +130,7 @@ export default function PeopleDrawer({ onClose }) {
           <div className="text-[11px] app-text-meta mb-2 truncate">
             {authStatus === 'demo' ? 'Demo mode — no account' : `Signed in as ${user?.email || ''}`}
           </div>
+          <VersionBadge />
           <button
             onClick={() => { signOut(); onClose() }}
             className="w-full min-h-[40px] rounded-full app-surface-secondary border border-[var(--border)] app-text-primary text-[13px] font-medium hover:app-surface-tertiary transition-all press-scale"
