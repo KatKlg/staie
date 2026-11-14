@@ -613,10 +613,50 @@ async function clearOngoingCallNotification() {
   } catch { /* nothing to cancel */ }
 }
 
+// The incoming-call push is ongoing until handled; when the call resolves in
+// app (answered, declined, timed out), sweep any delivered call banners so
+// the tray never shows a dead "incoming call" next to a live call.
+async function clearDeliveredCallPushes() {
+  try {
+    const { PushNotifications } = await import('@capacitor/push-notifications')
+    const delivered = await PushNotifications.getDeliveredNotifications()
+    const ids = (delivered.notifications || [])
+      .filter((n) => n.data?.kind === 'call')
+      .map((n) => n.id)
+    if (ids.length) await PushNotifications.removeDeliveredNotifications({ ids })
+  } catch { /* best-effort cleanup */ }
+}
+
+// Answer/Decline tapped on the system notification. The app may have been
+// cold-started by the tap, so the incoming-call Firestore listener might not
+// have surfaced the call yet — wait (briefly) until the store shows this
+// exact call ringing, then act. If the call is gone by then, the tap is
+// stale and nothing happens.
+const CALL_ACTION_TIMEOUT_MS = 30_000
+
+export function queueCallAction(callId, action) {
+  if (!callId) return
+  const tryNow = () => {
+    const s = useCallStore.getState()
+    return s.phase === 'incoming' && s.callId === callId
+  }
+  const run = () => (action === 'answer' ? acceptCall() : declineCall())
+  if (tryNow()) { run(); return }
+  const unsub = useCallStore.subscribe((state) => {
+    if (state.phase === 'incoming' && state.callId === callId) {
+      unsub()
+      clearTimeout(timer)
+      run()
+    }
+  })
+  const timer = setTimeout(unsub, CALL_ACTION_TIMEOUT_MS)
+}
+
 useCallStore.subscribe(async (state, prev) => {
   if (prev.phase === state.phase) return
   const { Capacitor } = await import('@capacitor/core')
   if (!Capacitor.isNativePlatform()) return
   if (state.phase === 'active') postOngoingCallNotification(state.remoteName, state.callType)
   if (prev.phase === 'active') clearOngoingCallNotification()
+  if (prev.phase === 'incoming' || prev.phase === 'outgoing') clearDeliveredCallPushes()
 })

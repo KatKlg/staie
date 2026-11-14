@@ -65,10 +65,16 @@ export async function setupPushNotifications(uid) {
     })
 
     // Foreground: the Firestore listeners already refresh the UI live,
-    // so no in-app banner here. Taps deep-link into the room/thread.
+    // so no in-app banner here. Taps deep-link into the room/thread; call
+    // action buttons (Answer/Decline) go straight to the call engine.
     PushNotifications.addListener('pushNotificationActionPerformed', async (action) => {
       const data = action.notification?.data
       if (!data) return
+      if (data.kind === 'call' && (data.action === 'answer' || data.action === 'decline')) {
+        const { queueCallAction } = await import('./calls')
+        queueCallAction(data.callId, data.action)
+        return
+      }
       const { queueDeepLink } = await import('./deepLinks')
       queueDeepLink(data)
     })

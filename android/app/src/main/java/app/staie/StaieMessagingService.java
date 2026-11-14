@@ -61,17 +61,8 @@ public class StaieMessagingService extends FirebaseMessagingService {
         // of stacking — matches how the in-app feed condenses per room.
         int notificationId = (channelId + "|" + spaceId).hashCode();
 
-        Intent intent = new Intent(this, MainActivity.class)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        // Forward the payload so the Capacitor plugin routes the tap to the
-        // JS deep-link handler — it only treats the launch intent as a
-        // notification tap when it carries google.message_id. Keyed per
-        // notification so stacked banners keep their own payload.
         String messageId = remoteMessage.getMessageId();
-        intent.putExtra("google.message_id", messageId != null ? messageId : java.util.UUID.randomUUID().toString());
-        for (Map.Entry<String, String> entry : data.entrySet()) {
-            intent.putExtra(entry.getKey(), entry.getValue());
-        }
+        Intent intent = launchIntent(data, messageId, null);
         PendingIntent contentIntent = PendingIntent.getActivity(
             this, notificationId, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -91,6 +82,20 @@ public class StaieMessagingService extends FirebaseMessagingService {
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
         } else if (CHANNEL_CALLS.equals(channelId) && "missed_call".equals(data.get("kind"))) {
             builder.setCategory(NotificationCompat.CATEGORY_MISSED_CALL);
+        } else if (CHANNEL_CALLS.equals(channelId) && "call".equals(data.get("kind"))) {
+            // Incoming call: Messenger-style full-screen UI over the lock
+            // screen plus Answer/Decline actions. The actions launch
+            // MainActivity with an `action` extra; the JS layer receives it
+            // through pushNotificationActionPerformed like any other tap.
+            // setTimeoutAfter covers the ring window so a stale "incoming
+            // call" banner can't outlive the call itself.
+            builder.setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setOngoing(true)
+                .setTimeoutAfter(65000)
+                .setFullScreenIntent(contentIntent, true)
+                .addAction(0, "Decline", actionIntent(data, messageId, "decline", notificationId * 2 + 1))
+                .addAction(0, "Answer", actionIntent(data, messageId, "answer", notificationId * 2 + 2));
         }
 
         if (Build.VERSION.SDK_INT >= 33
@@ -106,6 +111,27 @@ public class StaieMessagingService extends FirebaseMessagingService {
     public void onNewToken(@NonNull String token) {
         super.onNewToken(token);
         PushNotificationsPlugin.onNewToken(token);
+    }
+
+    // Launch intent carrying the whole payload so the Capacitor plugin routes
+    // the tap to the JS deep-link handler — it only treats the intent as a
+    // notification tap when it carries google.message_id. `action` marks
+    // button taps (answer/decline); plain content taps pass null.
+    private Intent launchIntent(Map<String, String> data, String messageId, String action) {
+        Intent intent = new Intent(this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.putExtra("google.message_id", messageId != null ? messageId : java.util.UUID.randomUUID().toString());
+        for (Map.Entry<String, String> entry : data.entrySet()) {
+            intent.putExtra(entry.getKey(), entry.getValue());
+        }
+        if (action != null) intent.putExtra("action", action);
+        return intent;
+    }
+
+    private PendingIntent actionIntent(Map<String, String> data, String messageId, String action, int requestCode) {
+        return PendingIntent.getActivity(
+            this, requestCode, launchIntent(data, messageId, action),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static String channelFor(String kind) {
