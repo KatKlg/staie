@@ -61,7 +61,15 @@ export async function checkForUpdate() {
 export async function downloadAndApplyUpdate(bundleId, url) {
   if (!isNative()) return false
 
-  await LiveUpdate.downloadBundle({ bundleId, url })
+  try {
+    await LiveUpdate.downloadBundle({ bundleId, url })
+  } catch (err) {
+    // The silent background updater often downloads the same bundle first;
+    // a duplicate download fails even though the bundle is already on disk.
+    // Staging is enough in that case. If the copy really is missing,
+    // setNextBundle fails and the caller still sees an honest error.
+    console.warn('[updater] download failed, trying to stage existing copy', err)
+  }
   await LiveUpdate.setNextBundle({ bundleId })
   return true
 }
