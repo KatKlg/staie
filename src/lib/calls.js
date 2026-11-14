@@ -493,6 +493,18 @@ export function listenIncomingCalls(uid) {
             endReason: null,
           })
           startRinger()
+          // Callee-side ring timeout: if nobody answers and the caller's
+          // client died before its own cleanup (force-close, crash), the doc
+          // stays 'ringing' forever and so would the ringer. Give up locally
+          // and mark the call missed for both sides.
+          const ringCallId = change.doc.id
+          setTimeout(() => {
+            const current = useCallStore.getState()
+            if (current.phase === 'incoming' && current.callId === ringCallId) {
+              markCallState(ringCallId, 'missed')
+              finish('missed')
+            }
+          }, RING_TIMEOUT_MS + 15_000)
           // Watch for cancel/miss so the incoming overlay dismisses itself.
           callUnsub = onSnapshot(callDocRef(change.doc.id), (s) => {
             if (!s.exists()) return
@@ -520,3 +532,56 @@ export function listenIncomingCalls(uid) {
     (err) => console.error('[calls] incoming listener error', err)
   )
 }
+
+// ---- Ongoing "call in progress" notification (local, no server) ----
+// Posted while a call is active on its own silent low-priority channel, so
+// the user can pull down and return to the call; cancelled when it ends.
+
+const ONGOING_CALL_NOTIFICATION_ID = 42001
+const ONGOING_CALL_CHANNEL = 'staie_call_ongoing'
+
+async function ensureOngoingCallChannel() {
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  await LocalNotifications.createChannel({
+    id: ONGOING_CALL_CHANNEL,
+    name: 'Call in progress',
+    description: 'Shown while a call is active',
+    importance: 2, // IMPORTANCE_LOW: no sound, no heads-up
+    vibration: false,
+    lights: false,
+  })
+}
+
+async function postOngoingCallNotification(remoteName, callType) {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    await ensureOngoingCallChannel()
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: ONGOING_CALL_NOTIFICATION_ID,
+        channelId: ONGOING_CALL_CHANNEL,
+        title: `${callType === 'video' ? 'Video' : 'Voice'} call with ${remoteName || 'your person'}`,
+        body: 'Tap to return to the call',
+        ongoing: true,
+        autoCancel: false,
+      }],
+    })
+  } catch (err) {
+    console.warn('[calls] ongoing notification failed', err)
+  }
+}
+
+async function clearOngoingCallNotification() {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    await LocalNotifications.cancel({ notifications: [{ id: ONGOING_CALL_NOTIFICATION_ID }] })
+  } catch { /* nothing to cancel */ }
+}
+
+useCallStore.subscribe(async (state, prev) => {
+  if (prev.phase === state.phase) return
+  const { Capacitor } = await import('@capacitor/core')
+  if (!Capacitor.isNativePlatform()) return
+  if (state.phase === 'active') postOngoingCallNotification(state.remoteName, state.callType)
+  if (prev.phase === 'active') clearOngoingCallNotification()
+})
