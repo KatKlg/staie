@@ -280,3 +280,22 @@ exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsu
 
   await Promise.all(jobs)
 })
+
+// ---- Incoming call ----
+// Calls live outside rooms (calls/{callId} with callerUid/calleeUid). The
+// callee's device gets a high-priority push on the Calls channel so a call
+// rings even when the app is killed.
+
+exports.notifyCall = onDocumentCreated({ document: 'calls/{callId}', region: 'europe-west1' }, async (event) => {
+  const call = event.data?.data()
+  if (!call || call.state !== 'ringing' || !call.calleeUid) return
+
+  await notify(
+    [call.calleeUid],
+    {
+      title: `${call.callerName || 'Your person'} is calling`,
+      body: call.type === 'video' ? 'Incoming video call' : 'Incoming voice call',
+    },
+    { kind: 'call', callId: event.params.callId, callType: call.type || 'voice' }
+  )
+})

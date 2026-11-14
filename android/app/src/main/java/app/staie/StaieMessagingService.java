@@ -34,6 +34,9 @@ public class StaieMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_MESSAGES = "staie_messages_v2";
     private static final String CHANNEL_EXCHANGE = "staie_exchange_v2";
     private static final String CHANNEL_CAPSULES = "staie_capsules_v2";
+    private static final String CHANNEL_CALLS = "staie_calls";
+    private static final String CHANNEL_REMINDERS = "staie_reminders";
+    private static final String CHANNEL_SYSTEM = "staie_system";
     private static final int ACCENT = 0xFF9A7EF4;
 
     @Override
@@ -97,6 +100,9 @@ public class StaieMessagingService extends FirebaseMessagingService {
     private static String channelFor(String kind) {
         if ("exchange".equals(kind)) return CHANNEL_EXCHANGE;
         if ("capsule".equals(kind)) return CHANNEL_CAPSULES;
+        if ("call".equals(kind)) return CHANNEL_CALLS;
+        if ("reminder".equals(kind)) return CHANNEL_REMINDERS;
+        if ("system".equals(kind)) return CHANNEL_SYSTEM;
         return CHANNEL_MESSAGES;
     }
 
@@ -107,13 +113,16 @@ public class StaieMessagingService extends FirebaseMessagingService {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager == null) return;
-        manager.createNotificationChannel(channel(CHANNEL_MESSAGES, "Messages", "New messages"));
-        manager.createNotificationChannel(channel(CHANNEL_EXCHANGE, "The Exchange", "New asks and completions"));
-        manager.createNotificationChannel(channel(CHANNEL_CAPSULES, "Time Capsules", "Sealed time capsules"));
+        manager.createNotificationChannel(channel(CHANNEL_MESSAGES, "Messages", "New messages", NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(channel(CHANNEL_EXCHANGE, "The Exchange", "New asks and completions", NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(channel(CHANNEL_CAPSULES, "Time Capsules", "Sealed time capsules", NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(channel(CHANNEL_CALLS, "Calls", "Incoming voice and video calls", NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(channel(CHANNEL_REMINDERS, "Reminders", "Gentle nudges about unanswered moments", NotificationManager.IMPORTANCE_DEFAULT));
+        manager.createNotificationChannel(channel(CHANNEL_SYSTEM, "System", "Account and pairing events", NotificationManager.IMPORTANCE_DEFAULT));
     }
 
-    private static NotificationChannel channel(String id, String name, String description) {
-        NotificationChannel channel = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+    private static NotificationChannel channel(String id, String name, String description, int importance) {
+        NotificationChannel channel = new NotificationChannel(id, name, importance);
         channel.setDescription(description);
         channel.enableVibration(true);
         channel.enableLights(true);

@@ -10,10 +10,17 @@ import { db } from './firebase'
 // One channel per notification type so each gets its own sound/vibration
 // control in the phone's system settings.
 
+// One channel per notification type so each gets its own sound/vibration
+// control in the phone's system settings. IDs are stable once shipped:
+// Android freezes a channel's settings after creation, so changing defaults
+// later means a NEW id.
 export const PUSH_CHANNELS = {
   message: { id: 'staie_messages_v2', name: 'Messages', description: 'New messages' },
   exchange: { id: 'staie_exchange_v2', name: 'The Exchange', description: 'New asks and completions' },
   capsule: { id: 'staie_capsules_v2', name: 'Time Capsules', description: 'Sealed time capsules' },
+  call: { id: 'staie_calls', name: 'Calls', description: 'Incoming voice and video calls', importance: 5, vibration: true },
+  reminder: { id: 'staie_reminders', name: 'Reminders', description: 'Gentle nudges about unanswered moments', importance: 4 },
+  system: { id: 'staie_system', name: 'System', description: 'Account and pairing events', importance: 3 },
 }
 
 let lastToken = null
@@ -29,10 +36,12 @@ export async function setupPushNotifications(uid) {
 
     for (const channel of Object.values(PUSH_CHANNELS)) {
       await PushNotifications.createChannel({
-        ...channel,
-        importance: 5, // IMPORTANCE_HIGH
+        id: channel.id,
+        name: channel.name,
+        description: channel.description,
+        importance: channel.importance ?? 5, // IMPORTANCE_HIGH
         visibility: 1, // VISIBILITY_PUBLIC
-        vibration: true,
+        vibration: channel.vibration ?? true,
         lights: true,
         lightColor: '#9A7EF4',
       })
