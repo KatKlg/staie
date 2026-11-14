@@ -90,7 +90,8 @@ export default function CallOverlay() {
 
   if (phase === 'ended') {
     return (
-      <div className="fixed inset-0 z-[90] aurora-bg flex items-center justify-center px-4">
+      <div className="fixed inset-0 z-[90] flex items-center justify-center px-4">
+        <div className="absolute inset-0 aurora-bg" aria-hidden="true" />
         <OrbField />
         <div className="flex flex-col items-center text-center panel-scale">
           <div className="w-20 h-20 rounded-full glass-card flex items-center justify-center text-3xl font-display app-text-primary mb-4">
@@ -109,7 +110,11 @@ export default function CallOverlay() {
   }
 
   return (
-    <div className="fixed inset-0 z-[90] aurora-bg overflow-hidden">
+    <div className="fixed inset-0 z-[90] overflow-hidden">
+      {/* The aurora backdrop needs its own layer: .aurora-bg is position:relative
+          and would otherwise override `fixed` and collapse this overlay into
+          the page flow (the bottom-strip video bug). */}
+      <div className="absolute inset-0 aurora-bg" aria-hidden="true" />
       {/* Video active: remote fills the screen; aurora stays behind voice UI */}
       {isVideo && phase === 'active' && remoteStream ? (
         <MediaEl

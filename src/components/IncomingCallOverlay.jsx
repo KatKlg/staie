@@ -12,7 +12,8 @@ export default function IncomingCallOverlay() {
   const initial = (remoteName || '?').charAt(0).toUpperCase()
 
   return (
-    <div className="fixed inset-0 z-[95] aurora-bg flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-[95] flex items-center justify-center px-4">
+      <div className="absolute inset-0 aurora-bg" aria-hidden="true" />
       <OrbField />
       <div className="w-full max-w-xs glass-card-strong rounded-[var(--radius-lg)] app-shadow-xl p-6 sm:p-8 flex flex-col items-center panel-scale">
         <div className="w-20 h-20 rounded-full glass-card flex items-center justify-center text-3xl font-display app-text-primary mb-4 pulse-glow">
