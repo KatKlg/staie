@@ -16,6 +16,7 @@ export const useCallStore = create((set) => ({
   startedAt: null,
   endReason: null, // 'ended' | 'declined' | 'missed' | 'cancelled' | 'error'
   error: null,
+  missedCalls: [], // recent missed calls addressed to me, for the activity feed
 
   setCall: (patch) => set(patch),
 

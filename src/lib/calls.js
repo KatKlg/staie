@@ -533,6 +533,41 @@ export function listenIncomingCalls(uid) {
   )
 }
 
+// Recent missed calls addressed to me, for the in-app activity feed.
+// Equality-only filters so no composite index is needed; the time window is
+// applied client-side (docs carry serverTimestamp createdAt/endedAt).
+const MISSED_CALL_WINDOW_MS = 7 * 86400000
+
+export function listenMissedCalls(uid) {
+  const q = query(
+    collection(db, 'calls'),
+    where('calleeUid', '==', uid),
+    where('state', '==', 'missed'),
+    limit(10)
+  )
+  return onSnapshot(
+    q,
+    (snap) => {
+      const cutoff = Date.now() - MISSED_CALL_WINDOW_MS
+      const missedCalls = snap.docs
+        .map((d) => {
+          const data = d.data()
+          const atMs = data.endedAt?.toMillis?.() ?? data.createdAt?.toMillis?.() ?? 0
+          return {
+            id: d.id,
+            callerName: data.callerName,
+            type: data.type,
+            at: atMs ? new Date(atMs).toISOString() : null,
+          }
+        })
+        .filter((c) => c.at && new Date(c.at).getTime() >= cutoff)
+        .sort((a, b) => new Date(b.at) - new Date(a.at))
+      useCallStore.getState().setCall({ missedCalls })
+    },
+    (err) => console.error('[calls] missed listener error', err)
+  )
+}
+
 // ---- Ongoing "call in progress" notification (local, no server) ----
 // Posted while a call is active on its own silent low-priority channel, so
 // the user can pull down and return to the call; cancelled when it ends.

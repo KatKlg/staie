@@ -54,17 +54,29 @@ public class StaieMessagingService extends FirebaseMessagingService {
 
         ensureChannels();
 
-        Intent intent = new Intent(this, MainActivity.class)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent contentIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Bitmap largeIcon = BitmapFactory.decodeResource(getResources(), R.drawable.ic_notification_large);
-
         String spaceId = data.get("spaceId");
         if (spaceId == null) spaceId = "";
         String channelId = channelFor(data.get("kind"));
+        // A new banner for the same room/type replaces the old one instead
+        // of stacking — matches how the in-app feed condenses per room.
+        int notificationId = (channelId + "|" + spaceId).hashCode();
+
+        Intent intent = new Intent(this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        // Forward the payload so the Capacitor plugin routes the tap to the
+        // JS deep-link handler — it only treats the launch intent as a
+        // notification tap when it carries google.message_id. Keyed per
+        // notification so stacked banners keep their own payload.
+        String messageId = remoteMessage.getMessageId();
+        intent.putExtra("google.message_id", messageId != null ? messageId : java.util.UUID.randomUUID().toString());
+        for (Map.Entry<String, String> entry : data.entrySet()) {
+            intent.putExtra(entry.getKey(), entry.getValue());
+        }
+        PendingIntent contentIntent = PendingIntent.getActivity(
+            this, notificationId, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Bitmap largeIcon = BitmapFactory.decodeResource(getResources(), R.drawable.ic_notification_large);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification)
@@ -77,6 +89,8 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .setContentIntent(contentIntent);
         if (CHANNEL_MESSAGES.equals(channelId)) {
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
+        } else if (CHANNEL_CALLS.equals(channelId) && "missed_call".equals(data.get("kind"))) {
+            builder.setCategory(NotificationCompat.CATEGORY_MISSED_CALL);
         }
 
         if (Build.VERSION.SDK_INT >= 33
@@ -85,9 +99,6 @@ public class StaieMessagingService extends FirebaseMessagingService {
             return;
         }
 
-        // A new banner for the same room/type replaces the old one instead
-        // of stacking — matches how the in-app feed condenses per room.
-        int notificationId = (channelId + "|" + spaceId).hashCode();
         NotificationManagerCompat.from(this).notify(notificationId, builder.build());
     }
 
@@ -100,7 +111,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
     private static String channelFor(String kind) {
         if ("exchange".equals(kind)) return CHANNEL_EXCHANGE;
         if ("capsule".equals(kind)) return CHANNEL_CAPSULES;
-        if ("call".equals(kind)) return CHANNEL_CALLS;
+        if ("call".equals(kind) || "missed_call".equals(kind)) return CHANNEL_CALLS;
         if ("reminder".equals(kind)) return CHANNEL_REMINDERS;
         if ("system".equals(kind)) return CHANNEL_SYSTEM;
         return CHANNEL_MESSAGES;

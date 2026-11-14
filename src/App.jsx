@@ -42,7 +42,7 @@ export default function App() {
       try {
         const { fetchProfile } = await import('./lib/usernames')
         const { listenProfile, listenIncomingLinkRequests, listenOutgoingLinkRequests } = await import('./lib/partnerLink')
-        const { listenIncomingCalls } = await import('./lib/calls')
+        const { listenIncomingCalls, listenMissedCalls } = await import('./lib/calls')
         const loaded = await fetchProfile(authUid).catch(() => undefined)
         if (cancelled || loaded === undefined) return
         // No profile doc yet (fresh account) -> {} so the username gate opens;
@@ -57,6 +57,7 @@ export default function App() {
             onChange: (requests) => useAuthStore.getState().setOutgoingLinkRequests(requests),
           }),
           listenIncomingCalls(authUid),
+          listenMissedCalls(authUid),
         ]
       } catch (err) {
         console.error('[app] identity listeners failed to start', err)

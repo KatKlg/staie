@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { useCallStore } from '../stores/useCallStore'
 import { buildFeed, unreadFeedCount } from '../lib/notifFeed'
 import { playNotifSound, NOTIF_SOUND_OPTIONS } from '../lib/notifSounds'
 
@@ -25,13 +26,14 @@ export default function NotificationBell() {
     notifState, notifPrefs, markFeedRead, setNotifPref, setSpace, selectThread, goHome,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
+  const missedCalls = useCallStore((s) => s.missedCalls)
 
   const feed = useMemo(
     () => buildFeed({
       turns, threads, exchanges, capsules, participants, currentUserId, spaces,
-      nudges: play?.nudges, spaceVisitedAt: notifState.spaceVisitedAt,
+      nudges: play?.nudges, spaceVisitedAt: notifState.spaceVisitedAt, missedCalls,
     }),
-    [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt]
+    [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt, missedCalls]
   )
   const unread = unreadFeedCount(feed, notifState.feedReadAt)
   const readSince = notifState.feedReadAt ? new Date(notifState.feedReadAt).getTime() : 0

@@ -23,7 +23,7 @@ const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' 
 // Actionable items (pending asks, ready capsules) stay until handled.
 const RECENT_WINDOW_MS = 7 * 86400000
 
-export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt }) {
+export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt, missedCalls }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
   // Older turns carry no spaceId — the room lives on the thread.
@@ -115,6 +115,19 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
       at: c.createdAt,
       title: ready ? `${nameOf(participants, c.fromId)}'s capsule is ready` : `${nameOf(participants, c.fromId)} sealed a time capsule`,
       body: null,
+      link: { type: 'home' },
+    })
+  }
+
+  // Missed calls come from the calls collection (via useCallStore), not the
+  // room tree — the listener already applied the recency window.
+  for (const call of missedCalls || []) {
+    items.push({
+      id: `missed-${call.id}`,
+      kind: 'missed_call',
+      at: call.at,
+      title: `Missed ${call.type === 'video' ? 'video' : 'voice'} call`,
+      body: call.callerName || null,
       link: { type: 'home' },
     })
   }

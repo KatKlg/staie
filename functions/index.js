@@ -281,6 +281,44 @@ exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsu
   await Promise.all(jobs)
 })
 
+// ---- Nudge (wave / hug / thinking of you / miss you) ----
+// Nudges live in rooms/{roomId}/meta/play alongside the daily deck; a new id
+// in the array is a new nudge. The client caps the list at 10, so detection
+// is by id, not by length.
+
+const NUDGE_LINES = {
+  wave: '👋 waved at you',
+  hug: '🤗 sent you a hug',
+  thinking: '💭 is thinking of you',
+  miss: '🌙 misses you',
+}
+
+exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', region: 'europe-west1' }, async (event) => {
+  const before = event.data?.before.data()?.nudges || []
+  const after = event.data?.after.data()?.nudges || []
+  if (after.length === 0) return
+
+  const participants = await participantsOf(event.params.roomId)
+  const beforeIds = new Set(before.map((n) => n.id))
+  const jobs = []
+
+  for (const nudge of after) {
+    if (beforeIds.has(nudge.id) || !nudge.to) continue
+    jobs.push(
+      notify(
+        [nudge.to],
+        {
+          title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
+          body: 'Tap to send one back',
+        },
+        { kind: 'nudge' }
+      )
+    )
+  }
+
+  await Promise.all(jobs)
+})
+
 // ---- Incoming call ----
 // Calls live outside rooms (calls/{callId} with callerUid/calleeUid). The
 // callee's device gets a high-priority push on the Calls channel so a call
@@ -297,5 +335,28 @@ exports.notifyCall = onDocumentCreated({ document: 'calls/{callId}', region: 'eu
       body: call.type === 'video' ? 'Incoming video call' : 'Incoming voice call',
     },
     { kind: 'call', callId: event.params.callId, callType: call.type || 'voice' }
+  )
+})
+
+// ---- Missed call ----
+// Rings time out client-side (45s without an answer) and whichever side
+// notices first writes state: 'missed' — so the push fires on the UPDATE,
+// not on a server timer. Also covers calls declined before pickup? No:
+// declined is a deliberate act, the caller already knows; only 'missed'
+// needs to reach the callee who may never have seen the ring.
+
+exports.notifyMissedCall = onDocumentUpdated({ document: 'calls/{callId}', region: 'europe-west1' }, async (event) => {
+  const before = event.data?.before.data()
+  const after = event.data?.after.data()
+  if (!before || !after) return
+  if (before.state === 'missed' || after.state !== 'missed' || !after.calleeUid) return
+
+  await notify(
+    [after.calleeUid],
+    {
+      title: `Missed call from ${after.callerName || 'your person'}`,
+      body: after.type === 'video' ? 'Video call · tap to call back' : 'Voice call · tap to call back',
+    },
+    { kind: 'missed_call', callId: event.params.callId, callType: after.type || 'voice' }
   )
 })
