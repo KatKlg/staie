@@ -65,8 +65,13 @@ export async function setupPushNotifications(uid) {
     })
 
     // Foreground: the Firestore listeners already refresh the UI live,
-    // so no in-app banner here. Tap handling (deep link) comes later.
-    PushNotifications.addListener('pushNotificationActionPerformed', () => {})
+    // so no in-app banner here. Taps deep-link into the room/thread.
+    PushNotifications.addListener('pushNotificationActionPerformed', async (action) => {
+      const data = action.notification?.data
+      if (!data) return
+      const { queueDeepLink } = await import('./deepLinks')
+      queueDeepLink(data)
+    })
 
     await PushNotifications.register()
   } catch (err) {
