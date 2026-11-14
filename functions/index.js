@@ -214,7 +214,12 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
   await notify(
     recipients,
     { title: room ? `${sender} · ${room}` : sender, body },
-    { kind: 'message', turnId: event.params.turnId, spaceId: turn.spaceId || '', threadId: turn.threadId || '' }
+    {
+      kind: 'message', turnId: event.params.turnId, spaceId: turn.spaceId || '', threadId: turn.threadId || '',
+      // Split fields for the native MessagingStyle (sender bubble, room as
+      // conversation title) — title/body stay for the collapsed one-liner.
+      sender, room: room || '',
+    }
   )
 })
 

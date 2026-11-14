@@ -7,10 +7,16 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Build;
+import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
 import androidx.core.content.ContextCompat;
 import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
 import com.google.firebase.messaging.FirebaseMessagingService;
@@ -38,6 +44,14 @@ public class StaieMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_REMINDERS = "staie_reminders";
     private static final String CHANNEL_SYSTEM = "staie_system";
     private static final int ACCENT = 0xFF9A7EF4;
+    // Message notifications bundle under one shade entry, one child per room.
+    private static final String GROUP_MESSAGES = "staie_messages_group";
+    private static final int GROUP_SUMMARY_ID = 910001;
+    // Initial-avatar background colors (no user photos in staie, so the
+    // avatar is a colored circle with the sender's initial, Messenger-style).
+    private static final int[] AVATAR_COLORS = {
+        0xFF9A7EF4, 0xFF6C8CFF, 0xFF4FB6A6, 0xFFE08AA8, 0xFFE0A85C,
+    };
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
@@ -78,8 +92,9 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentIntent);
-        if (CHANNEL_MESSAGES.equals(channelId)) {
+        if (CHANNEL_MESSAGES.equals(channelId) && "message".equals(data.get("kind"))) {
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
+            applyMessagingStyle(builder, data, notificationId);
         } else if (CHANNEL_CALLS.equals(channelId) && "missed_call".equals(data.get("kind"))) {
             builder.setCategory(NotificationCompat.CATEGORY_MISSED_CALL);
         } else if (CHANNEL_CALLS.equals(channelId) && "call".equals(data.get("kind"))) {
@@ -111,6 +126,80 @@ public class StaieMessagingService extends FirebaseMessagingService {
     public void onNewToken(@NonNull String token) {
         super.onNewToken(token);
         PushNotificationsPlugin.onNewToken(token);
+    }
+
+    // Accumulates messages per room in a MessagingStyle (like Messenger's
+    // chat bubbles) instead of replacing the previous banner's text. The
+    // previous style is recovered from the active notification, so the
+    // conversation survives process death.
+    private void applyMessagingStyle(NotificationCompat.Builder builder, Map<String, String> data, int notificationId) {
+        String senderName = data.get("sender");
+        if (senderName == null || senderName.isEmpty()) senderName = data.get("title");
+        String body = data.get("body");
+        if (body == null) body = "";
+
+        NotificationCompat.MessagingStyle style = existingStyle(notificationId);
+        if (style == null) {
+            style = new NotificationCompat.MessagingStyle(new Person.Builder().setName("You").build());
+        }
+        Person sender = new Person.Builder().setName(senderName).build();
+        style.addMessage(body, System.currentTimeMillis(), sender);
+        String room = data.get("room");
+        if (room != null && !room.isEmpty()) style.setConversationTitle(room);
+        builder.setStyle(style);
+        builder.setLargeIcon(initialAvatar(senderName));
+        builder.setGroup(GROUP_MESSAGES);
+
+        // Group summary so multiple rooms bundle under one shade entry.
+        if (Build.VERSION.SDK_INT < 33
+            || ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) {
+            NotificationCompat.Builder summary = new NotificationCompat.Builder(this, CHANNEL_MESSAGES)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(ACCENT)
+                .setGroup(GROUP_MESSAGES)
+                .setGroupSummary(true)
+                .setAutoCancel(true);
+            NotificationManagerCompat.from(this).notify(GROUP_SUMMARY_ID, summary.build());
+        }
+    }
+
+    private NotificationCompat.MessagingStyle existingStyle(int notificationId) {
+        if (Build.VERSION.SDK_INT < 23) return null;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) return null;
+        try {
+            for (StatusBarNotification sbn : manager.getActiveNotifications()) {
+                if (sbn.getId() == notificationId) {
+                    return NotificationCompat.MessagingStyle
+                        .extractMessagingStyleFromNotification(sbn.getNotification());
+                }
+            }
+        } catch (SecurityException ignored) {
+            // Some OEMs guard getActiveNotifications; fall back to a fresh style.
+        }
+        return null;
+    }
+
+    private Bitmap initialAvatar(String name) {
+        int size = 128;
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int idx = name == null ? 0 : Math.abs(name.hashCode()) % AVATAR_COLORS.length;
+        bg.setColor(AVATAR_COLORS[idx]);
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, bg);
+
+        Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fg.setColor(Color.WHITE);
+        fg.setTypeface(Typeface.DEFAULT_BOLD);
+        fg.setTextSize(size * 0.45f);
+        fg.setTextAlign(Paint.Align.CENTER);
+        String initial = (name == null || name.isEmpty()) ? "?" : name.substring(0, 1).toUpperCase();
+        float y = size / 2f - (fg.descent() + fg.ascent()) / 2f;
+        canvas.drawText(initial, size / 2f, y, fg);
+        return bitmap;
     }
 
     // Launch intent carrying the whole payload so the Capacitor plugin routes
