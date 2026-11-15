@@ -7,6 +7,9 @@ import '@fontsource-variable/fredoka'
 import './index.css'
 import { Capacitor } from '@capacitor/core'
 import { autoUpdateInBackground, notifyReady } from './lib/updater.js'
+import { setupCrashReporting } from './lib/crashReporting.js'
+
+setupCrashReporting()
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('native')

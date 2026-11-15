@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
-import { seedThreads, seedTurns } from './seedData'
 import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
@@ -132,8 +131,10 @@ export const useBridgeStore = create(
   participants: [USERS.alex, USERS.kat],
   conversationName: 'staie',
   spaces: seedSpaces,
-  threads: seedThreads,
-  turns: seedTurns,
+  // Seeded lazily for demo mode only — the full conversation history is
+  // ~900 KB of source and must not ship in every user's initial bundle.
+  threads: [],
+  turns: [],
   sharedNotes: seedSharedNotes,
   learnings: seedLearnings,
   memoryFacts: [],
@@ -1219,3 +1220,14 @@ export const useBridgeStore = create(
     Object.entries(state).filter(([key]) => !['pendingMedia'].includes(key))
   ),
 }))
+
+// Demo conversations seed on demand: only in demo mode, and only when the
+// demo has no data yet (persisted demo state rehydrates synchronously, so a
+// returning demo session already has turns and skips this).
+if (useAuthStore.getState().demoMode && useBridgeStore.getState().turns.length === 0) {
+  import('./seedData').then(({ seedThreads, seedTurns }) => {
+    if (useAuthStore.getState().demoMode && useBridgeStore.getState().turns.length === 0) {
+      useBridgeStore.setState({ threads: seedThreads, turns: seedTurns })
+    }
+  })
+}

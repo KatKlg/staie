@@ -84,6 +84,8 @@ onAuthStateChanged(auth, async (user) => {
   if (user) {
     useAuthStore.setState({ status: 'signed-in', user, dataStatus: 'loading' })
     try {
+      const { identifyForCrashReporting } = await import('../lib/crashReporting')
+      identifyForCrashReporting(user.uid)
       const { startSync } = await import('../lib/firestoreSync')
       await startSync(user.uid, user.email || '')
       const { setupPushNotifications } = await import('../lib/pushNotifications')
