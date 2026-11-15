@@ -706,10 +706,13 @@ export const useBridgeStore = create(
     set((s) => {
       let threads = s.threads
       let threadId = turn.threadId ?? null
+      // The turn's own space wins (e.g. call screenshots land in Photos
+      // without yanking the user out of the call); fall back to selected.
+      const targetSpaceId = turn.spaceId || s.selectedSpaceId
       if (!threadId || !threads.some((t) => t.id === threadId)) {
-        // Resolve within the current space so messages never land in another room.
-        const inSpace = threads.find((t) => t.spaceId === s.selectedSpaceId && t.id === s.selectedThreadId)
-          || threads.find((t) => t.spaceId === s.selectedSpaceId)
+        // Resolve within the target space so messages never land in another room.
+        const inSpace = threads.find((t) => t.spaceId === targetSpaceId && t.id === s.selectedThreadId)
+          || threads.find((t) => t.spaceId === targetSpaceId)
         threadId = inSpace?.id ?? null
       }
       if (!threadId) {
@@ -717,7 +720,7 @@ export const useBridgeStore = create(
         const preview = (turn.text || '').replace(/^\[(Photo|Video|Voice note)]\s?/, '').trim().slice(0, 40)
         const starter = {
           id: generateId(),
-          spaceId: s.selectedSpaceId || s.spaces[0]?.id,
+          spaceId: targetSpaceId || s.spaces[0]?.id,
           name: preview || 'New conversation',
           kind: 'thread',
           state: 'open',

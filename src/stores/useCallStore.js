@@ -23,6 +23,11 @@ export const useCallStore = create((set) => ({
   remoteVolume: 1, // partner's playback volume, Discord-style (survives calls)
   remoteMuted: false,
   connectionQuality: null, // null | 'good' | 'ok' | 'poor'
+  callRole: null, // 'caller' | 'callee' — activities use it for turn order
+  reactions: [], // floating emoji bursts, self-expiring
+  game: null, // in-call tic-tac-toe state (see lib/callActivities.js)
+  cameraEnhanced: false, // soft-light canvas pipeline active
+  screenSharing: false,
 
   setCall: (patch) => set(patch),
 
@@ -41,6 +46,11 @@ export const useCallStore = create((set) => ({
     error: null,
     facingMode: 'user',
     connectionQuality: null,
+    callRole: null,
+    reactions: [],
+    game: null,
+    cameraEnhanced: false,
+    screenSharing: false,
     // Deliberately kept across calls: remoteVolume, remoteMuted,
     // cameraDeviceId, micDeviceId, missedCalls.
   }),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { useCallStore } from '../stores/useCallStore'
 import {
+  captureCallPhoto,
   endCall,
   flipCamera,
   listMediaDevices,
@@ -9,10 +10,13 @@ import {
   switchCamera,
   switchMic,
   toggleCamera,
+  toggleEnhance,
   toggleMute,
   toggleRemoteMuted,
+  toggleScreenShare,
   toggleSpeaker,
 } from '../lib/calls'
+import { closeGame, playCell, rematch, sendReaction, startGame } from '../lib/callActivities'
 import OrbField from './OrbField'
 
 function formatTimer(startedAt, now) {
@@ -34,7 +38,7 @@ const ENDED_LABELS = {
 // Attaches a MediaStream to a media element; speaker preference is applied
 // through setSinkId where the platform supports output selection. `volume`
 // (0..1) drives the partner's playback level, Discord-style.
-function MediaEl({ stream, speakerOn, video, className, muted = false, volume }) {
+function MediaEl({ stream, speakerOn, video, className, muted = false, volume, dataCallRemote = false }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -56,7 +60,16 @@ function MediaEl({ stream, speakerOn, video, className, muted = false, volume })
   }, [volume])
 
   if (video) {
-    return <video ref={ref} autoPlay playsInline muted={muted} className={className} />
+    return (
+      <video
+        ref={ref}
+        autoPlay
+        playsInline
+        muted={muted}
+        className={className}
+        {...(dataCallRemote ? { 'data-call-remote': 'true' } : {})}
+      />
+    )
   }
   return <audio ref={ref} autoPlay muted={muted} className="hidden" />
 }
@@ -230,6 +243,184 @@ function DeviceSettings() {
   )
 }
 
+// Floating emoji bursts over the call — local sends render immediately and
+// ride the data channel to the partner's screen.
+const REACTIONS = ['❤️', '😂', '😮', '👏', '🥰', '🎉']
+
+function FloatingReactions() {
+  const reactions = useCallStore((s) => s.reactions)
+  if (reactions.length === 0) return null
+  return (
+    <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
+      {reactions.map((r) => (
+        <span
+          key={r.id}
+          className="absolute bottom-24 text-4xl reaction-rise"
+          style={{ left: `${r.x}%` }}
+        >
+          {r.emoji}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function ReactionBar() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative">
+      <MiniButton onClick={() => setOpen((v) => !v)} title="Send a reaction" active={open}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+          <line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
+        </svg>
+      </MiniButton>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full mt-2 z-50 glass-card rounded-full px-2 py-1.5 app-shadow-xl float-up flex gap-1">
+            {REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                onClick={() => { sendReaction(emoji); setOpen(false) }}
+                className="w-9 h-9 text-xl rounded-full hover:scale-125 transition-transform press-scale"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function EnhanceButton() {
+  const cameraEnhanced = useCallStore((s) => s.cameraEnhanced)
+  return (
+    <MiniButton onClick={toggleEnhance} title={cameraEnhanced ? 'Enhance on' : 'Enhance camera'} active={cameraEnhanced}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+        <path d="M19 15l.9 2.1L22 16l-2.1.9L19 19l-.9-2.1L16 16l2.1-.9z"/>
+      </svg>
+    </MiniButton>
+  )
+}
+
+function ScreenshotButton({ onSaved }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <MiniButton
+      onClick={async () => {
+        if (busy) return
+        setBusy(true)
+        const ok = await captureCallPhoto().catch(() => false)
+        setBusy(false)
+        if (ok) onSaved()
+      }}
+      title="Save a moment to Photos"
+      active={busy}
+    >
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+    </MiniButton>
+  )
+}
+
+function ScreenShareButton() {
+  const screenSharing = useCallStore((s) => s.screenSharing)
+  if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') return null
+  return (
+    <MiniButton
+      onClick={toggleScreenShare}
+      title={screenSharing ? 'Stop sharing' : 'Share screen'}
+      active={screenSharing}
+    >
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+    </MiniButton>
+  )
+}
+
+// Tic-tac-toe over the data channel. The board lives in the call store and
+// syncs both ways; the panel opens for both sides whoever starts the game.
+function GamePanel() {
+  const game = useCallStore((s) => s.game)
+  const callRole = useCallStore((s) => s.callRole)
+  const remoteName = useCallStore((s) => s.remoteName)
+  if (!game) return null
+
+  const myMark = callRole === 'caller' ? 'X' : 'O'
+  const status = game.winner
+    ? game.winner === 'draw'
+      ? "It's a draw"
+      : game.winner === myMark
+        ? 'You won 🎉'
+        : `${remoteName || 'Your person'} won`
+    : game.turn === myMark
+      ? `Your turn (${myMark})`
+      : `${remoteName || 'Your person'}'s turn`
+
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/40 px-4" onClick={closeGame}>
+      <div
+        className="glass-card rounded-[var(--radius-lg)] p-5 app-shadow-xl panel-scale w-full max-w-xs"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="text-center text-[13px] font-medium app-text-primary mb-3">{status}</div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {game.board.map((cell, i) => (
+            <button
+              key={i}
+              onClick={() => playCell(i)}
+              disabled={!!cell || !!game.winner}
+              className="aspect-square rounded-[var(--radius-sm)] app-surface-secondary flex items-center justify-center text-2xl font-display app-text-primary press-scale disabled:opacity-80"
+            >
+              {cell === 'X' ? '✕' : cell === 'O' ? '◯' : ''}
+            </button>
+          ))}
+        </div>
+        <div className="flex justify-center gap-2 mt-4">
+          {game.winner && (
+            <button
+              onClick={rematch}
+              className="px-4 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale"
+            >
+              Rematch
+            </button>
+          )}
+          <button
+            onClick={closeGame}
+            className="px-4 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary press-scale"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ActivitiesButton() {
+  const game = useCallStore((s) => s.game)
+  return (
+    <div className="relative">
+      <MiniButton onClick={() => { if (!game) startGame() }} title="Play tic-tac-toe" active={!!game}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <line x1="6" y1="3" x2="6" y2="21"/><line x1="18" y1="3" x2="18" y2="21"/>
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </MiniButton>
+      {game && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full app-accent-bg" />}
+    </div>
+  )
+}
+
 export default function CallOverlay() {
   const {
     phase, callType, remoteName, localStream, remoteStream,
@@ -238,6 +429,7 @@ export default function CallOverlay() {
   } = useCallStore()
 
   const [now, setNow] = useState(Date.now())
+  const [savedChip, setSavedChip] = useState(false)
 
   // mm:ss ticker while the call is live.
   useEffect(() => {
@@ -293,6 +485,7 @@ export default function CallOverlay() {
           video
           muted={remoteMuted}
           volume={remoteVolume}
+          dataCallRemote
           className="absolute inset-0 w-full h-full object-cover bg-black/60"
         />
       ) : (
@@ -325,13 +518,31 @@ export default function CallOverlay() {
         </div>
       )}
 
-      {/* Secondary controls, top-left: partner volume + device pickers */}
+      {/* Secondary controls, top-left: partner volume + devices + fun stuff */}
       {phase === 'active' && (
-        <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex items-center gap-2">
+        <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex flex-wrap items-center gap-2 max-w-[60vw]">
           <VolumeControl />
           <DeviceSettings />
+          <ReactionBar />
+          {isVideo && <EnhanceButton />}
+          {isVideo && <ScreenshotButton onSaved={() => {
+            setSavedChip(true)
+            setTimeout(() => setSavedChip(false), 2200)
+          }} />}
+          {isVideo && <ScreenShareButton />}
+          <ActivitiesButton />
         </div>
       )}
+
+      {/* "Saved to Photos" confirmation chip */}
+      {savedChip && (
+        <div className="absolute top-[calc(env(safe-area-inset-top)+3.5rem)] left-1/2 -translate-x-1/2 z-30 glass-card rounded-full px-4 py-2 text-[12px] font-medium app-text-primary app-shadow-lg float-up">
+          Saved to Photos 💜
+        </div>
+      )}
+
+      <FloatingReactions />
+      <GamePanel />
 
       <div className="relative h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6">
         {/* Name + status */}

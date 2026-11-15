@@ -22,6 +22,7 @@ import {
   where,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { uploadChatMedia } from './mediaUpload'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
@@ -105,6 +106,33 @@ let candidateUnsub = null
 let ringTimer = null
 let iceDisconnectTimer = null
 let qualityTimer = null
+let dc = null // RTCDataChannel 'staie': reactions, game state — no server hop
+let dataHandler = null
+
+// Reactions and in-call activities live on the data channel. Feature modules
+// (callActivities.js) register a handler; messages are small JSON envelopes.
+export function sendCallData(msg) {
+  if (dc?.readyState !== 'open') return false
+  try {
+    dc.send(JSON.stringify(msg))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function setCallDataHandler(fn) {
+  dataHandler = fn
+}
+
+function wireDataChannel(channel) {
+  dc = channel
+  channel.onmessage = (event) => {
+    let msg
+    try { msg = JSON.parse(event.data) } catch { return }
+    dataHandler?.(msg)
+  }
+}
 let activeCallId = null
 let finishing = false
 // Candidates that arrive before the remote description is set must be queued;
@@ -135,8 +163,11 @@ function teardownPeer() {
     pc = null
   }
   stopLocalMedia()
+  stopEnhancePipeline()
+  if (screenShareTrack) { try { screenShareTrack.stop() } catch { /* already stopped */ } screenShareTrack = null }
   activeCallId = null
   pendingRemoteCandidates = []
+  dc = null
 }
 
 function flushPendingCandidates() {
@@ -165,6 +196,11 @@ function finish(reason, error = null) {
     cameraOff: false,
     facingMode: 'user',
     connectionQuality: null,
+    callRole: null,
+    reactions: [],
+    game: null,
+    cameraEnhanced: false,
+    screenSharing: false,
   })
   finishing = false
 }
@@ -188,6 +224,14 @@ function mediaErrorMessage(err, type) {
 
 function setupPeer(callId, role) {
   pc = new RTCPeerConnection({ iceServers: [...ICE_SERVERS, ...TURN_SERVERS] })
+
+  // The caller opens the data channel; the callee receives it. Either way it
+  // ends up wired into the same handler.
+  if (role === 'caller') {
+    wireDataChannel(pc.createDataChannel('staie'))
+  } else {
+    pc.ondatachannel = (event) => wireDataChannel(event.channel)
+  }
 
   const remoteStream = new MediaStream()
   useCallStore.getState().setCall({ remoteStream })
@@ -334,6 +378,7 @@ export async function startCall(type) {
     phase: 'outgoing',
     callType: type,
     callId: null,
+    callRole: 'caller',
     remoteName: profile.partnerName || profile.partnerUsername || 'Partner',
     error: null,
     endReason: null,
@@ -428,7 +473,7 @@ export async function acceptCall() {
 
     stopTones()
     watchCall(callId, 'callee')
-    useCallStore.getState().setCall({ phase: 'active', startedAt: Date.now() })
+    useCallStore.getState().setCall({ phase: 'active', startedAt: Date.now(), callRole: 'callee' })
   } catch (err) {
     console.error('[calls] acceptCall failed', err)
     markCallState(callId, 'ended')
@@ -484,8 +529,23 @@ export async function flipCamera() {
   } catch {
     return // device has no second camera, or it refused
   }
-  await replaceLocalTrack('video', stream.getVideoTracks()[0])
+  await swapCameraSource(stream.getVideoTracks()[0])
   useCallStore.getState().setCall({ facingMode: next })
+}
+
+// A new camera track arrives from flip or the desktop picker. With the
+// enhance pipeline running, the outgoing "video track" is the canvas — so
+// the raw source swaps inside the pipeline instead of into localStream.
+async function swapCameraSource(newRawTrack) {
+  if (!newRawTrack) return
+  if (enhancer) {
+    const old = enhancer.sourceStream.getVideoTracks()[0]
+    if (old) { enhancer.sourceStream.removeTrack(old); old.stop() }
+    enhancer.sourceStream.addTrack(newRawTrack)
+    newRawTrack.enabled = true // the pipeline draws regardless of cameraOff
+    return
+  }
+  await replaceLocalTrack('video', newRawTrack)
 }
 
 // Labels are only populated after a permission grant — during a call they
@@ -511,7 +571,7 @@ export async function switchCamera(deviceId) {
   if (store.callType !== 'video') return
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId } } })
-    await replaceLocalTrack('video', stream.getVideoTracks()[0])
+    await swapCameraSource(stream.getVideoTracks()[0])
     useCallStore.getState().setCall({ cameraDeviceId: deviceId })
   } catch (err) {
     console.warn('[calls] camera switch failed', err)
@@ -529,8 +589,9 @@ export async function switchMic(deviceId) {
 }
 
 // Swap a track into the live peer connection (or just the preview stream
-// when there is no connection yet) without renegotiating.
-async function replaceLocalTrack(kind, newTrack) {
+// when there is no connection yet) without renegotiating. `keepOld` spares
+// the outgoing track — the camera-enhance pipeline keeps drawing from it.
+async function replaceLocalTrack(kind, newTrack, { keepOld = false } = {}) {
   if (!newTrack) return
   const store = useCallStore.getState()
   const stream = store.localStream
@@ -541,8 +602,10 @@ async function replaceLocalTrack(kind, newTrack) {
   if (kind === 'video') newTrack.enabled = !store.cameraOff
   const sender = pc?.getSenders().find((s) => s.track?.kind === kind)
   try { await sender?.replaceTrack(newTrack) } catch { /* preview call: no sender */ }
-  stream.removeTrack(oldTrack)
-  oldTrack?.stop()
+  if (oldTrack) {
+    stream.removeTrack(oldTrack)
+    if (!keepOld) oldTrack.stop()
+  }
   stream.addTrack(newTrack)
   // Same object identity — nudge subscribers with a fresh reference.
   store.setCall({ localStream: stream })
@@ -593,6 +656,186 @@ function startQualityStats() {
 
 function stopQualityStats() {
   if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null }
+}
+
+// ---- Soft camera enhance ("good light") ----
+// The raw camera track draws through a canvas filter and the canvas stream
+// is what the peer receives; the raw track stays alive inside the pipeline
+// so disable/flip can restore or re-source it.
+
+let enhancer = null // { sourceStream, canvasTrack, stop() }
+
+const ENHANCE_FILTER = 'brightness(1.07) saturate(1.15) contrast(1.05)'
+
+export async function toggleEnhance() {
+  const store = useCallStore.getState()
+  if (store.callType !== 'video' || !store.localStream) return
+  if (store.cameraEnhanced) {
+    await disableEnhance()
+  } else {
+    await enableEnhance()
+  }
+}
+
+async function enableEnhance() {
+  const store = useCallStore.getState()
+  const raw = store.localStream?.getVideoTracks()[0]
+  if (!raw || enhancer) return
+
+  const sourceStream = new MediaStream([raw])
+  const video = document.createElement('video')
+  video.muted = true
+  video.playsInline = true
+  video.srcObject = sourceStream
+  try { await video.play() } catch { return }
+
+  const settings = raw.getSettings?.() || {}
+  const canvas = document.createElement('canvas')
+  canvas.width = settings.width || 1280
+  canvas.height = settings.height || 720
+  const ctx = canvas.getContext('2d')
+  if (!ctx || typeof ctx.filter !== 'string') return // no filter support — skip
+
+  let running = true
+  const draw = () => {
+    if (!running) return
+    ctx.filter = ENHANCE_FILTER
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    requestAnimationFrame(draw)
+  }
+  requestAnimationFrame(draw)
+
+  const canvasTrack = canvas.captureStream(15).getVideoTracks()[0]
+  enhancer = {
+    sourceStream,
+    canvasTrack,
+    // stopRaw=false when the raw track is being restored into localStream.
+    stop(stopRaw = true) {
+      running = false
+      video.srcObject = null
+      if (stopRaw) sourceStream.getTracks().forEach((t) => t.stop())
+    },
+  }
+  // keepOld: the raw track belongs to the pipeline now — don't stop it.
+  await replaceLocalTrack('video', canvasTrack, { keepOld: true })
+  useCallStore.getState().setCall({ cameraEnhanced: true })
+}
+
+async function disableEnhance() {
+  if (!enhancer) return
+  const pipeline = enhancer
+  const raw = pipeline.sourceStream.getVideoTracks()[0] || null
+  enhancer = null
+  if (raw) {
+    await replaceLocalTrack('video', raw) // restores raw, stops the canvas track
+    pipeline.stop(false)
+  } else {
+    pipeline.stop(true)
+  }
+  useCallStore.getState().setCall({ cameraEnhanced: false })
+}
+
+function stopEnhancePipeline() {
+  if (!enhancer) return
+  enhancer.stop()
+  enhancer = null
+}
+
+// ---- Screen share (desktop/web — Android WebView can't capture the screen) ----
+
+let screenShareTrack = null
+let screenSharePrevTrack = null
+
+export async function toggleScreenShare() {
+  const store = useCallStore.getState()
+  if (store.screenSharing) {
+    await stopScreenShare()
+    return
+  }
+  if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') return
+  if (!pc || store.callType !== 'video') return
+
+  let display
+  try {
+    display = await navigator.mediaDevices.getDisplayMedia({ video: true })
+  } catch {
+    return // picker cancelled
+  }
+  const track = display.getVideoTracks()[0]
+  const sender = pc.getSenders().find((s) => s.track?.kind === 'video')
+  if (!sender) {
+    display.getTracks().forEach((t) => t.stop())
+    return
+  }
+  screenSharePrevTrack = store.localStream?.getVideoTracks()[0] || null
+  try {
+    await sender.replaceTrack(track)
+  } catch {
+    display.getTracks().forEach((t) => t.stop())
+    return
+  }
+  // "Stop sharing" in the browser's own UI ends the track.
+  track.onended = () => stopScreenShare()
+  screenShareTrack = track
+  useCallStore.getState().setCall({ screenSharing: true })
+}
+
+async function stopScreenShare() {
+  if (!screenShareTrack) return
+  const track = screenShareTrack
+  screenShareTrack = null
+  track.onended = null
+  try { track.stop() } catch { /* already stopped */ }
+  const sender = pc?.getSenders().find((s) => s.track?.kind === 'video')
+  if (sender && screenSharePrevTrack) {
+    try { await sender.replaceTrack(screenSharePrevTrack) } catch { /* call may be over */ }
+  }
+  screenSharePrevTrack = null
+  useCallStore.getState().setCall({ screenSharing: false })
+}
+
+// ---- Capture a call moment into the shared Photos space ----
+// Draws the current remote video frame and saves it as an image turn. The
+// call keeps running; the photo appears in Photos like any shared picture.
+export async function captureCallPhoto() {
+  const store = useCallStore.getState()
+  if (store.phase !== 'active' || store.callType !== 'video') return false
+  const video = document.querySelector('video[data-call-remote]')
+  if (!video || !video.videoWidth) return false
+
+  const canvas = document.createElement('canvas')
+  canvas.width = video.videoWidth
+  canvas.height = video.videoHeight
+  canvas.getContext('2d').drawImage(video, 0, 0)
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
+  if (!blob) return false
+
+  const file = new File([blob], `call-moment-${Date.now()}.jpg`, { type: 'image/jpeg' })
+  const bridge = useBridgeStore.getState()
+  const { user, status } = useAuthStore.getState()
+
+  let mediaUrl
+  let storagePath = null
+  if (status === 'signed-in' && user?.uid) {
+    const uploaded = await uploadChatMedia(file, user.uid)
+    mediaUrl = uploaded.url
+    storagePath = uploaded.storagePath
+  } else {
+    mediaUrl = URL.createObjectURL(blob) // demo: local-only, like other demo media
+  }
+
+  bridge.addTurn({
+    user: bridge.currentUserId,
+    spaceId: 'photos',
+    threadId: null,
+    kind: 'image',
+    text: '',
+    mediaUrl,
+    filename: file.name,
+    mediaType: 'image/jpeg',
+    storagePath,
+  })
+  return true
 }
 
 // Rings on incoming calls addressed to me. Ignores stale ringing docs older
