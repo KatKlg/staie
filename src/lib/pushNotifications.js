@@ -75,6 +75,11 @@ export async function setupPushNotifications(uid) {
         queueCallAction(data.callId, data.action)
         return
       }
+      if (data.action === 'reply' && data.replyText) {
+        const { queueQuickReply } = await import('./deepLinks')
+        queueQuickReply(data)
+        return
+      }
       const { queueDeepLink } = await import('./deepLinks')
       queueDeepLink(data)
     })

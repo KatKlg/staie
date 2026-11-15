@@ -46,6 +46,16 @@
             </intent-filter>
         </service>
 
+        <!-- Inline reply from message notifications; only our own
+             notifications can reach it. -->
+        <receiver
+            android:name=".QuickReplyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.staie.QUICK_REPLY" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -68,4 +78,7 @@
          14+ the system can revoke this; the call then shows as a heads-up
          banner with the same Answer/Decline actions. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Core calling app: allowed to ask the user for a battery exemption so
+         incoming calls ring reliably (Play policy category: calling). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 </manifest>

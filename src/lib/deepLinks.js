@@ -1,12 +1,14 @@
 import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
-// Routes push-notification taps into app navigation. Payloads arrive from the
-// Cloud Functions (see functions/index.js) with a `kind` plus ids. A tap can
-// fire before Firestore hydration finishes (cold start from the tray), so the
-// link waits until dataStatus is 'ready' and is applied exactly once.
+// Routes push-notification taps into app navigation (and inline replies into
+// the composer). Payloads arrive from the Cloud Functions (see
+// functions/index.js) with a `kind` plus ids. A tap can fire before Firestore
+// hydration finishes (cold start from the tray), so actions wait until
+// dataStatus is 'ready' and are applied exactly once.
 
-let pending = null
+let pendingLink = null
+let pendingReply = null
 let unsubscribe = null
 
 function normalize(data) {
@@ -28,12 +30,23 @@ function normalize(data) {
 }
 
 export function queueDeepLink(data) {
-  pending = normalize(data)
+  pendingLink = normalize(data)
+  flushWhenReady()
+}
+
+// Inline reply typed into a notification. Only queued when the target room
+// still exists — sending into a guessed room is worse than dropping the tap.
+export function queueQuickReply(data) {
+  pendingReply = {
+    spaceId: data.spaceId || null,
+    threadId: data.threadId || null,
+    text: data.replyText,
+  }
   flushWhenReady()
 }
 
 function flushWhenReady() {
-  if (!pending) return
+  if (!pendingLink && !pendingReply) return
   const { status, dataStatus } = useAuthStore.getState()
   if (status === 'signed-in' && dataStatus === 'ready') {
     flush()
@@ -51,21 +64,36 @@ function flushWhenReady() {
 }
 
 function flush() {
-  const link = pending
-  pending = null
-  if (!link) return
+  const link = pendingLink
+  const reply = pendingReply
+  pendingLink = null
+  pendingReply = null
   const store = useBridgeStore.getState()
-  if (link.type === 'space') {
-    if (!store.spaces.some((s) => s.id === link.spaceId)) {
+
+  if (link) {
+    if (link.type === 'space' && store.spaces.some((s) => s.id === link.spaceId)) {
+      store.setSpace(link.spaceId)
+      if (link.threadId && store.threads.some((t) => t.id === link.threadId)) {
+        store.selectThread(link.threadId)
+      }
+    } else {
       store.goHome()
-      return
     }
-    // setSpace picks a thread on its own; selectThread after overrides it.
-    store.setSpace(link.spaceId)
-    if (link.threadId && store.threads.some((t) => t.id === link.threadId)) {
-      store.selectThread(link.threadId)
-    }
-  } else {
-    store.goHome()
+  }
+
+  if (reply) {
+    if (!store.spaces.some((s) => s.id === reply.spaceId)) return
+    store.setSpace(reply.spaceId)
+    const threadId = store.threads.some((t) => t.id === reply.threadId)
+      ? reply.threadId
+      : null // addTurn resolves the current thread of the space
+    store.addTurn({
+      user: store.currentUserId,
+      threadId,
+      spaceId: reply.spaceId,
+      kind: 'text',
+      text: reply.text,
+    })
+    if (threadId) store.selectThread(threadId)
   }
 }

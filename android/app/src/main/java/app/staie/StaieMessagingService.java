@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.Person;
+import androidx.core.app.RemoteInput;
 import androidx.core.content.ContextCompat;
 import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
 import com.google.firebase.messaging.FirebaseMessagingService;
@@ -95,6 +96,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
         if (CHANNEL_MESSAGES.equals(channelId) && "message".equals(data.get("kind"))) {
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
             applyMessagingStyle(builder, data, notificationId);
+            addReplyAction(builder, data, messageId, notificationId);
         } else if (CHANNEL_CALLS.equals(channelId) && "missed_call".equals(data.get("kind"))) {
             builder.setCategory(NotificationCompat.CATEGORY_MISSED_CALL);
         } else if (CHANNEL_CALLS.equals(channelId) && "call".equals(data.get("kind"))) {
@@ -150,7 +152,9 @@ public class StaieMessagingService extends FirebaseMessagingService {
         builder.setLargeIcon(initialAvatar(senderName));
         builder.setGroup(GROUP_MESSAGES);
 
-        // Group summary so multiple rooms bundle under one shade entry.
+        // Group summary so multiple rooms bundle under one shade entry. Its
+        // number mirrors the active message notifications — most launchers
+        // show that as the app icon badge.
         if (Build.VERSION.SDK_INT < 33
             || ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED) {
@@ -159,9 +163,47 @@ public class StaieMessagingService extends FirebaseMessagingService {
                 .setColor(ACCENT)
                 .setGroup(GROUP_MESSAGES)
                 .setGroupSummary(true)
+                .setNumber(countActiveMessages())
                 .setAutoCancel(true);
             NotificationManagerCompat.from(this).notify(GROUP_SUMMARY_ID, summary.build());
         }
+    }
+
+    private int countActiveMessages() {
+        if (Build.VERSION.SDK_INT < 23) return 0;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) return 0;
+        int count = 0;
+        try {
+            for (StatusBarNotification sbn : manager.getActiveNotifications()) {
+                if (sbn.getId() == GROUP_SUMMARY_ID) continue;
+                if (GROUP_MESSAGES.equals(sbn.getNotification().getGroup())) count++;
+            }
+        } catch (SecurityException ignored) { }
+        return count;
+    }
+
+    // Inline reply, Messenger-style: the typed text lands in
+    // QuickReplyReceiver, which forwards it to MainActivity for the JS layer.
+    private void addReplyAction(NotificationCompat.Builder builder, Map<String, String> data, String messageId, int notificationId) {
+        Intent reply = new Intent(this, QuickReplyReceiver.class)
+            .setAction(QuickReplyReceiver.ACTION_QUICK_REPLY)
+            .putExtra("notificationId", notificationId)
+            .putExtra("google.message_id", messageId != null ? messageId : java.util.UUID.randomUUID().toString());
+        for (Map.Entry<String, String> entry : data.entrySet()) {
+            reply.putExtra(entry.getKey(), entry.getValue());
+        }
+        // RemoteInput writes into the PendingIntent — it must be mutable.
+        PendingIntent replyPending = PendingIntent.getBroadcast(
+            this, notificationId * 2 + 3, reply,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+        RemoteInput input = new RemoteInput.Builder(QuickReplyReceiver.KEY_REPLY_TEXT)
+            .setLabel("Reply…")
+            .build();
+        builder.addAction(
+            new NotificationCompat.Action.Builder(0, "Reply", replyPending)
+                .addRemoteInput(input)
+                .build());
     }
 
     private NotificationCompat.MessagingStyle existingStyle(int notificationId) {

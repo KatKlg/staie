@@ -1,5 +1,11 @@
 package app.staie;
 
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.PowerManager;
+import android.provider.Settings;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -8,15 +14,52 @@ public class MainActivity extends BridgeActivity {
      *  skip system banners when the in-app chime/feed already handles it. */
     public static volatile boolean inForeground = false;
 
+    private static final String PREFS = "staie_prefs";
+    private static final String KEY_BATTERY_ASKED = "battery_optimization_asked";
+    private static boolean batteryPromptQueued = false;
+
     @Override
     public void onResume() {
         super.onResume();
         inForeground = true;
+        maybeAskBatteryExemption();
     }
 
     @Override
     public void onPause() {
         super.onPause();
         inForeground = false;
+    }
+
+    // Messaging apps live and die by background delivery: OEM battery savers
+    // delay FCM and stall incoming calls. Ask once per install, a few seconds
+    // after launch, and never nag again.
+    private void maybeAskBatteryExemption() {
+        if (batteryPromptQueued) return;
+        batteryPromptQueued = true;
+
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean(KEY_BATTERY_ASKED, false)) return;
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+
+        getWindow().getDecorView().postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            prefs.edit().putBoolean(KEY_BATTERY_ASKED, true).apply();
+            new AlertDialog.Builder(this)
+                .setTitle("Let staie ring in the background")
+                .setMessage("Your phone may put staie to sleep and delay incoming calls and messages. Allow background activity so nothing arrives late.")
+                .setPositiveButton("Allow", (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:" + getPackageName())));
+                    } catch (Exception e) {
+                        startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                    }
+                })
+                .setNegativeButton("Not now", null)
+                .show();
+        }, 4000);
     }
 }
