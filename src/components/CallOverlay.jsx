@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { useCallStore } from '../stores/useCallStore'
-import { endCall, toggleCamera, toggleMute, toggleSpeaker } from '../lib/calls'
+import {
+  endCall,
+  flipCamera,
+  listMediaDevices,
+  setRemoteVolume,
+  switchCamera,
+  switchMic,
+  toggleCamera,
+  toggleMute,
+  toggleRemoteMuted,
+  toggleSpeaker,
+} from '../lib/calls'
 import OrbField from './OrbField'
 
 function formatTimer(startedAt, now) {
@@ -20,8 +32,9 @@ const ENDED_LABELS = {
 }
 
 // Attaches a MediaStream to a media element; speaker preference is applied
-// through setSinkId where the platform supports output selection.
-function MediaEl({ stream, speakerOn, video, className, muted = false }) {
+// through setSinkId where the platform supports output selection. `volume`
+// (0..1) drives the partner's playback level, Discord-style.
+function MediaEl({ stream, speakerOn, video, className, muted = false, volume }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -37,10 +50,15 @@ function MediaEl({ stream, speakerOn, video, className, muted = false }) {
     el.setSinkId(speakerOn ? '' : '').catch(() => {})
   }, [speakerOn])
 
+  useEffect(() => {
+    const el = ref.current
+    if (el && volume != null) el.volume = volume
+  }, [volume])
+
   if (video) {
     return <video ref={ref} autoPlay playsInline muted={muted} className={className} />
   }
-  return <audio ref={ref} autoPlay className="hidden" />
+  return <audio ref={ref} autoPlay muted={muted} className="hidden" />
 }
 
 function ControlButton({ onClick, title, active, danger, children }) {
@@ -61,10 +79,162 @@ function ControlButton({ onClick, title, active, danger, children }) {
   )
 }
 
+// Smaller secondary control for the top-left cluster (volume, devices).
+function MiniButton({ onClick, title, active, children }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={`w-10 h-10 rounded-full flex items-center justify-center transition-all press-scale ${
+        active
+          ? 'app-accent-bg'
+          : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+// Three signal bars from the connection-quality poller in calls.js.
+function QualityBars({ quality, light }) {
+  const filled = quality === 'good' ? 3 : quality === 'ok' ? 2 : quality === 'poor' ? 1 : 0
+  const color = quality === 'poor' ? 'text-rose-500' : light ? 'text-white/80' : 'app-text-meta'
+  if (!quality) return null
+  return (
+    <span className={`inline-flex items-end gap-[2px] ml-1.5 ${color}`} title={`Connection: ${quality}`}>
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="w-[3px] rounded-sm bg-current"
+          style={{ height: `${6 + i * 4}px`, opacity: i < filled ? 1 : 0.25 }}
+        />
+      ))}
+    </span>
+  )
+}
+
+// Partner playback volume + mute-for-me (Discord-style), in a popover.
+function VolumeControl() {
+  const remoteVolume = useCallStore((s) => s.remoteVolume)
+  const remoteMuted = useCallStore((s) => s.remoteMuted)
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="relative">
+      <MiniButton
+        onClick={() => setOpen((v) => !v)}
+        title={remoteMuted ? 'Partner muted for you' : 'Partner volume'}
+        active={remoteMuted || open}
+      >
+        {remoteMuted || remoteVolume === 0 ? (
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        ) : (
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        )}
+      </MiniButton>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full mt-2 z-50 glass-card rounded-[var(--radius)] p-3 w-48 app-shadow-xl float-up">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-medium app-text-primary">Partner volume</span>
+              <button
+                onClick={toggleRemoteMuted}
+                className={`text-[10px] px-2 py-0.5 rounded-full transition-all press-scale ${remoteMuted ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'}`}
+              >
+                {remoteMuted ? 'Muted' : 'Mute'}
+              </button>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={remoteMuted ? 0 : Math.round(remoteVolume * 100)}
+              onChange={(e) => setRemoteVolume(Number(e.target.value) / 100)}
+              className="w-full accent-[var(--accent)]"
+            />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+// Desktop camera/mic pickers. Mobile switches cameras with the flip button
+// instead, so this renders only off native platforms.
+function DeviceSettings() {
+  const cameraDeviceId = useCallStore((s) => s.cameraDeviceId)
+  const micDeviceId = useCallStore((s) => s.micDeviceId)
+  const callType = useCallStore((s) => s.callType)
+  const [open, setOpen] = useState(false)
+  const [devices, setDevices] = useState({ mics: [], cameras: [] })
+
+  useEffect(() => {
+    if (!open) return
+    listMediaDevices().then(setDevices)
+  }, [open])
+
+  if (Capacitor.isNativePlatform()) return null
+
+  return (
+    <div className="relative">
+      <MiniButton onClick={() => setOpen((v) => !v)} title="Camera & microphone" active={open}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </MiniButton>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full mt-2 z-50 glass-card rounded-[var(--radius)] p-3 w-60 app-shadow-xl float-up flex flex-col gap-2.5">
+            <label className="flex flex-col gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider app-text-meta">Microphone</span>
+              <select
+                value={micDeviceId || ''}
+                onChange={(e) => switchMic(e.target.value)}
+                className="app-surface-secondary rounded-[var(--radius-sm)] px-2 py-1.5 text-[12px] app-text-primary"
+              >
+                <option value="">Default</option>
+                {devices.mics.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>{d.label}</option>
+                ))}
+              </select>
+            </label>
+            {callType === 'video' && (
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider app-text-meta">Camera</span>
+                <select
+                  value={cameraDeviceId || ''}
+                  onChange={(e) => switchCamera(e.target.value)}
+                  className="app-surface-secondary rounded-[var(--radius-sm)] px-2 py-1.5 text-[12px] app-text-primary"
+                >
+                  <option value="">Default</option>
+                  {devices.cameras.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>{d.label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 export default function CallOverlay() {
   const {
     phase, callType, remoteName, localStream, remoteStream,
     muted, cameraOff, speakerOn, startedAt, endReason, error,
+    remoteVolume, remoteMuted, connectionQuality,
   } = useCallStore()
 
   const [now, setNow] = useState(Date.now())
@@ -121,13 +291,15 @@ export default function CallOverlay() {
           stream={remoteStream}
           speakerOn={speakerOn}
           video
+          muted={remoteMuted}
+          volume={remoteVolume}
           className="absolute inset-0 w-full h-full object-cover bg-black/60"
         />
       ) : (
         <OrbField />
       )}
       {remoteStream && (!isVideo || phase !== 'active') && (
-        <MediaEl stream={remoteStream} speakerOn={speakerOn} video={false} />
+        <MediaEl stream={remoteStream} speakerOn={speakerOn} video={false} muted={remoteMuted} volume={remoteVolume} />
       )}
 
       {/* Readability scrim over video */}
@@ -153,6 +325,14 @@ export default function CallOverlay() {
         </div>
       )}
 
+      {/* Secondary controls, top-left: partner volume + device pickers */}
+      {phase === 'active' && (
+        <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex items-center gap-2">
+          <VolumeControl />
+          <DeviceSettings />
+        </div>
+      )}
+
       <div className="relative h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6">
         {/* Name + status */}
         <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
@@ -164,10 +344,11 @@ export default function CallOverlay() {
           <div className={`font-display text-2xl sm:text-3xl ${isVideo && phase === 'active' ? 'text-white' : 'app-text-primary'}`}>
             {remoteName}
           </div>
-          <div className={`mt-1 text-[12px] tabular-nums ${isVideo && phase === 'active' ? 'text-white/80' : 'app-text-meta'}`}>
+          <div className={`mt-1 text-[12px] tabular-nums flex items-center ${isVideo && phase === 'active' ? 'text-white/80' : 'app-text-meta'}`}>
             {phase === 'outgoing'
               ? `Calling — staie ${callType} call…`
               : formatTimer(startedAt, now)}
+            {phase === 'active' && <QualityBars quality={connectionQuality} light={isVideo} />}
           </div>
         </div>
 
@@ -215,6 +396,17 @@ export default function CallOverlay() {
                   <rect x="1" y="5" width="15" height="14" rx="2"/>
                 </svg>
               )}
+            </ControlButton>
+          )}
+
+          {/* Front/back camera swap — mobile only; desktop uses the picker */}
+          {phase === 'active' && isVideo && Capacitor.isNativePlatform() && !cameraOff && (
+            <ControlButton onClick={flipCamera} title="Flip camera">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/>
+                <path d="M12 9a3 3 0 1 0 3 3"/>
+                <path d="M15 9v3h-3"/>
+              </svg>
             </ControlButton>
           )}
 

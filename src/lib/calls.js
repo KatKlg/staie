@@ -104,6 +104,7 @@ let callUnsub = null
 let candidateUnsub = null
 let ringTimer = null
 let iceDisconnectTimer = null
+let qualityTimer = null
 let activeCallId = null
 let finishing = false
 // Candidates that arrive before the remote description is set must be queued;
@@ -124,6 +125,7 @@ function teardownPeer() {
   if (callUnsub) { callUnsub(); callUnsub = null }
   if (ringTimer) { clearTimeout(ringTimer); ringTimer = null }
   if (iceDisconnectTimer) { clearTimeout(iceDisconnectTimer); iceDisconnectTimer = null }
+  stopQualityStats()
   stopTones()
   if (pc) {
     pc.onicecandidate = null
@@ -161,6 +163,8 @@ function finish(reason, error = null) {
     remoteStream: null,
     muted: false,
     cameraOff: false,
+    facingMode: 'user',
+    connectionQuality: null,
   })
   finishing = false
 }
@@ -266,6 +270,7 @@ function watchCall(callId, role, { onAnswer } = {}) {
         stopTones()
         if (ringTimer) { clearTimeout(ringTimer); ringTimer = null }
         useCallStore.getState().setCall({ phase: 'active', startedAt: Date.now() })
+        startQualityStats()
         onAnswer?.()
         return
       }
@@ -463,6 +468,131 @@ export function toggleCamera() {
 export function toggleSpeaker() {
   const store = useCallStore.getState()
   store.setCall({ speakerOn: !store.speakerOn })
+}
+
+// ---- Camera/mic devices, partner volume, connection quality ----
+
+// Mobile cameras don't enumerate with labels worth showing — front/back is
+// the model there. Desktop (web/Electron) gets a real device picker.
+export async function flipCamera() {
+  const store = useCallStore.getState()
+  if (store.callType !== 'video' || !store.localStream) return
+  const next = store.facingMode === 'user' ? 'environment' : 'user'
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: next } })
+  } catch {
+    return // device has no second camera, or it refused
+  }
+  await replaceLocalTrack('video', stream.getVideoTracks()[0])
+  useCallStore.getState().setCall({ facingMode: next })
+}
+
+// Labels are only populated after a permission grant — during a call they
+// always are.
+export async function listMediaDevices() {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    const named = (kind) =>
+      devices
+        .filter((d) => d.kind === kind)
+        .map((d, i) => ({
+          deviceId: d.deviceId,
+          label: d.label || (kind === 'audioinput' ? `Microphone ${i + 1}` : `Camera ${i + 1}`),
+        }))
+    return { mics: named('audioinput'), cameras: named('videoinput') }
+  } catch {
+    return { mics: [], cameras: [] }
+  }
+}
+
+export async function switchCamera(deviceId) {
+  const store = useCallStore.getState()
+  if (store.callType !== 'video') return
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId } } })
+    await replaceLocalTrack('video', stream.getVideoTracks()[0])
+    useCallStore.getState().setCall({ cameraDeviceId: deviceId })
+  } catch (err) {
+    console.warn('[calls] camera switch failed', err)
+  }
+}
+
+export async function switchMic(deviceId) {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } } })
+    await replaceLocalTrack('audio', stream.getAudioTracks()[0])
+    useCallStore.getState().setCall({ micDeviceId: deviceId })
+  } catch (err) {
+    console.warn('[calls] mic switch failed', err)
+  }
+}
+
+// Swap a track into the live peer connection (or just the preview stream
+// when there is no connection yet) without renegotiating.
+async function replaceLocalTrack(kind, newTrack) {
+  if (!newTrack) return
+  const store = useCallStore.getState()
+  const stream = store.localStream
+  const oldTrack = kind === 'video' ? stream?.getVideoTracks()[0] : stream?.getAudioTracks()[0]
+  if (!stream) return
+  // Preserve the user's mute/camera-off state across the swap.
+  if (kind === 'audio') newTrack.enabled = !store.muted
+  if (kind === 'video') newTrack.enabled = !store.cameraOff
+  const sender = pc?.getSenders().find((s) => s.track?.kind === kind)
+  try { await sender?.replaceTrack(newTrack) } catch { /* preview call: no sender */ }
+  stream.removeTrack(oldTrack)
+  oldTrack?.stop()
+  stream.addTrack(newTrack)
+  // Same object identity — nudge subscribers with a fresh reference.
+  store.setCall({ localStream: stream })
+}
+
+export function setRemoteVolume(volume) {
+  useCallStore.getState().setCall({ remoteVolume: Math.min(1, Math.max(0, volume)) })
+}
+
+export function toggleRemoteMuted() {
+  const s = useCallStore.getState()
+  s.setCall({ remoteMuted: !s.remoteMuted })
+}
+
+// Poll candidate-pair RTT + audio packet loss into a three-level quality
+// signal. 2s cadence is plenty for a UI indicator and cheap on mobile.
+function startQualityStats() {
+  stopQualityStats()
+  qualityTimer = setInterval(async () => {
+    if (!pc) return
+    let rtt = null
+    let fractionLost = null
+    try {
+      const stats = await pc.getStats()
+      stats.forEach((report) => {
+        if (report.type === 'candidate-pair' && report.state === 'succeeded'
+            && report.nominated && report.currentRoundTripTime != null) {
+          rtt = report.currentRoundTripTime
+        }
+        if (report.type === 'remote-inbound-rtp' && report.kind === 'audio'
+            && report.fractionLost != null) {
+          fractionLost = report.fractionLost
+        }
+      })
+    } catch {
+      return
+    }
+    let quality = null
+    if (rtt != null) {
+      const loss = fractionLost ?? 0
+      quality = rtt < 0.15 && loss < 0.02 ? 'good' : rtt < 0.4 && loss < 0.08 ? 'ok' : 'poor'
+    }
+    if (quality !== useCallStore.getState().connectionQuality) {
+      useCallStore.getState().setCall({ connectionQuality: quality })
+    }
+  }, 2000)
+}
+
+function stopQualityStats() {
+  if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null }
 }
 
 // Rings on incoming calls addressed to me. Ignores stale ringing docs older

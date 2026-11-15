@@ -17,6 +17,12 @@ export const useCallStore = create((set) => ({
   endReason: null, // 'ended' | 'declined' | 'missed' | 'cancelled' | 'error'
   error: null,
   missedCalls: [], // recent missed calls addressed to me, for the activity feed
+  facingMode: 'user', // 'user' | 'environment' — which mobile camera is live
+  cameraDeviceId: null, // desktop picker selections
+  micDeviceId: null,
+  remoteVolume: 1, // partner's playback volume, Discord-style (survives calls)
+  remoteMuted: false,
+  connectionQuality: null, // null | 'good' | 'ok' | 'poor'
 
   setCall: (patch) => set(patch),
 
@@ -33,5 +39,9 @@ export const useCallStore = create((set) => ({
     startedAt: null,
     endReason: null,
     error: null,
+    facingMode: 'user',
+    connectionQuality: null,
+    // Deliberately kept across calls: remoteVolume, remoteMuted,
+    // cameraDeviceId, micDeviceId, missedCalls.
   }),
 }))
