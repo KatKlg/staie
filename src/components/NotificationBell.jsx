@@ -33,6 +33,7 @@ export default function NotificationBell() {
     () => buildFeed({
       turns, threads, exchanges, capsules, participants, currentUserId, spaces,
       nudges: play?.nudges, spaceVisitedAt: notifState.spaceVisitedAt, missedCalls,
+      question: play?.question,
     }),
     [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt, missedCalls]
   )

@@ -301,24 +301,50 @@ const NUDGE_LINES = {
 exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', region: 'europe-west1' }, async (event) => {
   const before = event.data?.before.data()?.nudges || []
   const after = event.data?.after.data()?.nudges || []
-  if (after.length === 0) return
 
   const participants = await participantsOf(event.params.roomId)
-  const beforeIds = new Set(before.map((n) => n.id))
   const jobs = []
 
-  for (const nudge of after) {
-    if (beforeIds.has(nudge.id) || !nudge.to) continue
-    jobs.push(
-      notify(
-        [nudge.to],
-        {
-          title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
-          body: 'Tap to send one back',
-        },
-        { kind: 'nudge' }
+  if (after.length > 0) {
+    const beforeIds = new Set(before.map((n) => n.id))
+    for (const nudge of after) {
+      if (beforeIds.has(nudge.id) || !nudge.to) continue
+      jobs.push(
+        notify(
+          [nudge.to],
+          {
+            title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
+            body: 'Tap to send one back',
+          },
+          { kind: 'nudge' }
+        )
       )
-    )
+    }
+  }
+
+  // Daily question: one side answered → the other gets nudged to complete
+  // the pair (answers stay hidden until both are in).
+  const beforeQ = event.data?.before.data()?.question
+  const afterQ = event.data?.after.data()?.question
+  if (afterQ?.text && afterQ.text === beforeQ?.text) {
+    const beforeAnswerers = new Set(Object.keys(beforeQ?.answers || {}))
+    const afterAnswers = afterQ.answers || {}
+    for (const uid of Object.keys(afterAnswers)) {
+      if (beforeAnswerers.has(uid)) continue
+      for (const p of participants) {
+        if (p.id === uid || afterAnswers[p.id]) continue
+        jobs.push(
+          notify(
+            [p.id],
+            {
+              title: `${nameOf(participants, uid)} answered today's question 🔒`,
+              body: 'Answer to reveal what they said',
+            },
+            { kind: 'nudge' }
+          )
+        )
+      }
+    }
   }
 
   await Promise.all(jobs)

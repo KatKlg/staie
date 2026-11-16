@@ -23,7 +23,7 @@ const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' 
 // Actionable items (pending asks, ready capsules) stay until handled.
 const RECENT_WINDOW_MS = 7 * 86400000
 
-export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt, missedCalls }) {
+export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt, missedCalls, question }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
   // Older turns carry no spaceId — the room lives on the thread.
@@ -117,6 +117,23 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
       body: null,
       link: { type: 'home' },
     })
+  }
+
+  // Daily question: partner answered, I haven't — completing the pair
+  // reveals both answers. Actionable until I answer, then it disappears.
+  if (question?.answers && !question.answers[currentUserId]) {
+    for (const [uid, answer] of Object.entries(question.answers)) {
+      if (uid === currentUserId) continue
+      items.push({
+        id: `daily-${(question.text || '').slice(0, 24)}`,
+        kind: 'nudge',
+        at: answer.createdAt || new Date().toISOString(),
+        title: `${nameOf(participants, uid)} answered today's question 🔒`,
+        body: 'Answer to reveal',
+        link: { type: 'home' },
+      })
+      break
+    }
   }
 
   // Missed calls come from the calls collection (via useCallStore), not the
