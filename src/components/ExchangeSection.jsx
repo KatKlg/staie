@@ -9,6 +9,7 @@ import {
   TIER_EMOJI,
   TIER_HINT,
   DECLINE_COST,
+  ASK_COST,
   currentWeekKey,
   suggestionsFresh,
   fetchExchangeSuggestions,
@@ -292,9 +293,9 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  // Asking costs the max; the recipient picks one question and the rest of
-  // the payment comes back.
-  const cost = TIER_COST.deep
+  // Asking always costs 1, whichever question they pick — their reward
+  // (1/2/3 by depth) is earned, not taken from you.
+  const cost = ASK_COST
   const canAfford = balance >= cost
   const ready = TIERS.every((t) => texts[t].trim().length > 0) && canAfford
 
@@ -331,7 +332,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
   return (
     <div>
       <p className="text-[12px] app-text-secondary mb-4">
-        Ask three questions — one of each depth. {partner?.name} picks which one to answer and earns more for going deeper; the rest of your {cost}<TokenIcon /> comes back.
+        Ask three questions — one of each depth. {partner?.name} picks which one to answer and earns more for going deeper. Asking costs 1<TokenIcon /> no matter what.
       </p>
 
       {loading && (
@@ -426,7 +427,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
       <div className="flex items-center justify-between mt-3">
         <span className="text-[11px] app-text-meta">
           {canAfford
-            ? <>Costs {cost}<TokenIcon /> — you get back what they don't earn</>
+            ? <>Costs {cost}<TokenIcon /> — they earn up to {TIER_COST.deep}<TokenIcon /> for going deep</>
             : <>You need {cost}<TokenIcon /> but have {balance}<TokenIcon /></>}
         </span>
         <button
@@ -494,7 +495,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
                   Accept counter
                 </button>
                 <button onClick={() => onDeclineCounter(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-secondary press-scale">
-                  Cancel (refund {ex.cost}<TokenIcon />)
+                  Cancel (refund {ex.price ?? ex.cost}<TokenIcon />)
                 </button>
               </div>
             </div>
@@ -512,11 +513,11 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
           )}
 
           {ex.status === 'declined' && (
-            <p className="text-[11px] app-text-meta mt-2">Declined — your {ex.cost}<TokenIcon /> was refunded.</p>
+            <p className="text-[11px] app-text-meta mt-2">Declined — your {ex.price ?? ex.cost}<TokenIcon /> was refunded.</p>
           )}
 
           {ex.status === 'cancelled' && (
-            <p className="text-[11px] app-text-meta mt-2">Cancelled — your {ex.cost}<TokenIcon /> was refunded.</p>
+            <p className="text-[11px] app-text-meta mt-2">Cancelled — your {ex.price ?? ex.cost}<TokenIcon /> was refunded.</p>
           )}
         </div>
       ))}

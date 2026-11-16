@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
-import { TIERS, TIER_COST, DECLINE_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
+import { TIERS, TIER_COST, DECLINE_COST, ASK_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -204,19 +204,37 @@ export const useBridgeStore = create(
   })),
 
   // ---- Navigation ----
+  // Thread memory is per-launch: entering a room after a fresh app start
+  // opens a new conversation (first message creates its thread); within the
+  // same launch you always return to the thread you left. Notification
+  // deep-links override this by selecting their thread explicitly.
+  sessionTouchedSpaces: [],
+  sessionLastThread: {},
+
   goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
   setSpace: (spaceId) => set((s) => {
     const lastView = s.spaceLastView[spaceId] || 'talk'
     const threadsInSpace = s.threads.filter((t) => t.spaceId === spaceId)
-    const selectedThreadId = threadsInSpace.find((t) => t.id === s.selectedThreadId)?.id
-      || threadsInSpace[0]?.id
-      || null
+    // Remember where we left the room we're leaving (same-launch only).
+    const sessionLastThread = s.selectedSpaceId && s.selectedThreadId
+      ? { ...s.sessionLastThread, [s.selectedSpaceId]: s.selectedThreadId }
+      : s.sessionLastThread
+    const touched = s.sessionTouchedSpaces.includes(spaceId)
+    const lastThread = touched ? sessionLastThread[spaceId] : null
+    const selectedThreadId = touched
+      ? (threadsInSpace.find((t) => t.id === lastThread)?.id
+          ?? threadsInSpace.find((t) => t.id === s.selectedThreadId)?.id
+          ?? threadsInSpace[0]?.id
+          ?? null)
+      : null
     return {
       activeSpace: spaceId,
       activeView: lastView,
       selectedSpaceId: spaceId,
       selectedThreadId,
       perspectiveOpen: false,
+      sessionLastThread,
+      sessionTouchedSpaces: touched ? s.sessionTouchedSpaces : [...s.sessionTouchedSpaces, spaceId],
     }
   }),
   setView: (view) => set((s) => {
@@ -260,15 +278,14 @@ export const useBridgeStore = create(
     exchangeSuggestions: { ...suggestions, fetchedAt: Date.now() },
   }),
 
-  // An ask is a bundle of three questions — one per tier. The asker pays the
-  // max up front; the recipient picks which one to answer and the asker gets
-  // the difference back (deeper answers earn more).
+  // An ask is a bundle of three questions — one per tier. Asking always
+  // costs ASK_COST (1), no matter which one the recipient answers; the
+  // reward (1/2/3 by depth) is minted on completion, not transferred.
   createExchange: ({ toId, options }) => {
     let created = null
     set((s) => {
-      const cost = TIER_COST.deep
       const balance = s.tokenBalances[s.currentUserId] || 0
-      if (balance < cost) return {}
+      if (balance < ASK_COST) return {}
       const clean = Object.fromEntries(
         TIERS.map((t) => [t, (options?.[t] || '').trim()])
       )
@@ -280,7 +297,8 @@ export const useBridgeStore = create(
         options: clean,
         tier: null, // set when the recipient picks
         content: '',
-        cost,
+        price: ASK_COST, // what the asker paid (refunded on decline/cancel)
+        cost: null, // recipient's reward — set when they pick a tier
         status: 'pending',
         counter: null,
         reply: null,
@@ -289,34 +307,29 @@ export const useBridgeStore = create(
       }
       return {
         exchanges: [...s.exchanges, created],
-        tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - cost },
+        tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - ASK_COST },
       }
     })
     return created
   },
 
   // Recipient picks which of the three questions to answer. That choice IS
-  // the acceptance: the ask locks to that tier/content/cost and the asker is
-  // refunded the difference from the max they paid.
+  // the acceptance: the ask locks to that tier/content, and the reward is
+  // that tier's cost, earned on completion.
   pickExchangeTier: (id, tier) => set((s) => {
     const ex = s.exchanges.find((e) => e.id === id)
     if (!ex || ex.status !== 'pending' || !ex.options?.[tier] || ex.toId !== s.currentUserId) return {}
-    const chosenCost = TIER_COST[tier] ?? TIER_COST.light
-    const refund = ex.cost - chosenCost
     return {
       exchanges: s.exchanges.map((e) => e.id === id
         ? {
             ...e,
             tier,
             content: e.options[tier],
-            cost: chosenCost,
+            cost: TIER_COST[tier] ?? TIER_COST.light,
             status: 'accepted',
             updatedAt: new Date().toISOString(),
           }
         : e),
-      tokenBalances: refund > 0
-        ? { ...s.tokenBalances, [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + refund }
-        : s.tokenBalances,
     }
   }),
 
@@ -341,7 +354,8 @@ export const useBridgeStore = create(
       tokenBalances: {
         ...s.tokenBalances,
         ...(isFree ? {} : { [s.currentUserId]: recipientBalance - DECLINE_COST }),
-        [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + ex.cost,
+        // Refund what the asker actually paid (flat price on new asks).
+        [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + (ex.price ?? ex.cost ?? 0),
       },
       declineAllowance: { week, used: isFree ? [...allowance.used, s.currentUserId] : allowance.used },
     }
@@ -365,7 +379,9 @@ export const useBridgeStore = create(
   acceptCounter: (id) => set((s) => {
     const ex = s.exchanges.find((e) => e.id === id)
     if (!ex || ex.status !== 'countered' || !ex.counter) return {}
-    const diff = ex.counter.cost - ex.cost
+    // New asks charge a flat price up front — accepting a counter costs
+    // nothing more. Legacy asks (no price field) settle the tier difference.
+    const diff = ex.price != null ? 0 : ex.counter.cost - ex.cost
     const balance = s.tokenBalances[s.currentUserId] || 0
     if (diff > 0 && balance < diff) return {}
     return {
@@ -391,7 +407,7 @@ export const useBridgeStore = create(
       exchanges: s.exchanges.map((e) => e.id === id
         ? { ...e, status: 'cancelled', counter: null, updatedAt: new Date().toISOString() }
         : e),
-      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: (s.tokenBalances[s.currentUserId] || 0) + ex.cost },
+      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: (s.tokenBalances[s.currentUserId] || 0) + (ex.price ?? ex.cost ?? 0) },
     }
   }),
 
@@ -444,7 +460,12 @@ export const useBridgeStore = create(
   setSubtab: (sub) => set({ activeSubtab: sub }),
 
   // ---- Threads ----
-  selectThread: (threadId) => set({ selectedThreadId: threadId }),
+  selectThread: (threadId) => set((s) => ({
+    selectedThreadId: threadId,
+    sessionLastThread: s.selectedSpaceId
+      ? { ...s.sessionLastThread, [s.selectedSpaceId]: threadId }
+      : s.sessionLastThread,
+  })),
   createThread: (name = 'New thread', topic = 'New topic', openQuestion = null) => set((s) => {
     const nextId = generateId()
     const nextThread = {
@@ -743,10 +764,10 @@ export const useBridgeStore = create(
       // without yanking the user out of the call); fall back to selected.
       const targetSpaceId = turn.spaceId || s.selectedSpaceId
       if (!threadId || !threads.some((t) => t.id === threadId)) {
-        // Resolve within the target space so messages never land in another room.
-        const inSpace = threads.find((t) => t.spaceId === targetSpaceId && t.id === s.selectedThreadId)
-          || threads.find((t) => t.spaceId === targetSpaceId)
-        threadId = inSpace?.id ?? null
+        // Only an explicitly selected thread catches a threadless message —
+        // a fresh conversation creates its own thread instead of leaking
+        // into the room's latest one.
+        threadId = threads.find((t) => t.spaceId === targetSpaceId && t.id === s.selectedThreadId)?.id ?? null
       }
       if (!threadId) {
         // No thread in this space yet: the first message creates its own thread.
@@ -788,6 +809,9 @@ export const useBridgeStore = create(
       return {
         turns: nextTurns,
         threads: nextThreads,
+        // Sending into a thread means viewing it — a fresh conversation shows
+        // its first message immediately.
+        selectedThreadId: threadId,
         selectedTurnId: created.id,
         activeView: 'talk',
         healthSnapshots: [...s.healthSnapshots, healthSnapshot].slice(-50),
@@ -978,7 +1002,9 @@ export const useBridgeStore = create(
     activeView: 'talk',
     selectedTurnId: null,
     selectedVersionId: null,
-    selectedThreadId: threads?.[0]?.id ?? null,
+    // Fresh launch: no thread selected — entering a room opens a new
+    // conversation; the per-launch memory takes over from there.
+    selectedThreadId: null,
     selectedSpaceId: threads?.[0]?.spaceId ?? 'deep',
     selectionMode: false,
     selectedTurnIds: [],
@@ -1253,7 +1279,7 @@ export const useBridgeStore = create(
     return state
   },
   partialize: (state) => Object.fromEntries(
-    Object.entries(state).filter(([key]) => !['pendingMedia'].includes(key))
+    Object.entries(state).filter(([key]) => !['pendingMedia', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
   ),
 }))
 

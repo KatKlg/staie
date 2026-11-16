@@ -19,6 +19,10 @@ export const TIER_HINT = {
 // Cost for the recipient to decline an ask
 export const DECLINE_COST = 1
 
+// Asking always costs exactly this, no matter which question the recipient
+// answers — the reward (1/2/3 by depth) is minted, not transferred.
+export const ASK_COST = 1
+
 // Weekly refill target: each participant's balance is topped up to this
 // (never stacked, never wiping earned tokens)
 export const WEEKLY_GRANT = 3
