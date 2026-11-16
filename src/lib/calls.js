@@ -941,12 +941,38 @@ export function listenMissedCalls(uid) {
   )
 }
 
-// ---- Ongoing "call in progress" notification (local, no server) ----
-// Posted while a call is active on its own silent low-priority channel, so
-// the user can pull down and return to the call; cancelled when it ends.
+// ---- Ongoing "call in progress" (foreground service on Android) ----
+// The service is what actually keeps mic/camera capture alive in background;
+// its persistent notification doubles as "tap to return to the call". The
+// JS local notification below stays as a fallback where the plugin is absent.
 
 const ONGOING_CALL_NOTIFICATION_ID = 42001
 const ONGOING_CALL_CHANNEL = 'staie_call_ongoing'
+
+async function startOngoingCallUi(remoteName, callType) {
+  const { Capacitor } = await import('@capacitor/core')
+  if (Capacitor.getPlatform() === 'android') {
+    try {
+      const { registerPlugin } = Capacitor
+      const CallService = registerPlugin('CallService')
+      await CallService.start({ name: remoteName || 'your person', video: callType === 'video' })
+      return
+    } catch (err) {
+      console.warn('[calls] call service start failed, falling back to local notification', err)
+    }
+  }
+  postOngoingCallNotification(remoteName, callType)
+}
+
+async function stopOngoingCallUi() {
+  try {
+    const { Capacitor, registerPlugin } = await import('@capacitor/core')
+    if (Capacitor.getPlatform() === 'android') {
+      await registerPlugin('CallService').stop()
+    }
+  } catch { /* not running */ }
+  clearOngoingCallNotification()
+}
 
 async function ensureOngoingCallChannel() {
   const { LocalNotifications } = await import('@capacitor/local-notifications')
@@ -1029,7 +1055,7 @@ useCallStore.subscribe(async (state, prev) => {
   if (prev.phase === state.phase) return
   const { Capacitor } = await import('@capacitor/core')
   if (!Capacitor.isNativePlatform()) return
-  if (state.phase === 'active') postOngoingCallNotification(state.remoteName, state.callType)
-  if (prev.phase === 'active') clearOngoingCallNotification()
+  if (state.phase === 'active') startOngoingCallUi(state.remoteName, state.callType)
+  if (prev.phase === 'active') stopOngoingCallUi()
   if (prev.phase === 'incoming' || prev.phase === 'outgoing') clearDeliveredCallPushes()
 })

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain } = require('electron')
+const { app, BrowserWindow, shell, ipcMain, session, desktopCapturer } = require('electron')
 const path = require('path')
 const { existsSync } = require('fs')
 const { autoUpdater } = require('electron-updater')
@@ -120,6 +120,21 @@ function setupAutoUpdater() {
 }
 
 app.whenReady().then(() => {
+  // getDisplayMedia (call screenshare) needs a main-process handler: grant
+  // the whole primary screen. A source picker UI can come later.
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['screen'] })
+      if (sources.length > 0) {
+        callback({ video: sources[0], audio: 'loopback' })
+      } else {
+        callback({})
+      }
+    } catch {
+      callback({})
+    }
+  })
+
   mainWindow = createWindow()
   setupAutoUpdater()
 

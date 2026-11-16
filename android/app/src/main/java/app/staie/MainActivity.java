@@ -19,10 +19,32 @@ public class MainActivity extends BridgeActivity {
     private static boolean batteryPromptQueued = false;
 
     @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(CallServicePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         inForeground = true;
         maybeAskBatteryExemption();
+    }
+
+    // Home press during a call floats the call into picture-in-picture
+    // instead of suspending it (Messenger-style).
+    @Override
+    public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (CallServicePlugin.callActive
+            && android.os.Build.VERSION.SDK_INT >= 26) {
+            try {
+                enterPictureInPictureMode();
+            } catch (IllegalStateException e) {
+                // Device/emulator without PiP support — the foreground
+                // service keeps the call alive regardless.
+            }
+        }
     }
 
     @Override
