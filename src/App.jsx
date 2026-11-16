@@ -27,10 +27,22 @@ export default function App() {
   const authUser = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
 
-  // Weekly Exchange token allowance for all participants.
+  // Weekly Exchange token allowance for all participants. Must run AFTER
+  // Firestore hydration for signed-in users — running at mount races the
+  // sync and the top-up gets overwritten by the stale remote state (which
+  // was why the diamonds never refreshed). Demo rehydrates synchronously,
+  // so it can run immediately. The interval catches week boundaries while
+  // the app stays open.
   useEffect(() => {
+    if (authStatus === 'demo') {
+      ensureWeeklyAllowance()
+      return
+    }
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready') return
     ensureWeeklyAllowance()
-  }, [ensureWeeklyAllowance])
+    const hourly = setInterval(ensureWeeklyAllowance, 60 * 60 * 1000)
+    return () => clearInterval(hourly)
+  }, [authStatus, dataStatus, ensureWeeklyAllowance])
 
   // Signed-in identity: load the profile and subscribe to partner-link +
   // incoming-call listeners once the workspace is hydrated.

@@ -201,6 +201,7 @@ function finish(reason, error = null) {
     game: null,
     cameraEnhanced: false,
     screenSharing: false,
+    minimized: false,
   })
   finishing = false
 }

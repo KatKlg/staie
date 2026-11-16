@@ -28,6 +28,7 @@ export const useCallStore = create((set) => ({
   game: null, // in-call tic-tac-toe state (see lib/callActivities.js)
   cameraEnhanced: false, // soft-light canvas pipeline active
   screenSharing: false,
+  minimized: false, // call collapsed to a floating pill; app stays navigable
 
   setCall: (patch) => set(patch),
 
@@ -51,6 +52,7 @@ export const useCallStore = create((set) => ({
     game: null,
     cameraEnhanced: false,
     screenSharing: false,
+    minimized: false,
     // Deliberately kept across calls: remoteVolume, remoteMuted,
     // cameraDeviceId, micDeviceId, missedCalls.
   }),

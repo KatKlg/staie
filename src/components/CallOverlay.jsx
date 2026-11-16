@@ -425,7 +425,7 @@ export default function CallOverlay() {
   const {
     phase, callType, remoteName, localStream, remoteStream,
     muted, cameraOff, speakerOn, startedAt, endReason, error,
-    remoteVolume, remoteMuted, connectionQuality,
+    remoteVolume, remoteMuted, connectionQuality, minimized,
   } = useCallStore()
 
   const [now, setNow] = useState(Date.now())
@@ -449,6 +449,43 @@ export default function CallOverlay() {
 
   const initial = (remoteName || '?').charAt(0).toUpperCase()
   const isVideo = callType === 'video'
+
+  // Minimized: floating pill keeps the call alive (audio element must stay
+  // mounted!) while the user navigates the app. Tap to expand again.
+  if (minimized && (phase === 'active' || phase === 'outgoing')) {
+    return (
+      <>
+        {remoteStream && (
+          <MediaEl stream={remoteStream} speakerOn={speakerOn} video={false} muted={remoteMuted} volume={remoteVolume} />
+        )}
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-[90] float-up">
+          <div className="glass-card rounded-full app-shadow-xl flex items-center gap-2.5 pl-1.5 pr-1.5 py-1.5">
+            <button
+              onClick={() => useCallStore.getState().setCall({ minimized: false })}
+              className="flex items-center gap-2.5 press-scale"
+              title="Back to the call"
+            >
+              <span className="w-9 h-9 rounded-full app-accent-bg flex items-center justify-center text-sm font-semibold">
+                {initial}
+              </span>
+              <span className="text-[12px] font-medium app-text-primary tabular-nums">
+                {phase === 'outgoing' ? 'Calling…' : formatTimer(startedAt, now)}
+              </span>
+            </button>
+            <button
+              onClick={endCall}
+              title="Hang up"
+              className="w-9 h-9 rounded-full app-danger-glass flex items-center justify-center press-scale"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ transform: 'rotate(135deg)' }}>
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </>
+    )
+  }
 
   if (phase === 'ended') {
     return (
@@ -518,19 +555,31 @@ export default function CallOverlay() {
         </div>
       )}
 
-      {/* Secondary controls, top-left: partner volume + devices + fun stuff */}
-      {phase === 'active' && (
+      {/* Top-left cluster: minimize always; the rest once the call is live */}
+      {(phase === 'active' || phase === 'outgoing') && (
         <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex flex-wrap items-center gap-2 max-w-[60vw]">
-          <VolumeControl />
-          <DeviceSettings />
-          <ReactionBar />
-          {isVideo && <EnhanceButton />}
-          {isVideo && <ScreenshotButton onSaved={() => {
-            setSavedChip(true)
-            setTimeout(() => setSavedChip(false), 2200)
-          }} />}
-          {isVideo && <ScreenShareButton />}
-          <ActivitiesButton />
+          <MiniButton
+            onClick={() => useCallStore.getState().setCall({ minimized: true })}
+            title="Minimize — keep talking while you navigate"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </MiniButton>
+          {phase === 'active' && (
+            <>
+              <VolumeControl />
+              <DeviceSettings />
+              <ReactionBar />
+              {isVideo && <EnhanceButton />}
+              {isVideo && <ScreenshotButton onSaved={() => {
+                setSavedChip(true)
+                setTimeout(() => setSavedChip(false), 2200)
+              }} />}
+              {isVideo && <ScreenShareButton />}
+              <ActivitiesButton />
+            </>
+          )}
         </div>
       )}
 
