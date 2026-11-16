@@ -265,33 +265,20 @@ function FloatingReactions() {
   )
 }
 
-function ReactionBar() {
-  const [open, setOpen] = useState(false)
+// Always-visible row of reactions above the call buttons — one tap sends,
+// no popover to open first.
+function ReactionRow() {
   return (
-    <div className="relative">
-      <MiniButton onClick={() => setOpen((v) => !v)} title="Send a reaction" active={open}>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
-          <line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
-        </svg>
-      </MiniButton>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-2 z-50 glass-card rounded-full px-2 py-1.5 app-shadow-xl float-up flex gap-1">
-            {REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                onClick={() => { sendReaction(emoji); setOpen(false) }}
-                className="w-9 h-9 text-xl rounded-full hover:scale-125 transition-transform press-scale"
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+    <div className="flex items-center gap-1.5 glass-card rounded-full px-2.5 py-1.5">
+      {REACTIONS.map((emoji) => (
+        <button
+          key={emoji}
+          onClick={() => sendReaction(emoji)}
+          className="w-9 h-9 text-xl rounded-full hover:scale-125 transition-transform press-scale"
+        >
+          {emoji}
+        </button>
+      ))}
     </div>
   )
 }
@@ -430,6 +417,25 @@ export default function CallOverlay() {
 
   const [now, setNow] = useState(Date.now())
   const [savedChip, setSavedChip] = useState(false)
+  const [chromeVisible, setChromeVisible] = useState(true)
+
+  const isVideo = callType === 'video'
+
+  // Chrome fades after a few idle seconds over video (like every video app);
+  // tapping the empty space brings it back.
+  useEffect(() => {
+    if (!chromeVisible || !isVideo || phase !== 'active') return
+    const timer = setTimeout(() => setChromeVisible(false), 4500)
+    return () => clearTimeout(timer)
+  }, [chromeVisible, isVideo, phase, now])
+
+  useEffect(() => {
+    if (phase !== 'active') setChromeVisible(true)
+  }, [phase])
+
+  const chromeClass = `transition-opacity duration-300 ${
+    !isVideo || phase !== 'active' || chromeVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+  }`
 
   // mm:ss ticker while the call is live.
   useEffect(() => {
@@ -448,7 +454,6 @@ export default function CallOverlay() {
   if (phase === 'idle' || phase === 'incoming') return null
 
   const initial = (remoteName || '?').charAt(0).toUpperCase()
-  const isVideo = callType === 'video'
 
   // Minimized: floating pill keeps the call alive (audio element must stay
   // mounted!) while the user navigates the app. Tap to expand again.
@@ -532,6 +537,14 @@ export default function CallOverlay() {
         <MediaEl stream={remoteStream} speakerOn={speakerOn} video={false} muted={remoteMuted} volume={remoteVolume} />
       )}
 
+      {/* Tap anywhere empty to toggle the controls (video calls) */}
+      {isVideo && phase === 'active' && (
+        <div
+          className="absolute inset-0 z-[5]"
+          onClick={() => setChromeVisible((v) => !v)}
+        />
+      )}
+
       {/* Readability scrim over video */}
       {isVideo && phase === 'active' && (
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
@@ -557,7 +570,7 @@ export default function CallOverlay() {
 
       {/* Top-left cluster: minimize always; the rest once the call is live */}
       {(phase === 'active' || phase === 'outgoing') && (
-        <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex flex-wrap items-center gap-2 max-w-[60vw]">
+        <div className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex flex-wrap items-center gap-2 max-w-[60vw] ${chromeClass}`}>
           <MiniButton
             onClick={() => useCallStore.getState().setCall({ minimized: true })}
             title="Minimize — keep talking while you navigate"
@@ -570,7 +583,6 @@ export default function CallOverlay() {
             <>
               <VolumeControl />
               <DeviceSettings />
-              <ReactionBar />
               {isVideo && <EnhanceButton />}
               {isVideo && <ScreenshotButton onSaved={() => {
                 setSavedChip(true)
@@ -593,7 +605,7 @@ export default function CallOverlay() {
       <FloatingReactions />
       <GamePanel />
 
-      <div className="relative h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6">
+      <div className={`relative h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6 ${chromeClass}`}>
         {/* Name + status */}
         <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
           {!(isVideo && phase === 'active') && (
@@ -612,8 +624,11 @@ export default function CallOverlay() {
           </div>
         </div>
 
+        {/* Reactions, always one tap away */}
+        {phase === 'active' && <ReactionRow />}
+
         {/* Controls */}
-        <div className="flex items-center gap-4 sm:gap-5">
+        <div className="flex items-center gap-4 sm:gap-5 mt-3">
           {phase === 'active' && (
             <ControlButton onClick={toggleMute} title={muted ? 'Unmute' : 'Mute'} active={muted}>
               {muted ? (

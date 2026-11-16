@@ -434,6 +434,13 @@ function startRemoteListeners(uid) {
           applyingRemote = true
           useBridgeStore.getState().applyRemoteMeta(pick(data, prev))
           applyingRemote = false
+          // Remote snapshots can land after the weekly top-up ran and stomp
+          // it (balances showed 3, then snapped back to the stale remote
+          // value). Re-apply — it dedupes by week key, so this is a no-op
+          // once the remote doc is current.
+          if (key === 'exchange') {
+            useBridgeStore.getState().ensureWeeklyAllowance()
+          }
         },
         (err) => console.error('[firestoreSync] listener error', err)
       )

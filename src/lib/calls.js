@@ -524,12 +524,40 @@ export async function flipCamera() {
   const store = useCallStore.getState()
   if (store.callType !== 'video' || !store.localStream) return
   const next = store.facingMode === 'user' ? 'environment' : 'user'
-  let stream
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: next } })
-  } catch {
-    return // device has no second camera, or it refused
+
+  // Some Android WebViews reject a bare facingMode constraint even though
+  // the device has both cameras — try progressively looser ways of asking.
+  let stream = null
+  const attempts = [
+    { video: { facingMode: { exact: next } } },
+    { video: { facingMode: next } },
+    { video: { facingMode: { ideal: next } } },
+  ]
+  for (const constraints of attempts) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(constraints)
+      break
+    } catch (err) {
+      console.warn('[calls] flip attempt failed', constraints, err?.name)
+    }
   }
+  // Last resort: enumerate and pick the other physical camera by id.
+  if (!stream) {
+    try {
+      const devices = (await navigator.mediaDevices.enumerateDevices())
+        .filter((d) => d.kind === 'videoinput')
+      const currentTrack = store.localStream.getVideoTracks()[0]
+      const currentId = currentTrack?.getSettings?.().deviceId
+      const other = devices.find((d) => d.deviceId && d.deviceId !== currentId)
+      if (other) {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: other.deviceId } } })
+      }
+    } catch (err) {
+      console.warn('[calls] flip fallback failed', err?.name)
+    }
+  }
+  if (!stream) return
+
   await swapCameraSource(stream.getVideoTracks()[0])
   useCallStore.getState().setCall({ facingMode: next })
 }
@@ -666,7 +694,9 @@ function stopQualityStats() {
 
 let enhancer = null // { sourceStream, canvasTrack, stop() }
 
-const ENHANCE_FILTER = 'brightness(1.07) saturate(1.15) contrast(1.05)'
+// Noticeable "good light + soft skin", not a beauty filter — a mild blur
+// does the smoothing, warm brightness does the flattering.
+const ENHANCE_FILTER = 'brightness(1.14) saturate(1.28) contrast(1.08) blur(0.8px)'
 
 export async function toggleEnhance() {
   const store = useCallStore.getState()

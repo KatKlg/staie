@@ -82,15 +82,24 @@ function flush() {
   }
 
   if (reply) {
-    if (!store.spaces.some((s) => s.id === reply.spaceId)) return
-    store.setSpace(reply.spaceId)
+    // Older turns carry no spaceId (the room lives on the thread), so the
+    // push payload can arrive with spaceId ''. Resolve the room through the
+    // thread before giving up — dropping a typed reply is the worst outcome.
+    const thread = reply.threadId ? store.threads.find((t) => t.id === reply.threadId) : null
+    const spaceId = store.spaces.some((s) => s.id === reply.spaceId)
+      ? reply.spaceId
+      : thread?.spaceId && store.spaces.some((s) => s.id === thread.spaceId)
+        ? thread.spaceId
+        : null
+    if (!spaceId) return
+    store.setSpace(spaceId)
     const threadId = store.threads.some((t) => t.id === reply.threadId)
       ? reply.threadId
       : null // addTurn resolves the current thread of the space
     store.addTurn({
       user: store.currentUserId,
       threadId,
-      spaceId: reply.spaceId,
+      spaceId,
       kind: 'text',
       text: reply.text,
     })
