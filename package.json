@@ -16,6 +16,7 @@
     "ios": "cap run ios",
     "bundle:zip": "npm run build && node scripts/bundle-zip.js",
     "release:update": "npm run build && node scripts/release-update.js && firebase deploy --only hosting",
+    "release:apk": "node scripts/release-apk.js && firebase deploy --only hosting",
     "electron:dev": "electron electron/main.cjs",
     "electron:pack": "npm run build && electron-builder --config electron/builder.json",
     "electron:pack:win": "npm run build && electron-builder --config electron/builder.json --win",

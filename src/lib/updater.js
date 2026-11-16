@@ -1,11 +1,17 @@
 import { LiveUpdate } from '@capawesome/capacitor-live-update'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { App } from '@capacitor/app'
 
 export const BUILD_VERSION = typeof __STAIE_VERSION__ !== 'undefined'
   ? __STAIE_VERSION__
   : '0.1.0'
 
 const UPDATE_URL = 'https://getstaie.web.app/updates/update.json'
+// Native (APK) updates: the app can't live-patch Java, so a newer versionCode
+// here triggers the in-app download + system installer instead.
+const NATIVE_UPDATE_URL = 'https://getstaie.web.app/updates/android.json'
+
+const ApkInstaller = registerPlugin('ApkInstaller')
 
 export function isNative() {
   return Capacitor.isNativePlatform()
@@ -96,5 +102,49 @@ export async function autoUpdateInBackground() {
     console.log(`[updater] staged bundle ${check.bundleId} for next launch`)
   } catch (err) {
     console.warn('[updater] background update failed', err)
+  }
+}
+
+// ---- Native APK self-update (Android) ----
+
+export async function checkNativeUpdate() {
+  if (Capacitor.getPlatform() !== 'android') return { available: false, reason: 'not-android' }
+  try {
+    const response = await fetch(NATIVE_UPDATE_URL, { headers: { Accept: 'application/json' } })
+    if (!response.ok) return { available: false, reason: `server:${response.status}` }
+    const manifest = await response.json()
+    const info = await App.getInfo()
+    const currentCode = parseInt(info.build, 10) || 0
+    if (!manifest.versionCode || !manifest.url) return { available: false, reason: 'empty-manifest', currentCode }
+    // `>` only: a locally built APK can legitimately be ahead of the site.
+    if (manifest.versionCode <= currentCode) {
+      return { available: false, reason: 'up-to-date', currentCode }
+    }
+    return {
+      available: true,
+      currentCode,
+      versionCode: manifest.versionCode,
+      version: manifest.versionName || String(manifest.versionCode),
+      url: manifest.url,
+      message: manifest.message || '',
+    }
+  } catch (error) {
+    return { available: false, reason: 'error', error: String(error) }
+  }
+}
+
+// Downloads via the system DownloadManager (progress forwarded as 0..1) and
+// resolves once the package installer UI opens.
+export async function installApkUpdate(url, onProgress) {
+  let listener = null
+  if (onProgress) {
+    listener = await ApkInstaller.addListener('progress', (p) => {
+      onProgress(p.total > 0 ? p.received / p.total : 0)
+    })
+  }
+  try {
+    await ApkInstaller.install({ url })
+  } finally {
+    listener?.remove()
   }
 }
