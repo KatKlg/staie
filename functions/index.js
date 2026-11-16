@@ -240,7 +240,12 @@ exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exch
       jobs.push(
         notify(
           [ex.toId],
-          { title: `${nameOf(participants, ex.fromId)} asked you something`, body: (ex.content || '').slice(0, 120) },
+          {
+            title: `${nameOf(participants, ex.fromId)} asked you something`,
+            body: ex.options
+              ? 'Three questions — pick how deep you want to go 💎'
+              : (ex.content || '').slice(0, 120),
+          },
           { kind: 'exchange', exchangeId: ex.id }
         )
       )

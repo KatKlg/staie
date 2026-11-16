@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
-import { TIER_COST, DECLINE_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
+import { TIERS, TIER_COST, DECLINE_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -260,18 +260,26 @@ export const useBridgeStore = create(
     exchangeSuggestions: { ...suggestions, fetchedAt: Date.now() },
   }),
 
-  createExchange: ({ toId, tier, content }) => {
+  // An ask is a bundle of three questions — one per tier. The asker pays the
+  // max up front; the recipient picks which one to answer and the asker gets
+  // the difference back (deeper answers earn more).
+  createExchange: ({ toId, options }) => {
     let created = null
     set((s) => {
-      const cost = TIER_COST[tier] ?? TIER_COST.light
+      const cost = TIER_COST.deep
       const balance = s.tokenBalances[s.currentUserId] || 0
       if (balance < cost) return {}
+      const clean = Object.fromEntries(
+        TIERS.map((t) => [t, (options?.[t] || '').trim()])
+      )
+      if (TIERS.some((t) => !clean[t])) return {}
       created = {
         id: generateExchangeId(),
         fromId: s.currentUserId,
         toId,
-        tier,
-        content: (content || '').trim(),
+        options: clean,
+        tier: null, // set when the recipient picks
+        content: '',
         cost,
         status: 'pending',
         counter: null,
@@ -286,6 +294,31 @@ export const useBridgeStore = create(
     })
     return created
   },
+
+  // Recipient picks which of the three questions to answer. That choice IS
+  // the acceptance: the ask locks to that tier/content/cost and the asker is
+  // refunded the difference from the max they paid.
+  pickExchangeTier: (id, tier) => set((s) => {
+    const ex = s.exchanges.find((e) => e.id === id)
+    if (!ex || ex.status !== 'pending' || !ex.options?.[tier] || ex.toId !== s.currentUserId) return {}
+    const chosenCost = TIER_COST[tier] ?? TIER_COST.light
+    const refund = ex.cost - chosenCost
+    return {
+      exchanges: s.exchanges.map((e) => e.id === id
+        ? {
+            ...e,
+            tier,
+            content: e.options[tier],
+            cost: chosenCost,
+            status: 'accepted',
+            updatedAt: new Date().toISOString(),
+          }
+        : e),
+      tokenBalances: refund > 0
+        ? { ...s.tokenBalances, [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + refund }
+        : s.tokenBalances,
+    }
+  }),
 
   acceptExchange: (id) => set((s) => ({
     exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'

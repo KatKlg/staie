@@ -137,7 +137,7 @@ export default function ExchangeSection() {
 // ---------------- Inbox ----------------
 
 function InboxTab({ items, partnerName }) {
-  const { acceptExchange, declineExchange, counterExchange, completeExchange, tokenBalances, currentUserId, declineAllowance } = useBridgeStore()
+  const { acceptExchange, pickExchangeTier, declineExchange, counterExchange, completeExchange, tokenBalances, currentUserId, declineAllowance } = useBridgeStore()
   const [counterFor, setCounterFor] = useState(null)
   const [counterTier, setCounterTier] = useState('light')
   const [counterText, setCounterText] = useState('')
@@ -173,18 +173,45 @@ function InboxTab({ items, partnerName }) {
       {items.map((ex) => (
         <div key={ex.id} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
           <div className="flex items-start justify-between gap-2 mb-1.5">
-            <TierBadge tier={ex.tier} />
+            {ex.tier
+              ? <TierBadge tier={ex.tier} />
+              : <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full app-surface-tertiary app-text-secondary">3 questions — pick one</span>}
             <span className="text-[10px] app-text-meta flex-shrink-0">{timeAgo(ex.createdAt)}</span>
           </div>
-          <p className="text-[14px] app-text-primary leading-relaxed mb-3">{ex.content}</p>
+
+          {/* Bundle: three questions, answer the one you want */}
+          {ex.options && ex.status === 'pending' && counterFor !== ex.id && (
+            <div className="space-y-2 mb-3">
+              {TIERS.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => pickExchangeTier(ex.id, t)}
+                  className="w-full text-left rounded-[var(--radius-sm)] app-surface-tertiary hover:ring-1 hover:ring-[var(--accent)] px-3 py-2.5 transition-all press-scale"
+                >
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="text-[11px] font-semibold app-text-primary">{TIER_EMOJI[t]} {TIER_LABEL[t]}</span>
+                    <span className="text-[10px] app-text-meta">earn {TIER_COST[t]}<TokenIcon /></span>
+                  </div>
+                  <p className="text-[13px] app-text-secondary leading-relaxed">{ex.options[t]}</p>
+                </button>
+              ))}
+              <p className="text-[10px] app-text-meta">Answer one — the deeper you go, the more it pays.</p>
+            </div>
+          )}
+
+          {!(ex.options && ex.status === 'pending') && ex.content && (
+            <p className="text-[14px] app-text-primary leading-relaxed mb-3">{ex.content}</p>
+          )}
 
           {ex.status === 'pending' && counterFor !== ex.id && (
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => acceptExchange(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
-                Accept
-              </button>
+              {!ex.options && (
+                <button onClick={() => acceptExchange(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
+                  Accept
+                </button>
+              )}
               <button
-                onClick={() => { setCounterFor(ex.id); setCounterTier(ex.tier); setCounterText(ex.content) }}
+                onClick={() => { setCounterFor(ex.id); setCounterTier(ex.tier || 'light'); setCounterText(ex.content) }}
                 className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-primary press-scale"
               >
                 Counter
@@ -258,17 +285,18 @@ function InboxTab({ items, partnerName }) {
 
 function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
   const { spaces, threads, turns, participants, memoryFacts, exchanges, exchangeSuggestions, createCapsule } = useBridgeStore()
-  const [tier, setTier] = useState('light')
-  const [text, setText] = useState('')
+  const [texts, setTexts] = useState({ light: '', medium: '', deep: '' })
   const [attachCapsule, setAttachCapsule] = useState(false)
   const [capsuleKind, setCapsuleKind] = useState('message')
   const [capsuleText, setCapsuleText] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  const cost = TIER_COST[tier]
+  // Asking costs the max; the recipient picks one question and the rest of
+  // the payment comes back.
+  const cost = TIER_COST.deep
   const canAfford = balance >= cost
-  const ready = text.trim().length > 0 && canAfford
+  const ready = TIERS.every((t) => texts[t].trim().length > 0) && canAfford
 
   useEffect(() => {
     if (!suggestionsFresh(suggestions) && !loading) {
@@ -283,7 +311,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
 
   const send = () => {
     if (!ready || !partner) return
-    const ex = onSend({ toId: partner.id, tier, content: text })
+    const ex = onSend({ toId: partner.id, options: texts })
     const reward = capsuleText.trim()
     if (ex && attachCapsule && reward) {
       createCapsule({
@@ -295,76 +323,62 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
         exchangeId: ex.id,
       })
     }
-    setText('')
+    setTexts({ light: '', medium: '', deep: '' })
     setCapsuleText('')
     setAttachCapsule(false)
   }
 
-  const tierSuggestions = suggestions?.[tier] || []
-
   return (
     <div>
-      {/* Tier picker */}
-      <div className="grid grid-cols-3 gap-2 mb-4">
+      <p className="text-[12px] app-text-secondary mb-4">
+        Ask three questions — one of each depth. {partner?.name} picks which one to answer and earns more for going deeper; the rest of your {cost}<TokenIcon /> comes back.
+      </p>
+
+      {loading && (
+        <div className="space-y-1.5 mb-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-9 rounded-[var(--radius-sm)] app-surface-secondary animate-pulse" />
+          ))}
+        </div>
+      )}
+      {error && <p className="text-[12px] app-text-meta mb-3">{error}</p>}
+
+      {/* One composer per tier, suggestions fill the matching field */}
+      <div className="space-y-4">
         {TIERS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTier(t)}
-            className={`rounded-[var(--radius)] p-2.5 text-center transition-all press-scale border ${
-              tier === t
-                ? 'app-accent-light border-[var(--accent)]'
-                : 'app-surface-secondary border-transparent hover:border-[var(--border)]'
-            }`}
-          >
-            <div className="text-lg mb-0.5">{TIER_EMOJI[t]}</div>
-            <div className="text-[12px] font-semibold app-text-primary">{TIER_LABEL[t]}</div>
-            <div className="text-[10px] app-text-meta">{TIER_COST[t]}<TokenIcon /></div>
-          </button>
+          <div key={t} className="rounded-[var(--radius)] app-surface-secondary p-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[12px] font-semibold app-text-primary">
+                {TIER_EMOJI[t]} {TIER_LABEL[t]}
+              </span>
+              <span className="text-[10px] app-text-meta">pays {TIER_COST[t]}<TokenIcon /></span>
+            </div>
+            <p className="text-[10px] app-text-meta mb-2">{TIER_HINT[t]}</p>
+            {!loading && (suggestions?.[t] || []).length > 0 && (
+              <div className="space-y-1 mb-2">
+                {(suggestions?.[t] || []).map((s, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setTexts((prev) => ({ ...prev, [t]: s }))}
+                    className={`w-full text-left text-[12px] px-2.5 py-1.5 rounded-[var(--radius-sm)] transition-all press-scale ${
+                      texts[t] === s ? 'app-accent-light app-text-primary' : 'app-surface-tertiary app-text-secondary hover:app-text-primary'
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <textarea
+              rows={2}
+              value={texts[t]}
+              onChange={(e) => setTexts((prev) => ({ ...prev, [t]: e.target.value }))}
+              placeholder={`Your ${TIER_LABEL[t].toLowerCase()} question…`}
+              className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
+            />
+          </div>
         ))}
       </div>
-      <p className="text-[11px] app-text-meta mb-4 -mt-2">{TIER_HINT[tier]}</p>
-
-      {/* Suggestions */}
-      <div className="mb-4">
-        <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-2">
-          Suggested for {partner?.name}
-        </div>
-        {loading ? (
-          <div className="space-y-1.5">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-9 rounded-[var(--radius-sm)] app-surface-secondary animate-pulse" />
-            ))}
-          </div>
-        ) : error ? (
-          <p className="text-[12px] app-text-meta">{error}</p>
-        ) : (
-          <div className="space-y-1.5">
-            {tierSuggestions.map((s, i) => (
-              <button
-                key={i}
-                onClick={() => setText(s)}
-                className={`w-full text-left text-[13px] px-3 py-2 rounded-[var(--radius-sm)] transition-all press-scale ${
-                  text === s ? 'app-accent-light app-text-primary' : 'app-surface-secondary app-text-secondary hover:app-text-primary'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-            {tierSuggestions.length === 0 && (
-              <p className="text-[12px] app-text-meta">No suggestions — write your own below.</p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Compose */}
-      <textarea
-        rows={2}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={`Ask ${partner?.name} for something…`}
-        className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
-      />
 
       {/* Optional capsule reward */}
       {!attachCapsule ? (
@@ -412,7 +426,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
       <div className="flex items-center justify-between mt-3">
         <span className="text-[11px] app-text-meta">
           {canAfford
-            ? <>Costs {cost}<TokenIcon /> — {partner?.name} earns {cost}<TokenIcon /> for doing it</>
+            ? <>Costs {cost}<TokenIcon /> — you get back what they don't earn</>
             : <>You need {cost}<TokenIcon /> but have {balance}<TokenIcon /></>}
         </span>
         <button
@@ -420,7 +434,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
           disabled={!ready}
           className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg app-shadow-sm press-scale disabled:opacity-40 disabled:pointer-events-none"
         >
-          Send ask (−{cost}<TokenIcon />)
+          Send 3 questions (−{cost}<TokenIcon />)
         </button>
       </div>
     </div>
@@ -443,13 +457,29 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
       {items.map((ex) => (
         <div key={ex.id} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
           <div className="flex items-start justify-between gap-2 mb-1.5">
-            <TierBadge tier={ex.tier} />
+            {ex.tier
+              ? <TierBadge tier={ex.tier} />
+              : <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full app-surface-tertiary app-text-secondary">3 questions sent</span>}
             <span className="text-[10px] app-text-meta flex-shrink-0">{timeAgo(ex.createdAt)}</span>
           </div>
-          <p className="text-[14px] app-text-primary leading-relaxed">{ex.content}</p>
+
+          {/* Bundle: show all three until they pick; then only the chosen one */}
+          {ex.options && !ex.tier ? (
+            <div className="space-y-1.5">
+              {TIERS.map((t) => (
+                <p key={t} className="text-[13px] app-text-secondary leading-relaxed">
+                  <span className="font-medium app-text-primary">{TIER_EMOJI[t]}</span> {ex.options[t]}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[14px] app-text-primary leading-relaxed">{ex.content}</p>
+          )}
 
           {ex.status === 'pending' && (
-            <p className="text-[11px] app-text-meta mt-2">Waiting for {partnerName} to accept, counter, or decline…</p>
+            <p className="text-[11px] app-text-meta mt-2">
+              {ex.options ? `Waiting for ${partnerName} to pick a question to answer…` : `Waiting for ${partnerName} to accept, counter, or decline…`}
+            </p>
           )}
 
           {ex.status === 'countered' && ex.counter && (
