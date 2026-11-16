@@ -33,19 +33,33 @@ public class MainActivity extends BridgeActivity {
     }
 
     // Home press during a call floats the call into picture-in-picture
-    // instead of suspending it (Messenger-style).
+    // instead of suspending it (Messenger-style). Portrait aspect, matching
+    // the call UI — without it the window follows the screen and squishes
+    // both cameras into a landscape strip.
     @Override
     public void onUserLeaveHint() {
         super.onUserLeaveHint();
         if (CallServicePlugin.callActive
             && android.os.Build.VERSION.SDK_INT >= 26) {
             try {
-                enterPictureInPictureMode();
+                android.app.PictureInPictureParams params =
+                    new android.app.PictureInPictureParams.Builder()
+                        .setAspectRatio(new android.util.Rational(9, 16))
+                        .build();
+                enterPictureInPictureMode(params);
             } catch (IllegalStateException e) {
                 // Device/emulator without PiP support — the foreground
                 // service keeps the call alive regardless.
             }
         }
+    }
+
+    // The WebView shows a pared-down partner-only view while floating.
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
+                                              android.content.res.Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        CallServicePlugin.setPipMode(isInPictureInPictureMode);
     }
 
     @Override

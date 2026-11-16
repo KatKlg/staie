@@ -29,6 +29,7 @@ export const useCallStore = create((set) => ({
   cameraEnhanced: false, // soft-light canvas pipeline active
   screenSharing: false,
   minimized: false, // call collapsed to a floating pill; app stays navigable
+  pipMode: false, // Android picture-in-picture window is showing the call
 
   setCall: (patch) => set(patch),
 
@@ -53,6 +54,7 @@ export const useCallStore = create((set) => ({
     cameraEnhanced: false,
     screenSharing: false,
     minimized: false,
+    pipMode: false,
     // Deliberately kept across calls: remoteVolume, remoteMuted,
     // cameraDeviceId, micDeviceId, missedCalls.
   }),

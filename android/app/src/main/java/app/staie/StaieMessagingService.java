@@ -41,7 +41,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_MESSAGES = "staie_messages_v2";
     private static final String CHANNEL_EXCHANGE = "staie_exchange_v2";
     private static final String CHANNEL_CAPSULES = "staie_capsules_v2";
-    private static final String CHANNEL_CALLS = "staie_calls";
+    private static final String CHANNEL_CALLS = "staie_calls_v2"; // v2: long ringtone sound (channels freeze after creation)
     private static final String CHANNEL_REMINDERS = "staie_reminders";
     private static final String CHANNEL_SYSTEM = "staie_system";
     private static final int ACCENT = 0xFF9A7EF4;
@@ -284,9 +284,28 @@ public class StaieMessagingService extends FirebaseMessagingService {
         manager.createNotificationChannel(channel(CHANNEL_MESSAGES, "Messages", "New messages", NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(channel(CHANNEL_EXCHANGE, "The Exchange", "New asks and completions", NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(channel(CHANNEL_CAPSULES, "Time Capsules", "Sealed time capsules", NotificationManager.IMPORTANCE_HIGH));
-        manager.createNotificationChannel(channel(CHANNEL_CALLS, "Calls", "Incoming voice and video calls", NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(callsChannel());
         manager.createNotificationChannel(channel(CHANNEL_REMINDERS, "Reminders", "Gentle nudges about unanswered moments", NotificationManager.IMPORTANCE_DEFAULT));
         manager.createNotificationChannel(channel(CHANNEL_SYSTEM, "System", "Account and pairing events", NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    // Incoming calls ring like a call: long ringtone on the ringtone audio
+    // stream, not a one-blip notification sound.
+    private NotificationChannel callsChannel() {
+        if (Build.VERSION.SDK_INT < 26) return null;
+        NotificationChannel channel = new NotificationChannel(
+            CHANNEL_CALLS, "Calls", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("Incoming voice and video calls");
+        channel.enableVibration(true);
+        channel.enableLights(true);
+        channel.setLightColor(ACCENT);
+        channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        channel.setSound(
+            android.net.Uri.parse("android.resource://" + getPackageName() + "/raw/staie_ringtone"),
+            new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .build());
+        return channel;
     }
 
     private static NotificationChannel channel(String id, String name, String description, int importance) {

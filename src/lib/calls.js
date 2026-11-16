@@ -202,6 +202,7 @@ function finish(reason, error = null) {
     cameraEnhanced: false,
     screenSharing: false,
     minimized: false,
+    pipMode: false,
   })
   finishing = false
 }
@@ -825,23 +826,36 @@ async function stopScreenShare() {
   useCallStore.getState().setCall({ screenSharing: false })
 }
 
-// ---- Capture a call moment into the shared Photos space ----
-// Draws the current remote video frame and saves it as an image turn. The
-// call keeps running; the photo appears in Photos like any shared picture.
-export async function captureCallPhoto() {
+// ---- Take a photo together ----
+// Composites the partner's frame and my frame side by side (mine mirrored,
+// selfie-style) and saves it to the shared Photos space. The call keeps
+// running; the photo appears in Photos like any shared picture.
+export async function captureTogetherPhoto() {
   const store = useCallStore.getState()
   if (store.phase !== 'active' || store.callType !== 'video') return false
-  const video = document.querySelector('video[data-call-remote]')
-  if (!video || !video.videoWidth) return false
+  const remote = document.querySelector('video[data-call-remote]')
+  const local = document.querySelector('video[data-call-local]')
+  if (!remote?.videoWidth || !local?.videoWidth) return false
 
+  // Both halves normalized to one height; output is their widths side by side.
+  const h = Math.max(remote.videoHeight, local.videoHeight)
+  const rw = Math.round(remote.videoWidth * (h / remote.videoHeight))
+  const lw = Math.round(local.videoWidth * (h / local.videoHeight))
   const canvas = document.createElement('canvas')
-  canvas.width = video.videoWidth
-  canvas.height = video.videoHeight
-  canvas.getContext('2d').drawImage(video, 0, 0)
+  canvas.width = rw + lw
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(remote, 0, 0, rw, h)
+  ctx.save()
+  ctx.translate(rw + lw, 0)
+  ctx.scale(-1, 1) // mirror my half, like a selfie
+  ctx.drawImage(local, rw, 0, lw, h)
+  ctx.restore()
+
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
   if (!blob) return false
 
-  const file = new File([blob], `call-moment-${Date.now()}.jpg`, { type: 'image/jpeg' })
+  const file = new File([blob], `us-${Date.now()}.jpg`, { type: 'image/jpeg' })
   const bridge = useBridgeStore.getState()
   const { user, status } = useAuthStore.getState()
 
@@ -1090,3 +1104,14 @@ useCallStore.subscribe(async (state, prev) => {
   if (prev.phase === 'active') stopOngoingCallUi()
   if (prev.phase === 'incoming' || prev.phase === 'outgoing') clearDeliveredCallPushes()
 })
+
+// PiP transitions swap the overlay to a partner-only view (see CallOverlay).
+;(async () => {
+  try {
+    const { Capacitor, registerPlugin } = await import('@capacitor/core')
+    if (Capacitor.getPlatform() !== 'android') return
+    registerPlugin('CallService').addListener('pipMode', ({ active }) => {
+      useCallStore.getState().setCall({ pipMode: !!active })
+    })
+  } catch { /* plugin absent */ }
+})()

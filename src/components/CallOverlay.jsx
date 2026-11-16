@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { useCallStore } from '../stores/useCallStore'
 import {
-  captureCallPhoto,
+  captureTogetherPhoto,
   endCall,
   flipCamera,
   listMediaDevices,
@@ -38,7 +38,7 @@ const ENDED_LABELS = {
 // Attaches a MediaStream to a media element; speaker preference is applied
 // through setSinkId where the platform supports output selection. `volume`
 // (0..1) drives the partner's playback level, Discord-style.
-function MediaEl({ stream, speakerOn, video, className, muted = false, volume, dataCallRemote = false }) {
+function MediaEl({ stream, speakerOn, video, className, muted = false, volume, dataCallRemote = false, dataCallLocal = false }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -68,6 +68,7 @@ function MediaEl({ stream, speakerOn, video, className, muted = false, volume, d
         muted={muted}
         className={className}
         {...(dataCallRemote ? { 'data-call-remote': 'true' } : {})}
+        {...(dataCallLocal ? { 'data-call-local': 'true' } : {})}
       />
     )
   }
@@ -295,25 +296,50 @@ function EnhanceButton() {
   )
 }
 
-function ScreenshotButton({ onSaved }) {
-  const [busy, setBusy] = useState(false)
+function TogetherPhotoButton({ onStart }) {
   return (
-    <MiniButton
-      onClick={async () => {
-        if (busy) return
-        setBusy(true)
-        const ok = await captureCallPhoto().catch(() => false)
-        setBusy(false)
-        if (ok) onSaved()
-      }}
-      title="Save a moment to Photos"
-      active={busy}
-    >
+    <MiniButton onClick={onStart} title="Take a photo together">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
         <circle cx="12" cy="13" r="4"/>
       </svg>
     </MiniButton>
+  )
+}
+
+// Half partner / half me with a 3-2-1 countdown, then the composite shot.
+function TogetherPhotoView({ count, remoteStream, localStream, speakerOn, remoteMuted, remoteVolume }) {
+  return (
+    <div className="absolute inset-0 z-[25] flex bg-black">
+      <div className="w-1/2 h-full overflow-hidden">
+        {remoteStream && (
+          <MediaEl
+            stream={remoteStream}
+            speakerOn={speakerOn}
+            video
+            muted={remoteMuted}
+            volume={remoteVolume}
+            className="w-full h-full object-cover"
+          />
+        )}
+      </div>
+      <div className="w-1/2 h-full overflow-hidden border-l border-white/20">
+        {localStream && (
+          <MediaEl
+            stream={localStream}
+            speakerOn={speakerOn}
+            video
+            muted
+            className="w-full h-full object-cover -scale-x-100"
+          />
+        )}
+      </div>
+      {count > 0 && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+          <span className="text-8xl font-display text-white drop-shadow-lg">{count}</span>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -412,12 +438,32 @@ export default function CallOverlay() {
   const {
     phase, callType, remoteName, localStream, remoteStream,
     muted, cameraOff, speakerOn, startedAt, endReason, error,
-    remoteVolume, remoteMuted, connectionQuality, minimized,
+    remoteVolume, remoteMuted, connectionQuality, minimized, pipMode,
   } = useCallStore()
 
   const [now, setNow] = useState(Date.now())
   const [savedChip, setSavedChip] = useState(false)
   const [chromeVisible, setChromeVisible] = useState(true)
+  const [photoCount, setPhotoCount] = useState(null) // 3,2,1 countdown → shoot
+
+  // Countdown ticks, then the composite capture fires.
+  useEffect(() => {
+    if (photoCount == null) return
+    if (photoCount === 0) {
+      setPhotoCount(null)
+      captureTogetherPhoto()
+        .then((ok) => {
+          if (ok) {
+            setSavedChip(true)
+            setTimeout(() => setSavedChip(false), 2200)
+          }
+        })
+        .catch(() => {})
+      return
+    }
+    const timer = setTimeout(() => setPhotoCount((c) => c - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [photoCount])
 
   const isVideo = callType === 'video'
 
@@ -454,6 +500,21 @@ export default function CallOverlay() {
   if (phase === 'idle' || phase === 'incoming') return null
 
   const initial = (remoteName || '?').charAt(0).toUpperCase()
+
+  // PiP window: partner only, full-bleed — no self preview, no chrome (the
+  // system draws its own close/expand controls on tap).
+  if (pipMode && isVideo && phase === 'active' && remoteStream) {
+    return (
+      <MediaEl
+        stream={remoteStream}
+        speakerOn={speakerOn}
+        video
+        muted={remoteMuted}
+        volume={remoteVolume}
+        className="fixed inset-0 w-full h-full object-cover bg-black"
+      />
+    )
+  }
 
   // Minimized: floating pill keeps the call alive (audio element must stay
   // mounted!) while the user navigates the app. Tap to expand again.
@@ -556,7 +617,7 @@ export default function CallOverlay() {
       {/* Local PiP during video calls */}
       {isVideo && localStream && (
         <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 w-28 sm:w-36 aspect-[3/4] rounded-[var(--radius)] overflow-hidden glass-card app-shadow-lg">
-          <MediaEl stream={localStream} speakerOn={speakerOn} video muted className="w-full h-full object-cover" />
+          <MediaEl stream={localStream} speakerOn={speakerOn} video muted dataCallLocal className="w-full h-full object-cover" />
           {cameraOff && (
             <div className="absolute inset-0 flex items-center justify-center app-surface-glass-strong">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-secondary">
@@ -584,10 +645,7 @@ export default function CallOverlay() {
               <VolumeControl />
               <DeviceSettings />
               {isVideo && <EnhanceButton />}
-              {isVideo && <ScreenshotButton onSaved={() => {
-                setSavedChip(true)
-                setTimeout(() => setSavedChip(false), 2200)
-              }} />}
+              {isVideo && <TogetherPhotoButton onStart={() => setPhotoCount(3)} />}
               {isVideo && <ScreenShareButton />}
               <ActivitiesButton />
             </>
@@ -600,6 +658,18 @@ export default function CallOverlay() {
         <div className="absolute top-[calc(env(safe-area-inset-top)+3.5rem)] left-1/2 -translate-x-1/2 z-30 glass-card rounded-full px-4 py-2 text-[12px] font-medium app-text-primary app-shadow-lg float-up">
           Saved to Photos 💜
         </div>
+      )}
+
+      {/* Photo-together split view with countdown */}
+      {photoCount != null && isVideo && phase === 'active' && (
+        <TogetherPhotoView
+          count={photoCount}
+          remoteStream={remoteStream}
+          localStream={localStream}
+          speakerOn={speakerOn}
+          remoteMuted={remoteMuted}
+          remoteVolume={remoteVolume}
+        />
       )}
 
       <FloatingReactions />

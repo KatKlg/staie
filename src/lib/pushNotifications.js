@@ -18,7 +18,7 @@ export const PUSH_CHANNELS = {
   message: { id: 'staie_messages_v2', name: 'Messages', description: 'New messages' },
   exchange: { id: 'staie_exchange_v2', name: 'The Exchange', description: 'New asks and completions' },
   capsule: { id: 'staie_capsules_v2', name: 'Time Capsules', description: 'Sealed time capsules' },
-  call: { id: 'staie_calls', name: 'Calls', description: 'Incoming voice and video calls', importance: 5, vibration: true },
+  call: { id: 'staie_calls_v2', name: 'Calls', description: 'Incoming voice and video calls', importance: 5, vibration: true, sound: 'staie_ringtone' },
   reminder: { id: 'staie_reminders', name: 'Reminders', description: 'Gentle nudges about unanswered moments', importance: 4 },
   system: { id: 'staie_system', name: 'System', description: 'Account and pairing events', importance: 3 },
 }
@@ -44,6 +44,7 @@ export async function setupPushNotifications(uid) {
         vibration: channel.vibration ?? true,
         lights: true,
         lightColor: '#9A7EF4',
+        ...(channel.sound ? { sound: channel.sound } : {}),
       })
     }
 
