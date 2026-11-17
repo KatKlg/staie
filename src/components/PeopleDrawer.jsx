@@ -128,7 +128,7 @@ export default function PeopleDrawer({ onClose }) {
 
         <div className="flex-shrink-0 border-t border-[var(--border)] px-5 py-4">
           <div className="text-[11px] app-text-meta mb-2 truncate">
-            {authStatus === 'demo' ? 'Demo mode — no account' : `Signed in as ${user?.email || ''}`}
+            {authStatus === 'demo' ? 'Demo mode · no account' : `Signed in as ${user?.email || ''}`}
           </div>
           <VersionBadge />
           <button

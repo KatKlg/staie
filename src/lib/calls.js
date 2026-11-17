@@ -199,7 +199,7 @@ function finish(reason, error = null) {
     callRole: null,
     reactions: [],
     game: null,
-    cameraEnhanced: false,
+    cameraFilter: null,
     screenSharing: false,
     minimized: false,
     pipMode: false,
@@ -688,50 +688,64 @@ function stopQualityStats() {
   if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null }
 }
 
-// ---- Soft camera enhance ("good light") ----
+// ---- Camera filters ----
 // The raw camera track draws through a canvas filter and the canvas stream
 // is what the peer receives; the raw track stays alive inside the pipeline
-// so disable/flip can restore or re-source it.
+// so disable/flip can restore or re-source it. Filters are CSS filter
+// strings applied per frame, so switching presets is instant mid-call.
 
 let enhancer = null // { sourceStream, canvasTrack, stop() }
+let activeFilterCss = null
 
-// Noticeable "good light + soft skin", not a beauty filter — a mild blur
-// does the smoothing, warm brightness does the flattering.
-const ENHANCE_FILTER = 'brightness(1.14) saturate(1.28) contrast(1.08) blur(0.8px)'
+export const CAMERA_FILTERS = {
+  soft: { label: 'Soft', filter: 'brightness(1.12) saturate(1.22) contrast(1.06) blur(0.8px)' },
+  warm: { label: 'Warm', filter: 'brightness(1.1) saturate(1.3) sepia(0.28) contrast(1.02)' },
+  cool: { label: 'Cool', filter: 'brightness(1.06) saturate(1.08) hue-rotate(-18deg) contrast(1.05)' },
+  vivid: { label: 'Vivid', filter: 'saturate(1.65) contrast(1.16) brightness(1.04)' },
+  mono: { label: 'Mono', filter: 'grayscale(1) contrast(1.14) brightness(1.05)' },
+}
 
-export async function toggleEnhance() {
+export async function setCameraFilter(key) {
   const store = useCallStore.getState()
   if (store.callType !== 'video' || !store.localStream) return
-  if (store.cameraEnhanced) {
+  const css = key ? CAMERA_FILTERS[key]?.filter ?? null : null
+  activeFilterCss = css
+  if (css && !enhancer) {
+    const ok = await enableEnhance()
+    if (!ok) {
+      activeFilterCss = null
+      useCallStore.getState().setCall({ cameraFilter: null })
+      return
+    }
+  } else if (!css && enhancer) {
     await disableEnhance()
-  } else {
-    await enableEnhance()
   }
+  useCallStore.getState().setCall({ cameraFilter: css ? key : null })
 }
 
 async function enableEnhance() {
   const store = useCallStore.getState()
   const raw = store.localStream?.getVideoTracks()[0]
-  if (!raw || enhancer) return
+  if (!raw || enhancer) return false
 
   const sourceStream = new MediaStream([raw])
   const video = document.createElement('video')
   video.muted = true
   video.playsInline = true
   video.srcObject = sourceStream
-  try { await video.play() } catch { return }
+  try { await video.play() } catch { return false }
 
   const settings = raw.getSettings?.() || {}
   const canvas = document.createElement('canvas')
   canvas.width = settings.width || 1280
   canvas.height = settings.height || 720
   const ctx = canvas.getContext('2d')
-  if (!ctx || typeof ctx.filter !== 'string') return // no filter support — skip
+  if (!ctx || typeof ctx.filter !== 'string') return false // no filter support
 
   let running = true
   const draw = () => {
     if (!running) return
-    ctx.filter = ENHANCE_FILTER
+    ctx.filter = activeFilterCss || 'none'
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
     requestAnimationFrame(draw)
   }
@@ -750,7 +764,7 @@ async function enableEnhance() {
   }
   // keepOld: the raw track belongs to the pipeline now — don't stop it.
   await replaceLocalTrack('video', canvasTrack, { keepOld: true })
-  useCallStore.getState().setCall({ cameraEnhanced: true })
+  return true
 }
 
 async function disableEnhance() {
@@ -764,7 +778,7 @@ async function disableEnhance() {
   } else {
     pipeline.stop(true)
   }
-  useCallStore.getState().setCall({ cameraEnhanced: false })
+  useCallStore.getState().setCall({ cameraFilter: null })
 }
 
 function stopEnhancePipeline() {

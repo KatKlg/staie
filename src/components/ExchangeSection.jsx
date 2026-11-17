@@ -7,7 +7,6 @@ import {
   TIER_COST,
   TIER_LABEL,
   TIER_EMOJI,
-  TIER_HINT,
   DECLINE_COST,
   ASK_COST,
   currentWeekKey,
@@ -100,7 +99,7 @@ export default function ExchangeSection() {
         </div>
         <div
           className="inline-flex items-center gap-1 text-[12px] font-medium px-2.5 py-1 rounded-full app-surface-secondary border border-[var(--border)] app-text-primary"
-          title="Your diamonds — earn by doing asks; refills to 3 every week"
+          title="Your diamonds. Earn by doing asks; refills to 3 every week"
         >
           <TokenIcon size={26} /> {balance}
         </div>
@@ -164,7 +163,7 @@ function InboxTab({ items, partnerName }) {
   if (items.length === 0) {
     return (
       <p className="text-[13px] app-text-secondary text-center py-6">
-        Nothing waiting for you. When {partnerName} asks you for something, it shows up here — and pays diamonds when you do it.
+        Nothing waiting for you. When {partnerName} asks you for something, it shows up here, and pays diamonds when you do it.
       </p>
     )
   }
@@ -176,7 +175,7 @@ function InboxTab({ items, partnerName }) {
           <div className="flex items-start justify-between gap-2 mb-1.5">
             {ex.tier
               ? <TierBadge tier={ex.tier} />
-              : <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full app-surface-tertiary app-text-secondary">3 questions — pick one</span>}
+              : <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full app-surface-tertiary app-text-secondary">3 questions · pick one</span>}
             <span className="text-[10px] app-text-meta flex-shrink-0">{timeAgo(ex.createdAt)}</span>
           </div>
 
@@ -196,7 +195,7 @@ function InboxTab({ items, partnerName }) {
                   <p className="text-[13px] app-text-secondary leading-relaxed">{ex.options[t]}</p>
                 </button>
               ))}
-              <p className="text-[10px] app-text-meta">Answer one — the deeper you go, the more it pays.</p>
+              <p className="text-[10px] app-text-meta">Answer one. The deeper you go, the more it pays.</p>
             </div>
           )}
 
@@ -224,7 +223,7 @@ function InboxTab({ items, partnerName }) {
                   freeDecline
                     ? 'Your first decline each week is free'
                     : balance < DECLINE_COST
-                      ? `Declining costs ${DECLINE_COST} diamond — you don't have enough`
+                      ? `Declining costs ${DECLINE_COST} diamond, you don't have enough`
                       : `Declining costs ${DECLINE_COST} diamond`
                 }
                 className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-secondary hover:app-danger press-scale disabled:opacity-40 disabled:pointer-events-none"
@@ -247,7 +246,7 @@ function InboxTab({ items, partnerName }) {
 
           {ex.status === 'accepted' && replyFor !== ex.id && (
             <div>
-              <span className="text-[11px] font-medium app-text-ai">Accepted — your turn</span>
+              <span className="text-[11px] font-medium app-text-ai">Accepted · your turn</span>
               <div className="mt-2">
                 <button onClick={() => setReplyFor(ex.id)} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale app-shadow-sm">
                   Mark done (+{ex.cost}<TokenIcon />)
@@ -263,7 +262,7 @@ function InboxTab({ items, partnerName }) {
                 rows={2}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Your reply — a sentence, a photo note, whatever fulfills the ask…"
+                placeholder="Your reply: a sentence, a photo note, whatever fulfills the ask…"
                 className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
               />
               <div className="flex gap-2 mt-2">
@@ -304,7 +303,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
       setLoading(true)
       fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions })
         .then((result) => setSuggestions(result))
-        .catch(() => setError("Couldn't load suggestions — you can still write your own."))
+        .catch(() => setError("Couldn't load suggestions. You can still write your own."))
         .finally(() => setLoading(false))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,10 +328,27 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
     setAttachCapsule(false)
   }
 
+  // Fresh suggestions for one tier; current ones are passed along so the
+  // generator doesn't repeat itself.
+  const [redrawingTier, setRedrawingTier] = useState(null)
+  const redrawTier = async (tier) => {
+    if (redrawingTier) return
+    setRedrawingTier(tier)
+    try {
+      const result = await fetchExchangeSuggestions({
+        participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions: suggestions,
+      })
+      if (result?.[tier]?.length) {
+        setSuggestions({ ...suggestions, [tier]: result[tier], fetchedAt: Date.now() })
+      }
+    } catch { /* keep the current suggestions */ }
+    setRedrawingTier(null)
+  }
+
   return (
     <div>
       <p className="text-[12px] app-text-secondary mb-4">
-        Ask three questions — one of each depth. {partner?.name} picks which one to answer and earns more for going deeper. Asking costs 1<TokenIcon /> no matter what.
+        Ask three questions, one of each depth. {partner?.name} picks which one to answer and earns more for going deeper. Asking costs 1<TokenIcon /> no matter what.
       </p>
 
       {loading && (
@@ -352,9 +368,18 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
               <span className="text-[12px] font-semibold app-text-primary">
                 {TIER_EMOJI[t]} {TIER_LABEL[t]}
               </span>
-              <span className="text-[10px] app-text-meta">pays {TIER_COST[t]}<TokenIcon /></span>
+              <span className="flex items-center gap-2">
+                <button
+                  onClick={() => redrawTier(t)}
+                  disabled={redrawingTier !== null}
+                  title="Draw different suggestions"
+                  className="text-[12px] app-text-meta hover:app-text-primary transition-colors press-scale disabled:opacity-40"
+                >
+                  {redrawingTier === t ? '…' : '↻'}
+                </button>
+                <span className="text-[10px] app-text-meta">pays {TIER_COST[t]}<TokenIcon /></span>
+              </span>
             </div>
-            <p className="text-[10px] app-text-meta mb-2">{TIER_HINT[t]}</p>
             {!loading && (suggestions?.[t] || []).length > 0 && (
               <div className="space-y-1 mb-2">
                 {(suggestions?.[t] || []).map((s, i) => (
@@ -420,14 +445,14 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
             placeholder={KIND_META[capsuleKind].placeholder}
             className="w-full text-[13px] app-text-primary app-surface-tertiary rounded-[var(--radius-sm)] px-3 py-2.5 outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none placeholder:app-text-meta"
           />
-          <p className="text-[11px] app-text-meta">Sealed now — opens for {partner?.name} the moment they complete this ask.</p>
+          <p className="text-[11px] app-text-meta">Sealed now. Opens for {partner?.name} the moment they complete this ask.</p>
         </div>
       )}
 
       <div className="flex items-center justify-between mt-3">
         <span className="text-[11px] app-text-meta">
           {canAfford
-            ? <>Costs {cost}<TokenIcon /> — they earn up to {TIER_COST.deep}<TokenIcon /> for going deep</>
+            ? <>Costs {cost}<TokenIcon /> · they earn up to {TIER_COST.deep}<TokenIcon /> for going deep</>
             : <>You need {cost}<TokenIcon /> but have {balance}<TokenIcon /></>}
         </span>
         <button
@@ -502,7 +527,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
           )}
 
           {ex.status === 'accepted' && (
-            <p className="text-[11px] font-medium app-text-ai mt-2">{partnerName} accepted — they'll deliver soon.</p>
+            <p className="text-[11px] font-medium app-text-ai mt-2">{partnerName} accepted. They'll deliver soon.</p>
           )}
 
           {ex.status === 'completed' && (
@@ -513,11 +538,11 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
           )}
 
           {ex.status === 'declined' && (
-            <p className="text-[11px] app-text-meta mt-2">Declined — your {ex.price ?? ex.cost}<TokenIcon /> was refunded.</p>
+            <p className="text-[11px] app-text-meta mt-2">Declined. Your {ex.price ?? ex.cost}<TokenIcon /> was refunded.</p>
           )}
 
           {ex.status === 'cancelled' && (
-            <p className="text-[11px] app-text-meta mt-2">Cancelled — your {ex.price ?? ex.cost}<TokenIcon /> was refunded.</p>
+            <p className="text-[11px] app-text-meta mt-2">Cancelled. Your {ex.price ?? ex.cost}<TokenIcon /> was refunded.</p>
           )}
         </div>
       ))}

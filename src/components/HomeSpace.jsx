@@ -288,7 +288,7 @@ export default function HomeSpace() {
         {/* Partner hint for solo accounts */}
         {!partner && (
           <p className="text-center text-[12px] app-text-meta">
-            This is where the two of you will play — invite your partner to unlock it fully.
+            This is where the two of you will play. Invite your partner to unlock it fully.
           </p>
         )}
 

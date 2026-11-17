@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { useCallStore } from '../stores/useCallStore'
 import {
+  CAMERA_FILTERS,
   captureTogetherPhoto,
   endCall,
   flipCamera,
   listMediaDevices,
+  setCameraFilter,
   setRemoteVolume,
   switchCamera,
   switchMic,
   toggleCamera,
-  toggleEnhance,
   toggleMute,
   toggleRemoteMuted,
   toggleScreenShare,
@@ -284,15 +285,46 @@ function ReactionRow() {
   )
 }
 
-function EnhanceButton() {
-  const cameraEnhanced = useCallStore((s) => s.cameraEnhanced)
+function FilterButton() {
+  const cameraFilter = useCallStore((s) => s.cameraFilter)
+  const [open, setOpen] = useState(false)
+
+  const pick = (key) => {
+    setCameraFilter(key)
+    setOpen(false)
+  }
+
   return (
-    <MiniButton onClick={toggleEnhance} title={cameraEnhanced ? 'Enhance on' : 'Enhance camera'} active={cameraEnhanced}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
-        <path d="M19 15l.9 2.1L22 16l-2.1.9L19 19l-.9-2.1L16 16l2.1-.9z"/>
-      </svg>
-    </MiniButton>
+    <div className="relative">
+      <MiniButton onClick={() => setOpen((v) => !v)} title="Camera filters" active={!!cameraFilter || open}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+          <path d="M19 15l.9 2.1L22 16l-2.1.9L19 19l-.9-2.1L16 16l2.1-.9z"/>
+        </svg>
+      </MiniButton>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full mt-2 z-50 glass-card rounded-full px-2 py-1.5 app-shadow-xl float-up flex gap-1">
+            <button
+              onClick={() => pick(null)}
+              className={`px-2.5 py-1.5 rounded-full text-[11px] font-medium transition-all press-scale ${!cameraFilter ? 'app-accent-bg' : 'app-text-secondary'}`}
+            >
+              Original
+            </button>
+            {Object.entries(CAMERA_FILTERS).map(([key, f]) => (
+              <button
+                key={key}
+                onClick={() => pick(key)}
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-medium transition-all press-scale ${cameraFilter === key ? 'app-accent-bg' : 'app-text-secondary'}`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -634,7 +666,7 @@ export default function CallOverlay() {
         <div className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex flex-wrap items-center gap-2 max-w-[60vw] ${chromeClass}`}>
           <MiniButton
             onClick={() => useCallStore.getState().setCall({ minimized: true })}
-            title="Minimize — keep talking while you navigate"
+            title="Minimize"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="6 9 12 15 18 9"/>
@@ -644,7 +676,7 @@ export default function CallOverlay() {
             <>
               <VolumeControl />
               <DeviceSettings />
-              {isVideo && <EnhanceButton />}
+              {isVideo && <FilterButton />}
               {isVideo && <TogetherPhotoButton onStart={() => setPhotoCount(3)} />}
               {isVideo && <ScreenShareButton />}
               <ActivitiesButton />
@@ -675,7 +707,7 @@ export default function CallOverlay() {
       <FloatingReactions />
       <GamePanel />
 
-      <div className={`relative h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6 ${chromeClass}`}>
+      <div className={`relative z-10 h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6 ${chromeClass}`}>
         {/* Name + status */}
         <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
           {!(isVideo && phase === 'active') && (
@@ -688,7 +720,7 @@ export default function CallOverlay() {
           </div>
           <div className={`mt-1 text-[12px] tabular-nums flex items-center ${isVideo && phase === 'active' ? 'text-white/80' : 'app-text-meta'}`}>
             {phase === 'outgoing'
-              ? `Calling — staie ${callType} call…`
+              ? `Ringing · staie ${callType} call…`
               : formatTimer(startedAt, now)}
             {phase === 'active' && <QualityBars quality={connectionQuality} light={isVideo} />}
           </div>

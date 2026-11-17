@@ -36,6 +36,35 @@ function withIds(cards) {
   }))
 }
 
+// Draws a fresh duo question on demand (the "draw another" button). Resets
+// answers on both sides since it syncs through meta/play like everything else.
+export async function drawDuoQuestion() {
+  const s = useBridgeStore.getState()
+  try {
+    const recentTexts = [s.play?.question?.text, ...(s.play?.deck || []).map((c) => c.text)].filter(Boolean)
+    const result = await callGemini('playGenerator', {
+      participants: s.participants.map((p) => p.name),
+      now: new Date().toISOString(),
+      spaces: s.spaces.map((sp) => ({ id: sp.id, name: sp.name, emoji: sp.emoji })),
+      recentTurns: [],
+      memoryFacts: (s.memoryFacts || []).map((f) => ({ text: f.text, kind: f.kind, status: f.status, date: f.dateText || null })),
+      learnings: (s.learnings || []).map((l) => l.text).slice(0, 5),
+      previousDeck: recentTexts,
+    })
+    const text = typeof result.question === 'string' ? result.question.trim() : ''
+    if (!text || text === s.play?.question?.text) return false
+    useBridgeStore.getState().setPlayContent({
+      date: s.play?.date || localDateKey(),
+      question: { text, answers: {} },
+      deck: s.play?.deck || [],
+    })
+    return true
+  } catch (err) {
+    console.warn('[playGenerator] duo redraw failed', err)
+    return false
+  }
+}
+
 export async function ensureDailyPlay() {
   const s = useBridgeStore.getState()
   const today = localDateKey()

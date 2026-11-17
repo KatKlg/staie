@@ -88,7 +88,7 @@ export default function NotificationBell() {
             <div className="flex-1 min-h-0 overflow-y-auto app-scrollbar px-2 pb-2">
               {feed.length === 0 ? (
                 <p className="text-[12px] app-text-meta text-center py-6">
-                  Nothing yet — new messages, asks, and capsules show up here.
+                  Nothing yet. New messages, asks, and capsules show up here.
                 </p>
               ) : (
                 feed.map((item) => {

@@ -101,7 +101,7 @@ export default function LinkPartner() {
             </button>
           </div>
           <p className="mt-2 text-[11px] app-text-meta leading-snug">
-            Your username is <span className="font-medium app-text-secondary">@{profile?.username}</span> — share it so they can link you back.
+            Your username is <span className="font-medium app-text-secondary">@{profile?.username}</span>. Share it so they can link you back.
           </p>
         </>
       )}

@@ -83,7 +83,7 @@ export default function UpdatePrompt() {
               New staie version
             </h3>
             <p className="text-sm app-text-meta">
-              staie {nativeUpdate.version} is available. Downloads and installs right here — no browser, no old installers to clean up.
+              staie {nativeUpdate.version} is available. Downloads and installs right here. No browser, no old installers to clean up.
             </p>
             {nativeUpdate.message && (
               <p className="text-sm app-text-secondary">{nativeUpdate.message}</p>
@@ -107,7 +107,7 @@ export default function UpdatePrompt() {
           {status === 'ready' && (
             <div className="space-y-3">
               <p className="text-sm app-text-secondary">
-                Installer opened — tap <strong>Install</strong>. The first time, Android will ask you to allow updates from staie.
+                Installer opened. Tap <strong>Install</strong>. The first time, Android will ask you to allow updates from staie.
               </p>
               <div className="flex gap-2">
                 <button

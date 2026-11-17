@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { drawDuoQuestion } from '../lib/playGenerator'
 
+// The duo question: same card for both partners, answers stay sealed until
+// both are in, then both reveal. Either side can draw a new one anytime.
 export default function DailyQuestion() {
   const question = useBridgeStore((s) => s.play.question)
   const participants = useBridgeStore((s) => s.participants)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
   const answerDailyQuestion = useBridgeStore((s) => s.answerDailyQuestion)
   const [draft, setDraft] = useState('')
+  const [drawing, setDrawing] = useState(false)
 
   if (!question) return null
 
@@ -24,10 +28,27 @@ export default function DailyQuestion() {
     setDraft('')
   }
 
+  const redraw = async () => {
+    if (drawing) return
+    setDrawing(true)
+    await drawDuoQuestion()
+    setDrawing(false)
+  }
+
   return (
     <div className={`rounded-[var(--radius-lg)] glass-card ${bothAnswered ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-2 text-center">
-        Question of the day
+      <div className="flex items-center justify-center gap-2 mb-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider app-text-meta">
+          Question for both
+        </span>
+        <button
+          onClick={redraw}
+          disabled={drawing}
+          title="Draw a different question"
+          className="text-[13px] app-text-meta hover:app-text-primary transition-colors press-scale disabled:opacity-40"
+        >
+          {drawing ? '…' : '↻'}
+        </button>
       </div>
       <div className={`text-center leading-snug ${bothAnswered ? 'text-[14px] app-text-secondary mb-3' : 'font-display text-[18px] sm:text-[20px] app-text-primary mb-4'}`}>
         {question.text}
@@ -51,10 +72,8 @@ export default function DailyQuestion() {
           <div className="flex items-center justify-between gap-3">
             <span className="text-[11px] app-text-meta">
               {partnerAnswer
-                ? `🔒 ${partner?.name} already answered — answer to reveal`
-                : partner
-                  ? 'Answers stay hidden until you both answer'
-                  : 'Invite your partner to unlock duo questions'}
+                ? `🔒 ${partner?.name} answered`
+                : !partner && 'Invite your partner to unlock duo questions'}
             </span>
             <button
               onClick={submit}
@@ -67,7 +86,7 @@ export default function DailyQuestion() {
         </div>
       ) : myAnswer && partner && !partnerAnswer ? (
         <div className="text-center text-[13px] app-text-meta py-1">
-          🔒 Your answer is in — waiting for {partner.name}
+          🔒 Waiting for {partner.name}
         </div>
       ) : (
         <div className="flex flex-col gap-2">

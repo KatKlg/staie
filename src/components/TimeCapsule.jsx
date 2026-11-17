@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { TIERS, TIER_COST, TIER_LABEL, TIER_EMOJI, TIER_HINT } from '../lib/exchangeEngine'
+import { TIERS, TIER_COST, TIER_LABEL, TIER_EMOJI, ASK_COST } from '../lib/exchangeEngine'
 import { TokenIcon } from './ExchangeSection'
 import NotifBadge from './NotifBadge'
 
@@ -67,7 +67,7 @@ export default function TimeCapsule() {
   )
   const effectiveAskMode = eligibleAsks.length === 0 ? 'new' : askMode
   const balance = tokenBalances[currentUserId] || 0
-  const newAskCost = TIER_COST[newAskTier]
+  const newAskCost = ASK_COST
   const canAffordAsk = balance >= newAskCost
   const sealReady = Boolean(text.trim()) && (unlockType !== 'ask'
     || (effectiveAskMode === 'new' ? Boolean(newAskText.trim()) && canAffordAsk : Boolean(exchangeId)))
@@ -95,7 +95,7 @@ export default function TimeCapsule() {
       if (effectiveAskMode === 'new') {
         const ex = createExchange({ toId: partner.id, tier: newAskTier, content: newAskText })
         if (!ex) {
-          setSealError(`Not enough diamonds — that ask costs ${newAskCost}.`)
+          setSealError(`Not enough diamonds; that ask costs ${newAskCost}.`)
           return
         }
         linkedExchangeId = ex.id
@@ -249,7 +249,6 @@ export default function TimeCapsule() {
                         </button>
                       ))}
                     </div>
-                    <p className="text-[11px] app-text-meta -mt-1">{TIER_HINT[newAskTier]}</p>
                     <input
                       value={newAskText}
                       onChange={(e) => setNewAskText(e.target.value)}
@@ -258,7 +257,7 @@ export default function TimeCapsule() {
                     />
                     <p className="text-[11px] app-text-meta">
                       {canAffordAsk
-                        ? <>Costs {newAskCost}<TokenIcon /> — the capsule opens when {partner.name} completes it</>
+                        ? <>Costs {newAskCost}<TokenIcon />, they earn {TIER_COST[newAskTier]}<TokenIcon /> for completing it</>
                         : <>You need {newAskCost}<TokenIcon /> but have {balance}<TokenIcon /></>}
                     </p>
                   </>

@@ -13,7 +13,7 @@ export default function PatternsPanel() {
     <div className="space-y-3">
       {detectedPatterns.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[var(--border)] app-surface-secondary px-4 py-6 text-center text-[13px] app-text-secondary">
-          No strong patterns yet. Keep talking — the assistant notices loops over time.
+          No strong patterns yet. Keep talking. The assistant notices loops over time.
         </div>
       ) : (
         <div className="flex flex-col gap-2">

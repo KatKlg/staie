@@ -10,12 +10,6 @@ export const TIER_LABEL = { light: 'Light', medium: 'Medium', deep: 'Deep' }
 
 export const TIER_EMOJI = { light: '✨', medium: '📸', deep: '🌊' }
 
-export const TIER_HINT = {
-  light: 'One line or an emoji',
-  medium: 'A photo, song, or a few sentences',
-  deep: 'Real openness, still under 2 minutes',
-}
-
 // Cost for the recipient to decline an ask
 export const DECLINE_COST = 1
 

@@ -177,7 +177,7 @@ function getMockResponse(agentKey, payload) {
 
   if (agentKey === 'playGenerator') {
     return {
-      question: 'What made you laugh today — even a little?',
+      question: 'What made you laugh today, even a little?',
       deck: [
         { type: 'question', emoji: '🎲', text: 'What is your current unpopular opinion?' },
         { type: 'thisOrThat', emoji: '⚖️', text: 'Slow morning together or spontaneous night out?' },

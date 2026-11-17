@@ -12,7 +12,7 @@ export default function MeaningPanel({ turn }) {
         {['What they might be feeling', 'What they might need', 'What would help'].map((label) => (
           <div key={label} className="rounded-xl border border-[var(--border)] app-surface-secondary p-3">
             <div className="text-[11px] app-text-meta uppercase tracking-wide mb-1">{label}</div>
-            <div className="text-[14px] font-medium app-text-primary">—</div>
+            <div className="text-[14px] font-medium app-text-primary">·</div>
           </div>
         ))}
       </div>
@@ -163,7 +163,7 @@ function MeaningCard({ label, value, icon: Icon }) {
         <Icon width="13" height="13" className="app-text-meta" />
         <div className="text-[10px] app-text-meta uppercase tracking-wide">{label}</div>
       </div>
-      <div className="text-[14px] font-medium app-text-primary leading-snug">{value || '—'}</div>
+      <div className="text-[14px] font-medium app-text-primary leading-snug">{value || '·'}</div>
     </div>
   )
 }

@@ -25,7 +25,7 @@ export default function PromptDeck() {
   if (!deck || deck.length === 0) {
     return (
       <div className="text-center text-[13px] app-text-meta py-2">
-        That's all for today — fresh prompts tomorrow ✨
+        That's all for today. Fresh prompts tomorrow ✨
       </div>
     )
   }

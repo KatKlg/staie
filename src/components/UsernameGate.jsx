@@ -114,7 +114,7 @@ export default function UsernameGate() {
         </form>
 
         <p className="mt-3 text-[11px] app-text-meta text-center">
-          3–20 characters — lowercase letters, numbers, underscores.
+          3 to 20 characters. Lowercase letters, numbers, underscores.
         </p>
       </div>
     </div>

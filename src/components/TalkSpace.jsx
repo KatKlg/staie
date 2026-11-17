@@ -144,7 +144,7 @@ export default function TalkSpace({ hideComposer = false }) {
     const payload = createTurnBase({
       kind: 'voice',
       text: transcript || '[Voice note]',
-      transcript: transcript || '[Voice note — transcribing…]',
+      transcript: transcript || '[Voice note · transcribing…]',
       mediaUrl,
       mediaType,
       storagePath,

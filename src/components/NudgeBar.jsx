@@ -30,7 +30,7 @@ export default function NudgeBar() {
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] app-text-secondary hover:app-text-primary border border-transparent hover:border-[var(--border)] transition-all press-scale ${
             lastTapped === n.type ? 'scale-110 app-text-primary' : ''
           }`}
-          title={partner ? `${n.label} — for ${partner.name}` : n.label}
+          title={partner ? `${n.label} for ${partner.name}` : n.label}
         >
           <span className="text-[14px]">{n.emoji}</span>
           <span>{n.label}</span>

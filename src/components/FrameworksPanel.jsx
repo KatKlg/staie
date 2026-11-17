@@ -19,7 +19,7 @@ export default function FrameworksPanel() {
   return (
     <div className="space-y-4">
       <div className="text-[12px] app-text-secondary leading-relaxed">
-        Over time staie learns how each of you tends to communicate and what helps a message land. These are working hypotheses about the interaction — never diagnoses or labels.
+        Over time staie learns how each of you tends to communicate and what helps a message land. These are working hypotheses about the interaction, never diagnoses or labels.
       </div>
 
       {!hasProfiles && (

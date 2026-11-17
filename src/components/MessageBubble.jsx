@@ -136,7 +136,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const renderContent = () => {
     if (turn.kind === 'voice' && turn.mediaUrl) {
       const transcript = turn.transcript || turn.text
-      const transcribing = !turn.transcript || turn.transcript === '[Voice note — transcribing…]'
+      const transcribing = !turn.transcript || turn.transcript === '[Voice note · transcribing…]'
       return (
         <div className="space-y-2 min-w-[220px] max-w-[300px]">
           <VoiceNotePlayer src={turn.mediaUrl} peaks={turn.peaks} durationSeconds={turn.durationSeconds} />
@@ -348,7 +348,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
 
         {rephraseOpen && (
           <div className="mt-1 max-w-[85%] sm:max-w-[78%] rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-4 app-shadow-lg float-up">
-            <div className="text-[13px] font-medium app-text-primary mb-3">Rephrase — keep your meaning</div>
+            <div className="text-[13px] font-medium app-text-primary mb-3">Rephrase · keep your meaning</div>
             <div className="flex flex-wrap gap-2">
               {REPHRASE_OPTIONS.map((opt) => (
                 <button

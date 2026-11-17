@@ -26,7 +26,7 @@ export const useCallStore = create((set) => ({
   callRole: null, // 'caller' | 'callee' — activities use it for turn order
   reactions: [], // floating emoji bursts, self-expiring
   game: null, // in-call tic-tac-toe state (see lib/callActivities.js)
-  cameraEnhanced: false, // soft-light canvas pipeline active
+  cameraFilter: null, // null | key of CAMERA_FILTERS (canvas pipeline active when set)
   screenSharing: false,
   minimized: false, // call collapsed to a floating pill; app stays navigable
   pipMode: false, // Android picture-in-picture window is showing the call
@@ -51,7 +51,7 @@ export const useCallStore = create((set) => ({
     callRole: null,
     reactions: [],
     game: null,
-    cameraEnhanced: false,
+    cameraFilter: null,
     screenSharing: false,
     minimized: false,
     pipMode: false,

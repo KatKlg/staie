@@ -278,27 +278,31 @@ export const useBridgeStore = create(
     exchangeSuggestions: { ...suggestions, fetchedAt: Date.now() },
   }),
 
-  // An ask is a bundle of three questions — one per tier. Asking always
-  // costs ASK_COST (1), no matter which one the recipient answers; the
-  // reward (1/2/3 by depth) is minted on completion, not transferred.
-  createExchange: ({ toId, options }) => {
+  // Asking always costs ASK_COST (1). Two shapes: a bundle of three
+  // questions (options) where the recipient picks the depth, or a single ask
+  // (tier + content, used by time-capsule attachments). Rewards are minted
+  // on completion, never taken from the asker beyond the flat price.
+  createExchange: ({ toId, options, tier, content }) => {
     let created = null
     set((s) => {
       const balance = s.tokenBalances[s.currentUserId] || 0
       if (balance < ASK_COST) return {}
-      const clean = Object.fromEntries(
+      const single = !options && typeof content === 'string'
+      const clean = single ? null : Object.fromEntries(
         TIERS.map((t) => [t, (options?.[t] || '').trim()])
       )
-      if (TIERS.some((t) => !clean[t])) return {}
+      if (!single && TIERS.some((t) => !clean[t])) return {}
+      if (single && !content.trim()) return {}
+      const singleTier = TIERS.includes(tier) ? tier : 'light'
       created = {
         id: generateExchangeId(),
         fromId: s.currentUserId,
         toId,
         options: clean,
-        tier: null, // set when the recipient picks
-        content: '',
+        tier: single ? singleTier : null, // bundles set it when the recipient picks
+        content: single ? content.trim() : '',
         price: ASK_COST, // what the asker paid (refunded on decline/cancel)
-        cost: null, // recipient's reward — set when they pick a tier
+        cost: single ? (TIER_COST[singleTier] ?? TIER_COST.light) : null, // recipient's reward
         status: 'pending',
         counter: null,
         reply: null,
@@ -1148,7 +1152,7 @@ export const useBridgeStore = create(
   rephraseTurn: (id, optionLabel) => set((s) => {
     const turn = s.turns.find((t) => t.id === id)
     if (!turn) return s
-    const newText = `[Rephrased — ${optionLabel}]: ${turn.text}`
+    const newText = `[Rephrased: ${optionLabel}]: ${turn.text}`
     let nextVersionId = null
     const nextTurns = s.turns.map((t) => {
       if (t.id !== id) return t
