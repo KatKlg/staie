@@ -284,7 +284,7 @@ function InboxTab({ items, partnerName }) {
 // ---------------- Ask ----------------
 
 function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
-  const { spaces, threads, turns, participants, memoryFacts, exchanges, exchangeSuggestions, createCapsule } = useBridgeStore()
+  const { spaces, threads, turns, participants, memoryFacts, exchanges, exchangeSuggestions, createCapsule, play } = useBridgeStore()
   const [texts, setTexts] = useState({ light: '', medium: '', deep: '' })
   const [attachCapsule, setAttachCapsule] = useState(false)
   const [capsuleKind, setCapsuleKind] = useState('message')
@@ -301,7 +301,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
   useEffect(() => {
     if (!suggestionsFresh(suggestions) && !loading) {
       setLoading(true)
-      fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions })
+      fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions, play })
         .then((result) => setSuggestions(result))
         .catch(() => setError("Couldn't load suggestions. You can still write your own."))
         .finally(() => setLoading(false))
@@ -336,7 +336,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
     setRedrawingTier(tier)
     try {
       const result = await fetchExchangeSuggestions({
-        participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions: suggestions,
+        participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions: suggestions, play,
       })
       if (result?.[tier]?.length) {
         setSuggestions({ ...suggestions, [tier]: result[tier], fetchedAt: Date.now() })

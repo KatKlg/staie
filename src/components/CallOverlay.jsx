@@ -339,11 +339,13 @@ function TogetherPhotoButton({ onStart }) {
   )
 }
 
-// Half partner / half me with a 3-2-1 countdown, then the composite shot.
+// Countdown preview mirrors the final layout: portrait screens (phones)
+// stack partner-over-self, landscape screens (desktop) go side by side.
 function TogetherPhotoView({ count, remoteStream, localStream, speakerOn, remoteMuted, remoteVolume }) {
+  const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth
   return (
-    <div className="absolute inset-0 z-[25] flex bg-black">
-      <div className="w-1/2 h-full overflow-hidden">
+    <div className={`absolute inset-0 z-[25] flex ${portrait ? 'flex-col' : 'flex-row'} bg-black`}>
+      <div className={`${portrait ? 'h-1/2 w-full' : 'h-full w-1/2'} overflow-hidden`}>
         {remoteStream && (
           <MediaEl
             stream={remoteStream}
@@ -355,7 +357,7 @@ function TogetherPhotoView({ count, remoteStream, localStream, speakerOn, remote
           />
         )}
       </div>
-      <div className="w-1/2 h-full overflow-hidden border-l border-white/20">
+      <div className={`${portrait ? 'h-1/2 w-full border-t' : 'h-full w-1/2 border-l'} border-white/20 overflow-hidden`}>
         {localStream && (
           <MediaEl
             stream={localStream}
@@ -532,24 +534,58 @@ export default function CallOverlay() {
   if (phase === 'idle' || phase === 'incoming') return null
 
   const initial = (remoteName || '?').charAt(0).toUpperCase()
+  // PiP: same tree, chrome hidden — the remote video element must not remount.
+  const pipMinimal = pipMode && isVideo && phase === 'active'
 
-  // PiP window: partner only, full-bleed — no self preview, no chrome (the
-  // system draws its own close/expand controls on tap).
-  if (pipMode && isVideo && phase === 'active' && remoteStream) {
+  // PiP handled inline below: the same tree renders with chrome hidden so
+  // the remote video element is never remounted (remounting it mid-call
+  // blanks the frame in the PiP window).
+
+  // Minimized: a floating bubble keeps the call alive while the user
+  // navigates the app. Voice calls get a compact pill; video calls get the
+  // partner's live frame. The audio element must stay mounted either way.
+  if (minimized && (phase === 'active' || phase === 'outgoing') && isVideo && remoteStream) {
     return (
-      <MediaEl
-        stream={remoteStream}
-        speakerOn={speakerOn}
-        video
-        muted={remoteMuted}
-        volume={remoteVolume}
-        className="fixed inset-0 w-full h-full object-cover bg-black"
-      />
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-[90] float-up">
+        <div className="relative w-32 sm:w-36 aspect-[3/4] rounded-[var(--radius)] overflow-hidden glass-card app-shadow-xl">
+          <MediaEl
+            stream={remoteStream}
+            speakerOn={speakerOn}
+            video
+            muted={remoteMuted}
+            volume={remoteVolume}
+            className="w-full h-full object-cover"
+          />
+          <button
+            onClick={() => useCallStore.getState().setCall({ minimized: false })}
+            title="Back to the call"
+            className="absolute inset-0"
+          />
+          <div className="absolute bottom-1.5 inset-x-0 flex justify-center gap-1.5">
+            <button
+              onClick={() => useCallStore.getState().setCall({ minimized: false })}
+              title="Back to the call"
+              className="w-8 h-8 rounded-full glass-card flex items-center justify-center press-scale"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-primary">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <button
+              onClick={endCall}
+              title="Hang up"
+              className="w-8 h-8 rounded-full app-danger-glass flex items-center justify-center press-scale"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ transform: 'rotate(135deg)' }}>
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
     )
   }
 
-  // Minimized: floating pill keeps the call alive (audio element must stay
-  // mounted!) while the user navigates the app. Tap to expand again.
   if (minimized && (phase === 'active' || phase === 'outgoing')) {
     return (
       <>
@@ -631,7 +667,7 @@ export default function CallOverlay() {
       )}
 
       {/* Tap anywhere empty to toggle the controls (video calls) */}
-      {isVideo && phase === 'active' && (
+      {isVideo && phase === 'active' && !pipMinimal && (
         <div
           className="absolute inset-0 z-[5]"
           onClick={() => setChromeVisible((v) => !v)}
@@ -639,15 +675,15 @@ export default function CallOverlay() {
       )}
 
       {/* Readability scrim over video */}
-      {isVideo && phase === 'active' && (
+      {isVideo && phase === 'active' && !pipMinimal && (
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
       )}
-      {isVideo && phase === 'active' && (
+      {isVideo && phase === 'active' && !pipMinimal && (
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
       )}
 
       {/* Local PiP during video calls */}
-      {isVideo && localStream && (
+      {isVideo && localStream && !pipMinimal && (
         <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 w-28 sm:w-36 aspect-[3/4] rounded-[var(--radius)] overflow-hidden glass-card app-shadow-lg">
           <MediaEl stream={localStream} speakerOn={speakerOn} video muted dataCallLocal className="w-full h-full object-cover" />
           {cameraOff && (
@@ -662,7 +698,7 @@ export default function CallOverlay() {
       )}
 
       {/* Top-left cluster: minimize always; the rest once the call is live */}
-      {(phase === 'active' || phase === 'outgoing') && (
+      {!pipMinimal && (phase === 'active' || phase === 'outgoing') && (
         <div className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 z-30 flex flex-wrap items-center gap-2 max-w-[60vw] ${chromeClass}`}>
           <MiniButton
             onClick={() => useCallStore.getState().setCall({ minimized: true })}
@@ -686,7 +722,7 @@ export default function CallOverlay() {
       )}
 
       {/* "Saved to Photos" confirmation chip */}
-      {savedChip && (
+      {savedChip && !pipMinimal && (
         <div className="absolute top-[calc(env(safe-area-inset-top)+3.5rem)] left-1/2 -translate-x-1/2 z-30 glass-card rounded-full px-4 py-2 text-[12px] font-medium app-text-primary app-shadow-lg float-up">
           Saved to Photos 💜
         </div>
@@ -705,8 +741,9 @@ export default function CallOverlay() {
       )}
 
       <FloatingReactions />
-      <GamePanel />
+      {!pipMinimal && <GamePanel />}
 
+      {!pipMinimal && (
       <div className={`relative z-10 h-full flex flex-col items-center justify-between pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:py-14 px-6 ${chromeClass}`}>
         {/* Name + status */}
         <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
@@ -798,6 +835,7 @@ export default function CallOverlay() {
           </ControlButton>
         </div>
       </div>
+      )}
     </div>
   )
 }

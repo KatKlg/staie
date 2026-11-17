@@ -3,7 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { analyzeTurn, analyzeWithClarification, continueReply } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
-import { contextTurn, contextFacts, spaceContextOf, speakerName } from '../lib/aiContext'
+import { contextTurn, contextFacts, spaceContextOf, speakerName, contextDuoAnswers } from '../lib/aiContext'
 
 export function useTurnAnalysis() {
   const updateTurnAnalysis = useBridgeStore((s) => s.updateTurnAnalysis)
@@ -34,6 +34,7 @@ export function useTurnAnalysis() {
         }
       }),
       memoryFacts: contextFacts(state.memoryFacts),
+      duoAnswers: contextDuoAnswers(state.play, state.participants),
       recentlyShown: (state.shownStarters || [])
         .filter((e) => e.threadId === threadId)
         .slice(-24)

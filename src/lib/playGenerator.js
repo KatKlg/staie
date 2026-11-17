@@ -1,7 +1,7 @@
 import { callGemini } from './gemini'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from './sortByCreatedAt'
-import { relativeAge } from './aiContext'
+import { relativeAge, contextDuoAnswers } from './aiContext'
 
 // Generates the Home playground content (duo question + prompt deck) once per
 // local day, personalized from the couple's recent activity. Keeps yesterday's
@@ -38,6 +38,16 @@ function withIds(cards) {
 
 // Draws a fresh duo question on demand (the "draw another" button). Resets
 // answers on both sides since it syncs through meta/play like everything else.
+
+// Moves the answered current question into the archive instead of
+// overwriting it. Unanswered questions are simply replaced.
+function archiveCurrentQuestion(s) {
+  const q = s.play?.question
+  if (!q?.text || !q.answers || Object.keys(q.answers).length === 0) return s.play?.archive || []
+  const entry = { id: crypto.randomUUID(), text: q.text, answers: q.answers, closedAt: new Date().toISOString() }
+  return [...(s.play?.archive || []), entry].slice(-90)
+}
+
 export async function drawDuoQuestion() {
   const s = useBridgeStore.getState()
   try {
@@ -57,6 +67,7 @@ export async function drawDuoQuestion() {
       date: s.play?.date || localDateKey(),
       question: { text, answers: {} },
       deck: s.play?.deck || [],
+      archive: archiveCurrentQuestion(s),
     })
     return true
   } catch (err) {
@@ -97,6 +108,7 @@ export async function ensureDailyPlay() {
       memoryFacts: (s.memoryFacts || []).map((f) => ({ text: f.text, kind: f.kind, status: f.status, date: f.dateText || null })),
       learnings: (s.learnings || []).map((l) => l.text).slice(0, 5),
       previousDeck,
+      duoAnswers: contextDuoAnswers(s.play, s.participants),
     })
 
     const deck = Array.isArray(result.deck)
@@ -110,6 +122,7 @@ export async function ensureDailyPlay() {
       date: today,
       question: { text: questionText || FALLBACK.question, answers: {} },
       deck: deck.length > 0 ? deck : withIds(FALLBACK.deck),
+      archive: archiveCurrentQuestion(s),
     })
   } catch (err) {
     console.warn('[playGenerator] using fallback content', err)

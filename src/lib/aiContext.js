@@ -43,5 +43,23 @@ export function contextFacts(facts, limit = 20) {
 export function spaceContextOf(spaces, spaceId) {
   const space = spaces.find((s) => s.id === spaceId)
   if (!space) return 'general chat'
-  return `${space.id}: ${space.name} — ${space.description}`
+  return `${space.id}: ${space.name} (${space.description})`
+}
+
+// Duo questions the couple already answered together. These are first-class
+// relationship material for the AI: what each person actually said, not
+// inferred behavior.
+export function contextDuoAnswers(play, participants, limit = 12) {
+  const nameOf = (id) => participants.find((p) => p.id === id)?.name || 'Partner'
+  return (play?.archive || [])
+    .filter((e) => e.text && e.answers && Object.keys(e.answers).length > 0)
+    .slice(-limit)
+    .map((e) => ({
+      question: e.text,
+      answers: Object.entries(e.answers).map(([uid, a]) => ({
+        from: nameOf(uid),
+        text: (a.text || '').slice(0, 200),
+      })),
+      age: relativeAge(e.closedAt) || null,
+    }))
 }

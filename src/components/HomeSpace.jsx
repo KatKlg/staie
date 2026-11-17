@@ -9,6 +9,7 @@ import { acceptLinkRequest, declineLinkRequest } from '../lib/partnerLink'
 import NudgeBar from './NudgeBar'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
+import AnswersCalendar from './AnswersCalendar'
 import ExchangeSection from './ExchangeSection'
 import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
 
@@ -230,12 +231,23 @@ export default function HomeSpace() {
           >
             <span>🔒</span> Time capsule
           </button>
+          <button
+            onClick={() => togglePlay('answers')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'answers'
+                ? 'app-accent-bg'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>📅</span> Our answers
+          </button>
         </div>
 
         {/* Only one initiated thing on the table at a time */}
         {activePlay === 'question' && <DailyQuestion />}
         {activePlay === 'prompt' && <PromptDeck />}
         {activePlay === 'capsule' && <TimeCapsule />}
+        {activePlay === 'answers' && <AnswersCalendar />}
 
         {/* The Exchange: token-based asks between you two */}
         <ExchangeSection />

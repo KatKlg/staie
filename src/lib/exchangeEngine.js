@@ -1,5 +1,5 @@
 import { callGemini } from './gemini'
-import { relativeAge } from './aiContext'
+import { relativeAge, contextDuoAnswers } from './aiContext'
 import { filterSuggestions, settledFactTexts } from './suggestionFilter'
 
 export const TIERS = ['light', 'medium', 'deep']
@@ -48,7 +48,7 @@ export function normalizeSuggestions(raw) {
   return result
 }
 
-export async function fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts = [], exchanges = [], exchangeSuggestions = null }) {
+export async function fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts = [], exchanges = [], exchangeSuggestions = null, play = null }) {
   const nameOf = (id) => participants.find((p) => p.id === id)?.name || id
   const recentTurns = turns
     .slice(-30)
@@ -81,6 +81,7 @@ export async function fetchExchangeSuggestions({ participants, spaces, turns, th
     memoryFacts: memoryFacts.map((f) => ({ text: f.text, kind: f.kind, status: f.status, date: f.dateText || null })),
     recentAsks,
     recentSuggestions,
+    duoAnswers: contextDuoAnswers(play, participants),
   }
 
   const raw = await callGemini('exchangeGenerator', payload)

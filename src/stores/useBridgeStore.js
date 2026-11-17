@@ -164,7 +164,7 @@ export const useBridgeStore = create(
 
   // Home playground: daily AI-generated content + playful interactions.
   // date is the local day (YYYY-MM-DD) the question/deck were generated for.
-  play: { date: null, question: null, deck: [], nudges: [] },
+  play: { date: null, question: null, deck: [], nudges: [], archive: [] },
 
   // The Exchange: token-based ask/decline economy between participants.
   // tokenBalances: { [userId]: number }
@@ -846,8 +846,8 @@ export const useBridgeStore = create(
   })),
 
   // ---- Home playground ----
-  setPlayContent: ({ date, question, deck }) => set((s) => ({
-    play: { ...s.play, date, question, deck },
+  setPlayContent: ({ date, question, deck, archive }) => set((s) => ({
+    play: { ...s.play, date, question, deck, ...(archive ? { archive } : {}) },
   })),
 
   answerDailyQuestion: (userId, text) => set((s) => {
@@ -1016,7 +1016,7 @@ export const useBridgeStore = create(
     selectedThreadIds: [],
     pendingMedia: {},
     healthSnapshots: [],
-    play: { date: null, question: null, deck: [], nudges: [] },
+    play: { date: null, question: null, deck: [], nudges: [], archive: [] },
     tokenBalances: {},
     exchanges: [],
     exchangeSuggestions: null,
@@ -1076,6 +1076,7 @@ export const useBridgeStore = create(
         question: play.question ?? null,
         deck: play.deck ?? [],
         nudges: play.nudges ?? [],
+        archive: play.archive ?? [],
       },
     } : {}),
     ...(exchange ? {

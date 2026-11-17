@@ -841,9 +841,10 @@ async function stopScreenShare() {
 }
 
 // ---- Take a photo together ----
-// Composites the partner's frame and my frame side by side (mine mirrored,
-// selfie-style) and saves it to the shared Photos space. The call keeps
-// running; the photo appears in Photos like any shared picture.
+// Composites the partner's frame and my frame into ONE picture (mine
+// mirrored, selfie-style) and saves it to the shared Photos space. Layout
+// follows the cameras: two portrait frames (phones) stack vertically, any
+// landscape frame (desktop) puts them side by side.
 export async function captureTogetherPhoto() {
   const store = useCallStore.getState()
   if (store.phase !== 'active' || store.callType !== 'video') return false
@@ -851,20 +852,38 @@ export async function captureTogetherPhoto() {
   const local = document.querySelector('video[data-call-local]')
   if (!remote?.videoWidth || !local?.videoWidth) return false
 
-  // Both halves normalized to one height; output is their widths side by side.
-  const h = Math.max(remote.videoHeight, local.videoHeight)
-  const rw = Math.round(remote.videoWidth * (h / remote.videoHeight))
-  const lw = Math.round(local.videoWidth * (h / local.videoHeight))
+  const bothPortrait = remote.videoHeight > remote.videoWidth && local.videoHeight > local.videoWidth
+
   const canvas = document.createElement('canvas')
-  canvas.width = rw + lw
-  canvas.height = h
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(remote, 0, 0, rw, h)
-  ctx.save()
-  ctx.translate(rw + lw, 0)
-  ctx.scale(-1, 1) // mirror my half, like a selfie
-  ctx.drawImage(local, rw, 0, lw, h)
-  ctx.restore()
+
+  if (bothPortrait) {
+    // Phones: partner on top, me below (mirrored), one tall picture.
+    const w = Math.max(remote.videoWidth, local.videoWidth)
+    const rh = Math.round(remote.videoHeight * (w / remote.videoWidth))
+    const lh = Math.round(local.videoHeight * (w / local.videoWidth))
+    canvas.width = w
+    canvas.height = rh + lh
+    ctx.drawImage(remote, 0, 0, w, rh)
+    ctx.save()
+    ctx.translate(w, rh)
+    ctx.scale(-1, 1)
+    ctx.drawImage(local, 0, 0, w, lh)
+    ctx.restore()
+  } else {
+    // Desktop (or mixed): side by side, heights normalized.
+    const h = Math.max(remote.videoHeight, local.videoHeight)
+    const rw = Math.round(remote.videoWidth * (h / remote.videoHeight))
+    const lw = Math.round(local.videoWidth * (h / local.videoHeight))
+    canvas.width = rw + lw
+    canvas.height = h
+    ctx.drawImage(remote, 0, 0, rw, h)
+    ctx.save()
+    ctx.translate(rw + lw, 0)
+    ctx.scale(-1, 1)
+    ctx.drawImage(local, rw, 0, lw, h)
+    ctx.restore()
+  }
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
   if (!blob) return false
