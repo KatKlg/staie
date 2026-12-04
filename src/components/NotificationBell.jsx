@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
 import { buildFeed, unreadFeedCount } from '../lib/notifFeed'
-import { playNotifSound, NOTIF_SOUND_OPTIONS } from '../lib/notifSounds'
+import SoundPrefs from './SoundPrefs'
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
@@ -14,17 +14,10 @@ function timeAgo(iso) {
   return `${Math.floor(hours / 24)}d ago`
 }
 
-const PREF_ROWS = [
-  { kind: 'message', label: 'Messages' },
-  { kind: 'nudge', label: 'Nudges' },
-  { kind: 'exchange', label: 'Asks' },
-  { kind: 'capsule', label: 'Capsules' },
-]
-
 export default function NotificationBell() {
   const {
     turns, threads, exchanges, capsules, participants, currentUserId, spaces, play,
-    notifState, notifPrefs, markFeedRead, setNotifPref, setSpace, selectThread, goHome,
+    notifState, markFeedRead, setSpace, selectThread, goHome,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
   const missedCalls = useCallStore((s) => s.missedCalls)
@@ -117,24 +110,7 @@ export default function NotificationBell() {
 
             <div className="border-t border-[var(--border)] px-4 py-3 flex flex-col gap-2">
               <span className="text-[10px] font-semibold uppercase tracking-wider app-text-meta">Sounds in app</span>
-              {PREF_ROWS.map((row) => (
-                <div key={row.kind} className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] app-text-secondary">{row.label}</span>
-                  <div className="flex gap-1">
-                    {NOTIF_SOUND_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.id}
-                        onClick={() => { setNotifPref(row.kind, opt.id); playNotifSound(opt.id) }}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-all press-scale ${
-                          notifPrefs[row.kind] === opt.id ? 'app-accent-bg' : 'app-surface-tertiary app-text-secondary'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+              <SoundPrefs />
               <p className="text-[10px] app-text-meta mt-1">
                 When staie is closed, banners and sounds are managed by your phone's notification settings.
               </p>

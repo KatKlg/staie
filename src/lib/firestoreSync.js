@@ -128,6 +128,30 @@ function refs(uid, partnerUid) {
   }
 }
 
+// Self-heal: a signed-in workspace must never show demo people. Old configs
+// can carry seed participants (alex/kat) or lose the account's own entry
+// after link/unlink churn; rebuild participants from the profile and let the
+// normal sync push persist the corrected config.
+export function repairParticipants(uid) {
+  const profile = useAuthStore.getState().profile
+  const partnerUid = profile?.partnerUid || null
+  const s = useBridgeStore.getState()
+  const realIds = new Set(partnerUid ? [uid, partnerUid] : [uid])
+  const hasForeign = s.participants.some((p) => !realIds.has(p.id))
+  const missingSelf = !s.participants.some((p) => p.id === uid)
+  const missingPartner = partnerUid && !s.participants.some((p) => p.id === partnerUid)
+  if (!hasForeign && !missingSelf && !missingPartner) return
+
+  const myName = profile?.displayName || profile?.username || 'Me'
+  const partnerName = profile?.partnerName || profile?.partnerUsername || 'Partner'
+  const participants = [{ id: uid, name: myName, initial: myName.charAt(0).toUpperCase() }]
+  if (partnerUid) {
+    participants.push({ id: partnerUid, name: partnerName, initial: partnerName.charAt(0).toUpperCase() })
+  }
+  const currentUserId = participants.some((p) => p.id === s.currentUserId) ? s.currentUserId : uid
+  useBridgeStore.setState({ participants, currentUserId })
+}
+
 function memoryOf(s) {
   return { sharedNotes: s.sharedNotes, learnings: s.learnings, frameworks: s.frameworks, facts: s.memoryFacts, profiles: s.profiles, outcomes: s.outcomes }
 }

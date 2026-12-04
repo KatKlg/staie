@@ -43,12 +43,25 @@ function myIdentity() {
 export async function sendLinkRequest(rawUsername) {
   const me = myIdentity()
   if (!me) throw new Error('Claim a username first.')
+  if (useAuthStore.getState().profile?.partnerUid) {
+    throw new Error("You're already linked. Unlink first to link someone else.")
+  }
   const target = (rawUsername || '').trim().toLowerCase().replace(/^@+/, '')
   if (!target) throw new Error('Enter a username.')
   if (target === me.username) throw new Error("That's you.")
 
   const hit = await lookupUsername(target)
   if (!hit?.uid) throw new Error('No staie account with that username.')
+  if (hit.uid === useAuthStore.getState().profile?.partnerUid) {
+    throw new Error('You are already linked with them.')
+  }
+
+  // One pending outgoing request at a time — a second tap must not spawn
+  // duplicate requests the receiver then has to decline twice.
+  const outgoing = useAuthStore.getState().outgoingLinkRequests || []
+  if (outgoing.some((r) => r.type === 'link' && r.status === 'pending')) {
+    throw new Error('You already have a pending link request.')
+  }
 
   await addDoc(linkRequestsCol(), {
     fromUid: me.uid,
@@ -63,6 +76,9 @@ export async function sendLinkRequest(rawUsername) {
   })
 }
 
+// Unlink is unilateral: waiting for the other side's app to consume the
+// request would trap people in links they already left. The request doc
+// still goes out so the partner's profile clears when they come online.
 export async function sendUnlinkRequest() {
   const me = myIdentity()
   const profile = useAuthStore.getState().profile
@@ -77,6 +93,7 @@ export async function sendUnlinkRequest() {
     status: 'pending',
     createdAt: serverTimestamp(),
   })
+  await clearOwnPartner(me.uid)
 }
 
 export async function acceptLinkRequest(request) {
@@ -180,6 +197,12 @@ export function listenOutgoingLinkRequests(uid, handlers) {
             })
             await updateDoc(doc(db, 'linkRequests', req.id), { status: 'consumed' })
           })().catch(() => {})
+        }
+        // Declined link requests resolve immediately — they notify via the
+        // outcome function first (before.status 'pending'), then get marked
+        // consumed so the outgoing list stays clean.
+        if (req.type === 'link' && req.status === 'declined') {
+          updateDoc(doc(db, 'linkRequests', req.id), { status: 'consumed' }).catch(() => {})
         }
         if (req.type === 'unlink' && req.status === 'consumed') {
           // Partner received the unlink and cleared their side; clear ours.

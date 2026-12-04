@@ -58,7 +58,7 @@ export default function PeopleDrawer({ onClose }) {
         <div className="flex-1 overflow-y-auto app-scrollbar p-5">
           <p className="text-[13px] app-text-secondary mb-5 leading-relaxed">
             {authStatus === 'signed-in'
-              ? 'Choose who you are writing as, and link your partner by username below.'
+              ? 'You and your linked partner.'
               : 'Choose who you are writing as. In a real version, each person would sign in with their own account.'}
           </p>
 
@@ -77,12 +77,14 @@ export default function PeopleDrawer({ onClose }) {
                   <div>
                     <div className="text-[15px] font-medium app-text-primary">{p.name}</div>
                     <div className="text-[11px] app-text-secondary">
-                      {currentUserId === p.id ? 'Writing as you' : p.id === linkedPartnerUid ? 'Linked partner' : 'Participant'}
+                      {currentUserId === p.id ? 'You' : p.id === linkedPartnerUid ? 'Linked partner' : 'Participant'}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {currentUserId !== p.id && p.id !== linkedPartnerUid && (
+                  {/* "Be X" and removing people are demo-only mechanics; a
+                      signed-in account is always itself. */}
+                  {authStatus !== 'signed-in' && currentUserId !== p.id && p.id !== linkedPartnerUid && (
                     <button
                       onClick={() => setCurrentUserId(p.id)}
                       className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-accent-bg hover:[color:var(--text-on-accent)] hover:border-transparent transition-all app-shadow-sm press-scale"
@@ -90,7 +92,7 @@ export default function PeopleDrawer({ onClose }) {
                       Be {p.name}
                     </button>
                   )}
-                  {participants.length > 2 && (
+                  {authStatus !== 'signed-in' && participants.length > 2 && (
                     <button
                       onClick={() => removeParticipant(p.id)}
                       className="p-2 rounded-full app-text-secondary hover:text-rose-600 transition-colors press-scale"
@@ -106,7 +108,8 @@ export default function PeopleDrawer({ onClose }) {
             ))}
           </div>
 
-          <div className="mt-6 flex gap-2">
+          {authStatus !== 'signed-in' && (
+            <div className="mt-6 flex gap-2">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -122,6 +125,7 @@ export default function PeopleDrawer({ onClose }) {
               Add
             </button>
           </div>
+          )}
 
           {authStatus === 'signed-in' && <LinkPartner />}
         </div>

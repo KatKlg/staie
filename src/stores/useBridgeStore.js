@@ -147,7 +147,7 @@ export const useBridgeStore = create(
   frameworks: seedFrameworks,
   healthSnapshots: [],
   repairMode: false,
-  peopleOpen: false,
+  peopleOpen: false, settingsOpen: false,
   workspaceOpen: false,
   perspectiveOpen: false,
   theme: 'dark',
@@ -432,6 +432,8 @@ export const useBridgeStore = create(
   setCurrentUserId: (id) => set({ currentUserId: id }),
   togglePeople: () => set((s) => ({ peopleOpen: !s.peopleOpen })),
   closePeople: () => set({ peopleOpen: false }),
+  toggleSettings: () => set((s) => ({ settingsOpen: !s.settingsOpen })),
+  closeSettings: () => set({ settingsOpen: false }),
   addParticipant: (name) => set((s) => {
     const id = name.toLowerCase().replace(/\s+/g, '-') + '-' + generateId()
     const participant = { id, name, initial: name.charAt(0).toUpperCase() }
