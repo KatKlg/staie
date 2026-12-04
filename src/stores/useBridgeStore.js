@@ -187,6 +187,8 @@ export const useBridgeStore = create(
   // ('off' | 'soft' | 'chime' | 'pop').
   notifState: { feedReadAt: null, spaceVisitedAt: {} },
   notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft' },
+  quests: { week: null, items: [] }, // cooperative weekly quests (synced)
+  digest: null, // "Your week" card (synced)
 
   markSpaceVisited: (spaceId) => set((s) => ({
     notifState: {
@@ -850,6 +852,13 @@ export const useBridgeStore = create(
     play: { ...s.play, date, question, deck, ...(archive ? { archive } : {}) },
   })),
 
+  setQuests: (quests, balances) => set((s) => ({
+    quests,
+    ...(balances ? { tokenBalances: balances } : {}),
+  })),
+
+  setDigest: (digest) => set({ digest }),
+
   answerDailyQuestion: (userId, text) => set((s) => {
     if (!s.play.question) return {}
     return {
@@ -1023,6 +1032,8 @@ export const useBridgeStore = create(
     lastAllowanceWeek: null,
     declineAllowance: { week: null, used: [] },
     capsules: [],
+    quests: { week: null, items: [] },
+    digest: null,
     notifState: { feedReadAt: null, spaceVisitedAt: {} },
     notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft' },
   })),
@@ -1086,6 +1097,8 @@ export const useBridgeStore = create(
       lastAllowanceWeek: exchange.lastAllowanceWeek ?? null,
       declineAllowance: exchange.declineAllowance ?? { week: null, used: [] },
     } : {}),
+    ...(quests ? { quests: { week: quests.week ?? null, items: quests.items ?? [] } } : {}),
+    ...(digest ? { digest: digest.text ? digest : null } : {}),
     ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
     ...(notif ? {
       notifState: {

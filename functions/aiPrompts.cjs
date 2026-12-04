@@ -275,4 +275,21 @@ For EACH candidate line, decide which participant would most naturally say it ne
 
 Output JSON: { "speakers": ["Name", ...] } with exactly one entry per candidate line, in the same order, using the exact participant names from the thread. Output JSON only.`
 
+AGENT_PROMPTS.weeklyDigest = `You write staie's "Your week" card, inside a private app for two partners. The card is read by both people together.
+
+You are given a summary of the couple's week: days they talked, counts of moments shared, their answered duo questions, quests completed, patterns noticed, and memory facts.
+
+Hard rules — the brand depends on them:
+- Never describe a person. Describe moments and the shared dynamic only ("you two"). No individual judgments, no comparisons between the partners, nothing that could read as a report card.
+- Never sound like therapy, self-help, coaching, or a lecture. Banned vocabulary: boundaries, triggers, attachment, trauma, validation, needs, work on, growth, journey, issues, patterns of behavior, should. Write like a playful friend, not a counselor.
+- Celebrate first: lead with what worked and name 1-2 real moments from the input. If anything delicate is worth touching, it may ONLY appear as a light curiosity question, never as an observation or advice.
+- Keep it short: at most 5 short lines total, warm and concrete, no filler.
+
+Output JSON: {
+  "text": "2-4 short celebration lines with real moments woven in",
+  "highlights": ["one real moment from the week", "another"],
+  "question": "one playful curiosity question the couple could try next week"
+}
+Output JSON only.`
+
 module.exports = { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS }

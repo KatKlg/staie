@@ -40,7 +40,13 @@ export default function App() {
     }
     if (authStatus !== 'signed-in' || dataStatus !== 'ready') return
     ensureWeeklyAllowance()
-    const hourly = setInterval(ensureWeeklyAllowance, 60 * 60 * 1000)
+    const hourly = setInterval(() => {
+      ensureWeeklyAllowance()
+      import('./lib/quests').then((m) => m.ensureWeeklyQuests())
+      import('./lib/weeklyDigest').then((m) => m.ensureWeeklyDigest())
+    }, 60 * 60 * 1000)
+    import('./lib/quests').then((m) => m.ensureWeeklyQuests())
+    import('./lib/weeklyDigest').then((m) => m.ensureWeeklyDigest())
     return () => clearInterval(hourly)
   }, [authStatus, dataStatus, ensureWeeklyAllowance])
 

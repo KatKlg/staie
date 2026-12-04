@@ -11,6 +11,8 @@ import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
 import AnswersCalendar from './AnswersCalendar'
 import ExchangeSection from './ExchangeSection'
+import QuestsSection from './QuestsSection'
+import WeeklyDigestCard from './WeeklyDigestCard'
 import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
 
 const NUDGE_VERBS = {
@@ -187,6 +189,9 @@ export default function HomeSpace() {
           </div>
         )}
 
+        {/* Your week: staie's celebratory digest */}
+        <WeeklyDigestCard />
+
         {/* Capsule teaser: the lock is the invitation */}
         {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
           <button
@@ -251,6 +256,9 @@ export default function HomeSpace() {
 
         {/* The Exchange: token-based asks between you two */}
         <ExchangeSection />
+
+        {/* Cooperative weekly quests */}
+        <QuestsSection />
 
         {/* Continue where you left off */}
         {continueThread && (

@@ -23,6 +23,8 @@ import { playNotifSound } from './notifSounds'
 //   users/{uid}/meta/config   { spaces, conversationName, participants }
 //   users/{uid}/meta/play     { date, question, deck, nudges }
 //   users/{uid}/meta/exchange { tokenBalances, exchanges, exchangeSuggestions, lastAllowanceWeek, declineAllowance }
+//   users/{uid}/meta/quests   { week, items } — cooperative weekly quests
+//   users/{uid}/meta/digest   { week, text, highlights, question, generatedAt, archive }
 //   users/{uid}/meta/capsules { capsules }
 //
 // Layout (linked couple): the same tree under rooms/{coupleId}/ where
@@ -49,6 +51,8 @@ const lastSynced = {
   memory: null,
   config: null,
   play: null,
+  quests: null,
+  digest: null,
   exchange: null,
   capsules: null,
   notif: null,
@@ -101,6 +105,8 @@ function refs(uid, partnerUid) {
       play: doc(db, 'rooms', roomId, 'meta', 'play'),
       exchange: doc(db, 'rooms', roomId, 'meta', 'exchange'),
       capsules: doc(db, 'rooms', roomId, 'meta', 'capsules'),
+      quests: doc(db, 'rooms', roomId, 'meta', 'quests'),
+      digest: doc(db, 'rooms', roomId, 'meta', 'digest'),
       // Personal read/notification state stays in the user's own tree.
       notif: doc(db, 'users', uid, 'meta', 'notifications'),
     }
@@ -116,6 +122,8 @@ function refs(uid, partnerUid) {
     play: doc(db, 'users', uid, 'meta', 'play'),
     exchange: doc(db, 'users', uid, 'meta', 'exchange'),
     capsules: doc(db, 'users', uid, 'meta', 'capsules'),
+    quests: doc(db, 'users', uid, 'meta', 'quests'),
+    digest: doc(db, 'users', uid, 'meta', 'digest'),
     notif: doc(db, 'users', uid, 'meta', 'notifications'),
   }
 }
@@ -208,7 +216,7 @@ export async function startSync(uid, email, partnerUid = null) {
     }
   }
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
@@ -216,6 +224,8 @@ export async function startSync(uid, email, partnerUid = null) {
     getDoc(r.play),
     getDoc(r.exchange),
     getDoc(r.capsules),
+    getDoc(r.quests),
+    getDoc(r.digest),
     getDoc(r.notif),
   ])
 
@@ -255,6 +265,12 @@ export async function startSync(uid, email, partnerUid = null) {
   if (playSnap.exists()) {
     useBridgeStore.getState().applyRemoteMeta({ play: playSnap.data() })
   }
+  if (questsSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ quests: questsSnap.data() })
+  }
+  if (digestSnap.exists()) {
+    useBridgeStore.getState().applyRemoteMeta({ digest: digestSnap.data() })
+  }
   if (exchangeSnap.exists()) {
     useBridgeStore.getState().applyRemoteMeta({ exchange: exchangeSnap.data() })
   }
@@ -269,6 +285,8 @@ export async function startSync(uid, email, partnerUid = null) {
   lastSynced.memory = JSON.stringify(memoryOf(s))
   lastSynced.config = JSON.stringify(configOf(s))
   lastSynced.play = playSnap.exists() ? JSON.stringify(playSnap.data()) : null
+  lastSynced.quests = questsSnap.exists() ? JSON.stringify(questsSnap.data()) : null
+  lastSynced.digest = digestSnap.exists() ? JSON.stringify(digestSnap.data()) : null
   lastSynced.exchange = exchangeSnap.exists() ? JSON.stringify(exchangeSnap.data()) : null
   lastSynced.capsules = capsulesSnap.exists() ? JSON.stringify(capsulesSnap.data()) : null
   lastSynced.notif = notifSnap.exists() ? JSON.stringify(notifSnap.data()) : null
@@ -355,6 +373,22 @@ async function pushLocalChanges(uid) {
   if (lastSynced.capsules !== capsulesJson) {
     batch.set(r.capsules, capsules)
     lastSynced.capsules = capsulesJson
+    writes += 1
+  }
+
+  const quests = cleanForWrite(s.quests || { week: null, items: [] })
+  const questsJson = JSON.stringify(quests)
+  if (lastSynced.quests !== questsJson) {
+    batch.set(r.quests, quests)
+    lastSynced.quests = questsJson
+    writes += 1
+  }
+
+  const digest = cleanForWrite(s.digest || {})
+  const digestJson = JSON.stringify(digest)
+  if (lastSynced.digest !== digestJson) {
+    batch.set(r.digest, digest)
+    lastSynced.digest = digestJson
     writes += 1
   }
 
@@ -457,6 +491,8 @@ function startRemoteListeners(uid) {
     soundForRemoteExchange(data.exchanges, prev?.exchanges)
     return { exchange: data }
   })
+  listenDoc(r.quests, 'quests', (data) => ({ quests: data }))
+  listenDoc(r.digest, 'digest', (data) => ({ digest: data }))
   listenDoc(r.capsules, 'capsules', (data, prev) => {
     soundForRemoteCapsules(data.capsules, prev?.capsules)
     return { capsules: data }

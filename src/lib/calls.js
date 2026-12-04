@@ -912,6 +912,7 @@ export async function captureTogetherPhoto() {
     filename: file.name,
     mediaType: 'image/jpeg',
     storagePath,
+    fromCallPhoto: true, // quest marker: "take a photo together"
   })
   return true
 }
