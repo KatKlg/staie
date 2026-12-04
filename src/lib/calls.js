@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { uploadChatMedia } from './mediaUpload'
+import { activeContactOf } from './usernames'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
@@ -340,7 +341,7 @@ function previewPartnerName(demoMode, profile) {
     const other = s.participants?.find((p) => p.id !== s.currentUserId)
     if (other?.name) return other.name
   }
-  return profile?.partnerName || profile?.partnerUsername || 'Partner'
+  return activeContactOf(profile)?.name || 'Partner'
 }
 
 async function startPreviewCall(type, demoMode, profile) {
@@ -372,7 +373,8 @@ export async function startCall(type) {
   const { user, profile, demoMode } = useAuthStore.getState()
   const store = useCallStore.getState()
   if (store.phase !== 'idle') return
-  if (demoMode || !user?.uid || !profile?.partnerUid) {
+  const contact = activeContactOf(profile)
+  if (demoMode || !user?.uid || !contact) {
     return startPreviewCall(type, demoMode, profile)
   }
 
@@ -381,7 +383,7 @@ export async function startCall(type) {
     callType: type,
     callId: null,
     callRole: 'caller',
-    remoteName: profile.partnerName || profile.partnerUsername || 'Partner',
+    remoteName: contact.name || 'Partner',
     error: null,
     endReason: null,
   })
@@ -401,8 +403,8 @@ export async function startCall(type) {
     const callRef = await addDoc(collection(db, 'calls'), {
       callerUid: user.uid,
       callerName: profile.displayName || profile.username || 'Me',
-      calleeUid: profile.partnerUid,
-      calleeName: profile.partnerName || profile.partnerUsername || 'Partner',
+      calleeUid: contact.uid,
+      calleeName: contact.name || 'Partner',
       type,
       state: 'ringing',
       offer: null,

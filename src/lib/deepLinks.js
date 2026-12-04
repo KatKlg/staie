@@ -12,10 +12,11 @@ let pendingReply = null
 let unsubscribe = null
 
 function normalize(data) {
+  const roomId = data?.roomId || null
   switch (data?.kind) {
     case 'message':
-      if (!data.spaceId) return { type: 'home' }
-      return { type: 'space', spaceId: data.spaceId, threadId: data.threadId || null }
+      if (!data.spaceId) return { type: 'home', roomId }
+      return { type: 'space', spaceId: data.spaceId, threadId: data.threadId || null, roomId }
     case 'exchange':
     case 'capsule':
     case 'nudge':
@@ -23,9 +24,9 @@ function normalize(data) {
     case 'missed_call':
       // Asks, capsules, nudges, and calls all surface on Home. A ringing call
       // is picked up by listenIncomingCalls once sync is live.
-      return { type: 'home' }
+      return { type: 'home', roomId }
     default:
-      return { type: 'home' }
+      return { type: 'home', roomId }
   }
 }
 
@@ -41,8 +42,30 @@ export function queueQuickReply(data) {
     spaceId: data.spaceId || null,
     threadId: data.threadId || null,
     text: data.replyText,
+    roomId: data.roomId || null,
   }
   flushWhenReady()
+}
+
+// A push from one contact's room can arrive while another relationship is
+// open. Switch to the contact the notification belongs to before navigating.
+async function ensureActiveRoom(roomId) {
+  if (!roomId) return
+  try {
+    const { user, profile } = useAuthStore.getState()
+    if (!user?.uid) return
+    const { activeContactOf, profileLinks } = await import('./usernames')
+    const { coupleIdFor } = await import('./firestoreSync')
+    const active = activeContactOf(profile)
+    if (active && coupleIdFor(user.uid, active.uid) === roomId) return
+    const target = profileLinks(profile).find((l) => coupleIdFor(user.uid, l.uid) === roomId)
+    if (!target) return
+    const { setActiveContact } = await import('./partnerLink')
+    await setActiveContact(target.uid)
+    // The retarget re-hydrates the workspace from the other room; give it a
+    // beat before navigating.
+    await new Promise((r) => setTimeout(r, 2500))
+  } catch { /* navigate anyway */ }
 }
 
 function flushWhenReady() {
@@ -63,11 +86,12 @@ function flushWhenReady() {
   }
 }
 
-function flush() {
+async function flush() {
   const link = pendingLink
   const reply = pendingReply
   pendingLink = null
   pendingReply = null
+  await ensureActiveRoom(link?.roomId || reply?.roomId)
   const store = useBridgeStore.getState()
 
   if (link) {

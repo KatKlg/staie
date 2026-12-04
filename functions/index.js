@@ -216,6 +216,7 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
     { title: room ? `${sender} · ${room}` : sender, body },
     {
       kind: 'message', turnId: event.params.turnId, spaceId: turn.spaceId || '', threadId: turn.threadId || '',
+      roomId,
       // Split fields for the native MessagingStyle (sender bubble, room as
       // conversation title) — title/body stay for the collapsed one-liner.
       sender, room: room || '',
@@ -246,7 +247,7 @@ exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exch
               ? 'Three questions. Pick how deep you want to go 💎'
               : (ex.content || '').slice(0, 120),
           },
-          { kind: 'exchange', exchangeId: ex.id }
+          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId }
         )
       )
     } else if (prev && prev.status !== 'completed' && ex.status === 'completed') {
@@ -254,7 +255,7 @@ exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exch
         notify(
           [ex.fromId],
           { title: `${nameOf(participants, ex.toId)} did it ✨`, body: (ex.content || '').slice(0, 120) },
-          { kind: 'exchange', exchangeId: ex.id }
+          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId }
         )
       )
     }
@@ -283,7 +284,7 @@ exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsu
           title: `${nameOf(participants, cap.fromId)} sealed a time capsule for you 🔒`,
           body: cap.unlockType === 'ask' ? 'It opens when you complete the ask.' : 'It opens when the time comes.',
         },
-        { kind: 'capsule', capsuleId: cap.id }
+        { kind: 'capsule', capsuleId: cap.id, roomId: event.params.roomId }
       )
     )
   }
@@ -321,7 +322,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
             body: 'Tap to send one back',
           },
-          { kind: 'nudge' }
+          { kind: 'nudge', roomId: event.params.roomId }
         )
       )
     }
@@ -345,7 +346,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
               title: `${nameOf(participants, uid)} answered today's question 🔒`,
               body: 'Answer to reveal what they said',
             },
-            { kind: 'nudge' }
+            { kind: 'nudge', roomId: event.params.roomId }
           )
         )
       }

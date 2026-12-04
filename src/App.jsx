@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
+import { activeContactOf } from './lib/usernames'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
 import TalkSpace from './components/TalkSpace'
@@ -68,7 +69,9 @@ export default function App() {
         if (cancelled || loaded === undefined) return
         // No profile doc yet (fresh account) -> {} so the username gate opens;
         // `null` is reserved for "not loaded yet".
-        useAuthStore.getState().setProfile(loaded || {})
+        const { migrateProfileLinks } = await import('./lib/usernames')
+        const migrated = loaded ? await migrateProfileLinks(authUid, loaded) : null
+        useAuthStore.getState().setProfile(migrated || {})
         const { repairParticipants } = await import('./lib/firestoreSync')
         repairParticipants(authUid)
         unsubs = [
@@ -93,8 +96,10 @@ export default function App() {
     }
   }, [authStatus, dataStatus, authUid])
 
-  // Reflect the linked partner as a real participant so Home/People show them.
-  const partnerUid = profile?.partnerUid || null
+  // The active contact is the relationship whose shared space is open.
+  const activeContact = activeContactOf(profile)
+  const partnerUid = activeContact?.uid || null
+  const partnerName = activeContact?.name || null
   const prevPartnerRef = useRef(null)
 
   // Move the sync target between the solo tree and the shared couple room as
@@ -111,7 +116,7 @@ export default function App() {
     if (partnerUid) {
       linkPartnerParticipant({
         uid: partnerUid,
-        name: profile?.partnerName || profile?.partnerUsername || 'Partner',
+        name: partnerName || 'Partner',
       })
     }
     const prev = prevPartnerRef.current
@@ -122,7 +127,7 @@ export default function App() {
     if (authUid && profile !== null) {
       import('./lib/firestoreSync').then((m) => m.repairParticipants(authUid))
     }
-  }, [authStatus, authUid, partnerUid, profile?.partnerName, profile?.partnerUsername, linkPartnerParticipant, unlinkPartnerParticipant, profile === null])
+  }, [authStatus, authUid, partnerUid, partnerName, linkPartnerParticipant, unlinkPartnerParticipant, profile === null])
 
   // Being in a room marks it seen — the unread dot only counts what arrives
   // while you're elsewhere.

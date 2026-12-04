@@ -1,4 +1,4 @@
-// Partner linking by username. Rules-safe protocol: each user only ever
+// Contact linking by username. Rules-safe protocol: each user only ever
 // writes their OWN profile — the linkRequests doc carries the handshake.
 //
 //   linkRequests/{id}  { fromUid, fromUsername, fromName, toUid, toUsername,
@@ -6,10 +6,14 @@
 //                        status: 'pending'|'accepted'|'declined'|'consumed',
 //                        createdAt }
 //
-// Link:   A creates a pending request → B accepts (B writes own profile) →
-//         A's outgoing listener consumes (A writes own profile).
-// Unlink: A sends an unlink request → B consumes it (B clears own profile) →
-//         A's outgoing listener clears A's profile.
+// Link:   A creates a pending request → B accepts (B appends to own links) →
+//         A's outgoing listener consumes (A appends to own links).
+// Unlink: unilateral — A removes the contact and sends the doc so B removes
+//         it too when their app comes online.
+//
+// A profile links to many contacts (friends, family, colleagues); each pair
+// shares one room keyed by the sorted uid pair. activeContactUid picks which
+// relationship's space is open.
 
 import {
   addDoc,
@@ -24,11 +28,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
-import { lookupUsername, profileRef, saveProfileFields } from './usernames'
-
-function linkRequestsCol() {
-  return collection(db, 'linkRequests')
-}
+import { lookupUsername, profileRef, saveProfileFields, profileLinks, activeContactOf } from './usernames'
 
 function myIdentity() {
   const { user, profile } = useAuthStore.getState()
@@ -40,19 +40,29 @@ function myIdentity() {
   }
 }
 
+function linksNow() {
+  return profileLinks(useAuthStore.getState().profile)
+}
+
+async function writeLinks(uid, links, activeContactUid) {
+  await saveProfileFields(uid, { links, activeContactUid: activeContactUid ?? null })
+  useAuthStore.getState().setProfile({
+    ...(useAuthStore.getState().profile || {}),
+    links,
+    activeContactUid: activeContactUid ?? null,
+  })
+}
+
 export async function sendLinkRequest(rawUsername) {
   const me = myIdentity()
   if (!me) throw new Error('Claim a username first.')
-  if (useAuthStore.getState().profile?.partnerUid) {
-    throw new Error("You're already linked. Unlink first to link someone else.")
-  }
   const target = (rawUsername || '').trim().toLowerCase().replace(/^@+/, '')
   if (!target) throw new Error('Enter a username.')
   if (target === me.username) throw new Error("That's you.")
 
   const hit = await lookupUsername(target)
   if (!hit?.uid) throw new Error('No staie account with that username.')
-  if (hit.uid === useAuthStore.getState().profile?.partnerUid) {
+  if (linksNow().some((l) => l.uid === hit.uid)) {
     throw new Error('You are already linked with them.')
   }
 
@@ -63,7 +73,7 @@ export async function sendLinkRequest(rawUsername) {
     throw new Error('You already have a pending link request.')
   }
 
-  await addDoc(linkRequestsCol(), {
+  await addDoc(collection(db, 'linkRequests'), {
     fromUid: me.uid,
     fromUsername: me.username,
     fromName: me.name,
@@ -76,24 +86,32 @@ export async function sendLinkRequest(rawUsername) {
   })
 }
 
-// Unlink is unilateral: waiting for the other side's app to consume the
-// request would trap people in links they already left. The request doc
-// still goes out so the partner's profile clears when they come online.
-export async function sendUnlinkRequest() {
+// Unlink is unilateral: the contact leaves my list immediately; the request
+// doc clears their side when their app comes online.
+export async function sendUnlinkRequest(contactUid) {
   const me = myIdentity()
-  const profile = useAuthStore.getState().profile
-  if (!me || !profile?.partnerUid) return
-  await addDoc(linkRequestsCol(), {
+  const contact = linksNow().find((l) => l.uid === contactUid)
+  if (!me || !contact) return
+  await addDoc(collection(db, 'linkRequests'), {
     fromUid: me.uid,
     fromUsername: me.username,
     fromName: me.name,
-    toUid: profile.partnerUid,
-    toUsername: profile.partnerUsername || '',
+    toUid: contact.uid,
+    toUsername: contact.username || '',
     type: 'unlink',
     status: 'pending',
     createdAt: serverTimestamp(),
   })
-  await clearOwnPartner(me.uid)
+  const next = linksNow().filter((l) => l.uid !== contactUid)
+  const active = activeContactOf(useAuthStore.getState().profile)
+  const nextActive = active?.uid === contactUid ? next[0]?.uid || null : active?.uid || null
+  await writeLinks(me.uid, next, nextActive)
+}
+
+export async function setActiveContact(contactUid) {
+  const me = myIdentity()
+  if (!me || !linksNow().some((l) => l.uid === contactUid)) return
+  await writeLinks(me.uid, linksNow(), contactUid)
 }
 
 export async function acceptLinkRequest(request) {
@@ -101,18 +119,18 @@ export async function acceptLinkRequest(request) {
   if (!me || request.toUid !== me.uid) return
   if (request.type === 'unlink') return consumeUnlink(request)
 
-  await saveProfileFields(me.uid, {
-    partnerUid: request.fromUid,
-    partnerUsername: request.fromUsername,
-    partnerName: request.fromName,
-    linkedAt: serverTimestamp(),
-  })
+  const links = [...linksNow().filter((l) => l.uid !== request.fromUid), {
+    uid: request.fromUid,
+    username: request.fromUsername,
+    name: request.fromName,
+    linkedAt: new Date().toISOString(),
+  }]
+  const active = activeContactOf(useAuthStore.getState().profile)?.uid || request.fromUid
+  await saveProfileFields(me.uid, { links, activeContactUid: active })
   useAuthStore.getState().setProfile({
     ...(useAuthStore.getState().profile || {}),
-    partnerUid: request.fromUid,
-    partnerUsername: request.fromUsername,
-    partnerName: request.fromName,
-    linkedAt: new Date().toISOString(),
+    links,
+    activeContactUid: active,
   })
   await updateDoc(doc(db, 'linkRequests', request.id), { status: 'accepted' })
 }
@@ -126,30 +144,17 @@ export async function declineLinkRequest(request) {
 async function consumeUnlink(request) {
   const me = myIdentity()
   if (!me) return
-  await clearOwnPartner(me.uid)
+  const next = linksNow().filter((l) => l.uid !== request.fromUid)
+  const active = activeContactOf(useAuthStore.getState().profile)
+  const nextActive = active?.uid === request.fromUid ? next[0]?.uid || null : active?.uid || null
+  await writeLinks(me.uid, next, nextActive)
   await updateDoc(doc(db, 'linkRequests', request.id), { status: 'consumed' })
-}
-
-async function clearOwnPartner(uid) {
-  await saveProfileFields(uid, {
-    partnerUid: null,
-    partnerUsername: null,
-    partnerName: null,
-    linkedAt: null,
-  })
-  useAuthStore.getState().setProfile({
-    ...(useAuthStore.getState().profile || {}),
-    partnerUid: null,
-    partnerUsername: null,
-    partnerName: null,
-    linkedAt: null,
-  })
 }
 
 // Handles requests addressed TO me that are still pending.
 export function listenIncomingLinkRequests(uid, handlers) {
   const q = query(
-    linkRequestsCol(),
+    collection(db, 'linkRequests'),
     where('toUid', '==', uid),
     where('status', '==', 'pending'),
     limit(20)
@@ -170,7 +175,7 @@ export function listenIncomingLinkRequests(uid, handlers) {
 // Handles requests FROM me: accepted links and unlink echoes both resolve here.
 export function listenOutgoingLinkRequests(uid, handlers) {
   const q = query(
-    linkRequestsCol(),
+    collection(db, 'linkRequests'),
     where('fromUid', '==', uid),
     limit(20)
   )
@@ -182,18 +187,18 @@ export function listenOutgoingLinkRequests(uid, handlers) {
       for (const req of docs) {
         if (req.type === 'link' && req.status === 'accepted') {
           ;(async () => {
-            await saveProfileFields(uid, {
-              partnerUid: req.toUid,
-              partnerUsername: req.toUsername,
-              partnerName: req.toName || req.toUsername,
-              linkedAt: serverTimestamp(),
-            })
+            const links = [...linksNow().filter((l) => l.uid !== req.toUid), {
+              uid: req.toUid,
+              username: req.toUsername,
+              name: req.toName || req.toUsername,
+              linkedAt: new Date().toISOString(),
+            }]
+            const active = activeContactOf(useAuthStore.getState().profile)?.uid || req.toUid
+            await saveProfileFields(uid, { links, activeContactUid: active })
             useAuthStore.getState().setProfile({
               ...(useAuthStore.getState().profile || {}),
-              partnerUid: req.toUid,
-              partnerUsername: req.toUsername,
-              partnerName: req.toName || req.toUsername,
-              linkedAt: new Date().toISOString(),
+              links,
+              activeContactUid: active,
             })
             await updateDoc(doc(db, 'linkRequests', req.id), { status: 'consumed' })
           })().catch(() => {})
@@ -203,13 +208,6 @@ export function listenOutgoingLinkRequests(uid, handlers) {
         // consumed so the outgoing list stays clean.
         if (req.type === 'link' && req.status === 'declined') {
           updateDoc(doc(db, 'linkRequests', req.id), { status: 'consumed' }).catch(() => {})
-        }
-        if (req.type === 'unlink' && req.status === 'consumed') {
-          // Partner received the unlink and cleared their side; clear ours.
-          const partnerUid = useAuthStore.getState().profile?.partnerUid
-          if (partnerUid && partnerUid === req.toUid) {
-            clearOwnPartner(uid).catch(() => {})
-          }
         }
       }
     },

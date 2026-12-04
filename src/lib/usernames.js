@@ -77,3 +77,57 @@ export async function claimUsername(raw, displayName) {
 export async function saveProfileFields(uid, fields) {
   await setDoc(profileRef(uid), { ...fields, updatedAt: serverTimestamp() }, { merge: true })
 }
+
+// ---- Linked contacts (multi-relationship) ----
+// profile.links: [{ uid, username, name, linkedAt }]
+// profile.activeContactUid: which relationship's shared space is open.
+// Legacy single-partner fields (partnerUid/partnerName/partnerUsername) are
+// migrated on first read.
+
+// Links as the app reads them, with legacy single-partner fields folded in.
+export function profileLinks(profile) {
+  if (!profile) return []
+  if (Array.isArray(profile.links)) return profile.links
+  if (profile.partnerUid) {
+    return [{
+      uid: profile.partnerUid,
+      username: profile.partnerUsername || '',
+      name: profile.partnerName || profile.partnerUsername || 'Partner',
+      linkedAt: profile.linkedAt || null,
+    }]
+  }
+  return []
+}
+
+export function activeContactOf(profile) {
+  const links = profileLinks(profile)
+  if (links.length === 0) return null
+  return links.find((l) => l.uid === profile.activeContactUid) || links[0]
+}
+
+// One-time shape migration: partnerUid-era profiles get a links array and an
+// active contact. Idempotent; safe to run on every profile load.
+export async function migrateProfileLinks(uid, profile) {
+  if (!profile || Array.isArray(profile.links)) return profile
+  const links = profileLinks(profile)
+  const activeContactUid = links[0]?.uid || null
+  const migrated = {
+    ...profile,
+    links,
+    activeContactUid,
+    partnerUid: null,
+    partnerUsername: null,
+    partnerName: null,
+    linkedAt: null,
+  }
+  await saveProfileFields(uid, {
+    links,
+    activeContactUid,
+    partnerUid: null,
+    partnerUsername: null,
+    partnerName: null,
+    linkedAt: null,
+  })
+  useAuthStore.getState().setProfile(migrated)
+  return migrated
+}

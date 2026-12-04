@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useAuthStore } from '../stores/useAuthStore'
-import { sendLinkRequest, sendUnlinkRequest } from '../lib/partnerLink'
+import { sendLinkRequest } from '../lib/partnerLink'
 
-// Partner section of the People drawer (signed-in only): link by username,
-// see the pending-out state, or manage the linked partner.
+// Add-a-contact form (signed-in only): link someone new by username and see
+// the pending-out state. The contacts list itself lives in PeopleDrawer.
 export default function LinkPartner() {
   const profile = useAuthStore((s) => s.profile)
   const outgoing = useAuthStore((s) => s.outgoingLinkRequests)
@@ -11,10 +11,6 @@ export default function LinkPartner() {
   const [username, setUsername] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-
-  const partner = profile?.partnerUid
-    ? { name: profile.partnerName || profile.partnerUsername, username: profile.partnerUsername }
-    : null
 
   const pendingOut = (outgoing || []).find((r) => r.type === 'link' && r.status === 'pending')
 
@@ -32,51 +28,19 @@ export default function LinkPartner() {
     }
   }
 
-  const handleUnlink = async () => {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    try {
-      await sendUnlinkRequest()
-    } catch (err) {
-      setError(err?.message || 'Could not unlink right now.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <div className="mt-8">
       <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3">
-        Your partner
+        Link someone new
       </div>
 
-      {partner ? (
-        <div className="rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
-              {(partner.name || '?').charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="text-[15px] font-medium app-text-primary truncate">{partner.name}</div>
-              <div className="text-[11px] app-text-secondary truncate">@{partner.username} · linked</div>
-            </div>
-          </div>
-          <button
-            onClick={handleUnlink}
-            disabled={busy}
-            className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary transition-all press-scale disabled:opacity-50 flex-shrink-0"
-          >
-            Unlink
-          </button>
-        </div>
-      ) : pendingOut ? (
+      {pendingOut ? (
         <div className="rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-3.5">
           <div className="text-[14px] app-text-primary">
             Request sent to <span className="font-medium">@{pendingOut.toUsername}</span>
           </div>
           <div className="text-[12px] app-text-meta mt-0.5">
-            They'll appear here as soon as they accept.
+            They'll appear in your contacts as soon as they accept.
           </div>
         </div>
       ) : (
@@ -86,7 +50,7 @@ export default function LinkPartner() {
               value={username}
               onChange={(e) => setUsername(e.target.value.toLowerCase())}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSend() }}
-              placeholder="Partner's username..."
+              placeholder="Their username..."
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
