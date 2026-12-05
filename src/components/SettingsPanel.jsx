@@ -88,10 +88,11 @@ function Toggle({ on, onChange }) {
   return (
     <button
       onClick={() => onChange(!on)}
-      className={`w-10 h-6 rounded-full relative flex-shrink-0 ${on ? 'app-accent-bg' : 'bg-white/60'}`}
+      className="w-10 h-6 rounded-full relative flex-shrink-0"
+      style={{ backgroundColor: on ? 'var(--accent)' : '#ffffff' }}
     >
       <span
-        className="absolute top-0.5 w-5 h-5 rounded-full bg-white app-shadow transition-all"
+        className={`absolute top-0.5 w-5 h-5 rounded-full app-shadow transition-all ${on ? 'bg-white' : 'bg-[#b9b3c9]'}`}
         style={{ left: on ? 'calc(100% - 22px)' : '2px' }}
       />
     </button>
