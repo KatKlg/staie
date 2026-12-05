@@ -36,6 +36,55 @@ function timeAgo(iso) {
   return `${Math.floor(hours / 24)}d ago`
 }
 
+// Digest, quests, and exchange in one tabbed card: the weekly layer stays
+// one tap away without stacking three big cards down the page.
+function ThisWeek() {
+  const [tab, setTab] = useState('quests')
+  const tabs = [
+    { key: 'quests', label: 'Quests' },
+    { key: 'digest', label: 'Your week' },
+    { key: 'exchange', label: 'Exchange' },
+  ]
+  return (
+    <div>
+      <div className="flex justify-center mb-3">
+        <nav className="app-surface-secondary rounded-full p-1 flex gap-1">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
+                tab === t.key ? 'app-accent-bg app-shadow-sm' : 'app-text-secondary hover:app-text-primary'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+      {tab === 'quests' && <QuestsSection />}
+      {tab === 'digest' && <WeeklyDigestCard />}
+      {tab === 'exchange' && <ExchangeSection />}
+    </div>
+  )
+}
+
+function PlayTile({ emoji, label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex flex-col items-center gap-1.5 rounded-[var(--radius)] py-3 px-1 transition-all press-scale border ${
+        active
+          ? 'app-accent-light border-[var(--accent)]'
+          : 'glass-card border-transparent hover:ring-1 hover:ring-[var(--border-strong)]'
+      }`}
+    >
+      <span className="text-xl leading-none">{emoji}</span>
+      <span className="text-[11px] font-medium app-text-primary leading-tight text-center">{label}</span>
+    </button>
+  )
+}
+
 export default function HomeSpace() {
   const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
     useBridgeStore()
@@ -125,7 +174,7 @@ export default function HomeSpace() {
   const capsuleReady = capsuleForMe.some((c) => capsuleUnlocked(c, exchanges))
   const capsuleSealed = capsuleForMe.length > 0 && !capsuleReady
   const [activePlay, setActivePlay] = useState(
-    questionInPlay ? 'question' : capsuleReady ? 'capsule' : null
+    questionInPlay ? 'question' : capsuleReady ? 'capsule' : 'question'
   )
 
   const togglePlay = (which) => {
@@ -134,15 +183,12 @@ export default function HomeSpace() {
 
   return (
     <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
-      <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-8 sm:gap-10">
-        {/* Greeting */}
+      <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-5 sm:gap-6">
+        {/* Compact header: greeting + moments in one breath */}
         <div className="text-center">
-          <h1 className="font-display text-4xl sm:text-5xl app-text-primary mb-2">
-            {greeting()}
+          <h1 className="font-display text-2xl sm:text-3xl app-text-primary">
+            {greeting()}{partner?.name ? `, ${partner.name}` : ''} 💜
           </h1>
-          <p className="text-[15px] sm:text-[16px] app-text-secondary">
-            A quiet place to understand each other.
-          </p>
         </div>
 
         {/* Playful one-tap nudges */}
@@ -208,131 +254,51 @@ export default function HomeSpace() {
           </button>
         )}
 
-        {/* Start something: content waits behind initiation */}
-        <div className="flex flex-wrap justify-center gap-2.5">
-          <button
-            onClick={() => togglePlay('silly')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'silly'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>🤪</span> Silly
-          </button>
-          <button
-            onClick={() => togglePlay('twoTruths')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'twoTruths'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>🤥</span> Two truths
-          </button>
-          <button
-            onClick={() => togglePlay('teachMe')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'teachMe'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>🌍</span> Teach me
-          </button>
-          <button
-            onClick={() => togglePlay('passball')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'passball'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>🏀</span> Pass the ball
-          </button>
-          <button
-            onClick={() => togglePlay('question')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'question'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>❓</span> Duo question
-          </button>
-          <button
-            onClick={() => togglePlay('prompt')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'prompt'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>🎲</span> Draw a prompt
-          </button>
-          <button
-            onClick={() => togglePlay('capsule')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'capsule'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>🔒</span> Time capsule
-          </button>
-          <button
-            onClick={() => togglePlay('answers')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
-              activePlay === 'answers'
-                ? 'app-accent-bg'
-                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
-            }`}
-          >
-            <span>📅</span> Our answers
-          </button>
+        {/* Play together: one tidy grid, content opens below it */}
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
+            Play together
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            <PlayTile emoji="🤪" label="Silly" active={activePlay === 'silly'} onClick={() => togglePlay('silly')} />
+            <PlayTile emoji="🤥" label="Two truths" active={activePlay === 'twoTruths'} onClick={() => togglePlay('twoTruths')} />
+            <PlayTile emoji="🌍" label="Teach me" active={activePlay === 'teachMe'} onClick={() => togglePlay('teachMe')} />
+            <PlayTile emoji="🏀" label="Pass ball" active={activePlay === 'passball'} onClick={() => togglePlay('passball')} />
+            <PlayTile emoji="❓" label="Question" active={activePlay === 'question'} onClick={() => togglePlay('question')} />
+            <PlayTile emoji="🎲" label="Prompt" active={activePlay === 'prompt'} onClick={() => togglePlay('prompt')} />
+            <PlayTile emoji="🔒" label="Capsule" active={activePlay === 'capsule'} onClick={() => togglePlay('capsule')} />
+            <PlayTile emoji="📅" label="Answers" active={activePlay === 'answers'} onClick={() => togglePlay('answers')} />
+          </div>
         </div>
 
-        {/* Only one initiated thing on the table at a time */}
-        {activePlay === 'question' && <DailyQuestion />}
-        {activePlay === 'prompt' && <PromptDeck />}
-        {activePlay === 'capsule' && <TimeCapsule />}
-        {activePlay === 'answers' && <AnswersCalendar />}
-        {activePlay === 'passball' && <PassBall />}
-        {activePlay === 'silly' && <SillyDeck />}
-        {activePlay === 'twoTruths' && <TwoTruths />}
-        {activePlay === 'teachMe' && <TeachMe />}
+        {/* Now: the live thing between you, always on the table */}
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
+            Now
+          </div>
+          {activePlay === 'question' && <DailyQuestion />}
+          {activePlay === 'prompt' && <PromptDeck />}
+          {activePlay === 'capsule' && <TimeCapsule />}
+          {activePlay === 'answers' && <AnswersCalendar />}
+          {activePlay === 'passball' && <PassBall />}
+          {activePlay === 'silly' && <SillyDeck />}
+          {activePlay === 'twoTruths' && <TwoTruths />}
+          {activePlay === 'teachMe' && <TeachMe />}
+        </div>
 
-        {/* The Exchange: token-based asks between you two */}
-        <ExchangeSection />
+        {/* This week: digest, quests, and exchange in one tabbed card */}
+        <ThisWeek />
 
-        {/* Cooperative weekly quests */}
-        <QuestsSection />
-
-        {/* Continue where you left off */}
+        {/* Continue: one slim chip, not another card */}
         {continueThread && (
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
-              Continue where you left off
-            </div>
+          <div className="flex justify-center">
             <button
               onClick={handleContinue}
-              className="w-full text-left rounded-[var(--radius-lg)] glass-card p-4 sm:p-5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale group"
+              className="inline-flex items-center gap-2 max-w-full rounded-full glass-card px-4 py-2.5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale"
             >
-              <div className="flex items-center gap-3">
-                <span className="text-xl sm:text-2xl">{continueSpace?.emoji}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="font-display text-[15px] sm:text-[16px] app-text-primary truncate">
-                    {continueThread.name}
-                  </div>
-                  <div className="text-[12px] app-text-meta">
-                    {continueSpace?.name}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 text-[12px] font-medium app-text-ai group-hover:opacity-80 transition-opacity flex-shrink-0">
-                  Continue
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-                </div>
-              </div>
+              <span className="text-lg leading-none">{continueSpace?.emoji}</span>
+              <span className="text-[12px] app-text-primary truncate">{continueThread.name}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta flex-shrink-0"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
             </button>
           </div>
         )}
