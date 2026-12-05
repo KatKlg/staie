@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
 import { activeContactOf } from './lib/usernames'
 import { useAuthStore } from './stores/useAuthStore'

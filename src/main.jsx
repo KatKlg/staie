@@ -1,6 +1,5 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/fredoka'
@@ -19,10 +18,16 @@ notifyReady().catch(() => {
   // Expected on web; native failures are non-fatal.
 })
 
+// The updater runs BEFORE the UI bundle is even imported: if an app change
+// ever crashes on startup, the next launch still stages a fixed bundle
+// instead of being stranded on a broken one.
 autoUpdateInBackground().catch(() => {})
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+;(async () => {
+  const { default: App } = await import('./App.jsx')
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  )
+})()
