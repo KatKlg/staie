@@ -37,6 +37,13 @@ export default function WeeklyDigestCard() {
         </div>
       )}
 
+      {digest.moment && (
+        <div className="rounded-[var(--radius-sm)] app-surface-secondary px-3.5 py-2.5 mb-3">
+          <span className="text-[10px] font-semibold uppercase tracking-wider app-text-meta block mb-0.5">Moment of the week</span>
+          <span className="text-[13px] app-text-primary">{digest.moment}</span>
+        </div>
+      )}
+
       {digest.question && (
         <div className="rounded-[var(--radius-sm)] app-surface-secondary px-3.5 py-2.5">
           <span className="text-[10px] font-semibold uppercase tracking-wider app-text-meta block mb-0.5">Try this</span>

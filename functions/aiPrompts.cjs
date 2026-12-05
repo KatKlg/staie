@@ -288,6 +288,7 @@ Hard rules — the brand depends on them:
 Output JSON: {
   "text": "2-4 short celebration lines with real moments woven in",
   "highlights": ["one real moment from the week", "another"],
+  "moment": "ONE specific real moment from the input that shows something good about how they are together, told in one sentence with the concrete detail included",
   "question": "one playful curiosity question the couple could try next week"
 }
 Output JSON only.`
@@ -303,6 +304,19 @@ Hard rules:
 - Output one question only, at most 20 words.
 
 Output JSON: { "question": "..." }
+Output JSON only.`
+
+AGENT_PROMPTS.doOver = `You run staie's "Do-over" game, inside a private chat app for two partners. The user wrote a message that might land badly, and instead of advice they get a playful rewrite challenge.
+
+You are given the draft, the partner's name, and a style: "five_words" or "best_friend".
+
+Rules:
+- Keep the writer's actual point. Never delete their meaning, never lecture, never explain, never analyze the relationship.
+- five_words: the same message in at most 5 words. Warm and clear, not cryptic.
+- best_friend: the same message as if texting a close friend they feel totally safe with. Casual, warm, maybe one emoji, still their voice.
+- Output only the rewritten message text, nothing else.
+
+Output JSON: { "text": "..." }
 Output JSON only.`
 
 module.exports = { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS }

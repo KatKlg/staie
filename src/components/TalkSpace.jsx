@@ -61,6 +61,7 @@ export default function TalkSpace({ hideComposer = false }) {
   const [recorderPhase, setRecorderPhase] = useState('idle')
   const [voiceQueue, setVoiceQueue] = useState([])
   const [pendingIntervention, setPendingIntervention] = useState(null)
+  const [doOverBusy, setDoOverBusy] = useState(null)
   const [interventionDismissedFor, setInterventionDismissedFor] = useState(null)
   const authStatus = useAuthStore((s) => s.status)
   const authUser = useAuthStore((s) => s.user)
@@ -373,6 +374,26 @@ export default function TalkSpace({ hideComposer = false }) {
     inputRef.current?.focus()
   }
 
+  // The do-over game: same point, playful rewrite, zero advice.
+  const handleDoOver = async (style) => {
+    if (!pendingIntervention || doOverBusy) return
+    const { text, dismissalKey } = pendingIntervention
+    setDoOverBusy(style)
+    try {
+      const { callGemini } = await import('../lib/gemini')
+      const partnerName = participants.find((p) => p.id !== currentUserId)?.name || 'your person'
+      const result = await callGemini('doOver', { draft: text, style, partnerName })
+      const rewritten = typeof result.text === 'string' ? result.text.trim() : ''
+      if (rewritten) {
+        setInput(rewritten)
+        setInterventionDismissedFor(dismissalKey)
+        setPendingIntervention(null)
+        inputRef.current?.focus()
+      }
+    } catch { /* stay on the current draft */ }
+    setDoOverBusy(null)
+  }
+
   return (
     <div className="flex flex-col h-full">
       {selectionMode ? (
@@ -528,13 +549,28 @@ export default function TalkSpace({ hideComposer = false }) {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13px] font-semibold app-text-primary">Before you send…</div>
+                    <div className="text-[13px] font-semibold app-text-primary">Do-over? 🎲</div>
                     <p className="text-[12.5px] app-text-secondary leading-relaxed mt-0.5">
-                      {pendingIntervention.intervention.reason}
+                      Same message, new vibe. Pick a challenge:
                     </p>
+                    <div className="flex flex-wrap gap-2 mt-2.5">
+                      <button
+                        onClick={() => handleDoOver('five_words')}
+                        disabled={!!doOverBusy}
+                        className="px-3 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale disabled:opacity-50"
+                      >
+                        {doOverBusy === 'five_words' ? '…' : 'In 5 words'}
+                      </button>
+                      <button
+                        onClick={() => handleDoOver('best_friend')}
+                        disabled={!!doOverBusy}
+                        className="px-3 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-primary border border-[var(--border)] press-scale disabled:opacity-50"
+                      >
+                        {doOverBusy === 'best_friend' ? '…' : 'Best friend version'}
+                      </button>
+                    </div>
                     {pendingIntervention.intervention.suggestion && (
                       <div className="mt-2.5 rounded-2xl app-surface-ai border border-[var(--border-ai)] px-3.5 py-2.5">
-                        <div className="text-[10px] uppercase tracking-wide app-text-ai opacity-70 mb-1">Try saying</div>
                         <p className="text-[13px] app-text-ai leading-relaxed">
                           “{pendingIntervention.intervention.suggestion}”
                         </p>
@@ -542,7 +578,7 @@ export default function TalkSpace({ hideComposer = false }) {
                           onClick={handleUseSuggestion}
                           className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary app-text-primary border border-[var(--border)] hover:app-surface-tertiary transition-colors press-scale"
                         >
-                          Use this instead
+                          Use this vibe
                         </button>
                       </div>
                     )}

@@ -63,6 +63,7 @@ export async function ensureWeeklyDigest(force = false) {
     week,
     text,
     highlights: Array.isArray(result.highlights) ? result.highlights.slice(0, 3).map(String) : [],
+    moment: typeof result.moment === 'string' ? result.moment.trim() : '',
     question: typeof result.question === 'string' ? result.question.trim() : '',
     generatedAt: new Date().toISOString(),
     archive: [...prev, ...(s.digest?.archive || [])].slice(-6),
