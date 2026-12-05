@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
+import { activeContactOf } from './usernames'
 import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeStore'
 import { playNotifSound } from './notifSounds'
 
@@ -131,28 +132,40 @@ function refs(uid, partnerUid) {
   }
 }
 
-// Self-heal: a signed-in workspace must never show demo people. Old configs
-// can carry seed participants (alex/kat) or lose the account's own entry
-// after link/unlink churn; rebuild participants from the profile and let the
-// normal sync push persist the corrected config.
+// Self-heal: a signed-in workspace must only ever contain the account owner
+// and (when linked) the ACTIVE contact. Old configs can carry seed people,
+// stale ex-partners, or another relationship's participants after link
+// churn. Rebuild from the profile and persist the corrected config doc
+// immediately — a debounced write would let stale snapshots re-introduce
+// the wrong people before it lands.
 export function repairParticipants(uid) {
   const profile = useAuthStore.getState().profile
-  const partnerUid = profile?.partnerUid || null
+  const active = activeContactOf(profile)
   const s = useBridgeStore.getState()
-  const realIds = new Set(partnerUid ? [uid, partnerUid] : [uid])
+  const realIds = new Set(active ? [uid, active.uid] : [uid])
   const hasForeign = s.participants.some((p) => !realIds.has(p.id))
   const missingSelf = !s.participants.some((p) => p.id === uid)
-  const missingPartner = partnerUid && !s.participants.some((p) => p.id === partnerUid)
+  const missingPartner = active && !s.participants.some((p) => p.id === active.uid)
   if (!hasForeign && !missingSelf && !missingPartner) return
 
   const myName = profile?.displayName || profile?.username || 'Me'
-  const partnerName = profile?.partnerName || profile?.partnerUsername || 'Partner'
   const participants = [{ id: uid, name: myName, initial: myName.charAt(0).toUpperCase() }]
-  if (partnerUid) {
-    participants.push({ id: partnerUid, name: partnerName, initial: partnerName.charAt(0).toUpperCase() })
+  if (active) {
+    participants.push({ id: active.uid, name: active.name || 'Partner', initial: (active.name || 'P').charAt(0).toUpperCase() })
   }
   const currentUserId = participants.some((p) => p.id === s.currentUserId) ? s.currentUserId : uid
   useBridgeStore.setState({ participants, currentUserId })
+
+  const r = refs(uid, active?.uid || null)
+  setDoc(
+    r.config,
+    {
+      spaces: s.spaces,
+      conversationName: s.conversationName,
+      participants,
+    },
+    { merge: true }
+  ).catch((err) => console.warn('[firestoreSync] participant repair write failed', err))
 }
 
 function memoryOf(s) {
@@ -504,6 +517,10 @@ function startRemoteListeners(uid) {
           // once the remote doc is current.
           if (key === 'exchange') {
             useBridgeStore.getState().ensureWeeklyAllowance()
+          }
+          // A stale config snapshot must never resurrect foreign participants.
+          if (key === 'config') {
+            repairParticipants(uid)
           }
         },
         (err) => console.error('[firestoreSync] listener error', err)
