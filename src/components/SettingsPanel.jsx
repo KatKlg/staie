@@ -389,7 +389,7 @@ export default function SettingsPanel({ onClose }) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto app-scrollbar px-5 py-2">
+        <div className="flex-1 overflow-y-auto app-scrollbar px-5 py-2" style={{ scrollbarGutter: 'stable' }}>
           {status === 'signed-in' && (
             <>
               <AvatarEditor profile={profile} />
