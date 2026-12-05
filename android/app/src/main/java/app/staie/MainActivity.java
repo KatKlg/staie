@@ -22,6 +22,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(CallServicePlugin.class);
         registerPlugin(ApkInstallerPlugin.class);
+        registerPlugin(SystemSettingsPlugin.class);
+        registerPlugin(GalleryPlugin.class);
         super.onCreate(savedInstanceState);
     }
 
