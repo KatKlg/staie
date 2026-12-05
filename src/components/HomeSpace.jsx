@@ -4,7 +4,6 @@ import { useAuthStore } from '../stores/useAuthStore'
 import { useCallStore } from '../stores/useCallStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { ensureDailyPlay } from '../lib/playGenerator'
-import { activeContactOf } from '../lib/usernames'
 import { startCall } from '../lib/calls'
 import { acceptLinkRequest, declineLinkRequest } from '../lib/partnerLink'
 import NudgeBar from './NudgeBar'
@@ -149,9 +148,9 @@ export default function HomeSpace() {
   }
 
   const partner = participants.find((p) => p.id !== currentUserId)
-  // The greeting names only a real, active linked contact — never a pending
-  // invite or a stale workspace participant.
-  const activeContact = activeContactOf(profile)
+  // The greeting addresses the person holding the phone. Full stop.
+  const myName = profile?.displayName || profile?.username
+    || participants.find((p) => p.id === currentUserId)?.name
 
   const greeting = () => {
     const hour = new Date().getHours()
@@ -191,7 +190,7 @@ export default function HomeSpace() {
         {/* Compact header: greeting + moments in one breath */}
         <div className="text-center">
           <h1 className="font-display text-2xl sm:text-3xl app-text-primary">
-            {greeting()}{activeContact?.name ? `, ${activeContact.name}` : ''} 💜
+            {greeting()}{myName ? `, ${myName}` : ''} 💜
           </h1>
         </div>
 
