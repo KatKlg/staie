@@ -25,6 +25,19 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SystemSettingsPlugin.class);
         registerPlugin(GalleryPlugin.class);
         super.onCreate(savedInstanceState);
+
+        // staie's UI is dark by design. The WebView's automatic darkening
+        // (DayNight device theme) inverts bright elements — white toggle
+        // tracks turned black, knobs went gray — so disable it.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            android.webkit.WebSettings settings = getBridge().getWebView().getSettings();
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING)) {
+                androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, false);
+            } else {
+                settings.setForceDark(android.webkit.WebSettings.FORCE_DARK_OFF);
+            }
+        }
     }
 
     @Override

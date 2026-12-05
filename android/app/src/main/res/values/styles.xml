@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- staie's UI is dark by design; don't let the OS invert bright views -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
 
