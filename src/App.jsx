@@ -277,6 +277,7 @@ function DeletionGate({ onReactivated }) {
 
 function TopBar() {
   const { activeSpace, togglePeople, toggleSettings, spaces, currentUserId, participants, goHome, setSpace, theme, turns, threads, notifState } = useBridgeStore()
+  const profile = useAuthStore((s) => s.profile)
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')

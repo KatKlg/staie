@@ -1098,7 +1098,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif, presence }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif, presence, quests, digest }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
