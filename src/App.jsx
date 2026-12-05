@@ -330,9 +330,6 @@ function DeletionGate({ onReactivated }) {
 function TopBar() {
   const { activeSpace, togglePeople, toggleSettings, spaces, currentUserId, participants, goHome, setSpace, theme, turns, threads, notifState } = useBridgeStore()
   const profile = useAuthStore((s) => s.profile)
-  const authUid = useAuthStore((s) => s.user?.uid)
-  const contactLinks = profileLinks(profile)
-  const selectedContactUid = getSelectedContactUid(authUid)
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
@@ -390,28 +387,6 @@ function TopBar() {
 
         {/* Right: servers + activity + settings + people */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 mt-2 sm:mt-0">
-          {/* Servers: one per relationship, Discord-style. Tap to switch. */}
-          {contactLinks.length > 0 && (
-            <div className="flex items-center gap-1 mr-1">
-              {contactLinks.slice(0, 4).map((contact) => (
-                <button
-                  key={contact.uid}
-                  onClick={async () => {
-                    const { setActiveContact } = await import('./lib/partnerLink')
-                    await setActiveContact(contact.uid).catch(() => {})
-                  }}
-                  title={contact.name}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold transition-all press-scale ${
-                    selectedContactUid === contact.uid
-                      ? 'app-accent-bg ring-2 ring-[var(--accent)]'
-                      : 'app-surface-secondary app-text-secondary hover:app-text-primary'
-                  }`}
-                >
-                  {(contact.name || '?').charAt(0).toUpperCase()}
-                </button>
-              ))}
-            </div>
-          )}
           <NotificationBell />
           <button
             onClick={toggleSettings}

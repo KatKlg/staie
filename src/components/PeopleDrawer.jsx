@@ -29,7 +29,10 @@ function ContactsList() {
   const profile = useAuthStore((s) => s.profile)
   const [busyUid, setBusyUid] = useState(null)
   const [menuFor, setMenuFor] = useState(null)
-  const links = profileLinks(profile)
+  const links = [...profileLinks(profile)].sort((a, b) => {
+    const activeUid = activeContactOf(profile)?.uid
+    return (a.uid === activeUid ? -1 : 0) - (b.uid === activeUid ? -1 : 0)
+  })
   const active = activeContactOf(profile)
   const restricted = profile?.restricted || []
 
@@ -69,7 +72,7 @@ function ContactsList() {
               <div className="min-w-0">
                 <div className="text-[15px] font-medium app-text-primary truncate">{contact.name}</div>
                 <div className="text-[11px] app-text-secondary truncate">
-                  @{contact.username}{isActive ? ' · open now' : ''}{isRestricted ? ' · restricted' : ''}
+                  @{contact.username}{isActive ? ' · active' : ''}{isRestricted ? ' · restricted' : ''}
                 </div>
               </div>
             </div>
@@ -79,7 +82,7 @@ function ContactsList() {
                   onClick={() => setActiveContact(contact.uid)}
                   className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-primary hover:app-accent-bg hover:[color:var(--text-on-accent)] hover:border-transparent transition-all app-shadow-sm press-scale"
                 >
-                  Open
+                  Switch to {contact.name}
                 </button>
               )}
               <div className="relative">
