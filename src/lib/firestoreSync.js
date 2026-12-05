@@ -10,7 +10,8 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
-import { activeContactOf } from './usernames'
+import { activeContactOf, profileLinks } from './usernames'
+import { getSelectedContactUid } from './workspaceSelection'
 import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeStore'
 import { playNotifSound } from './notifSounds'
 
@@ -140,7 +141,10 @@ function refs(uid, partnerUid) {
 // the wrong people before it lands.
 export function repairParticipants(uid) {
   const profile = useAuthStore.getState().profile
-  const active = activeContactOf(profile)
+  // Only the explicitly selected workspace may be repaired — never a room
+  // derived from a profile fallback.
+  const selectedUid = getSelectedContactUid(uid)
+  const active = (profileLinks(profile).find((l) => l.uid === selectedUid)) || null
   const s = useBridgeStore.getState()
   const realIds = new Set(active ? [uid, active.uid] : [uid])
   const hasForeign = s.participants.some((p) => !realIds.has(p.id))

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
-import { activeContactOf } from './lib/usernames'
+import { activeContactOf, profileLinks } from './lib/usernames'
+import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
 import TalkSpace from './components/TalkSpace'
@@ -114,10 +115,16 @@ export default function App() {
     }
   }, [authStatus, dataStatus, authUid])
 
-  // The active contact is the relationship whose shared space is open.
-  const activeContact = activeContactOf(profile)
+  // The open workspace is an EXPLICIT, device-local choice — never a profile
+  // fallback. No selection means the contact picker, not someone else's room.
+  const [workspaceVersion, setWorkspaceVersion] = useState(0)
+  const selectedUid = getSelectedContactUid(authUid)
+  const links = profileLinks(profile)
+  const activeContact = links.find((l) => l.uid === selectedUid) || null
   const partnerUid = activeContact?.uid || null
   const partnerName = activeContact?.name || null
+  const needsWorkspacePick = authStatus === 'signed-in' && dataStatus === 'ready'
+    && profile !== null && links.length > 0 && !partnerUid
   const prevPartnerRef = useRef(null)
 
   // Move the sync target between the solo tree and the shared couple room as
@@ -185,6 +192,20 @@ export default function App() {
     return <DeletionGate onReactivated={() => setDeletionPending(false)} />
   }
 
+  // Messenger rule: a conversation opens only by an explicit tap.
+  if (needsWorkspacePick) {
+    return (
+      <WorkspacePicker
+        onPick={async (contactUid) => {
+          selectWorkspace(authUid, contactUid)
+          const { setActiveContact } = await import('./lib/partnerLink')
+          await setActiveContact(contactUid).catch(() => {})
+          setWorkspaceVersion((v) => v + 1)
+        }}
+      />
+    )
+  }
+
   // Post-signup gate: signed-in accounts claim a username before the app
   // unlocks. `profile === null` means it hasn't loaded yet — render the app
   // behind and the gate drops in as soon as we know there is no username.
@@ -214,6 +235,37 @@ export default function App() {
       <IncomingCallOverlay />
       <UpdatePrompt />
       <DesktopUpdateToast />
+    </div>
+  )
+}
+
+function WorkspacePicker({ onPick }) {
+  const profile = useAuthStore((s) => s.profile)
+  const links = profileLinks(profile)
+  return (
+    <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center px-4">
+      <OrbField />
+      <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-xl p-6 panel-scale">
+        <h1 className="font-display text-xl app-text-primary mb-1 text-center">Your people</h1>
+        <p className="text-[13px] app-text-secondary mb-5 text-center">Open a shared space.</p>
+        <div className="space-y-2">
+          {links.map((contact) => (
+            <button
+              key={contact.uid}
+              onClick={() => onPick(contact.uid)}
+              className="w-full flex items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] app-surface-secondary p-3.5 hover:ring-1 hover:ring-[var(--accent)] transition-all press-scale"
+            >
+              <span className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
+                {(contact.name || '?').charAt(0).toUpperCase()}
+              </span>
+              <span className="min-w-0 text-left">
+                <span className="block text-[15px] font-medium app-text-primary truncate">{contact.name}</span>
+                <span className="block text-[11px] app-text-secondary truncate">@{contact.username}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

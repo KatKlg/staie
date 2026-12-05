@@ -29,6 +29,7 @@ import {
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
 import { lookupUsername, profileRef, saveProfileFields, profileLinks, activeContactOf } from './usernames'
+import { selectWorkspace } from './workspaceSelection'
 
 function myIdentity() {
   const { user, profile } = useAuthStore.getState()
@@ -105,12 +106,14 @@ export async function sendUnlinkRequest(contactUid) {
   const next = linksNow().filter((l) => l.uid !== contactUid)
   const active = activeContactOf(useAuthStore.getState().profile)
   const nextActive = active?.uid === contactUid ? next[0]?.uid || null : active?.uid || null
+  if (active?.uid === contactUid) selectWorkspace(me.uid, null)
   await writeLinks(me.uid, next, nextActive)
 }
 
 export async function setActiveContact(contactUid) {
   const me = myIdentity()
   if (!me || !linksNow().some((l) => l.uid === contactUid)) return
+  selectWorkspace(me.uid, contactUid)
   await writeLinks(me.uid, linksNow(), contactUid)
 }
 
