@@ -29,7 +29,7 @@ function Pencil({ onClick, title = 'Edit' }) {
   )
 }
 
-function Section({ title, children, defaultOpen = false }) {
+function Section({ title, icon, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
     <section className="mb-2 rounded-[var(--radius)] app-surface-secondary overflow-hidden">
@@ -37,7 +37,10 @@ function Section({ title, children, defaultOpen = false }) {
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between px-4 py-3 press-scale"
       >
-        <span className="text-[13px] font-semibold app-text-primary">{title}</span>
+        <span className="text-[13px] font-semibold app-text-primary flex items-center gap-2">
+          {icon && <span className="text-[15px] leading-none">{icon}</span>}
+          {title}
+        </span>
         <svg
           width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           className={`app-text-meta transition-transform ${open ? 'rotate-180' : ''}`}
@@ -365,7 +368,7 @@ export default function SettingsPanel({ onClose }) {
             <>
               <AvatarEditor profile={profile} />
 
-              <Section title="Account" defaultOpen>
+              <Section title="Account" icon="👤" defaultOpen>
                 <EditableField label="Display name" value={profile?.displayName} onSave={saveName} placeholder="Your name" />
                 <EditableField
                   label="Username"
@@ -394,21 +397,21 @@ export default function SettingsPanel({ onClose }) {
                 <DeleteAccount />
               </Section>
 
-              <Section title="Your people">
+              <Section title="Your people" icon="👥">
                 <LinkPartner />
               </Section>
 
-              <Section title="Restricted">
+              <Section title="Restricted" icon="🔕">
                 <p className="text-[11px] app-text-meta mb-2">Restricted contacts stay linked, but their messages don't notify you.</p>
                 <ContactSafetyList kind="restricted" />
               </Section>
 
-              <Section title="Blocked">
+              <Section title="Blocked" icon="🚫">
                 <p className="text-[11px] app-text-meta mb-2">Blocked contacts are unlinked and can't link you again.</p>
                 <ContactSafetyList kind="blocked" />
               </Section>
 
-              <Section title="Privacy">
+              <Section title="Privacy" icon="🔒">
                 <Row
                   label="Read receipts"
                   action={<Toggle on={notifPrefs.readReceipts} onChange={(v) => setPref('readReceipts', v)} />}
@@ -416,7 +419,7 @@ export default function SettingsPanel({ onClose }) {
                 <p className="text-[10px] app-text-meta pb-1">When off, your partner can't see when you've read their messages.</p>
               </Section>
 
-              <Section title="Media & data">
+              <Section title="Media & data" icon="📶">
                 <Row
                   label="Auto-download on Wi-Fi"
                   action={<Toggle on={notifPrefs.autoDownload?.wifi !== false} onChange={(v) => setPref('autoDownload', { ...notifPrefs.autoDownload, wifi: v })} />}
@@ -453,11 +456,11 @@ export default function SettingsPanel({ onClose }) {
                 />
               </Section>
 
-              <Section title="Notifications">
+              <Section title="Notifications" icon="🔔">
                 <NotificationSettings />
               </Section>
 
-              <Section title="About">
+              <Section title="About" icon="ℹ️">
                 <Row label="Version" value={`v${BUILD_VERSION}${isNative() ? ` · ${bundleId || 'builtin'}` : ' · web'}`} />
                 {isNative() && (
                   <button

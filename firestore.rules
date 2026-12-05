@@ -29,12 +29,16 @@ service cloud.firestore {
     }
 
     // Username registry: readable for partner lookup; a claim writes your own
-    // uid exactly once (create implies the doc does not exist yet).
+    // uid exactly once (create implies the doc does not exist yet). Re-claims
+    // are allowed only on your own doc: release or rename your own username.
     match /usernames/{username} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
     }
 
     // Partner-link handshake: send as yourself; only the two parties can
