@@ -42,6 +42,9 @@ import { playNotifSound } from './notifSounds'
 
 let unsubscribers = []
 let debounceTimer = null
+// Bumped on every stop/retarget: a write queued for the previous server
+// must never commit into the next one.
+let syncGeneration = 0
 let applyingRemote = false
 let activeUid = null
 let activePartnerUid = null
@@ -242,6 +245,11 @@ function nameFromEmail(email) {
 
 export async function startSync(uid, email, partnerUid = null) {
   stopSync()
+  // Hard server reset (Discord model): the previous workspace's content is
+  // wiped from memory BEFORE the new server's refs go live, so no write can
+  // ever carry one relationship's data into another's.
+  useBridgeStore.getState().hydrateFromRemote({ threads: [], turns: [], memory: null, config: null, asUserId: uid })
+  useBridgeStore.setState({ participants: [], spaces: seedSpaces })
   activeUid = uid
   activePartnerUid = partnerUid
   const r = refs(uid, partnerUid)
@@ -343,14 +351,19 @@ function startPushSubscription(uid) {
   unsubscribers.push(
     useBridgeStore.subscribe(() => {
       if (applyingRemote) return
+      const gen = syncGeneration
       clearTimeout(debounceTimer)
-      debounceTimer = setTimeout(() => pushLocalChanges(uid), 400)
+      debounceTimer = setTimeout(() => {
+        if (gen !== syncGeneration) return
+        pushLocalChanges(uid, gen)
+      }, 400)
     })
   )
 }
 
-async function pushLocalChanges(uid) {
+async function pushLocalChanges(uid, gen) {
   if (applyingRemote || activeUid !== uid) return
+  if (gen != null && gen !== syncGeneration) return
   const s = useBridgeStore.getState()
   const r = refs(uid, activePartnerUid)
   const batch = writeBatch(db)
@@ -445,6 +458,7 @@ async function pushLocalChanges(uid) {
   }
 
   if (writes > 0) {
+    if (gen != null && gen !== syncGeneration) return // server switched mid-push
     try {
       await batch.commit()
     } catch (err) {
@@ -553,6 +567,7 @@ function startRemoteListeners(uid) {
 }
 
 export function stopSync() {
+  syncGeneration += 1
   clearTimeout(debounceTimer)
   debounceTimer = null
   for (const unsub of unsubscribers) unsub()
@@ -570,7 +585,14 @@ export function stopSync() {
 export async function ensureSyncTarget(uid, email, partnerUid) {
   const target = refs(uid, partnerUid).target
   if (target === activeTarget) return
-  await startSync(uid, email, partnerUid)
+  // The app shows its loading screen while the new server hydrates, so the
+  // old workspace is neither visible nor interactive during the switch.
+  useAuthStore.setState({ dataStatus: 'loading' })
+  try {
+    await startSync(uid, email, partnerUid)
+  } finally {
+    useAuthStore.setState({ dataStatus: 'ready' })
+  }
 }
 
 
