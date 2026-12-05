@@ -364,6 +364,36 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
     }
   }
 
+  // Pass the ball: a served question notifies the receiver; an answer
+  // notifies the asker to come get curious about it.
+  const beforePB = event.data?.before.data()?.passBall
+  const afterPB = event.data?.after.data()?.passBall
+  if (afterPB) {
+    if (afterPB.state === 'asked' && beforePB?.id !== afterPB.id && afterPB.toUid) {
+      jobs.push(
+        notify(
+          [afterPB.toUid],
+          {
+            title: `🏀 ${nameOf(participants, afterPB.fromUid)} passed you the ball`,
+            body: (afterPB.question || '').slice(0, 120),
+          },
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.fromUid }
+        )
+      )
+    } else if (afterPB.state === 'answered' && beforePB?.state === 'asked' && afterPB.fromUid) {
+      jobs.push(
+        notify(
+          [afterPB.fromUid],
+          {
+            title: `🏀 ${nameOf(participants, afterPB.toUid)} answered your question`,
+            body: 'Come get curious about the answer',
+          },
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.toUid }
+        )
+      )
+    }
+  }
+
   await Promise.all(jobs)
 })
 

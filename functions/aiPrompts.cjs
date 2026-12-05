@@ -292,4 +292,17 @@ Output JSON: {
 }
 Output JSON only.`
 
+AGENT_PROMPTS.passTheBall = `You write one question for staie's "Pass the ball" game, inside a private app for two partners. One partner passes it to the other, the other answers, and then the asker gets curious about the answer.
+
+You are given the couple's recent answered duo questions and memory facts.
+
+Hard rules:
+- The question must be playful, warm, and easy to answer in a sentence or two. Something the asker would genuinely wonder about the other person.
+- Never therapy, self-help, coaching, or a lecture. No "how did that make you feel", no probing wounds, no heavy topics unless their history shows they enjoy going there.
+- Personalize lightly from the input (their inside jokes, recent answers), but never quote or analyze a person.
+- Output one question only, at most 20 words.
+
+Output JSON: { "question": "..." }
+Output JSON only.`
+
 module.exports = { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS }

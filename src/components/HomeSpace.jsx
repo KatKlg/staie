@@ -10,6 +10,7 @@ import NudgeBar from './NudgeBar'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
 import AnswersCalendar from './AnswersCalendar'
+import PassBall from './PassBall'
 import ExchangeSection from './ExchangeSection'
 import QuestsSection from './QuestsSection'
 import WeeklyDigestCard from './WeeklyDigestCard'
@@ -207,6 +208,16 @@ export default function HomeSpace() {
         {/* Start something: content waits behind initiation */}
         <div className="flex flex-wrap justify-center gap-2.5">
           <button
+            onClick={() => togglePlay('passball')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'passball'
+                ? 'app-accent-bg'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🏀</span> Pass the ball
+          </button>
+          <button
             onClick={() => togglePlay('question')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
               activePlay === 'question'
@@ -253,6 +264,7 @@ export default function HomeSpace() {
         {activePlay === 'prompt' && <PromptDeck />}
         {activePlay === 'capsule' && <TimeCapsule />}
         {activePlay === 'answers' && <AnswersCalendar />}
+        {activePlay === 'passball' && <PassBall />}
 
         {/* The Exchange: token-based asks between you two */}
         <ExchangeSection />

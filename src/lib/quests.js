@@ -2,54 +2,31 @@ import { currentWeekKey } from './exchangeEngine'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 // Cooperative weekly quests: things the couple wins together, never
-// competitions between them. Three are drawn per week, progress is computed
-// from store data, and completion pays diamonds to BOTH partners (minted,
-// like ask rewards). The pool is deliberately tiny and doable in small steps.
+// competitions between them. Three are drawn per week, one per category,
+// so every week practices a different connection skill without ever
+// calling it a lesson: curiosity, safety, responsiveness, and play.
+// Completion pays diamonds to BOTH partners (minted, like ask rewards).
 
-const QUEST_POOL = [
-  {
-    id: 'duo3',
-    emoji: '❓',
-    text: 'Both answer the Question for both 3 days in a row',
-    target: 3,
-    reward: 2,
-  },
-  {
-    id: 'callPhoto',
-    emoji: '📸',
-    text: 'Take a photo together during a call',
-    target: 1,
-    reward: 1,
-  },
-  {
-    id: 'askEach',
-    emoji: '💎',
-    text: 'Each of you completes one ask',
-    target: 2,
-    reward: 2,
-  },
-  {
-    id: 'photos3',
-    emoji: '🖼️',
-    text: 'Share 3 photos with each other',
-    target: 3,
-    reward: 1,
-  },
-  {
-    id: 'voice2',
-    emoji: '🎤',
-    text: 'Send 2 voice notes instead of typing',
-    target: 2,
-    reward: 1,
-  },
-  {
-    id: 'nudgeEach',
-    emoji: '👋',
-    text: 'Nudge each other once',
-    target: 2,
-    reward: 1,
-  },
-]
+const CATEGORIES = {
+  curiosity: ['askQuestions', 'duo3', 'passBall1'],
+  safety: ['duo1', 'thanks1'],
+  responsiveness: ['voice2', 'reactChat'],
+  play: ['callPhoto', 'photos3', 'nudgeEach', 'askEach'],
+}
+
+const QUESTS = {
+  duo3: { id: 'duo3', emoji: '❓', text: 'Both answer the Question for both 3 days in a row', target: 3, reward: 2 },
+  duo1: { id: 'duo1', emoji: '💬', text: 'Answer the Question for both together', target: 1, reward: 1 },
+  askQuestions: { id: 'askQuestions', emoji: '🧐', text: 'Ask each other 3 curious questions', target: 3, reward: 1 },
+  passBall1: { id: 'passBall1', emoji: '🏀', text: 'Pass the ball and get curious about the answer', target: 1, reward: 2 },
+  thanks1: { id: 'thanks1', emoji: '💜', text: 'Say thank you for something specific', target: 1, reward: 1 },
+  voice2: { id: 'voice2', emoji: '🎤', text: 'Send 2 voice notes instead of typing', target: 2, reward: 1 },
+  reactChat: { id: 'reactChat', emoji: '😊', text: 'React to 3 messages with an emoji', target: 3, reward: 1 },
+  callPhoto: { id: 'callPhoto', emoji: '📸', text: 'Take a photo together during a call', target: 1, reward: 1 },
+  photos3: { id: 'photos3', emoji: '🖼️', text: 'Share 3 photos with each other', target: 3, reward: 1 },
+  nudgeEach: { id: 'nudgeEach', emoji: '👋', text: 'Nudge each other once', target: 2, reward: 1 },
+  askEach: { id: 'askEach', emoji: '💎', text: 'Each of you completes one ask', target: 2, reward: 2 },
+}
 
 function weekStartMs() {
   const now = new Date()
@@ -87,6 +64,8 @@ export function questProgress(questId, s) {
   switch (questId) {
     case 'duo3':
       return Math.min(3, duoAnsweredDaysThisWeek(s.play, s.participants).size)
+    case 'duo1':
+      return Math.min(1, duoAnsweredDaysThisWeek(s.play, s.participants).size)
     case 'callPhoto':
       return Math.min(1, s.turns.filter((t) => t.fromCallPhoto).length)
     case 'askEach': {
@@ -102,6 +81,20 @@ export function questProgress(questId, s) {
       return Math.min(3, turnsThisWeek(s.turns).filter((t) => t.user && t.user !== me && (t.mediaType || '').startsWith('image/')).length)
     case 'voice2':
       return Math.min(2, turnsThisWeek(s.turns).filter((t) => (t.mediaType || '').startsWith('audio/')).length)
+    case 'askQuestions':
+      return Math.min(3, turnsThisWeek(s.turns).filter((t) => (t.text || '').includes('?')).length)
+    case 'thanks1':
+      return Math.min(1, turnsThisWeek(s.turns).filter((t) => /thank/i.test(t.text || '')).length)
+    case 'reactChat':
+      return Math.min(3, turnsThisWeek(s.turns).filter((t) => t.reactions && Object.keys(t.reactions).length > 0).length)
+    case 'passBall1': {
+      const start = weekStartMs()
+      const done = (s.play?.archive || []).filter(
+        (e) => e.kind === 'passBall' && e.closedAt && new Date(e.closedAt).getTime() >= start
+      )
+      const live = s.play?.passBall?.state === 'reflected' ? 1 : 0
+      return Math.min(1, done.length + live)
+    }
     case 'nudgeEach': {
       const start = weekStartMs()
       const sentBy = new Set(
@@ -117,16 +110,19 @@ export function questProgress(questId, s) {
 }
 
 function pickThree(seed) {
-  // Deterministic-ish weekly draw so both partners see the same three.
-  const idx = [...QUEST_POOL.keys()]
+  // Deterministic weekly draw so both partners see the same three: three of
+  // the four categories, one quest from each.
   let s = 0
   for (const c of seed) s = (s * 31 + c.charCodeAt(0)) | 0
-  const chosen = []
-  for (let i = 0; i < 3; i++) {
-    chosen.push(QUEST_POOL[idx[(Math.abs(s) + i * 7) % QUEST_POOL.length]])
-    idx.splice(idx[(Math.abs(s) + i * 7) % QUEST_POOL.length], 1)
-  }
-  return chosen.map((q) => ({ ...q, done: false, rewardedAt: null }))
+  const hash = Math.abs(s)
+  const catKeys = Object.keys(CATEGORIES)
+  const start = hash % catKeys.length
+  const chosenCats = [0, 1, 2].map((i) => catKeys[(start + i) % catKeys.length])
+  return chosenCats.map((cat, i) => {
+    const pool = CATEGORIES[cat]
+    const id = pool[(hash + i * 3) % pool.length]
+    return { ...QUESTS[id], done: false, rewardedAt: null }
+  })
 }
 
 // Like ensureDailyPlay: whoever opens the app first in a week rolls the

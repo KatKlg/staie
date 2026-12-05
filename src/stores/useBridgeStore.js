@@ -1119,6 +1119,7 @@ export const useBridgeStore = create(
         deck: play.deck ?? [],
         nudges: play.nudges ?? [],
         archive: play.archive ?? [],
+        passBall: play.passBall ?? null,
       },
     } : {}),
     ...(exchange ? {
