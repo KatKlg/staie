@@ -53,6 +53,7 @@ const lastSynced = {
   play: null,
   quests: null,
   digest: null,
+  presence: null,
   exchange: null,
   capsules: null,
   notif: null,
@@ -107,6 +108,7 @@ function refs(uid, partnerUid) {
       capsules: doc(db, 'rooms', roomId, 'meta', 'capsules'),
       quests: doc(db, 'rooms', roomId, 'meta', 'quests'),
       digest: doc(db, 'rooms', roomId, 'meta', 'digest'),
+      presence: doc(db, 'rooms', roomId, 'meta', 'presence'),
       // Personal read/notification state stays in the user's own tree.
       notif: doc(db, 'users', uid, 'meta', 'notifications'),
     }
@@ -124,6 +126,7 @@ function refs(uid, partnerUid) {
     capsules: doc(db, 'users', uid, 'meta', 'capsules'),
     quests: doc(db, 'users', uid, 'meta', 'quests'),
     digest: doc(db, 'users', uid, 'meta', 'digest'),
+    presence: doc(db, 'users', uid, 'meta', 'presence'),
     notif: doc(db, 'users', uid, 'meta', 'notifications'),
   }
 }
@@ -476,6 +479,9 @@ function startRemoteListeners(uid) {
   listenCollection(r.turns, lastSynced.turns, sanitizeTurn, (upserts, deleted) => {
     soundForRemoteTurns(upserts)
     useBridgeStore.getState().applyRemoteTurns(upserts, deleted)
+    import('./mediaPrefs')
+      .then((m) => m.maybePrefetchMedia(upserts))
+      .catch(() => {})
   })
 
   const listenDoc = (ref, key, pick) => {
@@ -515,6 +521,7 @@ function startRemoteListeners(uid) {
     soundForRemoteExchange(data.exchanges, prev?.exchanges)
     return { exchange: data }
   })
+  listenDoc(r.presence, 'presence', (data) => ({ presence: data }))
   listenDoc(r.quests, 'quests', (data) => ({ quests: data }))
   listenDoc(r.digest, 'digest', (data) => ({ digest: data }))
   listenDoc(r.capsules, 'capsules', (data, prev) => {
@@ -543,4 +550,22 @@ export async function ensureSyncTarget(uid, email, partnerUid) {
   const target = refs(uid, partnerUid).target
   if (target === activeTarget) return
   await startSync(uid, email, partnerUid)
+}
+
+
+// Read receipts: my read marker for the current room, visible to the other
+// side. Written directly (not via the batch) and throttled per space.
+const presenceLastWrite = new Map()
+
+export function publishPresence(spaceId) {
+  if (!activeUid || !spaceId || spaceId === 'home') return
+  const last = presenceLastWrite.get(spaceId) || 0
+  if (Date.now() - last < 8000) return
+  presenceLastWrite.set(spaceId, Date.now())
+  const r = refs(activeUid, activePartnerUid)
+  setDoc(
+    r.presence,
+    { [activeUid]: { lastReadAt: new Date().toISOString(), spaceId } },
+    { merge: true }
+  ).catch((err) => console.warn('[firestoreSync] presence write failed', err))
 }

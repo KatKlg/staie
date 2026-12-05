@@ -28,6 +28,7 @@ export default function App() {
   const dataStatus = useAuthStore((s) => s.dataStatus)
   const authUser = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
+  const [deletionPending, setDeletionPending] = useState(false)
 
   // Weekly Exchange token allowance for all participants. Must run AFTER
   // Firestore hydration for signed-in users — running at mount races the
@@ -71,6 +72,23 @@ export default function App() {
         // `null` is reserved for "not loaded yet".
         const { migrateProfileLinks } = await import('./lib/usernames')
         const migrated = loaded ? await migrateProfileLinks(authUid, loaded) : null
+
+        // Account scheduled for deletion: past the grace deadline the account
+        // purges right here; inside it, the gate offers reactivation.
+        if (migrated?.deletionAt) {
+          const deadline = new Date(migrated.deletionAt).getTime()
+          const { purgeAccountNow } = await import('./lib/accountSettings')
+          if (deadline <= Date.now()) {
+            await purgeAccountNow().catch(() => {})
+            const { signOut } = useAuthStore.getState()
+            await signOut().catch(() => {})
+            return
+          }
+          useAuthStore.getState().setProfile(migrated)
+          setDeletionPending(true)
+          return
+        }
+
         useAuthStore.getState().setProfile(migrated || {})
         const { repairParticipants } = await import('./lib/firestoreSync')
         repairParticipants(authUid)
@@ -162,6 +180,11 @@ export default function App() {
     return <LoginScreen />
   }
 
+  // Account is inside its 15-day deletion grace: reactivate or leave.
+  if (deletionPending) {
+    return <DeletionGate onReactivated={() => setDeletionPending(false)} />
+  }
+
   // Post-signup gate: signed-in accounts claim a username before the app
   // unlocks. `profile === null` means it hasn't loaded yet — render the app
   // behind and the gate drops in as soon as we know there is no username.
@@ -191,6 +214,63 @@ export default function App() {
       <IncomingCallOverlay />
       <UpdatePrompt />
       <DesktopUpdateToast />
+    </div>
+  )
+}
+
+function DeletionGate({ onReactivated }) {
+  const profile = useAuthStore((s) => s.profile)
+  const signOut = useAuthStore((s) => s.signOut)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const deadline = profile?.deletionAt
+    ? new Date(profile.deletionAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+    : ''
+
+  const reactivate = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const { reactivateAccount } = await import('./lib/accountSettings')
+      await reactivateAccount()
+      useAuthStore.getState().setProfile({
+        ...(useAuthStore.getState().profile || {}),
+        deletionScheduledAt: null,
+        deletionAt: null,
+      })
+      onReactivated()
+    } catch (err) {
+      setError(err?.message || 'Could not reactivate right now.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center px-4">
+      <OrbField />
+      <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-xl p-6 text-center panel-scale">
+        <div className="text-3xl mb-3">⏳</div>
+        <h1 className="font-display text-xl app-text-primary mb-2">Account scheduled for deletion</h1>
+        <p className="text-[13px] app-text-secondary mb-5">
+          Your account and everything in it will be deleted on <span className="font-medium app-text-primary">{deadline}</span>. Sign back in before then to keep it.
+        </p>
+        {error && <p className="text-[12px] text-rose-500 mb-3">{error}</p>}
+        <button
+          onClick={reactivate}
+          disabled={busy}
+          className="w-full px-4 py-2.5 rounded-full app-accent-bg text-[13px] font-medium app-shadow press-scale disabled:opacity-50 mb-2"
+        >
+          Keep my account
+        </button>
+        <button
+          onClick={() => signOut()}
+          className="w-full px-4 py-2.5 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary text-[13px] font-medium hover:app-text-primary transition-all press-scale"
+        >
+          Sign out
+        </button>
+      </div>
     </div>
   )
 }

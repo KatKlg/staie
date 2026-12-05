@@ -63,12 +63,12 @@ function loadImage(file) {
 }
 
 // Downscale + re-encode as JPEG. GIFs (animation) pass through untouched.
-export async function compressImage(file) {
+export async function compressImage(file, plan = { maxEdge: IMAGE_MAX_EDGE, quality: IMAGE_QUALITY }) {
   if (file.type === 'image/gif') return file
   if (file.size <= IMAGE_SKIP_BYTES) return file
 
   const img = await loadImage(file)
-  const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(img.width, img.height))
+  const scale = Math.min(1, plan.maxEdge / Math.max(img.width, img.height))
   // Small-but-huge-dimension images still benefit; tiny ones skip.
   if (scale === 1 && file.size <= IMAGE_SKIP_BYTES) return file
 
@@ -77,7 +77,7 @@ export async function compressImage(file) {
   canvas.height = Math.round(img.height * scale)
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
 
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', IMAGE_QUALITY))
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', plan.quality))
   if (!blob || blob.size >= file.size) return file
   return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
 }
@@ -85,6 +85,19 @@ export async function compressImage(file) {
 function safeName(name) {
   const base = (name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60)
   return `${crypto.randomUUID()}_${base}`
+}
+
+// Upload quality is a user setting; data saver (on mobile networks) pushes
+// compression harder. 'original' skips re-encoding entirely.
+async function compressionPlan() {
+  const { useBridgeStore } = await import('../stores/useBridgeStore')
+  const { shouldSaveData } = await import('./mediaPrefs')
+  const prefs = useBridgeStore.getState().notifPrefs
+  if (prefs.uploadQuality === 'original') return null
+  const saver = await shouldSaveData().catch(() => false)
+  return saver
+    ? { maxEdge: 1280, quality: 0.72 }
+    : { maxEdge: IMAGE_MAX_EDGE, quality: IMAGE_QUALITY }
 }
 
 // Uploads chat media and returns the downloadable URL.
@@ -96,9 +109,12 @@ export async function uploadChatMedia(file, uid) {
 
   let finalFile = file
   if (kind === 'image') {
-    const compressed = await compressImage(file)
-    if (compressed.size > MEDIA_LIMITS.image) throw new Error('That photo is too large even after compression.')
-    finalFile = compressed
+    const plan = await compressionPlan()
+    if (plan) {
+      const compressed = await compressImage(file, plan)
+      if (compressed.size > MEDIA_LIMITS.image) throw new Error('That photo is too large even after compression.')
+      finalFile = compressed
+    }
   }
 
   const path = `users/${uid}/media/${safeName(finalFile.name)}`

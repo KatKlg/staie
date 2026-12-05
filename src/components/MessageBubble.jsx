@@ -15,7 +15,7 @@ const REPHRASE_OPTIONS = [
 const REACTION_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏']
 const LONG_PRESS_DURATION = 500
 
-export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGroup, isLastInThread }) {
+export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGroup, isLastInThread, seen }) {
   const participants = useBridgeStore((s) => s.participants)
   const selectedTurnId = useBridgeStore((s) => s.selectedTurnId)
   const selectTurn = useBridgeStore((s) => s.selectTurn)
@@ -212,7 +212,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
     return <div className="whitespace-pre-wrap leading-snug text-[15px]">{turn.text}</div>
   }
 
-  const status = isLastInThread && isOwn ? 'read' : isOwn ? 'delivered' : null
+  const status = isOwn ? (seen ? 'read' : 'delivered') : null
   const bubblePadding = turn.kind === 'image' || turn.kind === 'video' ? 'p-1' : 'px-4 py-3'
 
   return (

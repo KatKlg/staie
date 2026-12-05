@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
 import { buildFeed, unreadFeedCount } from '../lib/notifFeed'
-import SoundPrefs from './SoundPrefs'
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
@@ -108,13 +107,7 @@ export default function NotificationBell() {
               )}
             </div>
 
-            <div className="border-t border-[var(--border)] px-4 py-3 flex flex-col gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider app-text-meta">Sounds in app</span>
-              <SoundPrefs />
-              <p className="text-[10px] app-text-meta mt-1">
-                When staie is closed, banners and sounds are managed by your phone's notification settings.
-              </p>
-            </div>
+
           </div>
         </>
       )}

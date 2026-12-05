@@ -1,9 +1,11 @@
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore')
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
+const { onSchedule } = require('firebase-functions/v2/scheduler')
 const { defineSecret } = require('firebase-functions/params')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
+const { getAuth } = require('firebase-admin/auth')
 const { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS } = require('./aiPrompts.cjs')
 
 initializeApp()
@@ -150,8 +152,17 @@ async function notify(uids, notification, data) {
   const pairs = [] // { uid, token }
   for (const uid of uids) {
     if (!uid) continue
-    const snap = await db.doc(`users/${uid}/meta/push`).get()
-    const tokens = snap.exists ? snap.data().tokens || [] : []
+    const [pushSnap, profileSnap] = await Promise.all([
+      db.doc(`users/${uid}/meta/push`).get(),
+      db.doc(`users/${uid}/meta/profile`).get(),
+    ])
+    // Restricted and blocked contacts get no pushes from that sender.
+    const profile = profileSnap.exists ? profileSnap.data() : {}
+    const sender = data?.senderUid
+    if (sender && Array.isArray(profile.blocked) && profile.blocked.includes(sender)) continue
+    if (sender && data.kind !== 'call' && data.kind !== 'missed_call'
+        && Array.isArray(profile.restricted) && profile.restricted.includes(sender)) continue
+    const tokens = pushSnap.exists ? pushSnap.data().tokens || [] : []
     for (const token of tokens) pairs.push({ uid, token })
   }
   if (pairs.length === 0) return
@@ -216,7 +227,7 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
     { title: room ? `${sender} · ${room}` : sender, body },
     {
       kind: 'message', turnId: event.params.turnId, spaceId: turn.spaceId || '', threadId: turn.threadId || '',
-      roomId,
+      roomId, senderUid: turn.user,
       // Split fields for the native MessagingStyle (sender bubble, room as
       // conversation title) — title/body stay for the collapsed one-liner.
       sender, room: room || '',
@@ -247,7 +258,7 @@ exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exch
               ? 'Three questions. Pick how deep you want to go 💎'
               : (ex.content || '').slice(0, 120),
           },
-          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId }
+          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId, senderUid: ex.fromId }
         )
       )
     } else if (prev && prev.status !== 'completed' && ex.status === 'completed') {
@@ -255,7 +266,7 @@ exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exch
         notify(
           [ex.fromId],
           { title: `${nameOf(participants, ex.toId)} did it ✨`, body: (ex.content || '').slice(0, 120) },
-          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId }
+          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId, senderUid: ex.toId }
         )
       )
     }
@@ -284,7 +295,7 @@ exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsu
           title: `${nameOf(participants, cap.fromId)} sealed a time capsule for you 🔒`,
           body: cap.unlockType === 'ask' ? 'It opens when you complete the ask.' : 'It opens when the time comes.',
         },
-        { kind: 'capsule', capsuleId: cap.id, roomId: event.params.roomId }
+        { kind: 'capsule', capsuleId: cap.id, roomId: event.params.roomId, senderUid: cap.fromId }
       )
     )
   }
@@ -322,7 +333,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
             body: 'Tap to send one back',
           },
-          { kind: 'nudge', roomId: event.params.roomId }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: nudge.from }
         )
       )
     }
@@ -346,7 +357,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
               title: `${nameOf(participants, uid)} answered today's question 🔒`,
               body: 'Answer to reveal what they said',
             },
-            { kind: 'nudge', roomId: event.params.roomId }
+            { kind: 'nudge', roomId: event.params.roomId, senderUid: uid }
           )
         )
       }
@@ -355,6 +366,71 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
 
   await Promise.all(jobs)
 })
+
+// ---- Account deletion (soft delete, 15-day grace) ----
+// Request stamps the profile; the client signs out. Signing back in before
+// the deadline reactivates. The daily purge (plus a lazy purge callable,
+// used when the account signs in past its deadline) removes data + auth.
+
+const DELETION_GRACE_MS = 15 * 86400000
+
+exports.requestAccountDeletion = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
+  const until = new Date(Date.now() + DELETION_GRACE_MS).toISOString()
+  await db.doc(`users/${request.auth.uid}/meta/profile`).set(
+    { deletionScheduledAt: new Date().toISOString(), deletionAt: until },
+    { merge: true }
+  )
+  return { deletionAt: until }
+})
+
+exports.reactivateAccount = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
+  await db.doc(`users/${request.auth.uid}/meta/profile`).set(
+    { deletionScheduledAt: null, deletionAt: null },
+    { merge: true }
+  )
+  return { ok: true }
+})
+
+async function purgeUser(uid) {
+  const profileSnap = await db.doc(`users/${uid}/meta/profile`).get()
+  const username = profileSnap.exists ? profileSnap.data().username : null
+  const links = profileSnap.exists && Array.isArray(profileSnap.data().links) ? profileSnap.data().links : []
+  // Strip the uid from every contact's links list.
+  for (const link of links) {
+    const otherSnap = await db.doc(`users/${link.uid}/meta/profile`).get()
+    if (!otherSnap.exists) continue
+    const otherLinks = (otherSnap.data().links || []).filter((l) => l.uid !== uid)
+    const otherActive = otherSnap.data().activeContactUid
+    await db.doc(`users/${link.uid}/meta/profile`).set(
+      { links: otherLinks, activeContactUid: otherActive === uid ? otherLinks[0]?.uid || null : otherActive },
+      { merge: true }
+    ).catch(() => {})
+  }
+  await db.recursiveDelete(db.doc(`users/${uid}`))
+  if (username) await db.doc(`usernames/${username}`).delete().catch(() => {})
+  await getAuth().deleteUser(uid).catch(() => {})
+}
+
+// Lazy path: an account past its deadline signs in and asks to be purged.
+exports.purgeAccount = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
+  await purgeUser(request.auth.uid)
+  return { ok: true }
+})
+
+exports.purgeDeletedAccounts = onSchedule(
+  { schedule: 'every day 04:00', region: 'europe-west1', timeZone: 'Europe/Athens' },
+  async () => {
+    const now = new Date().toISOString()
+    const due = await db.collectionGroup('meta').where('deletionAt', '<=', now).get()
+    for (const docSnap of due.docs) {
+      const uid = docSnap.ref.parent.parent?.id
+      if (uid) await purgeUser(uid).catch((err) => console.error('purge failed', uid, err))
+    }
+  }
+)
 
 // ---- Incoming call ----
 // Calls live outside rooms (calls/{callId} with callerUid/calleeUid). The

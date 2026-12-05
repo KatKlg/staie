@@ -163,9 +163,15 @@ export function listenIncomingLinkRequests(uid, handlers) {
     q,
     (snap) => {
       const requests = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      handlers?.onChange?.(requests)
+      const blocked = useAuthStore.getState().profile?.blocked || []
+      const visible = requests.filter((r) => !blocked.includes(r.fromUid))
+      handlers?.onChange?.(visible)
       for (const req of requests) {
         if (req.type === 'unlink') consumeUnlink(req).catch(() => {})
+        // Blocked contacts can't re-link; their requests auto-decline.
+        if (req.type === 'link' && blocked.includes(req.fromUid)) {
+          updateDoc(doc(db, 'linkRequests', req.id), { status: 'declined' }).catch(() => {})
+        }
       }
     },
     (err) => console.error('[partnerLink] incoming listener error', err)

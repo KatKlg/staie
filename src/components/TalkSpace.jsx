@@ -73,6 +73,7 @@ export default function TalkSpace({ hideComposer = false }) {
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
   const selectedThread = threads.find((t) => t.id === selectedThreadId && t.spaceId === selectedSpaceId)
+  const presence = useBridgeStore((s) => s.presence)
     || threads.find((t) => t.spaceId === selectedSpaceId)
     || null
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
@@ -490,6 +491,12 @@ export default function TalkSpace({ hideComposer = false }) {
                 const isLastInThread =
                   idx === group.turns.length - 1 &&
                   group === grouped[grouped.length - 1]
+                const partnerId = participants.find((p) => p.id !== currentUserId)?.id
+                const partnerReadAt = presence?.[partnerId]?.lastReadAt
+                  ? new Date(presence[partnerId].lastReadAt).getTime()
+                  : 0
+                const seen = isLastInThread && isOwn && partnerReadAt > 0
+                  && partnerReadAt >= new Date(turn.createdAt).getTime()
                 return (
                   <MessageBubble
                     key={turn.id}
@@ -498,6 +505,7 @@ export default function TalkSpace({ hideComposer = false }) {
                     isFirstInGroup={isFirstInGroup}
                     isLastInGroup={isLastInGroup}
                     isLastInThread={isLastInThread}
+                    seen={seen}
                   />
                 )
               })}

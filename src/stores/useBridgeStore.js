@@ -186,16 +186,33 @@ export const useBridgeStore = create(
   // (drive the unread dots), and per-type in-app sound preferences
   // ('off' | 'soft' | 'chime' | 'pop').
   notifState: { feedReadAt: null, spaceVisitedAt: {} },
-  notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft' },
+  notifPrefs: {
+    message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft',
+    readReceipts: true,
+    autoDownload: { wifi: true, mobile: false },
+    dataSaver: false,
+    uploadQuality: 'compressed', // 'compressed' | 'original'
+    autoSaveGallery: false,
+  },
+  // Partner's read markers per room (rooms/{room}/meta/presence), synced.
+  presence: {},
   quests: { week: null, items: [] }, // cooperative weekly quests (synced)
   digest: null, // "Your week" card (synced)
 
-  markSpaceVisited: (spaceId) => set((s) => ({
-    notifState: {
-      ...s.notifState,
-      spaceVisitedAt: { ...s.notifState.spaceVisitedAt, [spaceId]: nowISO() },
-    },
-  })),
+  markSpaceVisited: (spaceId) => {
+    set((s) => ({
+      notifState: {
+        ...s.notifState,
+        spaceVisitedAt: { ...s.notifState.spaceVisitedAt, [spaceId]: nowISO() },
+      },
+    }))
+    // Read receipts: tell the other side I saw this room (when enabled).
+    if (useBridgeStore.getState().notifPrefs.readReceipts) {
+      import('../lib/firestoreSync')
+        .then((m) => m.publishPresence(spaceId))
+        .catch(() => {})
+    }
+  },
 
   markFeedRead: () => set((s) => ({
     notifState: { ...s.notifState, feedReadAt: nowISO() },
@@ -203,6 +220,10 @@ export const useBridgeStore = create(
 
   setNotifPref: (kind, sound) => set((s) => ({
     notifPrefs: { ...s.notifPrefs, [kind]: sound },
+  })),
+
+  setPref: (key, value) => set((s) => ({
+    notifPrefs: { ...s.notifPrefs, [key]: value },
   })),
 
   // ---- Navigation ----
@@ -1036,8 +1057,16 @@ export const useBridgeStore = create(
     capsules: [],
     quests: { week: null, items: [] },
     digest: null,
+    presence: {},
     notifState: { feedReadAt: null, spaceVisitedAt: {} },
-    notifPrefs: { message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft' },
+    notifPrefs: {
+      message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft',
+      readReceipts: true,
+      autoDownload: { wifi: true, mobile: false },
+      dataSaver: false,
+      uploadQuality: 'compressed',
+      autoSaveGallery: false,
+    },
   })),
 
   applyRemoteTurns: (upserts, deletedIds) => set((s) => {
@@ -1069,7 +1098,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif, presence }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -1101,6 +1130,7 @@ export const useBridgeStore = create(
     } : {}),
     ...(quests ? { quests: { week: quests.week ?? null, items: quests.items ?? [] } } : {}),
     ...(digest ? { digest: digest.text ? digest : null } : {}),
+    ...(presence ? { presence } : {}),
     ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
     ...(notif ? {
       notifState: {
@@ -1112,6 +1142,11 @@ export const useBridgeStore = create(
         exchange: notif.prefs?.exchange ?? 'soft',
         capsule: notif.prefs?.capsule ?? 'soft',
         nudge: notif.prefs?.nudge ?? 'soft',
+        readReceipts: notif.prefs?.readReceipts ?? true,
+        autoDownload: notif.prefs?.autoDownload ?? { wifi: true, mobile: false },
+        dataSaver: notif.prefs?.dataSaver ?? false,
+        uploadQuality: notif.prefs?.uploadQuality ?? 'compressed',
+        autoSaveGallery: notif.prefs?.autoSaveGallery ?? false,
       },
     } : {}),
   })),

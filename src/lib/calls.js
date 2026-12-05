@@ -180,6 +180,17 @@ function flushPendingCandidates() {
   }
 }
 
+// Data saver on mobile networks: cap the outgoing video so calls stay cheap.
+async function applyDataSaverIfNeeded(stream) {
+  try {
+    const { shouldSaveData } = await import('./mediaPrefs')
+    if (!(await shouldSaveData())) return
+    for (const track of stream.getVideoTracks()) {
+      await track.applyConstraints({ width: 480, height: 640, frameRate: 15 }).catch(() => {})
+    }
+  } catch { /* constraints are best-effort */ }
+}
+
 // Every exit path lands here: detach everything, then show the brief
 // "call ended" state. The overlay resets to idle after displaying it.
 function finish(reason, error = null) {
@@ -397,6 +408,7 @@ export async function startCall(type) {
   } catch (err) {
     return finish('error', mediaErrorMessage(err, type))
   }
+  await applyDataSaverIfNeeded(stream)
   useCallStore.getState().setCall({ localStream: stream })
 
   try {
@@ -453,6 +465,7 @@ export async function acceptCall() {
     markCallState(callId, 'ended')
     return finish('error', mediaErrorMessage(err, store.callType))
   }
+  await applyDataSaverIfNeeded(stream)
   useCallStore.getState().setCall({ localStream: stream })
   activeCallId = callId
 
