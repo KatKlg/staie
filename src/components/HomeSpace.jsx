@@ -11,6 +11,9 @@ import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
 import AnswersCalendar from './AnswersCalendar'
 import PassBall from './PassBall'
+import SillyDeck from './SillyDeck'
+import TwoTruths from './TwoTruths'
+import TeachMe from './TeachMe'
 import ExchangeSection from './ExchangeSection'
 import QuestsSection from './QuestsSection'
 import WeeklyDigestCard from './WeeklyDigestCard'
@@ -208,6 +211,36 @@ export default function HomeSpace() {
         {/* Start something: content waits behind initiation */}
         <div className="flex flex-wrap justify-center gap-2.5">
           <button
+            onClick={() => togglePlay('silly')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'silly'
+                ? 'app-accent-bg'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🤪</span> Silly
+          </button>
+          <button
+            onClick={() => togglePlay('twoTruths')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'twoTruths'
+                ? 'app-accent-bg'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🤥</span> Two truths
+          </button>
+          <button
+            onClick={() => togglePlay('teachMe')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
+              activePlay === 'teachMe'
+                ? 'app-accent-bg'
+                : 'glass-card app-text-primary hover:ring-1 hover:ring-[var(--border-strong)]'
+            }`}
+          >
+            <span>🌍</span> Teach me
+          </button>
+          <button
             onClick={() => togglePlay('passball')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all press-scale ${
               activePlay === 'passball'
@@ -265,6 +298,9 @@ export default function HomeSpace() {
         {activePlay === 'capsule' && <TimeCapsule />}
         {activePlay === 'answers' && <AnswersCalendar />}
         {activePlay === 'passball' && <PassBall />}
+        {activePlay === 'silly' && <SillyDeck />}
+        {activePlay === 'twoTruths' && <TwoTruths />}
+        {activePlay === 'teachMe' && <TeachMe />}
 
         {/* The Exchange: token-based asks between you two */}
         <ExchangeSection />

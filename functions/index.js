@@ -394,6 +394,50 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
     }
   }
 
+  // Two truths & a lie + Teach me your world rounds.
+  const beforeTT = event.data?.before.data()?.twoTruths
+  const afterTT = event.data?.after.data()?.twoTruths
+  if (afterTT) {
+    if (afterTT.state === 'guessing' && beforeTT?.id !== afterTT.id && afterTT.toUid) {
+      jobs.push(
+        notify(
+          [afterTT.toUid],
+          { title: `🤥 ${nameOf(participants, afterTT.fromUid)} sent you two truths & a lie`, body: 'Tap to guess' },
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.fromUid }
+        )
+      )
+    } else if (afterTT.state === 'revealed' && beforeTT?.state === 'guessing' && afterTT.fromUid) {
+      jobs.push(
+        notify(
+          [afterTT.fromUid],
+          {
+            title: `🤥 ${nameOf(participants, afterTT.toUid)} guessed`,
+            body: afterTT.guess === afterTT.lieIndex ? 'They spotted the lie' : 'You got away with it 😏',
+          },
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.toUid }
+        )
+      )
+    }
+  }
+
+  const beforeTM = event.data?.before.data()?.teachMe
+  const afterTM = event.data?.after.data()?.teachMe
+  if (afterTM && beforeTM?.id !== afterTM.id) {
+    const learner = participants.find((p) => p.id !== afterTM.expertUid)
+    if (learner) {
+      jobs.push(
+        notify(
+          [learner.id],
+          {
+            title: `🌍 ${nameOf(participants, afterTM.expertUid)} wants to teach you their world`,
+            body: `Today's topic: ${(afterTM.topic || '').slice(0, 80)}`,
+          },
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTM.expertUid }
+        )
+      )
+    }
+  }
+
   await Promise.all(jobs)
 })
 

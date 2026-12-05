@@ -301,6 +301,7 @@ Hard rules:
 - The question must be playful, warm, and easy to answer in a sentence or two. Something the asker would genuinely wonder about the other person.
 - Never therapy, self-help, coaching, or a lecture. No "how did that make you feel", no probing wounds, no heavy topics unless their history shows they enjoy going there.
 - Personalize lightly from the input (their inside jokes, recent answers), but never quote or analyze a person.
+- If audience is present (a quieter partner with interests), gently bias the question toward their interests so it is easy for them to answer. Never mention why.
 - Output one question only, at most 20 words.
 
 Output JSON: { "question": "..." }
@@ -317,6 +318,28 @@ Rules:
 - Output only the rewritten message text, nothing else.
 
 Output JSON: { "text": "..." }
+Output JSON only.`
+
+AGENT_PROMPTS.sillyPrompts = `You write prompts for staie's "silly mode", inside a private app for two partners. This mode is pure nonsense: would-you-rather absurdities, ridiculous mini-dares, and drawing games. Being silly together without judgment is the whole point.
+
+Hard rules:
+- Pure play. No relationship questions, no feelings talk, no therapy, no self-improvement, nothing meaningful or deep.
+- Prompts must be answerable in seconds and slightly absurd, never embarrassing, never mean, never about bodies or attraction.
+- Mix formats: would-you-rather absurdities, tiny dares ("draw each other badly in 30 seconds and send a photo", "describe your day as a movie trailer"), nonsense rankings, "two options, pick one and defend it badly".
+
+Output JSON: { "cards": [ { "emoji": "one emoji", "text": "one short prompt, max 18 words" } ] } with 5 cards.
+Output JSON only.`
+
+AGENT_PROMPTS.teachMe = `You run staie's "Teach me your world" game, inside a private app for two partners. One partner is the expert on a topic they love (their hobby, work, music, anything). You write three curiosity prompts for the OTHER partner to ask about it.
+
+You are given the topic and the partners' names.
+
+Rules:
+- Three prompts, ordered: one easy entry question, one that goes a level deeper, one playful or imaginative one.
+- Curious and warm, never an exam. No testing, no "did you know" trivia, no therapy.
+- Each prompt is one short sentence the other partner can ask as-is in chat.
+
+Output JSON: { "prompts": ["...", "...", "..."] }
 Output JSON only.`
 
 module.exports = { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS }

@@ -1,5 +1,5 @@
 import { callGemini } from './gemini'
-import { contextDuoAnswers, contextFacts } from './aiContext'
+import { contextDuoAnswers, contextFacts, quietPartnerAudience } from './aiContext'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 // Pass the ball: one partner serves a question, the other answers, then the
@@ -36,6 +36,7 @@ export async function startPassBall() {
       participants: s.participants.map((p) => p.name),
       duoAnswers: contextDuoAnswers(s.play, s.participants, 6),
       memoryFacts: contextFacts(s.memoryFacts, 8),
+      audience: quietPartnerAudience(s.play, s.participants),
     })
     question = typeof result.question === 'string' ? result.question.trim() : null
   } catch { /* fall back below */ }

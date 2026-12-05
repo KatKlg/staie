@@ -8,7 +8,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 // Completion pays diamonds to BOTH partners (minted, like ask rewards).
 
 const CATEGORIES = {
-  curiosity: ['askQuestions', 'duo3', 'passBall1'],
+  curiosity: ['askQuestions', 'duo3', 'passBall1', 'teachMe1'],
   safety: ['duo1', 'thanks1'],
   responsiveness: ['voice2', 'reactChat'],
   play: ['callPhoto', 'photos3', 'nudgeEach', 'askEach'],
@@ -19,6 +19,7 @@ const QUESTS = {
   duo1: { id: 'duo1', emoji: '💬', text: 'Answer the Question for both together', target: 1, reward: 1 },
   askQuestions: { id: 'askQuestions', emoji: '🧐', text: 'Ask each other 3 curious questions', target: 3, reward: 1 },
   passBall1: { id: 'passBall1', emoji: '🏀', text: 'Pass the ball and get curious about the answer', target: 1, reward: 2 },
+  teachMe1: { id: 'teachMe1', emoji: '🌍', text: 'Be each other\'s expert for a day', target: 1, reward: 2 },
   thanks1: { id: 'thanks1', emoji: '💜', text: 'Say thank you for something specific', target: 1, reward: 1 },
   voice2: { id: 'voice2', emoji: '🎤', text: 'Send 2 voice notes instead of typing', target: 2, reward: 1 },
   reactChat: { id: 'reactChat', emoji: '😊', text: 'React to 3 messages with an emoji', target: 3, reward: 1 },
@@ -94,6 +95,11 @@ export function questProgress(questId, s) {
       )
       const live = s.play?.passBall?.state === 'reflected' ? 1 : 0
       return Math.min(1, done.length + live)
+    }
+    case 'teachMe1': {
+      const start = weekStartMs()
+      const done = (s.play?.teachMeLog || []).filter((d) => new Date(d).getTime() >= start).length
+      return Math.min(1, done)
     }
     case 'nudgeEach': {
       const start = weekStartMs()

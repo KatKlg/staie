@@ -1120,6 +1120,9 @@ export const useBridgeStore = create(
         nudges: play.nudges ?? [],
         archive: play.archive ?? [],
         passBall: play.passBall ?? null,
+        twoTruths: play.twoTruths ?? null,
+        teachMe: play.teachMe ?? null,
+        teachMeLog: play.teachMeLog ?? [],
       },
     } : {}),
     ...(exchange ? {

@@ -1,7 +1,7 @@
 import { callGemini } from './gemini'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from './sortByCreatedAt'
-import { relativeAge, contextDuoAnswers } from './aiContext'
+import { relativeAge, contextDuoAnswers, quietPartnerAudience } from './aiContext'
 
 // Generates the Home playground content (duo question + prompt deck) once per
 // local day, personalized from the couple's recent activity. Keeps yesterday's
@@ -109,6 +109,7 @@ export async function ensureDailyPlay() {
       learnings: (s.learnings || []).map((l) => l.text).slice(0, 5),
       previousDeck,
       duoAnswers: contextDuoAnswers(s.play, s.participants),
+      audience: quietPartnerAudience(s.play, s.participants),
     })
 
     const deck = Array.isArray(result.deck)
