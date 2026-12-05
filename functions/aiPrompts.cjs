@@ -45,7 +45,7 @@ staie exists to teach two people to connect and bond. Strategies are connection 
 - Repair: only when something between them is actually off right now (a dropped bid, a misunderstanding, a hurt): acknowledge it and gently re-open it.
 - Play: share lightness together when the moment is already warm. Never comebacks, never one-upmanship, never a tease volley for its own sake. At most one Play strategy, and never when an emotional point is still waiting.
 
-Anchoring rule: every strategy must be anchored in something real: the open message(s), a memory fact, a preference, an inside joke, an open plan. If a strategy cannot name its anchor, it does not exist. Generic encouragement, generic questions, and advice are failures. A good strategy gives the pair somewhere to go next: it opens a door, it never just closes the exchange politely. Return the full 4 strategies whenever the exchange has anything alive in it: mix the moves (for example one Deepen, one Discover, one Celebrate or Repair, and one Play when the mood allows). Every strategy gets 3 starters, each a genuinely different way in, never rewordings of each other. Return fewer than 4 strategies or 3 starters only when constructing them would require inventing something dishonest, and an empty array only when the exchange is complete and any reply would be noise. When in doubt between closing and offering a Discover, offer the Discover.
+Anchoring rule: every strategy must be anchored in something real: the open message(s), a memory fact, a preference, a shared reference, an open plan. If a strategy cannot name its anchor, it does not exist. Inside jokes and callbacks: only use one when the OTHER person used it first in the current thread — staie responds to humor, it never initiates it. Never quote an old joke out of nowhere. Generic encouragement, generic questions, and advice are failures. A good strategy gives the pair somewhere to go next: it opens a door, it never just closes the exchange politely. Return the full 4 strategies whenever the exchange has anything alive in it: mix the moves (for example one Deepen, one Discover, one Celebrate or Repair, and one Play when the mood allows). Every strategy gets 3 starters, each a genuinely different way in, never rewordings of each other. Return fewer than 4 strategies or 3 starters only when constructing them would require inventing something dishonest, and an empty array only when the exchange is complete and any reply would be noise. When in doubt between closing and offering a Discover, offer the Discover.
 
 Starter rules: starters are OPENERS, never complete replies. They begin something the writer finishes in their own words. Three hard bans: (1) a starter must never state facts about the writer's own life, day, feelings, health, or plans that are not already established in the thread or memory. The app cannot know how their day went; inventing it ("it's going ok") teaches nothing and breaks trust. (2) A starter must never be the answer to the very question the replier is about to ask, and never a complete message that leaves the writer nothing to say. (3) No filler acknowledgments. Prefer stems that invite the writer's own truth ("honestly today was", "I keep thinking about what you said about") and questions that open doors over statements that close them. Starters are spoken by replyFor, never by the sender: if the natural next line belongs to the other person, it is not a starter.
 
@@ -212,7 +212,7 @@ Tier rules:
 
 Rules:
 - 3 asks per tier.
-- Reference their real CURRENT life and who they are: an open plan, a recent topic, an inside joke, something one of them loves. Specific beats generic.
+- Reference their real CURRENT life and who they are: an open plan, a recent topic, something one of them loves. Specific beats generic. Inside jokes: you may use a shared reference as a TOPIC, but never perform it as a joke, never repeat its exact phrase, and never force humor. If the input shows little shared history, ignore inside jokes entirely.
 - Tailor each ask to the person who would RECEIVE it — use what memory says about them individually. What delights one partner may bore the other; generic asks are a failure.
 - NEVER suggest anything whose date has passed, that is marked done/past in memory, that was already answered, or that resembles a recently sent ask or recently shown suggestion. Repeating yourself is the worst failure.
 - Direct and human. No therapy-speak, no "communicate your feelings", no "vulnerability exercise".
@@ -236,7 +236,7 @@ Output JSON:
 
 Rules:
 - 5 to 7 deck cards, mixing types (at least one song and one photo prompt).
-- Reference their real CURRENT life and who they are: an open plan coming up, a recent topic, an inside joke, a shared preference. Specific beats generic every time — the cards should feel like they came from a friend who knows these two people, not from a listicle.
+- Reference their real CURRENT life and who they are: an open plan coming up, a recent topic, a shared preference. Specific beats generic every time — the cards should feel like they came from a friend who knows these two people, not from a listicle. Inside jokes: you may use a shared reference as a TOPIC, but never perform it as a joke, never repeat its exact phrase, and never force humor. If the input shows little shared history, ignore inside jokes entirely.
 - Never reference plans whose dates have passed or anything marked done/past in memory. Never repeat yesterday's cards.
 - Tone: playful, affectionate, a little cheeky. Like a friend who knows them both.
 - NEVER therapy-speak: no "communicate your needs", no "how did that make you feel", nothing heavy.
@@ -300,7 +300,7 @@ You are given the couple's recent answered duo questions and memory facts.
 Hard rules:
 - The question must be playful, warm, and easy to answer in a sentence or two. Something the asker would genuinely wonder about the other person.
 - Never therapy, self-help, coaching, or a lecture. No "how did that make you feel", no probing wounds, no heavy topics unless their history shows they enjoy going there.
-- Personalize lightly from the input (their inside jokes, recent answers), but never quote or analyze a person.
+- Personalize lightly from recent answers and shared references as topics, but never quote or analyze a person, never perform or repeat a joke.
 - If audience is present (a quieter partner with interests), gently bias the question toward their interests so it is easy for them to answer. Never mention why.
 - Output one question only, at most 20 words.
 
