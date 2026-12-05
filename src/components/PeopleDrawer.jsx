@@ -3,6 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { profileLinks, activeContactOf } from '../lib/usernames'
 import { setActiveContact, sendUnlinkRequest } from '../lib/partnerLink'
+import { setContactRestricted, blockContact } from '../lib/accountSettings'
 import { BUILD_VERSION, getCurrentBundle, isNative } from '../lib/updater'
 import LinkPartner from './LinkPartner'
 
@@ -23,11 +24,14 @@ function VersionBadge() {
 
 // Signed-in view: the contact list. Each contact owns a full shared space
 // (rooms + Home); tapping one switches the whole app to that relationship.
+// The ⋯ menu carries the safety actions (restrict, block).
 function ContactsList() {
   const profile = useAuthStore((s) => s.profile)
   const [busyUid, setBusyUid] = useState(null)
+  const [menuFor, setMenuFor] = useState(null)
   const links = profileLinks(profile)
   const active = activeContactOf(profile)
+  const restricted = profile?.restricted || []
 
   const unlink = async (uid) => {
     if (busyUid) return
@@ -48,6 +52,7 @@ function ContactsList() {
       )}
       {links.map((contact) => {
         const isActive = active?.uid === contact.uid
+        const isRestricted = restricted.includes(contact.uid)
         return (
           <div
             key={contact.uid}
@@ -64,7 +69,7 @@ function ContactsList() {
               <div className="min-w-0">
                 <div className="text-[15px] font-medium app-text-primary truncate">{contact.name}</div>
                 <div className="text-[11px] app-text-secondary truncate">
-                  @{contact.username}{isActive ? ' · open now' : ''}
+                  @{contact.username}{isActive ? ' · open now' : ''}{isRestricted ? ' · restricted' : ''}
                 </div>
               </div>
             </div>
@@ -77,16 +82,43 @@ function ContactsList() {
                   Open
                 </button>
               )}
-              <button
-                onClick={() => unlink(contact.uid)}
-                disabled={busyUid === contact.uid}
-                title={`Unlink ${contact.name}`}
-                className="p-2 rounded-full app-text-secondary hover:text-rose-600 transition-colors press-scale disabled:opacity-40"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" x2="18"/>
-                </svg>
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setMenuFor(menuFor === contact.uid ? null : contact.uid)}
+                  className="p-2 rounded-full app-text-secondary hover:app-text-primary transition-colors press-scale"
+                  title="More"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                  </svg>
+                </button>
+                {menuFor === contact.uid && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                    <div className="absolute right-0 top-full mt-1 z-50 w-40 rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl py-1 float-up">
+                      <button
+                        onClick={() => { setContactRestricted(contact.uid, !isRestricted); setMenuFor(null) }}
+                        className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary transition-colors"
+                      >
+                        {isRestricted ? 'Unrestrict' : 'Restrict'}
+                      </button>
+                      <button
+                        onClick={() => { unlink(contact.uid); setMenuFor(null) }}
+                        disabled={busyUid === contact.uid}
+                        className="w-full text-left px-4 py-2.5 text-[13px] app-text-primary hover:app-surface-secondary transition-colors disabled:opacity-40"
+                      >
+                        Unlink
+                      </button>
+                      <button
+                        onClick={() => { blockContact(contact.uid); setMenuFor(null) }}
+                        className="w-full text-left px-4 py-2.5 text-[13px] text-rose-500 hover:app-surface-secondary transition-colors"
+                      >
+                        Block
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )

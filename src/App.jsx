@@ -350,8 +350,10 @@ function TopBar() {
             className="flex items-center p-1 rounded-full app-text-secondary hover:app-text-primary transition-all press-scale flex-shrink-0"
             title="People"
           >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg app-accent-hover-bg flex items-center justify-center text-[12px] font-semibold transition-all">
-              {currentUser?.initial}
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg app-accent-hover-bg flex items-center justify-center text-[12px] font-semibold transition-all overflow-hidden">
+              {profile?.photoURL
+                ? <img src={profile.photoURL} alt="" className="w-full h-full object-cover" />
+                : currentUser?.initial}
             </div>
           </button>
         </div>
