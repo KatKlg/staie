@@ -88,7 +88,7 @@ export default function LoginScreen() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               title={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 app-text-meta hover:app-text-primary transition-colors press-scale"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 app-text-meta hover:app-text-primary"
             >
               {showPassword ? (
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

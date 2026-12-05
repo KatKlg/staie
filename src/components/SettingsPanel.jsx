@@ -54,7 +54,7 @@ function Section({ title, icon, children, defaultOpen = false }) {
     <section className="mb-2 rounded-[var(--radius)] app-surface-secondary overflow-hidden">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 press-scale"
+        className="w-full flex items-center justify-between px-4 py-3"
       >
         <span className="text-[13px] font-semibold app-text-primary flex items-center gap-2">
           {icon && <SectionIcon name={icon} />}
@@ -62,7 +62,7 @@ function Section({ title, icon, children, defaultOpen = false }) {
         </span>
         <svg
           width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          className={`app-text-meta transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`app-text-meta ${open ? 'rotate-180' : ''}`}
         >
           <path d="M6 9l6 6 6-6"/>
         </svg>
@@ -88,7 +88,7 @@ function Toggle({ on, onChange }) {
   return (
     <button
       onClick={() => onChange(!on)}
-      className={`w-10 h-6 rounded-full transition-colors relative flex-shrink-0 ${on ? 'app-accent-bg' : 'bg-[var(--border-strong)] border border-[var(--border-strong)]'}`}
+      className={`w-10 h-6 rounded-full relative flex-shrink-0 ${on ? 'app-accent-bg' : 'bg-white/60'}`}
     >
       <span
         className="absolute top-0.5 w-5 h-5 rounded-full bg-white app-shadow transition-all"
