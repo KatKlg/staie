@@ -31,7 +31,7 @@ export async function changeUsername(raw) {
   const uid = useAuthStore.getState().user?.uid
   const profile = useAuthStore.getState().profile || {}
   if (!uid) throw new Error('Not signed in')
-  const { username, valid, reason } = validateUsername(raw)
+  const { username, valid, reason } = validateUsername(String(raw).replace(/^@+/, ''))
   if (!valid) throw new Error(reason)
   if (username === profile.username) return username
 

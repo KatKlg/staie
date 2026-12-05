@@ -29,6 +29,25 @@ function Pencil({ onClick, title = 'Edit' }) {
   )
 }
 
+const SECTION_ICON_PATHS = {
+  user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
+  users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+  'bell-off': <><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></>,
+  blocked: <><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></>,
+  lock: <><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+  wifi: <><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></>,
+  bell: <><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></>,
+  info: <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>,
+}
+
+function SectionIcon({ name }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="app-text-meta">
+      {SECTION_ICON_PATHS[name]}
+    </svg>
+  )
+}
+
 function Section({ title, icon, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
@@ -38,7 +57,7 @@ function Section({ title, icon, children, defaultOpen = false }) {
         className="w-full flex items-center justify-between px-4 py-3 press-scale"
       >
         <span className="text-[13px] font-semibold app-text-primary flex items-center gap-2">
-          {icon && <span className="text-[15px] leading-none">{icon}</span>}
+          {icon && <SectionIcon name={icon} />}
           {title}
         </span>
         <svg
@@ -69,7 +88,7 @@ function Toggle({ on, onChange }) {
   return (
     <button
       onClick={() => onChange(!on)}
-      className={`w-10 h-6 rounded-full transition-colors relative flex-shrink-0 ${on ? 'app-accent-bg' : 'app-surface-tertiary'}`}
+      className={`w-10 h-6 rounded-full transition-colors relative flex-shrink-0 ${on ? 'app-accent-bg' : 'bg-[var(--border-strong)] border border-[var(--border-strong)]'}`}
     >
       <span
         className="absolute top-0.5 w-5 h-5 rounded-full bg-white app-shadow transition-all"
@@ -130,14 +149,17 @@ function AvatarEditor({ profile }) {
   )
 }
 
-function EditableField({ label, value, onSave, validate, placeholder }) {
+function EditableField({ label, value, onSave, validate, placeholder, prefix }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
 
-  useEffect(() => setDraft(value || ''), [value])
+  useEffect(() => {
+    const raw = value || ''
+    setDraft(prefix && raw.startsWith(prefix) ? raw.slice(prefix.length) : raw)
+  }, [value])
 
   const save = async () => {
     if (busy) return
@@ -167,14 +189,17 @@ function EditableField({ label, value, onSave, validate, placeholder }) {
     <div className="py-2">
       <div className="text-[11px] app-text-meta mb-1">{label}</div>
       <div className="flex gap-2">
-        <input
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') save() }}
-          placeholder={placeholder}
-          className="flex-1 min-h-[36px] px-3 py-1.5 rounded-full border border-[var(--border)] bg-transparent app-text-primary text-[13px] outline-none focus:border-[var(--accent)]"
-        />
+        <div className="flex-1 min-h-[36px] px-3 py-1.5 rounded-full border border-[var(--border)] flex items-center focus-within:border-[var(--accent)]">
+          {prefix && <span className="app-text-meta select-none mr-0.5">{prefix}</span>}
+          <input
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') save() }}
+            placeholder={placeholder}
+            className="flex-1 min-w-0 bg-transparent app-text-primary text-[13px] outline-none"
+          />
+        </div>
         <button onClick={save} disabled={busy} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium app-accent-bg press-scale disabled:opacity-50">Save</button>
         <button onClick={() => { setEditing(false); setDraft(value || ''); setError('') }} className="px-2.5 py-1.5 rounded-full text-[12px] app-text-secondary press-scale">Cancel</button>
       </div>
@@ -368,12 +393,13 @@ export default function SettingsPanel({ onClose }) {
             <>
               <AvatarEditor profile={profile} />
 
-              <Section title="Account" icon="👤" defaultOpen>
+              <Section title="Account" icon="user" defaultOpen>
                 <EditableField label="Display name" value={profile?.displayName} onSave={saveName} placeholder="Your name" />
                 <EditableField
                   label="Username"
                   value={profile?.username ? `@${profile.username}` : ''}
-                  onSave={async (v) => `@${await changeUsername(v)}`}
+                  prefix="@"
+                  onSave={async (v) => `Saved as @${await changeUsername(v)}`}
                   placeholder="username"
                 />
                 <EditableField
@@ -397,21 +423,21 @@ export default function SettingsPanel({ onClose }) {
                 <DeleteAccount />
               </Section>
 
-              <Section title="Your people" icon="👥">
+              <Section title="Your people" icon="users">
                 <LinkPartner />
               </Section>
 
-              <Section title="Restricted" icon="🔕">
+              <Section title="Restricted" icon="bell-off">
                 <p className="text-[11px] app-text-meta mb-2">Restricted contacts stay linked, but their messages don't notify you.</p>
                 <ContactSafetyList kind="restricted" />
               </Section>
 
-              <Section title="Blocked" icon="🚫">
+              <Section title="Blocked" icon="blocked">
                 <p className="text-[11px] app-text-meta mb-2">Blocked contacts are unlinked and can't link you again.</p>
                 <ContactSafetyList kind="blocked" />
               </Section>
 
-              <Section title="Privacy" icon="🔒">
+              <Section title="Privacy" icon="lock">
                 <Row
                   label="Read receipts"
                   action={<Toggle on={notifPrefs.readReceipts} onChange={(v) => setPref('readReceipts', v)} />}
@@ -419,7 +445,7 @@ export default function SettingsPanel({ onClose }) {
                 <p className="text-[10px] app-text-meta pb-1">When off, your partner can't see when you've read their messages.</p>
               </Section>
 
-              <Section title="Media & data" icon="📶">
+              <Section title="Media & data" icon="wifi">
                 <Row
                   label="Auto-download on Wi-Fi"
                   action={<Toggle on={notifPrefs.autoDownload?.wifi !== false} onChange={(v) => setPref('autoDownload', { ...notifPrefs.autoDownload, wifi: v })} />}
@@ -456,11 +482,11 @@ export default function SettingsPanel({ onClose }) {
                 />
               </Section>
 
-              <Section title="Notifications" icon="🔔">
+              <Section title="Notifications" icon="bell">
                 <NotificationSettings />
               </Section>
 
-              <Section title="About" icon="ℹ️">
+              <Section title="About" icon="info">
                 <Row label="Version" value={`v${BUILD_VERSION}${isNative() ? ` · ${bundleId || 'builtin'}` : ' · web'}`} />
                 {isNative() && (
                   <button
