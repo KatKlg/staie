@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import { useThreadAnalysis } from '../hooks/useThreadAnalysis'
@@ -11,40 +11,72 @@ import FrameworksPanel from './FrameworksPanel'
 import PersonAvatar from './PersonAvatar'
 
 const subtabs = [
-  { key: 'meaning', label: 'Meaning', icon: MeaningIcon },
-  { key: 'questions', label: 'Questions', icon: QuestionsIcon },
-  { key: 'patterns', label: 'Patterns', icon: PatternsIcon },
-  { key: 'memory', label: 'Notes', icon: MemoryIcon },
-  { key: 'frameworks', label: 'Lenses', icon: FrameworksIcon },
+  { key: 'meaning', label: 'Meaning', icon: MeaningIcon, panel: MeaningPanel },
+  { key: 'questions', label: 'Questions', icon: QuestionsIcon, panel: QuestionsPanel },
+  { key: 'patterns', label: 'Patterns', icon: PatternsIcon, panel: PatternsPanel },
+  { key: 'memory', label: 'Notes', icon: MemoryIcon, panel: MemoryPanel },
+  { key: 'frameworks', label: 'Lenses', icon: FrameworksIcon, panel: FrameworksPanel },
 ]
 
 export default function PerspectiveSpace() {
   const { turns, threads, selectedTurnId, selectedThreadId, participants, setView } = useBridgeStore()
-  const [activeSubtab, setActiveSubtab] = useState('meaning')
+  const [activeIndex, setActiveIndex] = useState(0)
   const { analyze } = useThreadAnalysis()
   const [analyzing, setAnalyzing] = useState(false)
   const tabStripRef = useRef(null)
+  const trackRef = useRef(null)
+  const dragOrigin = useRef({ offset: 0, width: 0 })
 
   const touchHandlers = useHorizontalSwipe({
+    onDrag: (distance, starting) => {
+      const track = trackRef.current
+      if (!track) return
+      if (starting) {
+        const width = track.clientWidth
+        const transform = getComputedStyle(track).transform
+        const currentX = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m41
+        // Take over from the visible position if the previous page is still settling.
+        dragOrigin.current = { offset: currentX + activeIndex * width, width }
+        track.setAttribute('data-dragging', '')
+      }
+      const { offset, width } = dragOrigin.current
+      const atEdge = distance > 0 ? activeIndex === 0 : activeIndex === subtabs.length - 1
+      const drag = atEdge ? Math.sign(distance) * Math.min(34, Math.abs(distance) * 0.3) : distance
+      track.style.setProperty('--swipe-x', `${offset + Math.max(-width, Math.min(width, drag))}px`)
+    },
+    onDragEnd: () => {
+      trackRef.current?.removeAttribute('data-dragging')
+      trackRef.current?.style.removeProperty('--swipe-x')
+    },
     onSwipe: (direction) => {
-      const currentIndex = subtabs.findIndex((tab) => tab.key === activeSubtab)
-      const next = subtabs[currentIndex + (direction === 'left' ? 1 : -1)]
-      if (next) setActiveSubtab(next.key)
-      else if (direction === 'right') setView('talk')
+      const next = activeIndex + (direction === 'left' ? 1 : -1)
+      if (next < 0) setView('talk')
+      else if (next < subtabs.length) setActiveIndex(next)
     },
   })
 
-  useEffect(() => {
-    const activeTab = tabStripRef.current?.querySelector('[aria-pressed="true"]')
-    activeTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeSubtab])
+  useLayoutEffect(() => {
+    const strip = tabStripRef.current
+    const tab = strip?.children[activeIndex]
+    if (!tab) return
+    const left = strip.scrollLeft
+    const right = left + strip.clientWidth
+    const tabRight = tab.offsetLeft + tab.offsetWidth
+    const offset = tab.offsetLeft < left ? tab.offsetLeft - left : Math.max(0, tabRight - right)
+    strip.scrollTo({
+      left: left + offset,
+      behavior: offset && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
+    })
+  }, [activeIndex])
 
   const selectedTurn = turns.find((t) => t.id === selectedTurnId)
   const selectedThread = threads.find((t) => t.id === selectedThreadId)
   const threadForTurn = selectedTurn ? threads.find((t) => t.id === selectedTurn.threadId) : selectedThread
-  const threadTurns = threadForTurn
-    ? sortByCreatedAt(turns.filter((t) => t.threadId === threadForTurn.id))
-    : []
+  const threadId = threadForTurn?.id
+  const threadTurns = useMemo(
+    () => threadId == null ? [] : sortByCreatedAt(turns.filter((t) => t.threadId === threadId)),
+    [turns, threadId],
+  )
 
   useEffect(() => {
     if (!threadForTurn || threadTurns.length === 0) return
@@ -64,7 +96,7 @@ export default function PerspectiveSpace() {
   const threadAnalysis = threadForTurn?.analysis
 
   return (
-    <div {...touchHandlers} className="h-full flex flex-col overflow-hidden app-surface-elevated">
+    <div {...touchHandlers} className="h-full flex touch-pan-y flex-col overflow-hidden app-surface-elevated">
       <div className="flex-shrink-0 px-4 py-3 border-b border-[var(--border)] app-surface-glass-strong">
         {/* Thread context */}
         <div className="flex items-center gap-2 mb-2">
@@ -131,19 +163,20 @@ export default function PerspectiveSpace() {
       </div>
 
       <div className="flex-shrink-0 px-3 py-2 border-b border-[var(--border)]">
-        <div ref={tabStripRef} data-no-swipe className="flex gap-1.5 overflow-x-auto app-scrollbar pb-0.5">
-          {subtabs.map((sub) => {
+        <div ref={tabStripRef} className="relative flex touch-pan-y gap-1.5 overflow-x-auto app-scrollbar pb-0.5">
+          {subtabs.map((sub, index) => {
             const Icon = sub.icon
-            const active = activeSubtab === sub.key
+            const active = activeIndex === index
             return (
               <button
                 key={sub.key}
-                onClick={() => setActiveSubtab(sub.key)}
+                type="button"
+                onClick={() => setActiveIndex(index)}
                 aria-pressed={active}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-all press-scale ${
+                className={`flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] font-medium whitespace-nowrap transition-colors press-scale ${
                   active
-                    ? 'app-surface-ai app-text-ai border border-[var(--border-ai)] app-shadow-sm'
-                    : 'app-text-secondary hover:app-text-primary hover:app-surface-secondary'
+                    ? 'app-surface-ai app-text-ai border-[var(--border-ai)] app-shadow-sm'
+                    : 'border-transparent app-text-secondary hover:app-text-primary hover:app-surface-secondary'
                 }`}
               >
                 <Icon width="13" height="13" />
@@ -154,18 +187,21 @@ export default function PerspectiveSpace() {
         </div>
       </div>
 
-      <div key={activeSubtab} className="flex-1 overflow-y-auto app-scrollbar p-4 sm:p-5">
-        {selectedTurn ? (
-          <div className="space-y-4">
-            {activeSubtab === 'meaning' && <MeaningPanel turn={selectedTurn} thread={threadForTurn} threadTurns={threadTurns} />}
-            {activeSubtab === 'questions' && <QuestionsPanel turn={selectedTurn} thread={threadForTurn} threadTurns={threadTurns} />}
-            {activeSubtab === 'patterns' && <PatternsPanel thread={threadForTurn} threadTurns={threadTurns} />}
-            {activeSubtab === 'memory' && <MemoryPanel />}
-            {activeSubtab === 'frameworks' && <FrameworksPanel />}
-          </div>
-        ) : (
-          <EmptyPerspective message="Tap a message in Talk to see its perspective alongside the thread context." />
-        )}
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <div ref={trackRef} className="perspective-pages flex h-full w-full" style={{ '--perspective-page-x': `${-activeIndex * 100}%` }}>
+          {subtabs.map(({ key, panel: Panel }, index) => (
+            <div
+              key={key}
+              inert={index === activeIndex ? undefined : ''}
+              aria-hidden={index !== activeIndex}
+              className="min-w-0 w-full shrink-0 overflow-y-auto touch-pan-y app-scrollbar p-4 sm:p-5"
+            >
+              {selectedTurn ? <Panel turn={selectedTurn} /> : (
+                <EmptyPerspective message="Tap a message in Talk to see its perspective alongside the thread context." />
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )

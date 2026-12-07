@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { detectPatterns, summarizePattern } from '../lib/patternDetector'
 
 export default function PatternsPanel() {
   const turns = useBridgeStore((s) => s.turns)
   const threads = useBridgeStore((s) => s.threads)
-  const patterns = detectPatterns(turns, threads)
+  const patterns = useMemo(() => detectPatterns(turns, threads), [turns, threads])
   const detectedPatterns = patterns.filter((p) => p.detected)
   const [showAll, setShowAll] = useState(false)
 

@@ -51,7 +51,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const [reactionOpen, setReactionOpen] = useState(false)
   const [showTranscript, setShowTranscript] = useState(false)
 
-  const bubbleRef = useRef(null)
+  const swipeRef = useRef(null)
 
   const buildContext = () => ({
     sharedNotes: sharedNotes.filter((c) => c.agreed).map((c) => c.text),
@@ -94,7 +94,17 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   }
 
   const touchHandlers = useHorizontalSwipe({
-    enabled: !isSelectionActive && !editing && !menuOpen && !rephraseOpen,
+    enabled: !isSelectionActive && !editing && !menuOpen && !rephraseOpen && !imageOpen,
+    onDrag: (distance) => {
+      const row = swipeRef.current
+      if (!row) return
+      row.style.setProperty('--swipe-x', `${Math.max(-76, Math.min(76, distance))}px`)
+      row.setAttribute('data-dragging', '')
+    },
+    onDragEnd: () => {
+      swipeRef.current?.removeAttribute('data-dragging')
+      swipeRef.current?.style.removeProperty('--swipe-x')
+    },
     onSwipe: (direction) => direction === 'left' ? openPerspective() : onReply(turn),
     onLongPress: (position) => {
       setMenuPos(position)
@@ -208,7 +218,12 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const bubblePadding = turn.kind === 'image' || turn.kind === 'video' ? 'p-1' : 'px-4 py-3'
 
   return (
-    <div data-turn-id={turn.id} className={`group flex gap-3 sm:gap-4 ${isOwn ? 'flex-row-reverse' : ''}`}>
+    <div
+      ref={swipeRef}
+      data-turn-id={turn.id}
+      {...touchHandlers}
+      className={`message-swipe group flex gap-3 sm:gap-4 ${isOwn ? 'flex-row-reverse' : ''}`}
+    >
       {!isOwn && (
         <PersonAvatar
           uid={isFirstInGroup ? turn.user : null}
@@ -223,9 +238,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
         )}
 
         <div
-          ref={bubbleRef}
           onClick={() => isSelectionActive ? toggleTurnSelection(turn.id) : selectTurn(turn.id)}
-          {...touchHandlers}
           onContextMenu={isSelectionActive ? undefined : handleContextMenu}
           onMouseDown={isSelectionActive ? undefined : handleMouseDown}
           className={`relative max-w-[85%] sm:max-w-[78%] text-[15px] leading-snug cursor-pointer transition-all duration-200 select-none message-pop ${isSelectionActive ? 'hover:scale-[1.01]' : 'hover-lift'} ${bubblePadding} ${

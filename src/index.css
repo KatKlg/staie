@@ -616,6 +616,26 @@
     animation: message-pop 0.32s var(--ease-out-expo) forwards;
   }
 
+  .message-swipe {
+    touch-action: pan-y;
+    transition: transform 170ms var(--ease-out-expo);
+  }
+
+  .message-swipe[data-dragging] {
+    transform: translate3d(var(--swipe-x, 0px), 0, 0);
+  }
+
+  .perspective-pages {
+    transform: translate3d(calc(var(--perspective-page-x, 0%) + var(--swipe-x, 0px)), 0, 0);
+    transition: transform 190ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  .message-swipe[data-dragging],
+  .perspective-pages[data-dragging] {
+    transition: none;
+    will-change: transform;
+  }
+
   @keyframes float-up {
     from {
       opacity: 0;
@@ -697,6 +717,22 @@
 
   .panel-slide {
     animation: panel-slide 0.36s var(--ease-out-expo) forwards;
+  }
+
+  @keyframes perspective-enter-touch {
+    from { transform: translate3d(14px, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+
+  @media (pointer: coarse) {
+    .panel-slide {
+      animation: perspective-enter-touch 170ms var(--ease-out-expo);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel-slide { animation: none; }
+    .message-swipe, .perspective-pages { transition: none; }
   }
 
   @keyframes node-bloom {
