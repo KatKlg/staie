@@ -115,7 +115,6 @@ function refs(uid, partnerUid) {
       quests: doc(db, 'rooms', roomId, 'meta', 'quests'),
       digest: doc(db, 'rooms', roomId, 'meta', 'digest'),
       receipts: collection(db, 'rooms', roomId, 'turnReceipts'),
-      promptInterests: doc(db, 'rooms', roomId, 'meta', 'promptInterests'),
       // Personal read/notification state stays in the user's own tree.
       notif: doc(db, 'users', uid, 'meta', 'notifications'),
     }
@@ -133,7 +132,6 @@ function refs(uid, partnerUid) {
     capsules: doc(db, 'users', uid, 'meta', 'capsules'),
     quests: doc(db, 'users', uid, 'meta', 'quests'),
     digest: doc(db, 'users', uid, 'meta', 'digest'),
-    promptInterests: doc(db, 'users', uid, 'meta', 'promptInterests'),
     notif: doc(db, 'users', uid, 'meta', 'notifications'),
   }
 }
@@ -245,19 +243,6 @@ function soundForRemotePlay(after, before) {
   if (events.some((item) => !beforeIds.has(item.id) && item.to === currentUserId)) playFor('nudge')
 }
 
-export async function savePromptInterests(text) {
-  const { user, status } = useAuthStore.getState()
-  const uid = status === 'demo' ? useBridgeStore.getState().currentUserId : user?.uid
-  if (!uid) return
-  const preference = text.trim().slice(0, 400)
-  const target = activeTarget
-  if (status !== 'demo') {
-    if (activeUid !== uid || !target) throw new Error('Wait for your shared space to load.')
-    await setDoc(refs(uid, activePartnerUid).promptInterests, { [uid]: preference }, { merge: true })
-  }
-  if (target === activeTarget) useBridgeStore.setState((s) => ({ promptInterests: { ...s.promptInterests, [uid]: preference } }))
-}
-
 function nameFromEmail(email) {
   const prefix = (email || '').split('@')[0] || 'Me'
   return prefix.charAt(0).toUpperCase() + prefix.slice(1)
@@ -290,7 +275,7 @@ export async function startSync(uid, email, partnerUid = null) {
     }
   }
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap, interestsSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
@@ -301,7 +286,6 @@ export async function startSync(uid, email, partnerUid = null) {
     getDoc(r.quests),
     getDoc(r.digest),
     getDoc(r.notif),
-    getDoc(r.promptInterests),
   ])
   if (generation !== syncGeneration) return
 
@@ -334,7 +318,6 @@ export async function startSync(uid, email, partnerUid = null) {
   if (playSnap.exists()) {
     useBridgeStore.getState().applyRemoteMeta({ play: playSnap.data() })
   }
-  useBridgeStore.setState({ promptInterests: interestsSnap.data() || {} })
   if (questsSnap.exists()) {
     useBridgeStore.getState().applyRemoteMeta({ quests: questsSnap.data() })
   }
@@ -601,9 +584,6 @@ function startRemoteListeners(uid) {
     return { capsules: data }
   })
   listenDoc(r.notif, 'notif', (data) => ({ notif: data }))
-  unsubscribers.push(onSnapshot(r.promptInterests, (snapshot) => {
-    useBridgeStore.setState({ promptInterests: snapshot.data() || {} })
-  }, (error) => console.warn('[firestoreSync] could not read prompt interests', error)))
 }
 
 export function stopSync() {

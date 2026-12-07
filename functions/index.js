@@ -70,9 +70,11 @@ exports.callAgent = onCall(
     const { agentKey, payload } = request.data || {}
     const prompt = AGENT_PROMPTS[agentKey]
     if (!prompt) throw new HttpsError('invalid-argument', `Unknown agent: ${agentKey}`)
+    // Older Android bundles may still send the removed profile field.
+    const input = JSON.stringify(payload, (key, value) => key === 'wantsToTalkAbout' ? undefined : value)
 
     const body = JSON.stringify({
-      contents: [{ parts: [{ text: `${prompt}\n\nInput: ${JSON.stringify(payload)}\n\nOutput:` }] }],
+      contents: [{ parts: [{ text: `${prompt}\n\nInput: ${input}\n\nOutput:` }] }],
       generationConfig: { responseMimeType: 'application/json' },
     })
     let data

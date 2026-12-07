@@ -7,11 +7,11 @@ export function discoveryScope(state) {
 }
 
 export function discoveryContext(state, recipientUid) {
-  const { participants, turns, memoryFacts, play, promptInterests } = state
+  const { participants, turns, memoryFacts, play } = state
   const ordered = sortByCreatedAt(turns, 'desc')
   const jokes = (memoryFacts || []).filter((fact) => isSharedJoke(fact) && typeof fact.text === 'string').map((fact) => fact.text)
   const interests = participants.map(({ id, name }) => ({
-    name, wantsToTalkAbout: promptInterests?.[id] || null,
+    name,
     recentShares: ordered.filter((turn) => turn.user === id && !turn.promptSource)
       .map((turn) => contextTurn(turn, participants))
       .filter((turn) => !turn.contentUnavailable && filterSharedJokes([turn.text], jokes).length > 0).slice(0, 5)

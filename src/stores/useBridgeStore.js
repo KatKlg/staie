@@ -898,7 +898,6 @@ export const useBridgeStore = create(
   })),
 
   // ---- Home playground ----
-  promptInterests: {},
   setPlayContent: ({ date, question, deck, archive, promptVersion }) => set((s) => ({
     play: { ...s.play, date, question, deck, ...(archive ? { archive } : {}), ...(promptVersion ? { promptVersion } : {}) },
   })),
@@ -1079,7 +1078,6 @@ export const useBridgeStore = create(
     pendingMedia: {},
     healthSnapshots: [],
     play: { date: null, question: null, deck: [], nudges: [], archive: [] },
-    promptInterests: {},
     shownStarters: [],
     tokenBalances: {},
     exchanges: [],
@@ -1297,7 +1295,7 @@ export const useBridgeStore = create(
   }),
 }), {
   name: LEGACY_PERSIST_KEY,
-  version: 2,
+  version: 3,
   storage: createJSONStorage(() => modeAwareStorage),
   migrate: (persistedState, version) => {
     const state = { ...persistedState }
@@ -1356,6 +1354,7 @@ export const useBridgeStore = create(
         )
       }
     }
+    if (version < 3) delete state.promptInterests
     return state
   },
   partialize: (state) => Object.fromEntries(

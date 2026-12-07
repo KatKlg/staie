@@ -35,13 +35,12 @@ export function useTurnAnalysis() {
       people: state.participants
         .map((p) => ({
           name: p.name,
-          wantsToTalkAbout: state.promptInterests?.[p.id] || null,
           profile: Object.entries(state.profiles[p.id] || {}).map(([fwId, d]) => ({
             lens: state.frameworks.find((f) => f.id === fwId)?.name || fwId,
             note: d.note,
           })),
         }))
-        .filter((p) => p.profile.length > 0 || p.wantsToTalkAbout),
+        .filter((p) => p.profile.length > 0),
     }
   }, [])
 

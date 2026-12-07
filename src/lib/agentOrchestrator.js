@@ -6,7 +6,7 @@ import { contextConversation } from './aiContext'
 // Bump when the prompt or context shape changes in ways that make older
 // cached analyses stale. The reply bar re-analyzes turns whose stored
 // analysis predates this version.
-export const ANALYSIS_VERSION = 14
+export const ANALYSIS_VERSION = 15
 
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
