@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
@@ -17,6 +17,10 @@ import QuestsSection from './QuestsSection'
 import WeeklyDigestCard from './WeeklyDigestCard'
 import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
 import HomeActions from './HomeActions'
+import { dailyActivityId } from '../lib/notifFeed'
+import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
+
+const PLAY_SECTIONS = new Set(['question', 'capsule', 'passball', 'twoTruths', 'teachMe'])
 
 const NUDGE_VERBS = {
   wave: (name) => `${name} waved 👋`,
@@ -37,15 +41,18 @@ function timeAgo(iso) {
 
 // Digest, quests, and exchange in one tabbed card: the weekly layer stays
 // one tap away without stacking three big cards down the page.
-function ThisWeek() {
+function ThisWeek({ target }) {
   const [tab, setTab] = useState('quests')
+  useEffect(() => {
+    if (target) setTab('exchange')
+  }, [target])
   const tabs = [
     { key: 'quests', label: 'Quests' },
     { key: 'digest', label: 'Your week' },
     { key: 'exchange', label: 'Exchange' },
   ]
   return (
-    <div>
+    <div data-activity-section="exchange" data-activity-section-visible={tab === 'exchange' ? '' : undefined}>
       <div className="flex justify-center mb-3">
         <nav className="app-surface-secondary rounded-full p-1 flex gap-1">
           {tabs.map((t) => (
@@ -63,7 +70,7 @@ function ThisWeek() {
       </div>
       {tab === 'quests' && <QuestsSection />}
       {tab === 'digest' && <WeeklyDigestCard />}
-      {tab === 'exchange' && <ExchangeSection />}
+      {tab === 'exchange' && <ExchangeSection activityTarget={target} />}
     </div>
   )
 }
@@ -87,6 +94,9 @@ function PlayTile({ emoji, label, active, onClick }) {
 export default function HomeSpace({ activeContact }) {
   const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
     useBridgeStore()
+  const homeActivity = useBridgeStore((state) => state.homeActivity)
+  const scrollRef = useRef(null)
+  useVisibleActivity(scrollRef)
   const profile = useAuthStore((s) => s.profile)
   const isDemo = useAuthStore((s) => s.status === 'demo')
   const incomingLinkRequests = useAuthStore((s) => s.incomingLinkRequests)
@@ -155,6 +165,8 @@ export default function HomeSpace({ activeContact }) {
   const recentNudges = (play?.nudges || [])
     .filter((n) => Date.now() - new Date(n.createdAt).getTime() < 24 * 60 * 60 * 1000)
     .slice(0, 2)
+  const targetedNudge = homeActivity?.section === 'nudges' && play?.nudges?.find((nudge) => nudge.id === homeActivity.id)
+  if (targetedNudge && !recentNudges.some((nudge) => nudge.id === targetedNudge.id)) recentNudges.push(targetedNudge)
   const nudgeText = (nudge) => {
     const from = participants.find((p) => p.id === nudge.from)
     const verb = NUDGE_VERBS[nudge.type] || ((name) => `${name} says hi ✨`)
@@ -172,13 +184,39 @@ export default function HomeSpace({ activeContact }) {
   const [activePlay, setActivePlay] = useState(
     questionInPlay ? 'question' : capsuleReady ? 'capsule' : 'question'
   )
+  const partnerAnswer = Object.entries(play?.question?.answers || {}).find(([uid]) => uid !== currentUserId)
+
+  useEffect(() => {
+    if (PLAY_SECTIONS.has(homeActivity?.section)) setActivePlay(homeActivity.section)
+  }, [homeActivity])
+
+  useEffect(() => {
+    const root = scrollRef.current
+    const { section, id } = homeActivity || {}
+    if (!root || !section || section === 'feed') return
+    const sectionTarget = `[data-activity-section="${CSS.escape(section)}"]`
+    const itemTarget = id ? `${sectionTarget} [data-activity-target="${CSS.escape(String(id))}"]` : null
+    let scrolled = null
+    const reveal = () => {
+      const item = itemTarget && root.querySelector(itemTarget)
+      const target = item || root.querySelector(`${sectionTarget}[data-activity-section-visible]`)
+      if (!target || target === scrolled) return
+      scrolled = target
+      target.scrollIntoView({ block: 'center' })
+      if (item || !itemTarget) observer.disconnect()
+    }
+    const observer = new MutationObserver(reveal)
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-activity-section-visible'] })
+    reveal()
+    return () => observer.disconnect()
+  }, [homeActivity])
 
   const togglePlay = (which) => {
     setActivePlay((cur) => (cur === which ? null : which))
   }
 
   return (
-    <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
+    <div ref={scrollRef} className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
       <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-5 sm:gap-6">
         {/* Compact header: greeting + moments in one breath */}
         <div className="text-center">
@@ -192,7 +230,7 @@ export default function HomeSpace({ activeContact }) {
 
         {/* Incoming partner-link request */}
         {pendingLinkRequest && (
-          <div className="glass-card rounded-[var(--radius-lg)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 panel-scale">
+          <div data-activity-section="links" data-activity-section-visible className="glass-card rounded-[var(--radius-lg)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 panel-scale">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
                 {(pendingLinkRequest.fromName || '?').charAt(0).toUpperCase()}
@@ -225,9 +263,9 @@ export default function HomeSpace({ activeContact }) {
 
         {/* Moments: latest nudges between you */}
         {recentNudges.length > 0 && (
-          <div className="text-center text-[12px] app-text-meta -mt-4">
+          <div data-activity-section="nudges" data-activity-section-visible className="text-center text-[12px] app-text-meta -mt-4">
             {recentNudges.map((n, i) => (
-              <span key={n.id}>
+              <span key={n.id} data-activity-target={n.id} {...(n.to === currentUserId ? activityAttributes(`nudge-${n.id}`, n.createdAt) : {})}>
                 {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
                 {nudgeText(n)} <span className="opacity-60">{timeAgo(n.createdAt)}</span>
               </span>
@@ -272,18 +310,23 @@ export default function HomeSpace({ activeContact }) {
           <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
             Now
           </div>
-          {activePlay === 'question' && <DailyQuestion />}
+          {activePlay === 'question' && (
+            <div data-activity-section="question" data-activity-section-visible
+              {...(partnerAnswer ? activityAttributes(dailyActivityId(play.question, partnerAnswer[0]), partnerAnswer[1].createdAt) : {})}>
+              <DailyQuestion />
+            </div>
+          )}
           {activePlay === 'prompt' && <PromptDeck />}
-          {activePlay === 'capsule' && <TimeCapsule />}
+          {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
           {activePlay === 'answers' && <AnswersCalendar />}
-          {activePlay === 'passball' && <PassBall />}
+          {activePlay === 'passball' && <div data-activity-section="passball" data-activity-section-visible><PassBall /></div>}
           {activePlay === 'silly' && <SillyDeck />}
-          {activePlay === 'twoTruths' && <TwoTruths />}
-          {activePlay === 'teachMe' && <TeachMe />}
+          {activePlay === 'twoTruths' && <div data-activity-section="twoTruths" data-activity-section-visible><TwoTruths /></div>}
+          {activePlay === 'teachMe' && <div data-activity-section="teachMe" data-activity-section-visible><TeachMe /></div>}
         </div>
 
         {/* This week: digest, quests, and exchange in one tabbed card */}
-        <ThisWeek />
+        <ThisWeek target={homeActivity?.section === 'exchange' ? homeActivity : null} />
 
         {/* Continue: one slim chip, not another card */}
         {continueThread && (

@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useCallStore } from '../stores/useCallStore'
-import { buildFeed, unreadFeedCount } from '../lib/notifFeed'
+import { buildFeed, isActivityUnread } from '../lib/notifFeed'
+import { navigateActivity } from '../lib/deepLinks'
+import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
@@ -17,32 +19,40 @@ function timeAgo(iso) {
 export default function NotificationBell() {
   const {
     turns, threads, exchanges, capsules, participants, currentUserId, spaces, play,
-    notifState, markFeedRead, setSpace, selectThread, goHome,
+    notifState, markFeedRead, homeActivity,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
+  const listRef = useRef(null)
+  const requestedItem = homeActivity?.section === 'feed' ? homeActivity.id : null
+  useVisibleActivity(listRef, open)
   const missedCalls = useCallStore((s) => s.missedCalls)
   const contactIdentities = useAuthStore((s) => s.contactIdentities)
 
   const feed = useMemo(
     () => buildFeed({
       turns, threads, exchanges, capsules, participants, currentUserId, spaces,
-      nudges: play?.nudges, spaceVisitedAt: notifState.spaceVisitedAt, missedCalls, contactIdentities,
+      nudges: play?.nudges, notifState, missedCalls, contactIdentities,
       question: play?.question,
     }),
-    [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState.spaceVisitedAt, missedCalls, contactIdentities]
+    [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState, missedCalls, contactIdentities]
   )
-  const unread = unreadFeedCount(feed, notifState.feedReadAt)
-  const readSince = notifState.feedReadAt ? new Date(notifState.feedReadAt).getTime() : 0
+  const unread = feed.filter((item) => isActivityUnread(item, notifState)).length
+  const requestedEventExists = feed.some((item) => item.id === requestedItem)
+
+  useEffect(() => {
+    if (requestedItem) setOpen(true)
+  }, [homeActivity, requestedItem])
+
+  useEffect(() => {
+    if (!open || !requestedEventExists) return
+    listRef.current?.querySelector(`[data-activity-id="${CSS.escape(requestedItem)}"]`)
+      ?.scrollIntoView({ block: 'center' })
+  }, [open, requestedItem, requestedEventExists])
 
   const jump = (item) => {
-    markFeedRead()
+    if (item.link.type === 'feed') return
     setOpen(false)
-    if (item.link.type === 'space' && item.link.spaceId) {
-      setSpace(item.link.spaceId)
-      if (item.link.threadId) selectThread(item.link.threadId)
-    } else {
-      goHome()
-    }
+    navigateActivity(item.link)
   }
 
   return (
@@ -79,19 +89,21 @@ export default function NotificationBell() {
               )}
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto app-scrollbar px-2 pb-2">
+            <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto app-scrollbar px-2 pb-2">
               {feed.length === 0 ? (
                 <p className="text-[12px] app-text-meta text-center py-6">
                   Nothing yet. New messages, asks, and capsules show up here.
                 </p>
               ) : (
                 feed.map((item) => {
-                  const isUnread = new Date(item.at).getTime() > readSince
+                  const isUnread = isActivityUnread(item, notifState)
+                  const Row = item.link.type === 'feed' ? 'div' : 'button'
                   return (
-                    <button
+                    <Row
                       key={item.id}
-                      onClick={() => jump(item)}
-                      className="w-full flex items-start gap-2.5 px-2.5 py-2.5 rounded-[var(--radius-sm)] text-left hover:app-surface-secondary transition-colors press-scale"
+                      {...(item.link.type === 'feed' ? activityAttributes(item.id, item.at) : {})}
+                      onClick={item.link.type === 'feed' ? undefined : () => jump(item)}
+                      className={`w-full flex items-start gap-2.5 px-2.5 py-2.5 rounded-[var(--radius-sm)] text-left hover:app-surface-secondary transition-colors ${requestedItem === item.id ? 'app-accent-light' : ''}`}
                     >
                       <span className="flex-1 min-w-0">
                         <span className={`block text-[12px] truncate ${isUnread ? 'font-semibold app-text-primary' : 'app-text-secondary'}`}>
@@ -100,10 +112,10 @@ export default function NotificationBell() {
                         {item.body && <span className="block text-[11px] app-text-meta truncate">{item.body}</span>}
                       </span>
                       <span className="flex flex-col items-end gap-1 flex-shrink-0">
-                        <span className="text-[10px] app-text-meta">{timeAgo(item.at)}</span>
+                        {item.at && <span className="text-[10px] app-text-meta">{timeAgo(item.at)}</span>}
                         {isUnread && <span className="w-1.5 h-1.5 rounded-full app-accent-bg" />}
                       </span>
-                    </button>
+                    </Row>
                   )
                 })
               )}

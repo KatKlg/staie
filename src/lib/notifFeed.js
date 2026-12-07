@@ -23,7 +23,19 @@ const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' 
 // Actionable items (pending asks, ready capsules) stay until handled.
 const RECENT_WINDOW_MS = 7 * 86400000
 
-export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt, missedCalls, contactIdentities = {}, question }) {
+export function isActivityUnread(item, notifState = {}) {
+  const { feedReadAt, spaceVisitedAt, threadReadAt, activityReadAt } = notifState
+  const { threadId, spaceId } = item.link
+  const visited = item.kind === 'message' ? [spaceVisitedAt?.[spaceId], threadReadAt?.[threadId]] : []
+  const readAt = Math.max(...[feedReadAt, activityReadAt?.[item.id], ...visited].map((at) => Date.parse(at) || 0))
+  return Date.parse(item.at) > readAt
+}
+
+export function dailyActivityId(question, userId) {
+  return `daily-${question.date || question.text}-${userId}`
+}
+
+export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, notifState, missedCalls, contactIdentities = {}, question }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
   // Older turns carry no spaceId — the room lives on the thread.
@@ -31,33 +43,31 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
   const roomOf = (t) => t.spaceId || threadSpace.get(t.threadId)
   const cutoff = Date.now() - RECENT_WINDOW_MS
 
-  // One item per room per sender — a newer message replaces the older one.
-  // Unread messages (room not visited since they arrived) never age out;
-  // seen ones leave the feed after RECENT_WINDOW_MS.
+  // Keep the latest unread message for a room and sender visible even if a
+  // newer message in another thread has already been seen.
   const latestByRoom = new Map()
-  for (const t of turns) {
-    if (!t.user || t.user === currentUserId || !t.createdAt) continue
-    const roomId = roomOf(t)
-    if (!roomId) continue
-    const at = new Date(t.createdAt).getTime()
-    const visitedAt = spaceVisitedAt?.[roomId] ? new Date(spaceVisitedAt[roomId]).getTime() : 0
-    if (at <= visitedAt && at < cutoff) continue
-    const key = `${roomId}-${t.user}`
-    const prev = latestByRoom.get(key)
-    if (!prev || at > new Date(prev.createdAt).getTime()) latestByRoom.set(key, t)
+  for (const turn of turns) {
+    if (!turn.user || turn.user === currentUserId || !turn.createdAt) continue
+    const spaceId = roomOf(turn)
+    if (!spaceId) continue
+    const name = spaceName(spaceId)
+    const sender = nameOf(participants, turn.user)
+    const item = {
+      id: `msg-${turn.id}`, kind: 'message', at: turn.createdAt,
+      title: name ? `${sender} · ${name}` : sender,
+      body: turnPreview(turn),
+      link: { type: 'space', spaceId, threadId: turn.threadId, turnId: turn.id },
+    }
+    const unread = isActivityUnread(item, notifState)
+    if (!unread && Date.parse(item.at) < cutoff) continue
+    const key = `${spaceId}-${turn.user}`
+    const previous = latestByRoom.get(key)
+    if (!previous || (unread && !previous.unread)
+        || (unread === previous.unread && Date.parse(item.at) > Date.parse(previous.item.at))) {
+      latestByRoom.set(key, { item, unread })
+    }
   }
-  for (const t of latestByRoom.values()) {
-    const roomId = roomOf(t)
-    const room = spaceName(roomId)
-    items.push({
-      id: `msg-${t.id}`,
-      kind: 'message',
-      at: t.createdAt,
-      title: room ? `${nameOf(participants, t.user)} · ${room}` : nameOf(participants, t.user),
-      body: turnPreview(t),
-      link: { type: 'space', spaceId: roomId, threadId: t.threadId },
-    })
-  }
+  for (const { item } of latestByRoom.values()) items.push(item)
 
   // Nudges condense: same type from the same person on the same day collapses
   // into one item, with the count in the preview spot.
@@ -78,7 +88,7 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
       at: latest.createdAt,
       title: `${NUDGE_EMOJI[latest.type] || '👋'} · ${nameOf(participants, latest.from)}`,
       body: count > 1 ? `${count} times today` : null,
-      link: { type: 'home' },
+      link: { type: 'home', section: 'nudges', id: latest.id },
     })
   }
 
@@ -90,7 +100,7 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
         at: ex.createdAt,
         title: `${nameOf(participants, ex.fromId)} asked you something`,
         body: null,
-        link: { type: 'home' },
+        link: { type: 'home', section: 'exchange', id: ex.id },
       })
     }
     if (ex.fromId === currentUserId && ex.status === 'completed'
@@ -101,7 +111,7 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
         at: ex.updatedAt,
         title: `${nameOf(participants, ex.toId)} did it`,
         body: null,
-        link: { type: 'home' },
+        link: { type: 'home', section: 'exchange', id: ex.id },
       })
     }
   }
@@ -115,7 +125,7 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
       at: c.createdAt,
       title: ready ? `${nameOf(participants, c.fromId)}'s capsule is ready` : `${nameOf(participants, c.fromId)} sealed a time capsule`,
       body: null,
-      link: { type: 'home' },
+      link: { type: 'home', section: 'capsule', id: c.id },
     })
   }
 
@@ -125,12 +135,12 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
     for (const [uid, answer] of Object.entries(question.answers)) {
       if (uid === currentUserId) continue
       items.push({
-        id: `daily-${(question.text || '').slice(0, 24)}`,
+        id: dailyActivityId(question, uid),
         kind: 'nudge',
-        at: answer.createdAt || new Date().toISOString(),
+        at: answer.createdAt || null,
         title: `${nameOf(participants, uid)} answered today's question 🔒`,
         body: 'Answer to reveal',
-        link: { type: 'home' },
+        link: { type: 'home', section: 'question' },
       })
       break
     }
@@ -145,29 +155,24 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
       at: call.at,
       title: `Missed ${call.type === 'video' ? 'video' : 'voice'} call`,
       body: contactIdentities[call.callerUid]?.name || call.callerName || null,
-      link: { type: 'home' },
+      link: { type: 'feed', id: `missed-${call.id}` },
     })
   }
 
   return items.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30)
 }
 
-export function unreadFeedCount(items, feedReadAt) {
-  if (!feedReadAt) return items.length
-  const since = new Date(feedReadAt).getTime()
-  return items.filter((i) => new Date(i.at).getTime() > since).length
-}
-
-export function unreadBySpace({ turns, threads, spaces, currentUserId, spaceVisitedAt }) {
+export function unreadBySpace({ turns, threads, spaces, currentUserId, notifState }) {
   const threadSpace = new Map((threads || []).map((t) => [t.id, t.spaceId]))
-  const roomOf = (t) => t.spaceId || threadSpace.get(t.threadId)
-  const counts = {}
-  for (const space of spaces) {
-    const since = spaceVisitedAt[space.id] ? new Date(spaceVisitedAt[space.id]).getTime() : 0
-    counts[space.id] = turns.filter(
-      (t) => roomOf(t) === space.id && t.user && t.user !== currentUserId
-        && new Date(t.createdAt).getTime() > since
-    ).length
+  const counts = Object.fromEntries(spaces.map((space) => [space.id, 0]))
+  for (const turn of turns) {
+    if (!turn.user || turn.user === currentUserId) continue
+    const spaceId = turn.spaceId || threadSpace.get(turn.threadId)
+    if (!(spaceId in counts)) continue
+    if (isActivityUnread({
+      kind: 'message', id: `msg-${turn.id}`, at: turn.createdAt,
+      link: { spaceId, threadId: turn.threadId },
+    }, notifState)) counts[spaceId] += 1
   }
   return counts
 }

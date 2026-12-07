@@ -3,6 +3,7 @@ package app.staie;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -49,6 +50,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
     // Message notifications bundle under one shade entry, one child per room.
     private static final String GROUP_MESSAGES = "staie_messages_group";
     private static final int GROUP_SUMMARY_ID = 910001;
+    static final String EXTRA_MESSAGE_ID = "staieNotificationMessageId";
     // Initial-avatar background colors for senders without an available photo.
     private static final int[] AVATAR_COLORS = {
         0xFF9A7EF4, 0xFF6C8CFF, 0xFF4FB6A6, 0xFFE08AA8, 0xFFE0A85C,
@@ -98,9 +100,10 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentIntent);
         if (isMessage) {
+            builder.getExtras().putString(EXTRA_MESSAGE_ID, intent.getStringExtra("google.message_id"));
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
             applyMessagingStyle(builder, data, notificationId);
-            addReplyAction(builder, data, messageId, notificationId);
+            addReplyAction(builder, data, intent.getStringExtra("google.message_id"), notificationId);
         } else if (CHANNEL_CALLS.equals(channelId) && "missed_call".equals(data.get("kind"))) {
             builder.setCategory(NotificationCompat.CATEGORY_MISSED_CALL);
         } else if (CHANNEL_CALLS.equals(channelId) && "call".equals(data.get("kind"))) {
@@ -126,6 +129,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
         }
 
         NotificationManagerCompat.from(this).notify(notificationId, builder.build());
+        if (isMessage) refreshMessageSummary(this);
     }
 
     @Override
@@ -157,40 +161,35 @@ public class StaieMessagingService extends FirebaseMessagingService {
         builder.setStyle(style);
         builder.setLargeIcon(photo != null ? photo : initialAvatar(senderName));
         builder.setGroup(GROUP_MESSAGES);
-
-        // Group summary so multiple rooms bundle under one shade entry. Its
-        // number mirrors the active message notifications — most launchers
-        // show that as the app icon badge.
-        if (Build.VERSION.SDK_INT < 33
-            || ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                == PackageManager.PERMISSION_GRANTED) {
-            NotificationCompat.Builder summary = new NotificationCompat.Builder(this, CHANNEL_MESSAGES)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setColor(ACCENT)
-                .setGroup(GROUP_MESSAGES)
-                .setGroupSummary(true)
-                .setNumber(countActiveMessages())
-                .setAutoCancel(true);
-            NotificationManagerCompat.from(this).notify(GROUP_SUMMARY_ID, summary.build());
-        }
     }
 
-    private int countActiveMessages() {
-        if (Build.VERSION.SDK_INT < 23) return 0;
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager == null) return 0;
+    static void refreshMessageSummary(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return;
         int count = 0;
-        try {
-            for (StatusBarNotification sbn : manager.getActiveNotifications()) {
-                if (sbn.getId() == GROUP_SUMMARY_ID) continue;
-                if (GROUP_MESSAGES.equals(sbn.getNotification().getGroup())) count++;
-            }
-        } catch (SecurityException ignored) { }
-        return count;
+        StatusBarNotification latest = null;
+        for (StatusBarNotification item : manager.getActiveNotifications()) {
+            if (item.getId() == GROUP_SUMMARY_ID || !GROUP_MESSAGES.equals(item.getNotification().getGroup())) continue;
+            count++;
+            if (latest == null || item.getPostTime() > latest.getPostTime()) latest = item;
+        }
+        if (latest == null) {
+            manager.cancel(GROUP_SUMMARY_ID);
+            return;
+        }
+        manager.notify(GROUP_SUMMARY_ID, new NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ACCENT)
+            .setGroup(GROUP_MESSAGES)
+            .setGroupSummary(true)
+            .setNumber(count)
+            .setContentIntent(latest.getNotification().contentIntent)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .build());
     }
 
-    // Inline reply, Messenger-style: the typed text lands in
-    // QuickReplyReceiver, which forwards it to MainActivity for the JS layer.
+    // Keep the reply ticket in the private broadcast, away from tap intents.
     private void addReplyAction(NotificationCompat.Builder builder, Map<String, String> data, String messageId, int notificationId) {
         Intent reply = new Intent(this, QuickReplyReceiver.class)
             .setAction(QuickReplyReceiver.ACTION_QUICK_REPLY)
@@ -259,7 +258,9 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.putExtra("google.message_id", messageId != null ? messageId : java.util.UUID.randomUUID().toString());
         for (Map.Entry<String, String> entry : data.entrySet()) {
-            if (!"senderPhotoURL".equals(entry.getKey())) intent.putExtra(entry.getKey(), entry.getValue());
+            if (!"senderPhotoURL".equals(entry.getKey()) && !"replyTicket".equals(entry.getKey())) {
+                intent.putExtra(entry.getKey(), entry.getValue());
+            }
         }
         if (action != null) intent.putExtra("action", action);
         return intent;

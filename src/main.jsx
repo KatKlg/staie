@@ -12,6 +12,8 @@ setupCrashReporting()
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('native')
+  import('./lib/pushNotifications').then(({ listenToPushActions }) => listenToPushActions())
+  import('./lib/reminders').then(({ listenToReminderActions }) => listenToReminderActions())
 }
 
 notifyReady().catch(() => {

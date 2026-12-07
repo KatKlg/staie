@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { navigateActivity } from '../lib/deepLinks'
 
 // Floating banner for activity that lands while you're looking somewhere
 // else — Messenger-style. System pushes cover the background case; this is
@@ -21,9 +22,16 @@ const NUDGE_LABEL = { wave: 'waved at you', hug: 'sent you a hug', thinking: 'is
 
 export default function InAppBanner() {
   const [banner, setBanner] = useState(null)
+  const notificationError = useBridgeStore((state) => state.notificationError)
   const mountedAt = useRef(Date.now())
   const shownIds = useRef(new Set())
   const hideTimer = useRef(null)
+
+  useEffect(() => {
+    if (!notificationError) return
+    const timer = setTimeout(() => useBridgeStore.setState({ notificationError: null }), HIDE_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [notificationError])
 
   useEffect(() => {
     const show = (next) => {
@@ -57,7 +65,7 @@ export default function InAppBanner() {
             id: `msg-${newestTurn.t.id}`,
             title: room ? `${nameOf(newestTurn.t.user)} · ${room}` : nameOf(newestTurn.t.user),
             body: turnPreview(newestTurn.t),
-            link: { type: 'space', spaceId: roomId, threadId: newestTurn.t.threadId },
+            link: { type: 'space', spaceId: roomId, threadId: newestTurn.t.threadId, turnId: newestTurn.t.id },
           })
           return
         }
@@ -76,7 +84,7 @@ export default function InAppBanner() {
           id: `nudge-${newestNudge.n.id}`,
           title: nameOf(newestNudge.n.from),
           body: NUDGE_LABEL[newestNudge.n.type] || 'sent you a nudge',
-          link: { type: 'home' },
+          link: { type: 'home', section: 'nudges', id: newestNudge.n.id },
         })
       }
     })
@@ -87,18 +95,19 @@ export default function InAppBanner() {
     }
   }, [])
 
+  if (notificationError) {
+    return (
+      <div role="status" className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl px-4 py-3 text-sm app-text-primary">
+        {notificationError}
+      </div>
+    )
+  }
   if (!banner) return null
 
   const jump = () => {
     clearTimeout(hideTimer.current)
     setBanner(null)
-    const store = useBridgeStore.getState()
-    if (banner.link.type === 'space' && banner.link.spaceId) {
-      store.setSpace(banner.link.spaceId)
-      if (banner.link.threadId) store.selectThread(banner.link.threadId)
-    } else {
-      store.goHome()
-    }
+    navigateActivity(banner.link)
   }
 
   return (

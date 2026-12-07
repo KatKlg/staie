@@ -26,6 +26,14 @@ function nowISO() {
   return new Date().toISOString()
 }
 
+function mergeReadDates(local = {}, remote = {}) {
+  const merged = { ...local }
+  for (const [id, at] of Object.entries(remote)) {
+    if (Date.parse(at) > (Date.parse(merged[id]) || 0)) merged[id] = at
+  }
+  return merged
+}
+
 function cleanupEmptyThreads(threads, turns, affectedThreadIds, currentSelectedThreadId) {
   const emptyIds = new Set()
   for (const threadId of affectedThreadIds) {
@@ -187,7 +195,8 @@ export const useBridgeStore = create(
   // Notifications: read marker for the activity feed, per-space visit stamps
   // (drive the unread dots), and per-type in-app sound preferences
   // ('off' | 'soft' | 'chime' | 'pop').
-  notifState: { feedReadAt: null, spaceVisitedAt: {} },
+  notifState: { feedReadAt: null, spaceVisitedAt: {}, threadReadAt: {}, activityReadAt: {} },
+  notificationError: null,
   notifPrefs: {
     message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft',
     readReceipts: true,
@@ -200,12 +209,15 @@ export const useBridgeStore = create(
   quests: { week: null, items: [] }, // cooperative weekly quests (synced)
   digest: null, // "Your week" card (synced)
 
-  markSpaceVisited: (spaceId) => set((s) => ({
-    notifState: {
-      ...s.notifState,
-      spaceVisitedAt: { ...s.notifState.spaceVisitedAt, [spaceId]: nowISO() },
-    },
-  })),
+  markThreadRead: (threadId, at) => set((s) => {
+    if (!(Date.parse(at) > (Date.parse(s.notifState.threadReadAt?.[threadId]) || 0))) return s
+    return { notifState: { ...s.notifState, threadReadAt: { ...s.notifState.threadReadAt, [threadId]: at } } }
+  }),
+
+  markActivityRead: (id, at) => set((s) => {
+    if (!(Date.parse(at) > (Date.parse(s.notifState.activityReadAt?.[id]) || 0))) return s
+    return { notifState: { ...s.notifState, activityReadAt: { ...s.notifState.activityReadAt, [id]: at } } }
+  }),
 
   markFeedRead: () => set((s) => ({
     notifState: { ...s.notifState, feedReadAt: nowISO() },
@@ -227,7 +239,9 @@ export const useBridgeStore = create(
   sessionTouchedSpaces: [],
   sessionLastThread: {},
 
-  goHome: () => set({ activeSpace: 'home', perspectiveOpen: false, jumpToTurnId: null }),
+  homeActivity: null,
+  openHomeActivity: (homeActivity) => set({ activeSpace: 'home', perspectiveOpen: false, jumpToTurnId: null, homeActivity }),
+  goHome: () => set({ activeSpace: 'home', perspectiveOpen: false, jumpToTurnId: null, homeActivity: null }),
   setSpace: (spaceId) => set((s) => {
     const lastView = s.spaceLastView[spaceId] || 'talk'
     const threadsInSpace = s.threads.filter((t) => t.spaceId === spaceId)
@@ -250,6 +264,7 @@ export const useBridgeStore = create(
       selectedThreadId,
       perspectiveOpen: false,
       jumpToTurnId: null,
+      homeActivity: null,
       sessionLastThread,
       sessionTouchedSpaces: touched ? s.sessionTouchedSpaces : [...s.sessionTouchedSpaces, spaceId],
     }
@@ -1046,6 +1061,7 @@ export const useBridgeStore = create(
     activeView: 'talk',
     selectedTurnId: null,
     jumpToTurnId: null,
+    homeActivity: null,
     selectedVersionId: null,
     // Fresh launch: no thread selected — entering a room opens a new
     // conversation; the per-launch memory takes over from there.
@@ -1067,7 +1083,7 @@ export const useBridgeStore = create(
     quests: { week: null, items: [] },
     digest: null,
     turnReceipts: {},
-    notifState: { feedReadAt: null, spaceVisitedAt: {} },
+    notifState: { feedReadAt: null, spaceVisitedAt: {}, threadReadAt: {}, activityReadAt: {} },
     notifPrefs: {
       message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft',
       readReceipts: true,
@@ -1147,8 +1163,10 @@ export const useBridgeStore = create(
     ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
     ...(notif ? {
       notifState: {
-        feedReadAt: notif.feedReadAt ?? null,
-        spaceVisitedAt: notif.spaceVisitedAt ?? {},
+        feedReadAt: Date.parse(s.notifState.feedReadAt) > (Date.parse(notif.feedReadAt) || 0) ? s.notifState.feedReadAt : (notif.feedReadAt ?? null),
+        spaceVisitedAt: mergeReadDates(s.notifState.spaceVisitedAt, notif.spaceVisitedAt),
+        threadReadAt: mergeReadDates(s.notifState.threadReadAt, notif.threadReadAt),
+        activityReadAt: mergeReadDates(s.notifState.activityReadAt, notif.activityReadAt),
       },
       notifPrefs: {
         message: notif.prefs?.message ?? 'chime',

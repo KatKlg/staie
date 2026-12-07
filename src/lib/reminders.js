@@ -1,5 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { getSelectedContactUid } from './workspaceSelection'
+import { coupleIdFor } from './firestoreSync'
 
 // "Unanswered moment" reminders — fully local, no server. When a partner
 // message sits without a reply for REMINDER_DELAY_MS, the OS fires one quiet
@@ -24,6 +26,8 @@ function notifIdFor(turnId) {
 async function reconcile(LocalNotifications) {
   const { turns, currentUserId, participants } = useBridgeStore.getState()
   if (!currentUserId) return
+  const contactUid = getSelectedContactUid(currentUserId)
+  const roomId = contactUid ? coupleIdFor(currentUserId, contactUid) : ''
 
   const myLatest = turns.reduce((max, t) => {
     const at = t.user === currentUserId && t.createdAt ? new Date(t.createdAt).getTime() : 0
@@ -60,10 +64,24 @@ async function reconcile(LocalNotifications) {
       title: `${name} is waiting 💜`,
       body: turn.text ? `“${turn.text.slice(0, 80)}”` : 'They sent you something — a moment to reconnect.',
       schedule: { at: new Date(fireAt) },
-      extra: { turnId: turn.id, spaceId: turn.spaceId || '', threadId: turn.threadId || '' },
+      extra: { turnId: turn.id, spaceId: turn.spaceId || '', threadId: turn.threadId || '', roomId, recipientUid: currentUserId },
     })
   }
   if (toSchedule.length) await LocalNotifications.schedule({ notifications: toSchedule })
+}
+
+export async function listenToReminderActions() {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    await LocalNotifications.addListener('localNotificationActionPerformed', async (action) => {
+      const extra = action.notification?.extra
+      if (!extra?.turnId) return
+      const { queueDeepLink } = await import('./deepLinks')
+      queueDeepLink({ ...extra, kind: 'message' })
+    })
+  } catch (error) {
+    console.warn('[reminders] could not listen for notification actions', error)
+  }
 }
 
 export function setupReminders() {
@@ -84,13 +102,6 @@ export function setupReminders() {
         name: 'Reminders',
         description: 'Gentle nudges about unanswered moments',
         importance: 3, // IMPORTANCE_DEFAULT: sound, no heads-up
-      })
-      // Taps on a reminder deep-link like a message push.
-      await LocalNotifications.addListener('localNotificationActionPerformed', async (action) => {
-        const extra = action.notification?.extra
-        if (!extra?.turnId) return // ongoing-call notification: foregrounding is enough
-        const { queueDeepLink } = await import('./deepLinks')
-        queueDeepLink({ kind: 'message', spaceId: extra.spaceId, threadId: extra.threadId })
       })
       await reconcile(LocalNotifications)
       ready = true

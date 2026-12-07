@@ -200,6 +200,8 @@ function notifOf(s) {
   return {
     feedReadAt: s.notifState.feedReadAt,
     spaceVisitedAt: s.notifState.spaceVisitedAt,
+    threadReadAt: s.notifState.threadReadAt || {},
+    activityReadAt: s.notifState.activityReadAt || {},
     prefs: s.notifPrefs,
   }
 }
@@ -451,7 +453,7 @@ async function pushLocalChanges(uid, gen) {
   const notif = cleanForWrite(notifOf(s))
   const notifJson = JSON.stringify(notif)
   if (lastSynced.notif !== notifJson) {
-    batch.set(r.notif, notif)
+    batch.set(r.notif, notif, { merge: true })
     lastSynced.notif = notifJson
     writes += 1
   }

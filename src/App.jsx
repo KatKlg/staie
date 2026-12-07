@@ -25,7 +25,7 @@ import OrbField from './components/OrbField'
 import RoomSwipe from './components/RoomSwipe'
 
 export default function App() {
-  const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance, turns, markSpaceVisited } = useBridgeStore()
+  const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance } = useBridgeStore()
   const authStatus = useAuthStore((s) => s.status)
   const dataStatus = useAuthStore((s) => s.dataStatus)
   const authUser = useAuthStore((s) => s.user)
@@ -143,13 +143,6 @@ export default function App() {
       .then(({ repairParticipants }) => repairParticipants(authUid))
       .catch((err) => console.error('[app] participant repair failed', err))
   }, [authStatus, dataStatus, authUid, partnerUid, partnerName, profile?.displayName, profile?.username, profile === null])
-
-  // Being in a room marks it seen — the unread dot only counts what arrives
-  // while you're elsewhere.
-  const turnCount = turns.length
-  useEffect(() => {
-    if (activeSpace && activeSpace !== 'home') markSpaceVisited(activeSpace)
-  }, [activeSpace, turnCount, markSpaceVisited])
 
   // staie ships dark-only for now (brand theme); light theme CSS is kept for later.
   useEffect(() => {
@@ -321,7 +314,7 @@ function TopBar() {
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
   const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
-  const spaceUnread = unreadBySpace({ turns, threads, spaces, currentUserId, spaceVisitedAt: notifState.spaceVisitedAt })
+  const spaceUnread = unreadBySpace({ turns, threads, spaces, currentUserId, notifState })
 
   useLayoutEffect(() => {
     const strip = roomStrip.current

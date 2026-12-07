@@ -1,5 +1,5 @@
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore')
-const { onCall, HttpsError } = require('firebase-functions/v2/https')
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onSchedule } = require('firebase-functions/v2/scheduler')
 const { defineSecret } = require('firebase-functions/params')
 const { initializeApp } = require('firebase-admin/app')
@@ -7,6 +7,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
 const { getAuth } = require('firebase-admin/auth')
 const { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS } = require('./aiPrompts.cjs')
+const { issueReplyTicket, sendNotificationReply } = require('./notificationReplies.cjs')
 
 const firebaseApp = initializeApp()
 const db = getFirestore()
@@ -188,6 +189,18 @@ async function notify(uids, notification, data, knownSenderProfile) {
   const stringData = Object.fromEntries(
     Object.entries({ ...data, title: notification.title, body: notification.body }).map(([k, v]) => [k, String(v)])
   )
+  const recipient = pairs[0].uid
+  if (pairs.every((pair) => pair.uid === recipient)) {
+    stringData.recipientUid = recipient
+    if (data.kind === 'message') {
+      try {
+        const ticket = await issueReplyTicket(db, recipient, data)
+        if (ticket) stringData.replyTicket = ticket
+      } catch (error) {
+        console.warn('Could not attach a notification reply ticket', error.code)
+      }
+    }
+  }
 
   if (pairs.some((pair) => pair.canSeeSender)) {
     const senderProfile = knownSenderProfile === undefined ? await readAccountProfile(sender) : knownSenderProfile
@@ -279,6 +292,16 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
 })
 
 // ---- Exchange: new ask for you / your ask completed ----
+
+exports.replyToNotification = onRequest({ region: 'europe-west1' }, async (request, response) => {
+  if (request.method !== 'POST') return response.sendStatus(405)
+  try {
+    return response.sendStatus(await sendNotificationReply(db, request.body, canShareAvatar))
+  } catch (error) {
+    console.error('Notification reply could not be saved', error.code)
+    return response.sendStatus(503)
+  }
+})
 
 exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exchange', region: 'europe-west1' }, async (event) => {
   const before = event.data?.before.data()?.exchanges || []
@@ -376,7 +399,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
             body: 'Tap to send one back',
           },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: nudge.from }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: nudge.from, activitySection: 'nudges', activityId: nudge.id }
         )
       )
     }
@@ -400,7 +423,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
               title: `${nameOf(participants, uid)} answered today's question 🔒`,
               body: 'Answer to reveal what they said',
             },
-            { kind: 'nudge', roomId: event.params.roomId, senderUid: uid }
+            { kind: 'nudge', roomId: event.params.roomId, senderUid: uid, activitySection: 'question' }
           )
         )
       }
@@ -420,7 +443,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `🏀 ${nameOf(participants, afterPB.fromUid)} passed you the ball`,
             body: (afterPB.question || '').slice(0, 120),
           },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.fromUid }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.fromUid, activitySection: 'passball' }
         )
       )
     } else if (afterPB.state === 'answered' && beforePB?.state === 'asked' && afterPB.fromUid) {
@@ -431,7 +454,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `🏀 ${nameOf(participants, afterPB.toUid)} answered your question`,
             body: 'Come get curious about the answer',
           },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.toUid }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.toUid, activitySection: 'passball' }
         )
       )
     }
@@ -446,7 +469,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
         notify(
           [afterTT.toUid],
           { title: `🤥 ${nameOf(participants, afterTT.fromUid)} sent you two truths & a lie`, body: 'Tap to guess' },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.fromUid }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.fromUid, activitySection: 'twoTruths' }
         )
       )
     } else if (afterTT.state === 'revealed' && beforeTT?.state === 'guessing' && afterTT.fromUid) {
@@ -457,7 +480,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `🤥 ${nameOf(participants, afterTT.toUid)} guessed`,
             body: afterTT.guess === afterTT.lieIndex ? 'They spotted the lie' : 'You got away with it 😏',
           },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.toUid }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.toUid, activitySection: 'twoTruths' }
         )
       )
     }
@@ -475,7 +498,7 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `🌍 ${nameOf(participants, afterTM.expertUid)} wants to teach you their world`,
             body: `Today's topic: ${(afterTM.topic || '').slice(0, 80)}`,
           },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTM.expertUid }
+          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTM.expertUid, activitySection: 'teachMe' }
         )
       )
     }
@@ -636,7 +659,7 @@ exports.notifyLinkRequest = onDocumentCreated({ document: 'linkRequests/{request
   await notify(
     [req.toUid],
     { title: `${sender || 'Someone'} wants to link with you`, body: 'Accept to share one space together 💜' },
-    { kind: 'system', event: 'link_request' }
+    { kind: 'system', event: 'link_request', requestId: event.params.requestId }
   )
 })
 

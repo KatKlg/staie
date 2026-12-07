@@ -3,6 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { TIERS, TIER_COST, TIER_LABEL, TIER_EMOJI, ASK_COST } from '../lib/exchangeEngine'
 import { TokenIcon } from './ExchangeSection'
 import NotifBadge from './NotifBadge'
+import { activityAttributes } from '../hooks/useVisibleActivity'
 
 const TIME_PRESETS = [
   { label: 'Tomorrow', days: 1 },
@@ -291,7 +292,7 @@ export default function TimeCapsule() {
             const unlocked = capsuleUnlocked(c, exchanges)
             const opened = Boolean(c.openedAt)
             return (
-              <div key={c.id} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
+              <div key={c.id} data-activity-target={c.id} {...activityAttributes(`cap-${c.id}`, c.createdAt)} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
                 {!unlocked ? (
                   <div className="flex items-center gap-2.5 text-[13px] app-text-secondary">
                     <span className="text-[16px]">🔒</span>

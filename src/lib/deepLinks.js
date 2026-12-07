@@ -1,132 +1,144 @@
+import { doc, runTransaction } from 'firebase/firestore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { db } from './firebase'
+import { coupleIdFor, ensureSyncTarget } from './firestoreSync'
+import { messageClockData } from './messageReceipts'
+import { profileLinks } from './usernames'
+import { getSelectedContactUid, selectWorkspace } from './workspaceSelection'
 
-// Routes push-notification taps into app navigation (and inline replies into
-// the composer). Payloads arrive from the Cloud Functions (see
-// functions/index.js) with a `kind` plus ids. A tap can fire before Firestore
-// hydration finishes (cold start from the tray), so actions wait until
-// dataStatus is 'ready' and are applied exactly once.
+const pending = []
+let processing = false
+let stopWaiting = null
 
-let pendingLink = null
-let pendingReply = null
-let unsubscribe = null
+export function navigateActivity(link) {
+  const store = useBridgeStore.getState()
+  if (link.type === 'space') {
+    const turn = store.turns.find((entry) => String(entry.id) === String(link.turnId))
+    const thread = store.threads.find((entry) => entry.id === (turn?.threadId || link.threadId))
+    const spaceId = thread?.spaceId || link.spaceId
+    if (!spaceId || !store.spaces.some((space) => space.id === spaceId)) return
+    if (turn && thread) {
+      store.jumpToTurn(turn.id)
+    } else {
+      store.setSpace(spaceId)
+      store.setView('talk')
+      if (thread) store.selectThread(thread.id)
+    }
+  } else if (link.type === 'feed') {
+    store.openHomeActivity({ section: 'feed', id: link.id })
+  } else if (link.section) {
+    store.openHomeActivity({ section: link.section, id: link.id || null })
+  } else {
+    store.goHome()
+  }
+}
 
-function normalize(data) {
-  const roomId = data?.roomId || null
-  switch (data?.kind) {
+function activityLink(data) {
+  switch (data.kind) {
     case 'message':
-      if (!data.spaceId) return { type: 'home', roomId }
-      return { type: 'space', spaceId: data.spaceId, threadId: data.threadId || null, roomId }
+      return { type: 'space', spaceId: data.spaceId, threadId: data.threadId, turnId: data.turnId }
     case 'exchange':
+      return { type: 'home', section: 'exchange', id: data.exchangeId }
     case 'capsule':
+      return { type: 'home', section: 'capsule', id: data.capsuleId }
     case 'nudge':
-    case 'call':
+      return { type: 'home', section: data.activitySection || 'nudges', id: data.activityId }
     case 'missed_call':
-      // Asks, capsules, nudges, and calls all surface on Home. A ringing call
-      // is picked up by listenIncomingCalls once sync is live.
-      return { type: 'home', roomId }
+      return { type: 'feed', id: `missed-${data.callId}` }
+    case 'system':
+      return { type: 'home', section: 'links' }
     default:
-      return { type: 'home', roomId }
+      return { type: 'home' }
   }
 }
 
 export function queueDeepLink(data) {
-  pendingLink = normalize(data)
-  flushWhenReady()
+  if (!data?.kind) return
+  pending.push(data)
+  processActions()
 }
 
-// Inline reply typed into a notification. Only queued when the target room
-// still exists — sending into a guessed room is worse than dropping the tap.
 export function queueQuickReply(data) {
-  pendingReply = {
-    spaceId: data.spaceId || null,
-    threadId: data.threadId || null,
-    text: data.replyText,
-    roomId: data.roomId || null,
-  }
-  flushWhenReady()
+  const replyText = data.replyText?.trim()
+  if (!replyText || !data.roomId || !data.threadId) return
+  queueDeepLink({ ...data, action: 'reply', replyText, replyId: data.actionId || crypto.randomUUID() })
 }
 
-// A push from one contact's room can arrive while another relationship is
-// open. Switch to the contact the notification belongs to before navigating.
-async function ensureActiveRoom(roomId) {
-  if (!roomId) return
-  try {
-    const { user, profile } = useAuthStore.getState()
-    if (!user?.uid) return
-    const { activeContactOf, profileLinks } = await import('./usernames')
-    const { coupleIdFor } = await import('./firestoreSync')
-    const active = activeContactOf(profile)
-    if (active && coupleIdFor(user.uid, active.uid) === roomId) return
-    const target = profileLinks(profile).find((l) => coupleIdFor(user.uid, l.uid) === roomId)
-    if (!target) return
-    const { setActiveContact } = await import('./partnerLink')
-    await setActiveContact(target.uid)
-    // The retarget re-hydrates the workspace from the other room; give it a
-    // beat before navigating.
-    await new Promise((r) => setTimeout(r, 2500))
-  } catch { /* navigate anyway */ }
+function authenticatedWorkspace() {
+  const state = useAuthStore.getState()
+  return state.status === 'signed-in' && state.dataStatus === 'ready' && state.profile !== null ? state : null
 }
 
-function flushWhenReady() {
-  if (!pendingLink && !pendingReply) return
-  const { status, dataStatus } = useAuthStore.getState()
-  if (status === 'signed-in' && dataStatus === 'ready') {
-    flush()
+async function processActions() {
+  if (processing || !pending.length) return
+  if (!authenticatedWorkspace()) {
+    if (!stopWaiting) stopWaiting = useAuthStore.subscribe(processActions)
     return
   }
-  if (!unsubscribe) {
-    unsubscribe = useAuthStore.subscribe((state) => {
-      if (state.status === 'signed-in' && state.dataStatus === 'ready') {
-        unsubscribe()
-        unsubscribe = null
-        flush()
+  stopWaiting?.()
+  stopWaiting = null
+  processing = true
+  try {
+    let identity
+    while (pending.length && (identity = authenticatedWorkspace())) {
+      const data = pending.shift()
+      try {
+        await applyAction(data, identity)
+      } catch (error) {
+        console.warn('[push] notification action failed', error.code || error.message)
+        if (data.action === 'reply') {
+          useBridgeStore.setState({ notificationError: 'The notification reply couldn’t be sent.' })
+        }
       }
-    })
+    }
+  } finally {
+    processing = false
+    if (pending.length) processActions()
   }
 }
 
-async function flush() {
-  const link = pendingLink
-  const reply = pendingReply
-  pendingLink = null
-  pendingReply = null
-  await ensureActiveRoom(link?.roomId || reply?.roomId)
-  const store = useBridgeStore.getState()
+async function applyAction(data, { user, profile }) {
+  const uid = user.uid
+  if (data.recipientUid && data.recipientUid !== uid) return
+  if (data.roomId) {
+    const contact = profileLinks(profile).find((link) =>
+      coupleIdFor(uid, link.uid) === data.roomId && !profile.blocked?.includes(link.uid))
+    if (!contact) return
+    if (data.action === 'reply') await sendLegacyReply(data, uid, contact.uid)
+    if (useAuthStore.getState().user?.uid !== uid) return
+    if (getSelectedContactUid(uid) !== contact.uid) selectWorkspace(uid, contact.uid)
+    await ensureSyncTarget(uid, user.email || '', contact.uid)
+    if (useAuthStore.getState().user?.uid !== uid || getSelectedContactUid(uid) !== contact.uid) return
+  }
+  navigateActivity(activityLink(data))
+}
 
-  if (link) {
-    if (link.type === 'space' && store.spaces.some((s) => s.id === link.spaceId)) {
-      store.setSpace(link.spaceId)
-      if (link.threadId && store.threads.some((t) => t.id === link.threadId)) {
-        store.selectThread(link.threadId)
-      }
-    } else {
-      store.goHome()
+// Older Android notifications still hand the typed text to the WebView.
+// Write against the original room and thread, independent of navigation.
+async function sendLegacyReply(data, uid, contactUid) {
+  const room = doc(db, 'rooms', data.roomId)
+  const id = `notification-${data.replyId}`
+  const reply = doc(room, 'turns', id)
+  const thread = doc(room, 'threads', data.threadId)
+  const original = data.turnId ? doc(room, 'turns', data.turnId) : null
+  await runTransaction(db, async (transaction) => {
+    if ((await transaction.get(reply)).exists()) return
+    const threadData = (await transaction.get(thread)).data()
+    const originalData = original && (await transaction.get(original)).data()
+    if (!threadData?.spaceId || (original && (originalData?.threadId !== data.threadId || originalData.user !== contactUid))) {
+      throw new Error('The original conversation is unavailable')
     }
-  }
-
-  if (reply) {
-    // Older turns carry no spaceId (the room lives on the thread), so the
-    // push payload can arrive with spaceId ''. Resolve the room through the
-    // thread before giving up — dropping a typed reply is the worst outcome.
-    const thread = reply.threadId ? store.threads.find((t) => t.id === reply.threadId) : null
-    const spaceId = store.spaces.some((s) => s.id === reply.spaceId)
-      ? reply.spaceId
-      : thread?.spaceId && store.spaces.some((s) => s.id === thread.spaceId)
-        ? thread.spaceId
-        : null
-    if (!spaceId) return
-    store.setSpace(spaceId)
-    const threadId = store.threads.some((t) => t.id === reply.threadId)
-      ? reply.threadId
-      : null // addTurn resolves the current thread of the space
-    store.addTurn({
-      user: store.currentUserId,
-      threadId,
-      spaceId,
-      kind: 'text',
-      text: reply.text,
+    const createdAt = new Date().toISOString()
+    const time = new Date(createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const text = data.replyText
+    transaction.set(reply, {
+      id, user: uid, threadId: data.threadId, spaceId: threadData.spaceId,
+      ...(original ? { replyToId: data.turnId } : {}),
+      kind: 'text', text, createdAt, time, dateLabel: 'Today', ...messageClockData(createdAt),
+      editType: 'original', versions: [{ id: 1, kind: 'original', text, createdAt: time }],
+      reactions: {}, comments: [],
     })
-    if (threadId) store.selectThread(threadId)
-  }
+    transaction.update(thread, { lastDiscussed: 'just now', ...(threadData.state === 'resolved' ? { state: 'open' } : {}) })
+  })
 }

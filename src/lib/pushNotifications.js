@@ -24,10 +24,35 @@ export const PUSH_CHANNELS = {
 }
 
 let lastToken = null
+let actionsListener = null
+
+export function listenToPushActions() {
+  if (Capacitor.getPlatform() !== 'android') return
+  actionsListener ||= PushNotifications.addListener('pushNotificationActionPerformed', async (action) => {
+    const data = action.notification?.data
+    if (!data) return
+    if (data.kind === 'call' && (data.action === 'answer' || data.action === 'decline')) {
+      const { queueCallAction } = await import('./calls')
+      queueCallAction(data.callId, data.action)
+      return
+    }
+    const { queueDeepLink, queueQuickReply } = await import('./deepLinks')
+    if (data.action === 'reply' && data.replyText) {
+      queueQuickReply({ ...data, actionId: action.notification.id })
+    } else {
+      queueDeepLink(data)
+    }
+  }).catch((error) => {
+    actionsListener = null
+    console.warn('[push] could not listen for notification actions', error)
+  })
+  return actionsListener
+}
 
 export async function setupPushNotifications(uid) {
   if (Capacitor.getPlatform() !== 'android') return
   try {
+    await listenToPushActions()
     let perm = await PushNotifications.checkPermissions()
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
       perm = await PushNotifications.requestPermissions()
@@ -65,26 +90,6 @@ export async function setupPushNotifications(uid) {
       console.error('[push] registration failed', err)
     })
 
-    // Foreground: the Firestore listeners already refresh the UI live,
-    // so no in-app banner here. Taps deep-link into the room/thread; call
-    // action buttons (Answer/Decline) go straight to the call engine.
-    PushNotifications.addListener('pushNotificationActionPerformed', async (action) => {
-      const data = action.notification?.data
-      if (!data) return
-      if (data.kind === 'call' && (data.action === 'answer' || data.action === 'decline')) {
-        const { queueCallAction } = await import('./calls')
-        queueCallAction(data.callId, data.action)
-        return
-      }
-      if (data.action === 'reply' && data.replyText) {
-        const { queueQuickReply } = await import('./deepLinks')
-        queueQuickReply(data)
-        return
-      }
-      const { queueDeepLink } = await import('./deepLinks')
-      queueDeepLink(data)
-    })
-
     await PushNotifications.register()
   } catch (err) {
     console.error('[push] setup failed', err)
@@ -94,6 +99,7 @@ export async function setupPushNotifications(uid) {
 export async function teardownPushNotifications(uid) {
   if (Capacitor.getPlatform() !== 'android') return
   try {
+    await PushNotifications.removeAllDeliveredNotifications()
     if (lastToken) {
       await setDoc(
         doc(db, 'users', uid, 'meta', 'push'),
@@ -103,6 +109,7 @@ export async function teardownPushNotifications(uid) {
       lastToken = null
     }
     await PushNotifications.removeAllListeners()
+    actionsListener = null
   } catch (err) {
     console.error('[push] teardown failed', err)
   }

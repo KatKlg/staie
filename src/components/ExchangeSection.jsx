@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { KIND_META } from './TimeCapsule'
 import NotifBadge from './NotifBadge'
+import { activityAttributes } from '../hooks/useVisibleActivity'
 import {
   TIERS,
   TIER_COST,
@@ -42,7 +43,7 @@ export function TokenIcon({ size }) {
   )
 }
 
-export default function ExchangeSection() {
+export default function ExchangeSection({ activityTarget }) {
   const {
     participants, currentUserId, tokenBalances, exchanges,
     exchangeSuggestions, setExchangeSuggestions,
@@ -68,6 +69,10 @@ export default function ExchangeSection() {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
     [exchanges, currentUserId]
   )
+  const requestedExchange = activityTarget && exchanges.find((exchange) => exchange.id === activityTarget.id)
+  useEffect(() => {
+    if (requestedExchange) setTab(requestedExchange.fromId === currentUserId ? 'sent' : 'inbox')
+  }, [activityTarget, requestedExchange, currentUserId])
 
   // NOTE: early return stays below the hooks — a partner linking mid-session
   // flips this branch, and hooks before/after must stay in the same order.
@@ -171,7 +176,7 @@ function InboxTab({ items, partnerName }) {
   return (
     <div className="space-y-3">
       {items.map((ex) => (
-        <div key={ex.id} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
+        <div key={ex.id} data-activity-target={ex.id} {...activityAttributes(`ask-${ex.id}`, ex.createdAt)} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
           <div className="flex items-start justify-between gap-2 mb-1.5">
             {ex.tier
               ? <TierBadge tier={ex.tier} />
@@ -481,7 +486,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
   return (
     <div className="space-y-3">
       {items.map((ex) => (
-        <div key={ex.id} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
+        <div key={ex.id} data-activity-target={ex.id} {...(ex.status === 'completed' ? activityAttributes(`done-${ex.id}`, ex.updatedAt) : {})} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
           <div className="flex items-start justify-between gap-2 mb-1.5">
             {ex.tier
               ? <TierBadge tier={ex.tier} />

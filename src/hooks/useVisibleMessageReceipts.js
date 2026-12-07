@@ -13,11 +13,10 @@ export function useVisibleMessageReceipts(scrollRef, turns) {
 
   useEffect(() => {
     const root = scrollRef.current
-    if (!root || !signedIn || !readReceipts || drawerOpen || callOpen || typeof IntersectionObserver === 'undefined') return
+    if (!root || drawerOpen || callOpen || typeof IntersectionObserver === 'undefined') return
 
-    const { turnReceipts } = useBridgeStore.getState()
-    const incoming = new Map(turns.filter((turn) => turn.user !== currentUserId
-      && !turnReceipts?.[turn.id]?.seenAt).map((turn) => [String(turn.id), turn.id]))
+    const incoming = new Map(turns.filter((turn) => turn.user && turn.user !== currentUserId)
+      .map((turn) => [String(turn.id), turn]))
     if (!incoming.size) return
 
     const rows = [...root.querySelectorAll('[data-turn-id]')].filter((row) => incoming.has(row.dataset.turnId))
@@ -38,8 +37,11 @@ export function useVisibleMessageReceipts(scrollRef, turns) {
             const bounds = row.getBoundingClientRect()
             const viewport = root.getBoundingClientRect()
             const visibleHeight = Math.min(bounds.bottom, viewport.bottom) - Math.max(bounds.top, viewport.top)
-            if (viewport.height && visibleHeight > 0) {
-              publishSeenTurns([incoming.get(row.dataset.turnId)])
+            if (viewport.height && visibleHeight > 0 && row.getClientRects().length) {
+              const turn = incoming.get(row.dataset.turnId)
+              const { markThreadRead, turnReceipts } = useBridgeStore.getState()
+              if (turn.threadId) markThreadRead(turn.threadId, turn.createdAt)
+              if (signedIn && readReceipts && !turnReceipts?.[turn.id]?.seenAt) publishSeenTurns([turn.id])
               observer.unobserve(row)
             }
           }, 180))
