@@ -625,6 +625,41 @@
     display: none;
   }
 
+  .photos-room-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photos-room-layout > [data-photos-pane] {
+    display: none;
+  }
+
+  .photos-room-layout > [data-visible] {
+    display: block;
+  }
+
+  .photos-chat-content textarea {
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .photos-room-tabs.flex { display: none; }
+    .photos-room-layout { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }
+    .photos-room-layout > [data-photos-pane] { display: block; }
+    .photos-room-layout > [data-photos-pane="chat"] { border-left: 1px solid var(--border); }
+  }
+
+  @media (max-height: 440px) {
+    .photos-chat-content { min-height: 12rem; }
+    .photos-chat-content .space-enter { padding-block: 0.5rem; }
+    .photos-chat-content .chat-composer {
+      display: flex;
+      flex-direction: column-reverse;
+      max-height: 48%;
+      overflow-y: auto;
+    }
+    .photos-chat-content .chat-composer > div { flex-shrink: 0; }
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .chat-desktop-actions { display: flex; }
   }

@@ -24,7 +24,7 @@ export default function PhotosSpace() {
   return (
     <div className="h-full flex flex-col px-4 sm:px-6 pb-3">
       {/* Mobile tabs */}
-      <div className="flex-shrink-0 flex xl:hidden items-center justify-end gap-3 mb-3">
+      <div className="photos-room-tabs flex-shrink-0 flex items-center justify-end gap-3 mb-3">
         <nav className="flex items-center app-surface-elevated rounded-full p-1 border border-[var(--border)] app-shadow-sm">
           <TabButton active={!showChat} onClick={() => showTab('grid')} label="Grid" />
           <TabButton active={showChat} onClick={() => showTab('chat')} label="Chat" />
@@ -32,15 +32,15 @@ export default function PhotosSpace() {
       </div>
 
       {/* Desktop split / Mobile tabbed */}
-      <div className="flex-1 min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] glass-panel app-shadow-lg flex flex-col xl:flex-row">
+      <div className="photos-room-layout grid flex-1 min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] glass-panel app-shadow-lg">
         {/* Grid */}
-        <div className={`${showChat ? 'hidden xl:flex' : 'flex'} flex-1 xl:flex-[55] min-h-0 overflow-hidden min-w-0`}>
+        <div data-photos-pane="grid" data-visible={!showChat ? '' : undefined} className="min-h-0 min-w-0 overflow-hidden">
           <PhotosGrid />
         </div>
 
         {/* Chat */}
-        <div className={`${showChat ? 'flex' : 'hidden xl:flex'} flex-1 xl:flex-[45] min-h-0 overflow-hidden min-w-0 xl:min-w-[380px] border-t xl:border-t-0 xl:border-l border-[var(--border)]`}>
-          <div className={isPerspective ? 'hidden' : 'h-full w-full'}>
+        <div data-photos-pane="chat" data-visible={showChat ? '' : undefined} className="min-h-0 min-w-0 overflow-y-auto">
+          <div className={isPerspective ? 'hidden' : 'photos-chat-content h-full min-w-0'}>
             <TalkSpace hideComposer={isPerspective} />
           </div>
           {isPerspective && (
@@ -58,6 +58,7 @@ function TabButton({ active, onClick, label }) {
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className={`px-4 py-1.5 rounded-full text-[13px] font-medium transition-all press-scale ${
         active
           ? 'app-accent-bg app-shadow-sm'

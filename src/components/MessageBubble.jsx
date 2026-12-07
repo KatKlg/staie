@@ -260,7 +260,9 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
 
   const showActions = !editing && !isSelectionActive
   const showMetadata = showDetails && !editing && !isSelectionActive
-  const bubblePadding = isMedia ? 'p-1' : 'px-3 py-2'
+  const bubblePadding = isMedia ? 'p-1' : 'px-4 py-3'
+  const reactions = turn.reactions || {}
+  const hasReactions = Object.keys(reactions).length > 0
   const bubbleWidth = isMedia || turn.kind === 'voice' || editing
     ? 'max-w-[85%]'
     : 'max-w-[min(82%,calc(100%_-_4.25rem))]'
@@ -281,8 +283,8 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
         {isFirstInGroup && !isSelectionActive && (
           <div className="max-w-full truncate px-1 text-[12px] font-medium app-text-secondary">{displayName}</div>
         )}
-        {showMetadata && timestamp && (
-          <time dateTime={turn.createdAt || undefined} className="px-1 text-[11px] leading-tight app-text-meta">{timestamp}</time>
+        {showMetadata && senderTime && (
+          <time dateTime={turn.createdAt || undefined} className="px-1 text-[11px] leading-tight app-text-meta">Local {senderTime}</time>
         )}
 
         <div className={`flex w-full min-w-0 items-center gap-0.5 sm:gap-1 ${isOwn ? 'flex-row-reverse' : ''}`}>
@@ -328,22 +330,27 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
 
             {!editing && (
               <div className={`mt-0.5 flex items-center justify-end gap-1 whitespace-nowrap text-[10px] ${isMedia ? 'pr-1' : ''} ${isOwn ? 'app-on-accent-70' : 'app-text-meta'}`}>
-                {senderTime && <span title="Sender’s local time">{senderTime}</span>}
+                {timestamp && <span>{timestamp}</span>}
                 {isOwn && <StatusIcon status={receipt.status} />}
               </div>
             )}
           </div>
 
-          {showActions && (
-            <button
-              type="button"
-              aria-label="React"
-              title="React"
-              onClick={() => { cancelTap(); setReactionOpen(true) }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[15px] opacity-70 hover:opacity-100 hover:app-surface-secondary press-scale"
-            >
-              <span aria-hidden="true">🙂</span>
-            </button>
+          {(showActions || hasReactions) && (
+            <div className="flex shrink-0 flex-col items-center">
+              {showActions && (
+                <button
+                  type="button"
+                  aria-label="React"
+                  title="React"
+                  onClick={() => { cancelTap(); setReactionOpen(true) }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full app-text-secondary hover:app-text-primary hover:app-surface-secondary press-scale"
+                >
+                  <ReactIcon />
+                </button>
+              )}
+              {hasReactions && <ReactionsDisplay reactions={reactions} />}
+            </div>
           )}
         </div>
 
@@ -390,8 +397,6 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
             )}
           </div>
         )}
-
-        <ReactionsDisplay reactions={turn.reactions || {}} isOwn={isOwn} />
 
         {rephraseOpen && (
           <div className="mt-1 max-w-[85%] sm:max-w-[78%] rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-4 app-shadow-lg float-up">
@@ -647,29 +652,27 @@ function ReceiptTime({ receipt }) {
 
 function StatusIcon({ status }) {
   return (
-    <svg width="15" height="15" role="img" aria-label={RECEIPT_LABELS[status]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={status === 'seen' ? 'app-ai-accent' : undefined}>
+    <svg width="15" height="15" role="img" aria-label={RECEIPT_LABELS[status]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={status === 'seen' ? 2.6 : 2} strokeLinecap="round" strokeLinejoin="round" className={status === 'seen' ? 'text-sky-400' : undefined}>
       <path d="M17 7 8 16l-5-5" />
       {status !== 'sent' && <path d="m22 8-9 9" />}
     </svg>
   )
 }
 
-function ReactionsDisplay({ reactions, isOwn }) {
+function ReactionsDisplay({ reactions }) {
   const counts = Object.entries(reactions).reduce((acc, [, emoji]) => {
     acc[emoji] = (acc[emoji] || 0) + 1
     return acc
   }, {})
   const entries = Object.entries(counts)
-  if (entries.length === 0) return null
-
   return (
-    <div className={`flex flex-wrap gap-1 ${isOwn ? 'justify-end' : 'justify-start'} px-1`}>
+    <div className="flex flex-col items-center gap-0.5">
       {entries.map(([emoji, count]) => (
         <span
           key={emoji}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] app-surface-elevated border border-[var(--border)] app-shadow-sm"
+          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[12px] leading-none app-surface-elevated border border-[var(--border)] app-shadow-sm"
         >
-          <EmojiGlyph emoji={emoji} /> <span className="text-[11px] app-text-meta">{count}</span>
+          <EmojiGlyph emoji={emoji} />{count > 1 && <span className="text-[10px] app-text-meta">{count}</span>}
         </span>
       ))}
     </div>
@@ -687,6 +690,16 @@ function ContinueIcon() {
 }
 function PerspectiveIcon() {
   return <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+}
+function ReactIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+      <line x1="9" y1="9" x2="9.01" y2="9" />
+      <line x1="15" y1="9" x2="15.01" y2="9" />
+    </svg>
+  )
 }
 function RephraseIcon() {
   return <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>

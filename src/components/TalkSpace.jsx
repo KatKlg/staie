@@ -605,8 +605,8 @@ export default function TalkSpace({ hideComposer = false }) {
       )}
 
       {!hideComposer && (
-        <div data-room-swipe-exclude className="flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
-          <div className="max-w-5xl mx-auto">
+        <div data-room-swipe-exclude className="chat-composer flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
+          <div className="w-full max-w-5xl mx-auto">
             <ThoughtLab />
 
             {pendingIntervention && (
