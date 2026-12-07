@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
 import { profileLinks } from './lib/usernames'
 import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
+import { keepTabVisible } from './lib/keepTabVisible'
 import TalkSpace from './components/TalkSpace'
 import PerspectiveSpace from './components/PerspectiveSpace'
 import HomeSpace from './components/HomeSpace'
@@ -21,6 +22,7 @@ import { unreadBySpace } from './lib/notifFeed'
 import UpdatePrompt from './components/UpdatePrompt'
 import DesktopUpdateToast from './components/DesktopUpdateToast'
 import OrbField from './components/OrbField'
+import RoomSwipe from './components/RoomSwipe'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance, turns, markSpaceVisited } = useBridgeStore()
@@ -217,9 +219,8 @@ export default function App() {
   return (
     <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
       <OrbField />
-      <TopBar />
 
-      <main className="flex-1 min-h-0 relative">
+      <RoomSwipe header={<TopBar />}>
         {activeSpace === 'photos' ? (
           <PhotosSpace />
         ) : activeSpace === 'home' ? (
@@ -227,7 +228,7 @@ export default function App() {
         ) : (
           <SpaceView />
         )}
-      </main>
+      </RoomSwipe>
 
       {peopleOpen && <PeopleDrawer onClose={closePeople} />}
       {settingsOpen && <SettingsPanel onClose={closeSettings} />}
@@ -328,10 +329,16 @@ function DeletionGate({ onReactivated }) {
 
 function TopBar() {
   const { activeSpace, spaces, currentUserId, goHome, setSpace, theme, turns, threads, notifState } = useBridgeStore()
+  const roomStrip = useRef(null)
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
   const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
   const spaceUnread = unreadBySpace({ turns, threads, spaces, currentUserId, spaceVisitedAt: notifState.spaceVisitedAt })
+
+  useLayoutEffect(() => {
+    const strip = roomStrip.current
+    keepTabVisible(strip, strip?.querySelector('[aria-current="page"]'))
+  }, [activeSpace, spaces])
 
   return (
     <header className="flex-shrink-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2">
@@ -350,8 +357,8 @@ function TopBar() {
         </button>
 
         {/* Center: room toggles in a glass bubble with active label */}
-        <nav className="flex-1 min-w-0 flex flex-col items-center">
-          <div className="glass-card rounded-full px-2 sm:px-3 py-1.5 flex items-center gap-0.5 sm:gap-1 overflow-x-auto app-scrollbar max-w-full">
+        <nav aria-label="Rooms" className="flex-1 min-w-0 flex flex-col items-center">
+          <div ref={roomStrip} className="relative glass-card rounded-full px-2 sm:px-3 py-1.5 flex touch-pan-y items-center gap-0.5 sm:gap-1 overflow-x-auto app-scrollbar max-w-full">
             <RoomToggle
               active={activeSpace === 'home'}
               onClick={() => goHome()}
@@ -382,7 +389,7 @@ function TopBar() {
           )}
         </nav>
 
-        <div className="flex-shrink-0 mt-2 sm:mt-0">
+        <div data-room-swipe-exclude className="flex-shrink-0 mt-2 sm:mt-0">
           <NotificationBell />
         </div>
       </div>
@@ -395,6 +402,8 @@ function RoomToggle({ active, onClick, emoji, color, label, badge = 0 }) {
     <button
       onClick={onClick}
       title={label}
+      aria-label={label}
+      aria-current={active ? 'page' : undefined}
       className={`relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-full transition-all duration-200 press-scale flex-shrink-0 ${
         active ? 'scale-110' : 'opacity-55 hover:opacity-90'
       }`}

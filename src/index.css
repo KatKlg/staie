@@ -625,12 +625,21 @@
     transform: translate3d(var(--swipe-x, 0px), 0, 0);
   }
 
+  .room-swipe-stage {
+    transition: transform 170ms var(--ease-out-expo);
+  }
+
+  .room-swipe-stage[data-dragging] {
+    transform: translate3d(var(--swipe-x, 0px), 0, 0);
+  }
+
   .perspective-pages {
     transform: translate3d(calc(var(--perspective-page-x, 0%) + var(--swipe-x, 0px)), 0, 0);
     transition: transform 190ms cubic-bezier(0.2, 0.75, 0.25, 1);
   }
 
   .message-swipe[data-dragging],
+  .room-swipe-stage[data-dragging],
   .perspective-pages[data-dragging] {
     transition: none;
     will-change: transform;
@@ -704,6 +713,10 @@
     animation: space-enter 0.42s var(--ease-spring) forwards;
   }
 
+  .room-swipe-stage[data-room-swipe-entry] .space-enter {
+    animation: none;
+  }
+
   @keyframes panel-slide {
     from {
       opacity: 0;
@@ -732,7 +745,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .panel-slide { animation: none; }
-    .message-swipe, .perspective-pages { transition: none; }
+    .message-swipe, .perspective-pages, .room-swipe-stage { transition: none; }
   }
 
   @keyframes node-bloom {

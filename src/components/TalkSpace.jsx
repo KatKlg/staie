@@ -588,7 +588,7 @@ export default function TalkSpace({ hideComposer = false }) {
       </div>
 
       {!hideComposer && (
-        <div className="flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
+        <div data-room-swipe-exclude className="flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
           <div className="max-w-5xl mx-auto">
             <ThoughtLab />
 

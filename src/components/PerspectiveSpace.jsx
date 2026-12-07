@@ -3,6 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import { useThreadAnalysis } from '../hooks/useThreadAnalysis'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { keepTabVisible } from '../lib/keepTabVisible'
 import MeaningPanel from './MeaningPanel'
 import QuestionsPanel from './QuestionsPanel'
 import PatternsPanel from './PatternsPanel'
@@ -57,16 +58,7 @@ export default function PerspectiveSpace() {
 
   useLayoutEffect(() => {
     const strip = tabStripRef.current
-    const tab = strip?.children[activeIndex]
-    if (!tab) return
-    const left = strip.scrollLeft
-    const right = left + strip.clientWidth
-    const tabRight = tab.offsetLeft + tab.offsetWidth
-    const offset = tab.offsetLeft < left ? tab.offsetLeft - left : Math.max(0, tabRight - right)
-    strip.scrollTo({
-      left: left + offset,
-      behavior: offset && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
-    })
+    keepTabVisible(strip, strip?.children[activeIndex])
   }, [activeIndex])
 
   const selectedTurn = turns.find((t) => t.id === selectedTurnId)
@@ -96,7 +88,7 @@ export default function PerspectiveSpace() {
   const threadAnalysis = threadForTurn?.analysis
 
   return (
-    <div {...touchHandlers} className="h-full flex touch-pan-y flex-col overflow-hidden app-surface-elevated">
+    <div data-room-swipe-exclude {...touchHandlers} className="h-full flex touch-pan-y flex-col overflow-hidden app-surface-elevated">
       <div className="flex-shrink-0 px-4 py-3 border-b border-[var(--border)] app-surface-glass-strong">
         {/* Thread context */}
         <div className="flex items-center gap-2 mb-2">

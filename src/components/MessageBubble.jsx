@@ -221,6 +221,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
     <div
       ref={swipeRef}
       data-turn-id={turn.id}
+      data-room-swipe-exclude
       {...touchHandlers}
       className={`message-swipe group flex gap-3 sm:gap-4 ${isOwn ? 'flex-row-reverse' : ''}`}
     >

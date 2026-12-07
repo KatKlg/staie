@@ -7,7 +7,7 @@ const FLICK_SPEED = 0.28
 const DRAG_EXCLUDED = 'input, textarea, select, [contenteditable], [role="slider"], [data-no-swipe]'
 const PRESS_EXCLUDED = 'button:not([data-swipe-surface]), a'
 
-export function useHorizontalSwipe({ enabled = true, onSwipe, onLongPress, onDrag, onDragEnd }) {
+export function useHorizontalSwipe({ enabled = true, exclude, onSwipe, onLongPress, onDrag, onDragEnd }) {
   const start = useRef(null)
   const timer = useRef(null)
   const suppressClickUntil = useRef(0)
@@ -33,6 +33,7 @@ export function useHorizontalSwipe({ enabled = true, onSwipe, onLongPress, onDra
       finish()
       suppressClickUntil.current = 0
       if (!enabled || event.touches.length !== 1 || event.target.closest?.(DRAG_EXCLUDED)) return
+      if (exclude && event.target.closest?.(exclude)) return
 
       const { identifier, clientX, clientY } = event.touches[0]
       const touch = { identifier, x: clientX, y: clientY, time: event.timeStamp, axis: null, longPressed: false }
