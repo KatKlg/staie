@@ -262,7 +262,16 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
   const showMetadata = showDetails && !editing && !isSelectionActive
   const bubblePadding = isMedia ? 'p-1' : 'px-4 py-3'
   const reactions = turn.reactions || {}
-  const hasReactions = Object.keys(reactions).length > 0
+  const myReaction = reactions[currentUserId]
+  const reactionCounts = new Map()
+  for (const emoji of Object.values(reactions)) {
+    reactionCounts.set(emoji, (reactionCounts.get(emoji) || 0) + 1)
+  }
+  const myReactionCount = reactionCounts.get(myReaction)
+  if (showActions && myReaction) reactionCounts.delete(myReaction)
+  const reactionLabel = myReaction
+    ? `Change reaction ${myReaction}${myReactionCount > 1 ? ` (${myReactionCount} reactions)` : ''}`
+    : 'React'
   const bubbleWidth = isMedia || turn.kind === 'voice' || editing
     ? 'max-w-[85%]'
     : 'max-w-[min(82%,calc(100%_-_4.25rem))]'
@@ -336,20 +345,21 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
             )}
           </div>
 
-          {(showActions || hasReactions) && (
+          {(showActions || reactionCounts.size > 0) && (
             <div className="flex shrink-0 flex-col items-center">
               {showActions && (
                 <button
                   type="button"
-                  aria-label="React"
-                  title="React"
+                  aria-label={reactionLabel}
+                  title={reactionLabel}
                   onClick={() => { cancelTap(); setReactionOpen(true) }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full app-text-secondary hover:app-text-primary hover:app-surface-secondary press-scale"
+                  className="flex h-8 w-8 items-center justify-center gap-0.5 rounded-full text-base app-text-secondary hover:app-text-primary hover:app-surface-secondary press-scale"
                 >
-                  <ReactIcon />
+                  {myReaction ? <EmojiGlyph emoji={myReaction} /> : <ReactIcon />}
+                  {myReactionCount > 1 && <span className="text-[10px] app-text-meta">{myReactionCount}</span>}
                 </button>
               )}
-              {hasReactions && <ReactionsDisplay reactions={reactions} />}
+              {reactionCounts.size > 0 && <ReactionsDisplay counts={reactionCounts} />}
             </div>
           )}
         </div>
@@ -659,15 +669,10 @@ function StatusIcon({ status }) {
   )
 }
 
-function ReactionsDisplay({ reactions }) {
-  const counts = Object.entries(reactions).reduce((acc, [, emoji]) => {
-    acc[emoji] = (acc[emoji] || 0) + 1
-    return acc
-  }, {})
-  const entries = Object.entries(counts)
+function ReactionsDisplay({ counts }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
-      {entries.map(([emoji, count]) => (
+      {Array.from(counts, ([emoji, count]) => (
         <span
           key={emoji}
           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[12px] leading-none app-surface-elevated border border-[var(--border)] app-shadow-sm"

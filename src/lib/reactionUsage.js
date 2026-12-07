@@ -3,6 +3,7 @@ import { db } from './firebase'
 
 const DEFAULT_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏']
 const workspaceUsage = new Map()
+const emojiTones = new Map()
 
 function demoKey(userId) {
   return `staie-reaction-usage-v1:demo:${encodeURIComponent(userId)}`
@@ -69,7 +70,53 @@ export function recordReactionUsage(ownerUid, contactUid, userId, emoji) {
   }
 }
 
-export function favoriteReactions(usage, turns, userId) {
+function toneKey(ownerUid, userId) {
+  const account = ownerUid ? `user:${ownerUid}` : `demo:${userId}`
+  return `staie-emoji-tones-v1:${account}`
+}
+
+function toneDocument(ownerUid) {
+  return doc(db, 'users', ownerUid, 'reactionPreferences', 'emojiTones')
+}
+
+export function readEmojiTones(ownerUid, userId) {
+  const key = toneKey(ownerUid, userId)
+  if (emojiTones.has(key)) return emojiTones.get(key)
+  try {
+    return JSON.parse(localStorage.getItem(key) || '{}') || {}
+  } catch {
+    return {}
+  }
+}
+
+function cacheEmojiTones(ownerUid, userId, tones) {
+  const key = toneKey(ownerUid, userId)
+  emojiTones.set(key, tones)
+  try {
+    localStorage.setItem(key, JSON.stringify(tones))
+  } catch {
+    // The preference remains available in memory when storage is disabled.
+  }
+}
+
+export function listenToEmojiTones(ownerUid, userId, onUpdate) {
+  return onSnapshot(toneDocument(ownerUid), (snapshot) => {
+    const tones = snapshot.data()?.tones
+    if (!tones && snapshot.metadata.fromCache) return
+    cacheEmojiTones(ownerUid, userId, tones || {})
+    onUpdate(tones || {})
+  }, (error) => console.warn('Could not read emoji tones:', error))
+}
+
+export function recordEmojiTone(ownerUid, userId, baseEmoji, emoji) {
+  cacheEmojiTones(ownerUid, userId, { ...readEmojiTones(ownerUid, userId), [baseEmoji]: emoji })
+  if (ownerUid) {
+    setDoc(toneDocument(ownerUid), { tones: { [baseEmoji]: emoji } }, { merge: true })
+      .catch((error) => console.warn('Could not sync emoji tone:', error))
+  }
+}
+
+export function favoriteReactions(usage, turns, userId, tones = {}) {
   const existing = new Map()
   for (const turn of turns) {
     const emoji = turn.reactions?.[userId]
@@ -88,5 +135,5 @@ export function favoriteReactions(usage, turns, userId) {
     }
   }).sort((a, b) => b.count - a.count || b.lastUsed - a.lastUsed || a.emoji.localeCompare(b.emoji))
 
-  return [...new Set([...ranked.map(({ emoji }) => emoji), ...DEFAULT_REACTIONS])].slice(0, 6)
+  return [...new Set([...ranked.map(({ emoji }) => emoji), ...DEFAULT_REACTIONS.map((emoji) => tones[emoji] || emoji)])].slice(0, 6)
 }
