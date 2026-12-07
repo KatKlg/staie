@@ -2,17 +2,17 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { groupEmojiTones } from '../lib/emojiCatalog'
 import EmojiButton from './EmojiButton'
 
-const categoryIcons = {
-  'Smileys & Emotion': '😀',
-  'People & Body': '👋',
-  Component: '🎨',
-  'Animals & Nature': '🐱',
-  'Food & Drink': '🍎',
-  'Travel & Places': '🚗',
-  Activities: '⚽',
-  Objects: '💡',
-  Symbols: '💟',
-  Flags: '🏁',
+const categoryIconPaths = {
+  'Smileys & Emotion': 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8 14s1.5 2 4 2 4-2 4-2M9 10h.01M15 10h.01',
+  'People & Body': 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2',
+  Component: 'm12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5',
+  'Animals & Nature': 'M4 13c0-6 7-10 16-9 1 9-3 16-9 16-4 0-7-3-7-7ZM3 21l11-11',
+  'Food & Drink': 'M3 3v6a3 3 0 0 0 6 0V3M6 3v18M20 3c-3 1-5 4-5 8v3h5m0-11v18',
+  'Travel & Places': 'M3 17v3m18-3v3M5 11l2-6h10l2 6M5 11h14a2 2 0 0 1 2 2v4H3v-4a2 2 0 0 1 2-2Zm2 3h.01M17 14h.01',
+  Activities: 'M8 3h8v6a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 2h8',
+  Objects: 'M9 18h6m-5 4h4m-5-7a6 6 0 1 1 6 0v3H9v-3Z',
+  Symbols: 'M4 9h16M4 15h16M10 3 8 21m8-18-2 18',
+  Flags: 'M5 22V3c5-4 9 4 14 0v12c-5 4-9-4-14 0',
 }
 const columns = 7
 const rowHeight = 42
@@ -122,11 +122,13 @@ export default function EmojiCatalog({ selectedEmoji, tones, onSelect }) {
                   tabIndex={group === index ? 0 : -1}
                   title={label}
                   onClick={() => selectGroup(index)}
-                  className={`flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg text-sm leading-none press-scale ${
-                    group === index && !search ? 'app-accent-light' : 'hover:app-surface-secondary'
+                  className={`flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg press-scale ${
+                    group === index && !search ? 'app-accent-light app-text-primary' : 'app-text-secondary hover:app-surface-secondary'
                   }`}
                 >
-                  {categoryIcons[label]}
+                  <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={categoryIconPaths[label]} />
+                  </svg>
                 </button>
               ))}
             </div>
