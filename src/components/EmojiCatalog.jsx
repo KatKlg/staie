@@ -81,7 +81,7 @@ export default function EmojiCatalog({ selectedEmoji, tones, onSelect }) {
         }
       }}
     >
-      <div className={variantBase ? 'invisible' : ''}>
+      <div inert={variantBase ? '' : undefined} aria-hidden={variantBase ? true : undefined}>
         <div className="space-y-2 px-3 pb-2">
           <input
             type="search"
@@ -183,31 +183,33 @@ export default function EmojiCatalog({ selectedEmoji, tones, onSelect }) {
       </div>
 
       {variantBase && (
-        <div
-          role="group"
-          aria-label={`Skin tones for ${variantBase.name}`}
-          className="absolute inset-0 flex flex-col gap-2 px-3 pb-3"
-        >
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              ref={variantBack}
-              aria-label="Back to emoji categories"
-              onClick={() => setVariantBase(null)}
-              className="h-8 w-8 shrink-0 rounded-full app-text-secondary hover:app-surface-secondary press-scale"
-            >←</button>
-            <span className="text-sm font-semibold app-text-primary">{variantBase.name}</span>
-          </div>
-          <div className={`app-scrollbar grid overflow-y-auto overscroll-contain ${variantBase.tones.length === 5 ? 'grid-cols-6' : 'grid-cols-7'}`}>
-            {[variantBase, ...variantBase.tones].map(({ emoji, name }) => (
-              <EmojiButton
-                key={emoji}
-                emoji={emoji}
-                title={emoji === variantBase.emoji ? `${name}, default skin tone` : name}
-                selected={emoji === (tones[variantBase.emoji] || variantBase.emoji)}
-                onSelect={() => onSelect(emoji, variantBase.emoji)}
-              />
-            ))}
+        <div className="absolute inset-0 grid place-items-center rounded-b-[var(--radius)] bg-black/35 px-3 py-2">
+          <div
+            role="group"
+            aria-label={`Skin tones for ${variantBase.name}`}
+            className="flex max-h-full min-h-0 w-full flex-col gap-1 rounded-xl border border-[var(--border-strong)] app-surface-popover app-shadow-xl p-1.5"
+          >
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                ref={variantBack}
+                aria-label="Back to emoji categories"
+                onClick={() => setVariantBase(null)}
+                className="h-8 w-8 shrink-0 rounded-full app-text-secondary hover:app-surface-secondary press-scale"
+              >←</button>
+              <span className="text-sm font-semibold app-text-primary">{variantBase.name}</span>
+            </div>
+            <div className={`app-scrollbar grid overflow-y-auto overscroll-contain ${variantBase.tones.length === 5 ? 'grid-cols-6' : 'grid-cols-7'}`}>
+              {[variantBase, ...variantBase.tones].map(({ emoji, name }) => (
+                <EmojiButton
+                  key={emoji}
+                  emoji={emoji}
+                  title={emoji === variantBase.emoji ? `${name}, default skin tone` : name}
+                  selected={emoji === (tones[variantBase.emoji] || variantBase.emoji)}
+                  onSelect={() => onSelect(emoji, variantBase.emoji)}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
