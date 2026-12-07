@@ -6,6 +6,7 @@ import { setActiveContact, sendUnlinkRequest } from '../lib/partnerLink'
 import { setContactRestricted, blockContact } from '../lib/accountSettings'
 import { BUILD_VERSION, getCurrentBundle, isNative } from '../lib/updater'
 import LinkPartner from './LinkPartner'
+import PersonAvatar from './PersonAvatar'
 
 // Small build marker so support conversations always know exactly which
 // code a device is running: app version plus the live-update bundle id.
@@ -64,11 +65,11 @@ function ContactsList() {
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className={`w-11 h-11 rounded-full flex items-center justify-center text-lg font-semibold flex-shrink-0 ${
-                isActive ? 'app-accent-bg' : 'app-surface-secondary border border-[var(--border)] app-text-primary'
-              }`}>
-                {(contact.name || '?').charAt(0).toUpperCase()}
-              </div>
+              <PersonAvatar
+                uid={contact.uid}
+                name={contact.name}
+                className={`w-11 h-11 text-lg font-semibold ${isActive ? 'app-accent-bg' : 'app-surface-secondary border border-[var(--border)] app-text-primary'}`}
+              />
               <div className="min-w-0">
                 <div className="text-[15px] font-medium app-text-primary truncate">{contact.name}</div>
                 <div className="text-[11px] app-text-secondary truncate">

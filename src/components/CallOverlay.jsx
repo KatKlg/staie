@@ -19,6 +19,7 @@ import {
 } from '../lib/calls'
 import { closeGame, playCell, rematch, sendReaction, startGame } from '../lib/callActivities'
 import OrbField from './OrbField'
+import PersonAvatar from './PersonAvatar'
 
 function formatTimer(startedAt, now) {
   if (!startedAt) return '00:00'
@@ -470,7 +471,7 @@ function ActivitiesButton() {
 
 export default function CallOverlay() {
   const {
-    phase, callType, remoteName, localStream, remoteStream,
+    phase, callType, remoteUid, remoteName, localStream, remoteStream,
     muted, cameraOff, speakerOn, startedAt, endReason, error,
     remoteVolume, remoteMuted, connectionQuality, minimized, pipMode,
   } = useCallStore()
@@ -533,7 +534,6 @@ export default function CallOverlay() {
 
   if (phase === 'idle' || phase === 'incoming') return null
 
-  const initial = (remoteName || '?').charAt(0).toUpperCase()
   // PiP: same tree, chrome hidden — the remote video element must not remount.
   const pipMinimal = pipMode && isVideo && phase === 'active'
 
@@ -599,9 +599,7 @@ export default function CallOverlay() {
               className="flex items-center gap-2.5 press-scale"
               title="Back to the call"
             >
-              <span className="w-9 h-9 rounded-full app-accent-bg flex items-center justify-center text-sm font-semibold">
-                {initial}
-              </span>
+              <PersonAvatar uid={remoteUid} name={remoteName} className="w-9 h-9 app-accent-bg text-sm font-semibold" />
               <span className="text-[12px] font-medium app-text-primary tabular-nums">
                 {phase === 'outgoing' ? 'Calling…' : formatTimer(startedAt, now)}
               </span>
@@ -627,9 +625,7 @@ export default function CallOverlay() {
         <div className="absolute inset-0 aurora-bg" aria-hidden="true" />
         <OrbField />
         <div className="flex flex-col items-center text-center panel-scale">
-          <div className="w-20 h-20 rounded-full glass-card flex items-center justify-center text-3xl font-display app-text-primary mb-4">
-            {initial}
-          </div>
+          <PersonAvatar uid={remoteUid} name={remoteName} className="w-20 h-20 glass-card text-3xl font-display app-text-primary mb-4" />
           <div className="font-display text-xl app-text-primary">
             {ENDED_LABELS[endReason] || 'Call ended'}
           </div>
@@ -748,9 +744,7 @@ export default function CallOverlay() {
         {/* Name + status */}
         <div className="flex flex-col items-center text-center mt-8 sm:mt-12">
           {!(isVideo && phase === 'active') && (
-            <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full glass-card flex items-center justify-center text-4xl font-display app-text-primary mb-5 ${phase === 'outgoing' ? 'pulse-glow' : ''}`}>
-              {initial}
-            </div>
+            <PersonAvatar uid={remoteUid} name={remoteName} className={`w-24 h-24 sm:w-28 sm:h-28 glass-card text-4xl font-display app-text-primary mb-5 ${phase === 'outgoing' ? 'pulse-glow' : ''}`} />
           )}
           <div className={`font-display text-2xl sm:text-3xl ${isVideo && phase === 'active' ? 'text-white' : 'app-text-primary'}`}>
             {remoteName}

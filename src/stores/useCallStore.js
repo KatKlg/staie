@@ -7,6 +7,7 @@ export const useCallStore = create((set) => ({
   phase: 'idle',
   callType: null, // 'voice' | 'video'
   callId: null,
+  remoteUid: null,
   remoteName: null,
   localStream: null,
   remoteStream: null,
@@ -37,6 +38,7 @@ export const useCallStore = create((set) => ({
     phase: 'idle',
     callType: null,
     callId: null,
+    remoteUid: null,
     remoteName: null,
     localStream: null,
     remoteStream: null,

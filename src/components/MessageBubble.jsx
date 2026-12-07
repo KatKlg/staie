@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 import VoiceNotePlayer from './VoiceNotePlayer'
+import PersonAvatar from './PersonAvatar'
 
 const REPHRASE_OPTIONS = [
   'Keep my tone',
@@ -218,11 +219,11 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   return (
     <div className={`group flex gap-3 sm:gap-4 ${isOwn ? 'flex-row-reverse' : ''}`}>
       {!isOwn && (
-        <div
-          className={`w-9 h-9 rounded-full app-surface-elevated border border-[var(--border)] flex items-center justify-center text-sm font-semibold app-text-primary flex-shrink-0 app-shadow-sm ${isFirstInGroup ? 'opacity-100' : 'opacity-0'}`}
-        >
-          {user.initial}
-        </div>
+        <PersonAvatar
+          uid={isFirstInGroup ? turn.user : null}
+          initial={user.initial}
+          className={`w-9 h-9 app-surface-elevated border border-[var(--border)] text-sm font-semibold app-text-primary app-shadow-sm ${isFirstInGroup ? 'opacity-100' : 'opacity-0'}`}
+        />
       )}
 
       <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'} gap-1.5 flex-1 min-w-0`}>

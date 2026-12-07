@@ -7,6 +7,7 @@ import QuestionsPanel from './QuestionsPanel'
 import PatternsPanel from './PatternsPanel'
 import MemoryPanel from './MemoryPanel'
 import FrameworksPanel from './FrameworksPanel'
+import PersonAvatar from './PersonAvatar'
 
 const subtabs = [
   { key: 'meaning', label: 'Meaning', icon: MeaningIcon },
@@ -102,9 +103,7 @@ export default function PerspectiveSpace() {
         {selectedTurn && (
           <div className="mt-3 pt-3 border-t border-[var(--border)]">
             <div className="flex items-center gap-2 mb-1.5">
-              <div className="w-6 h-6 rounded-full app-surface-secondary border border-[var(--border)] flex items-center justify-center text-[11px] font-semibold app-text-primary">
-                {turnUser?.initial || '?'}
-              </div>
+              <PersonAvatar uid={selectedTurn.user} initial={turnUser?.initial} className="w-6 h-6 app-surface-secondary border border-[var(--border)] text-[11px] font-semibold app-text-primary" />
               <div className="text-[12px] font-medium app-text-primary">{turnUser?.name || 'Unknown'}</div>
               <div className="text-[11px] app-text-meta">· selected message</div>
             </div>

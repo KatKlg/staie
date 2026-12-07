@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import PersonAvatar from './PersonAvatar'
 
 const REACTION_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏']
 
@@ -23,6 +24,7 @@ export default function PhotosGrid() {
       url: turn.mediaUrl,
       text: turn.text,
       time: turn.time,
+      userId: turn.user,
       user: participants.find((p) => p.id === turn.user) || { name: 'Unknown', initial: '?' },
       thread: threads.find((t) => t.id === turn.threadId),
       reactions: turn.reactions || {},
@@ -115,9 +117,7 @@ function GridItem({ item, onOpen }) {
 
       <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-300">
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-semibold text-white">
-            {item.user.initial}
-          </div>
+          <PersonAvatar uid={item.userId} initial={item.user.initial} className="w-5 h-5 bg-white/20 text-[10px] font-semibold text-white" />
           <span className="text-[11px] text-white font-medium truncate">{item.user.name}</span>
         </div>
         <div className="flex items-center gap-3 text-white text-[12px] font-medium">
@@ -184,9 +184,7 @@ function PhotoLightbox({ item, currentUserId, onClose, onReact, onComment }) {
         {/* Detail panel */}
         <div className="flex-1 flex flex-col min-w-0 sm:w-[380px] border-t sm:border-t-0 sm:border-l border-[var(--border)]">
           <div className="flex-shrink-0 p-4 border-b border-[var(--border)] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full app-accent-bg flex items-center justify-center text-sm font-semibold">
-              {item.user.initial}
-            </div>
+            <PersonAvatar uid={item.userId} initial={item.user.initial} className="w-9 h-9 app-accent-bg text-sm font-semibold" />
             <div className="min-w-0">
               <div className="text-[14px] font-semibold app-text-primary truncate">{item.user.name}</div>
               <div className="text-[12px] app-text-meta">{item.thread?.name || 'General'} · {item.time}</div>
@@ -275,9 +273,7 @@ function CommentItem({ comment }) {
 
   return (
     <div className="flex items-start gap-2.5">
-      <div className="w-7 h-7 rounded-full app-surface-tertiary flex items-center justify-center text-[11px] font-semibold app-text-primary flex-shrink-0">
-        {user.initial}
-      </div>
+      <PersonAvatar uid={comment.userId} initial={user.initial} className="w-7 h-7 app-surface-tertiary text-[11px] font-semibold app-text-primary" />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
           <span className="text-[13px] font-semibold app-text-primary">{user.name}</span>

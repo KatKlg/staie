@@ -9,6 +9,7 @@ import PerspectiveSpace from './components/PerspectiveSpace'
 import HomeSpace from './components/HomeSpace'
 import PhotosSpace from './components/PhotosSpace'
 import PeopleDrawer from './components/PeopleDrawer'
+import PersonAvatar from './components/PersonAvatar'
 import SettingsPanel from './components/SettingsPanel'
 import LoginScreen from './components/LoginScreen'
 import UsernameGate from './components/UsernameGate'
@@ -255,9 +256,7 @@ function WorkspacePicker({ onPick }) {
               onClick={() => onPick(contact.uid)}
               className="w-full flex items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] app-surface-secondary p-3.5 hover:ring-1 hover:ring-[var(--accent)] transition-all press-scale"
             >
-              <span className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
-                {(contact.name || '?').charAt(0).toUpperCase()}
-              </span>
+              <PersonAvatar uid={contact.uid} name={contact.name} className="w-11 h-11 app-accent-bg text-lg font-semibold" />
               <span className="min-w-0 text-left">
                 <span className="block text-[15px] font-medium app-text-primary truncate">{contact.name}</span>
                 <span className="block text-[11px] app-text-secondary truncate">@{contact.username}</span>

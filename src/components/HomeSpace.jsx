@@ -178,158 +178,157 @@ export default function HomeSpace({ activeContact }) {
   }
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-5">
-        <div className="max-w-2xl mx-auto flex flex-col gap-5 sm:gap-6">
-          {/* Compact header: greeting + moments in one breath */}
-          <div className="text-center">
-            <h1 className="font-display text-2xl sm:text-3xl app-text-primary">
-              {greeting()}{myName ? `, ${myName}` : ''} 💜
-            </h1>
-          </div>
-
-          {/* Playful one-tap nudges */}
-          <NudgeBar />
-
-          {/* Incoming partner-link request */}
-          {pendingLinkRequest && (
-            <div className="glass-card rounded-[var(--radius-lg)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 panel-scale">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
-                  {(pendingLinkRequest.fromName || '?').charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-display text-[15px] app-text-primary truncate">
-                    {pendingLinkRequest.fromName} wants to link with you
-                  </div>
-                  <div className="text-[12px] app-text-meta truncate">@{pendingLinkRequest.fromUsername}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={handleAcceptRequest}
-                  disabled={requestBusy}
-                  className="px-4 py-2 rounded-full text-[13px] font-medium app-accent-bg app-accent-hover-bg disabled:opacity-50 app-shadow-sm transition-all press-scale"
-                >
-                  Accept
-                </button>
-                <button
-                  onClick={handleDeclineRequest}
-                  disabled={requestBusy}
-                  className="px-4 py-2 rounded-full text-[13px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary disabled:opacity-50 transition-all press-scale"
-                >
-                  Decline
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Moments: latest nudges between you */}
-          {recentNudges.length > 0 && (
-            <div className="text-center text-[12px] app-text-meta -mt-4">
-              {recentNudges.map((n, i) => (
-                <span key={n.id}>
-                  {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
-                  {nudgeText(n)} <span className="opacity-60">{timeAgo(n.createdAt)}</span>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Your week: staie's celebratory digest */}
-          <WeeklyDigestCard />
-
-          {/* Capsule teaser: the lock is the invitation */}
-          {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
-            <button
-              onClick={() => setActivePlay('capsule')}
-              className="text-center text-[12px] app-text-ai hover:opacity-80 transition-opacity press-scale -mt-3"
-            >
-              {capsuleReady
-                ? `✨ ${partner?.name}'s capsule is ready to open`
-                : `🔒 ${partner?.name} sealed something for you`}
-            </button>
-          )}
-
-          {/* Play together: one tidy grid, content opens below it */}
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
-              Play together
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              <PlayTile emoji="🤪" label="Silly" active={activePlay === 'silly'} onClick={() => togglePlay('silly')} />
-              <PlayTile emoji="🤥" label="Two truths" active={activePlay === 'twoTruths'} onClick={() => togglePlay('twoTruths')} />
-              <PlayTile emoji="🌍" label="Teach me" active={activePlay === 'teachMe'} onClick={() => togglePlay('teachMe')} />
-              <PlayTile emoji="🏀" label="Pass ball" active={activePlay === 'passball'} onClick={() => togglePlay('passball')} />
-              <PlayTile emoji="❓" label="Question" active={activePlay === 'question'} onClick={() => togglePlay('question')} />
-              <PlayTile emoji="🎲" label="Prompt" active={activePlay === 'prompt'} onClick={() => togglePlay('prompt')} />
-              <PlayTile emoji="🔒" label="Capsule" active={activePlay === 'capsule'} onClick={() => togglePlay('capsule')} />
-              <PlayTile emoji="📅" label="Answers" active={activePlay === 'answers'} onClick={() => togglePlay('answers')} />
-            </div>
-          </div>
-
-          {/* Now: the live thing between you, always on the table */}
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
-              Now
-            </div>
-            {activePlay === 'question' && <DailyQuestion />}
-            {activePlay === 'prompt' && <PromptDeck />}
-            {activePlay === 'capsule' && <TimeCapsule />}
-            {activePlay === 'answers' && <AnswersCalendar />}
-            {activePlay === 'passball' && <PassBall />}
-            {activePlay === 'silly' && <SillyDeck />}
-            {activePlay === 'twoTruths' && <TwoTruths />}
-            {activePlay === 'teachMe' && <TeachMe />}
-          </div>
-
-          {/* This week: digest, quests, and exchange in one tabbed card */}
-          <ThisWeek />
-
-          {/* Continue: one slim chip, not another card */}
-          {continueThread && (
-            <div className="flex justify-center">
-              <button
-                onClick={handleContinue}
-                className="inline-flex items-center gap-2 max-w-full rounded-full glass-card px-4 py-2.5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale"
-              >
-                <span className="text-lg leading-none">{continueSpace?.emoji}</span>
-                <span className="text-[12px] app-text-primary truncate">{continueThread.name}</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta flex-shrink-0"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          )}
-
-          {/* Empty state helper */}
-          {!continueThread && (
-            <div className="text-center">
-              <p className="text-[14px] app-text-secondary mb-4">
-                Pick a space above to start your first conversation.
-              </p>
-              <button
-                onClick={() => setSpace('deep')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-medium app-accent-bg app-shadow press-scale"
-              >
-                Start in Deep
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          )}
-
-          {/* Partner hint for solo accounts */}
-          {!partner && (
-            <p className="text-center text-[12px] app-text-meta">
-              This is where the two of you will play. Invite your partner to unlock it fully.
-            </p>
-          )}
+    <div className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
+      <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-5 sm:gap-6">
+        {/* Compact header: greeting + moments in one breath */}
+        <div className="text-center">
+          <h1 className="font-display text-2xl sm:text-3xl app-text-primary">
+            {greeting()}{myName ? `, ${myName}` : ''} 💜
+          </h1>
         </div>
+
+        {/* Playful one-tap nudges */}
+        <NudgeBar />
+
+        {/* Incoming partner-link request */}
+        {pendingLinkRequest && (
+          <div className="glass-card rounded-[var(--radius-lg)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 panel-scale">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-full app-accent-bg flex items-center justify-center text-lg font-semibold flex-shrink-0">
+                {(pendingLinkRequest.fromName || '?').charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-[15px] app-text-primary truncate">
+                  {pendingLinkRequest.fromName} wants to link with you
+                </div>
+                <div className="text-[12px] app-text-meta truncate">@{pendingLinkRequest.fromUsername}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                onClick={handleAcceptRequest}
+                disabled={requestBusy}
+                className="px-4 py-2 rounded-full text-[13px] font-medium app-accent-bg app-accent-hover-bg disabled:opacity-50 app-shadow-sm transition-all press-scale"
+              >
+                Accept
+              </button>
+              <button
+                onClick={handleDeclineRequest}
+                disabled={requestBusy}
+                className="px-4 py-2 rounded-full text-[13px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary disabled:opacity-50 transition-all press-scale"
+              >
+                Decline
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Moments: latest nudges between you */}
+        {recentNudges.length > 0 && (
+          <div className="text-center text-[12px] app-text-meta -mt-4">
+            {recentNudges.map((n, i) => (
+              <span key={n.id}>
+                {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
+                {nudgeText(n)} <span className="opacity-60">{timeAgo(n.createdAt)}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Your week: staie's celebratory digest */}
+        <WeeklyDigestCard />
+
+        {/* Capsule teaser: the lock is the invitation */}
+        {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
+          <button
+            onClick={() => setActivePlay('capsule')}
+            className="text-center text-[12px] app-text-ai hover:opacity-80 transition-opacity press-scale -mt-3"
+          >
+            {capsuleReady
+              ? `✨ ${partner?.name}'s capsule is ready to open`
+              : `🔒 ${partner?.name} sealed something for you`}
+          </button>
+        )}
+
+        {/* Play together: one tidy grid, content opens below it */}
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
+            Play together
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            <PlayTile emoji="🤪" label="Silly" active={activePlay === 'silly'} onClick={() => togglePlay('silly')} />
+            <PlayTile emoji="🤥" label="Two truths" active={activePlay === 'twoTruths'} onClick={() => togglePlay('twoTruths')} />
+            <PlayTile emoji="🌍" label="Teach me" active={activePlay === 'teachMe'} onClick={() => togglePlay('teachMe')} />
+            <PlayTile emoji="🏀" label="Pass ball" active={activePlay === 'passball'} onClick={() => togglePlay('passball')} />
+            <PlayTile emoji="❓" label="Question" active={activePlay === 'question'} onClick={() => togglePlay('question')} />
+            <PlayTile emoji="🎲" label="Prompt" active={activePlay === 'prompt'} onClick={() => togglePlay('prompt')} />
+            <PlayTile emoji="🔒" label="Capsule" active={activePlay === 'capsule'} onClick={() => togglePlay('capsule')} />
+            <PlayTile emoji="📅" label="Answers" active={activePlay === 'answers'} onClick={() => togglePlay('answers')} />
+          </div>
+        </div>
+
+        {/* Now: the live thing between you, always on the table */}
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
+            Now
+          </div>
+          {activePlay === 'question' && <DailyQuestion />}
+          {activePlay === 'prompt' && <PromptDeck />}
+          {activePlay === 'capsule' && <TimeCapsule />}
+          {activePlay === 'answers' && <AnswersCalendar />}
+          {activePlay === 'passball' && <PassBall />}
+          {activePlay === 'silly' && <SillyDeck />}
+          {activePlay === 'twoTruths' && <TwoTruths />}
+          {activePlay === 'teachMe' && <TeachMe />}
+        </div>
+
+        {/* This week: digest, quests, and exchange in one tabbed card */}
+        <ThisWeek />
+
+        {/* Continue: one slim chip, not another card */}
+        {continueThread && (
+          <div className="flex justify-center">
+            <button
+              onClick={handleContinue}
+              className="inline-flex items-center gap-2 max-w-full rounded-full glass-card px-4 py-2.5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale"
+            >
+              <span className="text-lg leading-none">{continueSpace?.emoji}</span>
+              <span className="text-[12px] app-text-primary truncate">{continueThread.name}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta flex-shrink-0"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        )}
+
+        {/* Empty state helper */}
+        {!continueThread && (
+          <div className="text-center">
+            <p className="text-[14px] app-text-secondary mb-4">
+              Pick a space above to start your first conversation.
+            </p>
+            <button
+              onClick={() => setSpace('deep')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-medium app-accent-bg app-shadow press-scale"
+            >
+              Start in Deep
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        )}
+
+        {/* Partner hint for solo accounts */}
+        {!partner && (
+          <p className="text-center text-[12px] app-text-meta">
+            This is where the two of you will play. Invite your partner to unlock it fully.
+          </p>
+        )}
+
+        <HomeActions
+          activeContact={activeContact}
+          demoPartnerName={isDemo ? partner?.name : undefined}
+          myName={myName}
+          myPhotoURL={profile?.photoURL}
+        />
       </div>
-      <HomeActions
-        activeContact={activeContact}
-        demoPartnerName={isDemo ? partner?.name : undefined}
-        myName={myName}
-        myPhotoURL={profile?.photoURL}
-      />
     </div>
   )
 }

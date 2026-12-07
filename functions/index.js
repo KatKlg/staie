@@ -149,7 +149,8 @@ function nameOf(participants, id) {
 }
 
 async function notify(uids, notification, data) {
-  const pairs = [] // { uid, token }
+  const pairs = []
+  const sender = data?.senderUid
   for (const uid of uids) {
     if (!uid) continue
     const [pushSnap, profileSnap] = await Promise.all([
@@ -158,12 +159,12 @@ async function notify(uids, notification, data) {
     ])
     // Restricted and blocked contacts get no pushes from that sender.
     const profile = profileSnap.exists ? profileSnap.data() : {}
-    const sender = data?.senderUid
     if (sender && Array.isArray(profile.blocked) && profile.blocked.includes(sender)) continue
     if (sender && data.kind !== 'call' && data.kind !== 'missed_call'
         && Array.isArray(profile.restricted) && profile.restricted.includes(sender)) continue
     const tokens = pushSnap.exists ? pushSnap.data().tokens || [] : []
-    for (const token of tokens) pairs.push({ uid, token })
+    const canSeeSender = data?.kind === 'message' && validAvatarUid(sender) && canShareAvatar(profile, sender)
+    for (const token of tokens) pairs.push({ uid, token, canSeeSender })
   }
   if (pairs.length === 0) return
 
@@ -171,6 +172,29 @@ async function notify(uids, notification, data) {
     Object.entries({ ...data, title: notification.title, body: notification.body }).map(([k, v]) => [k, String(v)])
   )
 
+  if (pairs.some((pair) => pair.canSeeSender)) {
+    const senderProfile = await db.doc(`users/${sender}/meta/profile`).get()
+      .then((snap) => snap.data())
+      .catch(() => null)
+    const senderPhotoURL = avatarUrlOf(senderProfile, sender)
+    if (senderPhotoURL) {
+      const withPhoto = [], withoutPhoto = []
+      for (const pair of pairs) {
+        const recipients = pair.canSeeSender && canShareAvatar(senderProfile, pair.uid) ? withPhoto : withoutPhoto
+        recipients.push(pair)
+      }
+      await Promise.all([
+        sendPush(withPhoto, { ...stringData, senderPhotoURL }),
+        sendPush(withoutPhoto, stringData),
+      ])
+      return
+    }
+  }
+  await sendPush(pairs, stringData)
+}
+
+async function sendPush(pairs, stringData) {
+  if (!pairs.length) return
   const res = await getMessaging().sendEachForMulticast({
     tokens: pairs.map((p) => p.token),
     data: stringData,
@@ -451,11 +475,25 @@ function canShareAvatar(profile, contactUid) {
     : profile.partnerUid === contactUid
 }
 
+function validAvatarUid(uid) {
+  return typeof uid === 'string' && uid.length > 0 && uid.length <= 128 && !uid.includes('/')
+}
+
+function avatarUrlOf(profile, uid) {
+  const bucket = firebaseApp.options.storageBucket
+  if (!bucket || typeof profile?.photoURL !== 'string' || !URL.canParse(profile.photoURL)) return null
+  const url = new URL(profile.photoURL)
+  const path = `/v0/b/${bucket}/o/${encodeURIComponent(`users/${uid}/media/avatar.jpg`)}`
+  const token = url.searchParams.get('token')
+  if (url.origin !== 'https://firebasestorage.googleapis.com' || url.pathname !== path || !token || !/^[\w-]{1,128}$/.test(token)) return null
+  return `${url.origin}${path}?${new URLSearchParams({ alt: 'media', token })}`
+}
+
 exports.getContactAvatar = onCall({ region: 'europe-west1' }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
   const uid = request.auth.uid
   const contactUid = request.data?.contactUid
-  if (typeof contactUid !== 'string' || !contactUid || contactUid.length > 128 || contactUid.includes('/') || contactUid === uid) {
+  if (!validAvatarUid(contactUid) || contactUid === uid) {
     throw new HttpsError('invalid-argument', 'A linked contact is required.')
   }
 
@@ -468,16 +506,7 @@ exports.getContactAvatar = onCall({ region: 'europe-west1' }, async (request) =>
     return { photoURL: null }
   }
 
-  const bucket = firebaseApp.options.storageBucket
-  if (!bucket || typeof contact.photoURL !== 'string' || !URL.canParse(contact.photoURL)) return { photoURL: null }
-  const url = new URL(contact.photoURL)
-  const path = `/v0/b/${bucket}/o/${encodeURIComponent(`users/${contactUid}/media/avatar.jpg`)}`
-  const token = url.searchParams.get('token')
-  if (url.origin !== 'https://firebasestorage.googleapis.com' || url.pathname !== path || !token) {
-    return { photoURL: null }
-  }
-
-  return { photoURL: `${url.origin}${path}?${new URLSearchParams({ alt: 'media', token })}` }
+  return { photoURL: avatarUrlOf(contact, contactUid) }
 })
 
 // ---- Account deletion (soft delete, 15-day grace) ----

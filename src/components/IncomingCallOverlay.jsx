@@ -1,24 +1,21 @@
 import { useCallStore } from '../stores/useCallStore'
 import { acceptCall, declineCall } from '../lib/calls'
 import OrbField from './OrbField'
+import PersonAvatar from './PersonAvatar'
 
 // Classic incoming-call UI: centered glass card, decline left (danger),
 // accept right (accent). The ring tone runs in the calls engine.
 export default function IncomingCallOverlay() {
-  const { phase, callType, remoteName } = useCallStore()
+  const { phase, callType, remoteUid, remoteName } = useCallStore()
 
   if (phase !== 'incoming') return null
-
-  const initial = (remoteName || '?').charAt(0).toUpperCase()
 
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center px-4">
       <div className="absolute inset-0 aurora-bg" aria-hidden="true" />
       <OrbField />
       <div className="w-full max-w-xs glass-card-strong rounded-[var(--radius-lg)] app-shadow-xl p-6 sm:p-8 flex flex-col items-center panel-scale">
-        <div className="w-20 h-20 rounded-full glass-card flex items-center justify-center text-3xl font-display app-text-primary mb-4 pulse-glow">
-          {initial}
-        </div>
+        <PersonAvatar uid={remoteUid} name={remoteName} className="w-20 h-20 glass-card text-3xl font-display app-text-primary mb-4 pulse-glow" />
         <div className="font-display text-2xl app-text-primary text-center">{remoteName}</div>
         <div className="mt-1 text-[12px] app-text-meta">
           staie {callType} call

@@ -19,6 +19,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.Person;
 import androidx.core.app.RemoteInput;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.IconCompat;
 import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -48,8 +49,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
     // Message notifications bundle under one shade entry, one child per room.
     private static final String GROUP_MESSAGES = "staie_messages_group";
     private static final int GROUP_SUMMARY_ID = 910001;
-    // Initial-avatar background colors (no user photos in staie, so the
-    // avatar is a colored circle with the sender's initial, Messenger-style).
+    // Initial-avatar background colors for senders without an available photo.
     private static final int[] AVATAR_COLORS = {
         0xFF9A7EF4, 0xFF6C8CFF, 0xFF4FB6A6, 0xFFE08AA8, 0xFFE0A85C,
     };
@@ -72,9 +72,13 @@ public class StaieMessagingService extends FirebaseMessagingService {
         String spaceId = data.get("spaceId");
         if (spaceId == null) spaceId = "";
         String channelId = channelFor(data.get("kind"));
+        boolean isMessage = "message".equals(data.get("kind"));
         // A new banner for the same room/type replaces the old one instead
         // of stacking — matches how the in-app feed condenses per room.
-        int notificationId = (channelId + "|" + spaceId).hashCode();
+        String roomId = data.get("roomId");
+        String notificationKey = channelId + "|" + spaceId;
+        if (isMessage && roomId != null && !roomId.isEmpty()) notificationKey += "|" + roomId;
+        int notificationId = notificationKey.hashCode();
 
         String messageId = remoteMessage.getMessageId();
         Intent intent = launchIntent(data, messageId, null);
@@ -93,7 +97,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentIntent);
-        if (CHANNEL_MESSAGES.equals(channelId) && "message".equals(data.get("kind"))) {
+        if (isMessage) {
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
             applyMessagingStyle(builder, data, notificationId);
             addReplyAction(builder, data, messageId, notificationId);
@@ -144,12 +148,14 @@ public class StaieMessagingService extends FirebaseMessagingService {
         if (style == null) {
             style = new NotificationCompat.MessagingStyle(new Person.Builder().setName("You").build());
         }
-        Person sender = new Person.Builder().setName(senderName).build();
-        style.addMessage(body, System.currentTimeMillis(), sender);
+        Bitmap photo = NotificationAvatar.load(data.get("senderPhotoURL"));
+        Person.Builder sender = new Person.Builder().setName(senderName).setKey(data.get("senderUid"));
+        if (photo != null) sender.setIcon(IconCompat.createWithBitmap(photo));
+        style.addMessage(body, System.currentTimeMillis(), sender.build());
         String room = data.get("room");
         if (room != null && !room.isEmpty()) style.setConversationTitle(room);
         builder.setStyle(style);
-        builder.setLargeIcon(initialAvatar(senderName));
+        builder.setLargeIcon(photo != null ? photo : initialAvatar(senderName));
         builder.setGroup(GROUP_MESSAGES);
 
         // Group summary so multiple rooms bundle under one shade entry. Its
@@ -229,7 +235,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
         Canvas canvas = new Canvas(bitmap);
 
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int idx = name == null ? 0 : Math.abs(name.hashCode()) % AVATAR_COLORS.length;
+        int idx = name == null ? 0 : Math.floorMod(name.hashCode(), AVATAR_COLORS.length);
         bg.setColor(AVATAR_COLORS[idx]);
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, bg);
 
@@ -253,7 +259,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.putExtra("google.message_id", messageId != null ? messageId : java.util.UUID.randomUUID().toString());
         for (Map.Entry<String, String> entry : data.entrySet()) {
-            intent.putExtra(entry.getKey(), entry.getValue());
+            if (!"senderPhotoURL".equals(entry.getKey())) intent.putExtra(entry.getKey(), entry.getValue());
         }
         if (action != null) intent.putExtra("action", action);
         return intent;
