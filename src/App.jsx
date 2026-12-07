@@ -439,6 +439,8 @@ function SpaceView() {
               <button
                 key={tab.key}
                 onClick={() => setView(tab.key)}
+                aria-label={tab.label}
+                aria-pressed={active}
                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium transition-all press-scale ${
                   active
                     ? 'app-accent-bg app-shadow-sm'

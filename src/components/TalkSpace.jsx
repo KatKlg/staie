@@ -1,6 +1,7 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import MessageBubble from './MessageBubble'
+import ReplyQuote from './ReplyQuote'
 import KeyboardToolbar from './KeyboardToolbar'
 import ThoughtLab from './ThoughtLab'
 import VoiceRecorder from './VoiceRecorder'
@@ -13,6 +14,7 @@ import { createPortal } from 'react-dom'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { mediaLimitError, uploadChatMedia } from '../lib/mediaUpload'
 import { transcribeAudio } from '../lib/gemini'
+import { getSelectedContactUid } from '../lib/workspaceSelection'
 
 export default function TalkSpace({ hideComposer = false }) {
   const {
@@ -24,6 +26,9 @@ export default function TalkSpace({ hideComposer = false }) {
     participants,
     addTurn,
     selectTurn,
+    jumpToTurnId,
+    jumpToTurn,
+    finishTurnJump,
     draftInput,
     setInput,
     clearInput,
@@ -39,7 +44,6 @@ export default function TalkSpace({ hideComposer = false }) {
     pendingMedia,
     addPendingMedia,
     removePendingMedia,
-    clearPendingMedia,
     selectionMode,
     selectedTurnIds,
     exitSelectionMode,
@@ -61,6 +65,7 @@ export default function TalkSpace({ hideComposer = false }) {
   const [recorderPhase, setRecorderPhase] = useState('idle')
   const [voiceQueue, setVoiceQueue] = useState([])
   const [pendingIntervention, setPendingIntervention] = useState(null)
+  const [replyDraft, setReplyDraft] = useState(null)
   const [doOverBusy, setDoOverBusy] = useState(null)
   const [interventionDismissedFor, setInterventionDismissedFor] = useState(null)
   const authStatus = useAuthStore((s) => s.status)
@@ -83,15 +88,44 @@ export default function TalkSpace({ hideComposer = false }) {
     () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThread?.id)),
     [turns, selectedThread]
   )
+  const turnsById = useMemo(() => new Map(turns.map((turn) => [turn.id, turn])), [turns])
+  const replyTarget = replyDraft?.threadId === selectedThread?.id
+    ? turnsById.get(replyDraft?.id) || null
+    : null
 
   // Pending media is keyed by threadId in the store so it never leaks across spaces
   const pendingForThread = pendingMedia[selectedThread?.id] || []
 
   useEffect(() => {
     const el = scrollRef.current
-    if (!el) return
+    if (!el || useBridgeStore.getState().jumpToTurnId != null) return
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [visibleTurns.length, selectedThreadId])
+
+  useEffect(() => {
+    if (jumpToTurnId == null || hideComposer) return
+    const scroll = scrollRef.current
+    const message = scroll?.querySelector(`[data-turn-id="${CSS.escape(String(jumpToTurnId))}"]`)
+    if (!message || !scroll.clientHeight) return
+    const offset = message.getBoundingClientRect().top - scroll.getBoundingClientRect().top
+    scroll.scrollTo({ top: scroll.scrollTop + offset - (scroll.clientHeight - message.clientHeight) / 2, behavior: 'smooth' })
+    finishTurnJump(jumpToTurnId)
+  }, [jumpToTurnId, hideComposer, selectedThreadId, visibleTurns.length, finishTurnJump])
+
+  useEffect(() => {
+    setPendingIntervention(null)
+  }, [selectedSpaceId, selectedThreadId])
+
+  const beginReply = (turn) => {
+    if (sending || hideComposer) return
+    setReplyDraft({ id: turn.id, threadId: turn.threadId })
+    setPendingIntervention(null)
+    inputRef.current?.focus()
+  }
+
+  const clearSentReply = () => {
+    if (replyTarget) setReplyDraft((current) => current === replyDraft ? null : current)
+  }
 
   const grouped = useMemo(() => {
     const groups = []
@@ -107,22 +141,33 @@ export default function TalkSpace({ hideComposer = false }) {
     return groups
   }, [visibleTurns])
 
-  const createTurnBase = (overrides) => {
+  const createTurnBase = (overrides, replyToId = null) => {
     const resolvedThreadId = selectedThread?.id ?? null
     const text = overrides.text || ''
     return {
       user: currentUserId,
       threadId: resolvedThreadId,
+      spaceId: selectedSpaceId,
       kind: 'text',
       text,
       dateLabel: 'Today',
       editType: 'original',
       versions: [{ id: 1, kind: 'original', text, createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }],
+      ...(replyToId != null ? { replyToId } : {}),
       ...overrides,
     }
   }
 
+  const workspaceIsCurrent = (contactUid) => {
+    const currentAuth = useAuthStore.getState()
+    return currentAuth.user?.uid === authUser?.uid
+      && currentAuth.status === authStatus
+      && currentAuth.dataStatus !== 'loading'
+      && getSelectedContactUid(currentAuth.user?.uid) === contactUid
+  }
+
   const sendVoiceNote = async ({ blob, transcript, durationSeconds, peaks }) => {
+    const contactUid = getSelectedContactUid(authUser?.uid)
     let mediaUrl = URL.createObjectURL(blob)
     let mediaType = blob.type || 'audio/webm'
     let storagePath = null
@@ -143,42 +188,40 @@ export default function TalkSpace({ hideComposer = false }) {
       }
     }
 
+    if (!workspaceIsCurrent(contactUid)) return
+
     const payload = createTurnBase({
       kind: 'voice',
       text: transcript || '[Voice note]',
-      transcript: transcript || '[Voice note · transcribing…]',
+      transcript: transcript || (authStatus === 'signed-in' ? '[Voice note · transcribing…]' : '[Voice note]'),
       mediaUrl,
       mediaType,
       storagePath,
       durationSeconds,
       peaks: peaks || null,
-    })
+    }, replyTarget?.id)
 
     const turn = addTurn(payload)
     if (!turn) return
+    clearSentReply()
     selectTurn(turn.id)
-    maybeAnalyzeThread(turn.threadId)
 
-    // Real transcription lands asynchronously and syncs to the partner like
-    // any turn update. Failure leaves the placeholder — the audio is the
-    // source of truth anyway.
-    if (authStatus === 'signed-in') {
-      transcribeAudio(blob)
-        .then((text) => {
-          if (text) useBridgeStore.getState().updateTurnFields(turn.id, { transcript: text, text })
-        })
-        .catch(() => {})
+    // The voice note is already sent. Use its transcript for analysis when
+    // it arrives, so a spoken reply can address the quoted thought too.
+    if (authStatus === 'signed-in' && !transcript) {
+      const text = await transcribeAudio(blob).catch(() => null)
+      if (!workspaceIsCurrent(contactUid)) return
+      useBridgeStore.getState().updateTurnFields(turn.id, text ? { transcript: text, text } : { transcript: '[Voice note]' })
     }
 
+    const savedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
+    if (!savedTurn) return
+    maybeAnalyzeThread(savedTurn.threadId, savedTurn.text !== turn.text ? savedTurn.id : null)
     const context = {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
     }
-    try {
-      await analyze(turn, context)
-    } finally {
-      // analysis failure must never block the send flow
-    }
+    analyze(savedTurn, context).catch((err) => console.error('Voice note analysis failed:', err))
   }
 
   const handleMediaSelect = (e) => {
@@ -213,7 +256,7 @@ export default function TalkSpace({ hideComposer = false }) {
     e.target.value = ''
   }
 
-  const sendMediaItem = async (item, caption = '') => {
+  const sendMediaItem = async (item, caption, replyToId, contactUid) => {
     const text = caption.trim()
     let mediaUrl = item.url
     let mediaType = item.file.type
@@ -232,6 +275,8 @@ export default function TalkSpace({ hideComposer = false }) {
       }
     }
 
+    if (!workspaceIsCurrent(contactUid)) return false
+
     const payload = createTurnBase({
       kind: item.kind,
       text,
@@ -239,10 +284,10 @@ export default function TalkSpace({ hideComposer = false }) {
       filename: item.file.name || item.kind,
       mediaType,
       storagePath,
-    })
+    }, replyToId)
 
     const turn = addTurn(payload)
-    if (!turn) return
+    if (!turn) return false
     selectTurn(turn.id)
     maybeAnalyzeThread(turn.threadId)
 
@@ -250,19 +295,15 @@ export default function TalkSpace({ hideComposer = false }) {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
     }
-    try {
-      await analyze(turn, context)
-    } catch (err) {
+    analyze(turn, context).catch((err) => {
       console.error('Media analysis failed:', err)
-    }
+    })
+    return true
   }
 
   const send = async () => {
     const text = draftInput.trim()
-
-    // A sent draft containing an inserted template prefix means the
-    // suggestion was genuinely used — record it before clearing state.
-    if (text) markPendingChipSent(text)
+    const contactUid = getSelectedContactUid(authUser?.uid)
 
     // Capture the thread we are sending into so switching spaces mid-send cannot leak media
     const sendThreadId = selectedThread?.id ?? null
@@ -273,11 +314,15 @@ export default function TalkSpace({ hideComposer = false }) {
         for (let i = 0; i < pendingForThread.length; i++) {
           const item = pendingForThread[i]
           const caption = i === 0 ? text : ''
-          await sendMediaItem(item, caption)
+          const posted = await sendMediaItem(item, caption, i === 0 ? replyTarget?.id : null, contactUid)
+          if (!posted) return
+          removePendingMedia(sendThreadId, item.id)
+          if (i === 0) {
+            if (caption) markPendingChipSent(caption)
+            clearSentReply()
+            clearInput()
+          }
         }
-        // Only on success — a failed upload keeps the staged items for retry.
-        clearPendingMedia(sendThreadId)
-        clearInput()
       } catch {
         // Already surfaced via setMediaError inside sendMediaItem.
       } finally {
@@ -301,11 +346,16 @@ export default function TalkSpace({ hideComposer = false }) {
     const dismissalKey = `${selectedThread?.id}:${lastTurn?.id}`
     let prechecked = null
     const worthChecking = text.trim().length >= 24
-    if (isReplyToPartner && worthChecking && interventionDismissedFor !== dismissalKey) {
+    if (!replyTarget && isReplyToPartner && worthChecking && interventionDismissedFor !== dismissalKey) {
       const result = await Promise.race([
         analyzeDraft(text, selectedThread?.id),
         new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
       ])
+      const state = useBridgeStore.getState()
+      if (!workspaceIsCurrent(contactUid) || state.selectedSpaceId !== selectedSpaceId || state.selectedThreadId !== selectedThreadId) {
+        setSending(false)
+        return
+      }
       const intervention = result?.analysis?.intervention
       if (intervention?.needed) {
         setPendingIntervention({ text, result, dismissalKey, intervention })
@@ -315,19 +365,21 @@ export default function TalkSpace({ hideComposer = false }) {
       prechecked = result
     }
 
-    const payload = createTurnBase({ text })
+    const payload = createTurnBase({ text }, replyTarget?.id)
     const turn = addTurn(payload)
     if (!turn) {
       setSending(false)
       return
     }
+    markPendingChipSent(text)
     clearInput()
+    clearSentReply()
     selectTurn(turn.id)
     maybeAnalyzeThread(turn.threadId)
+    setSending(false)
 
     if (prechecked) {
       updateTurnAnalysis(turn.id, prechecked)
-      setSending(false)
       return
     }
 
@@ -335,13 +387,9 @@ export default function TalkSpace({ hideComposer = false }) {
       sharedNotes: useBridgeStore.getState().sharedNotes.filter((c) => c.agreed).map((c) => c.text),
       learnings: useBridgeStore.getState().learnings.map((d) => d.text),
     }
-    try {
-      await analyze(turn, context)
-    } catch (err) {
+    analyze(turn, context).catch((err) => {
       console.error('Turn analysis failed:', err)
-    } finally {
-      setSending(false)
-    }
+    })
   }
 
   const handleSendAnyway = async () => {
@@ -356,6 +404,7 @@ export default function TalkSpace({ hideComposer = false }) {
       setSending(false)
       return
     }
+    markPendingChipSent(text)
     clearInput()
     selectTurn(turn.id)
     maybeAnalyzeThread(turn.threadId)
@@ -527,6 +576,9 @@ export default function TalkSpace({ hideComposer = false }) {
                     isLastInGroup={isLastInGroup}
                     isLastInThread={isLastInThread}
                     seen={seen}
+                    onReply={beginReply}
+                    replyTarget={turnsById.get(turn.replyToId)}
+                    onJumpToReply={jumpToTurn}
                   />
                 )
               })}
@@ -605,11 +657,25 @@ export default function TalkSpace({ hideComposer = false }) {
               {repairMode ? (
                 <RepairKeyboard />
               ) : (
-                <KeyboardToolbar text={draftInput} onChange={setInput} />
+                <KeyboardToolbar text={draftInput} onChange={setInput} replyTarget={replyTarget} />
               )}
             </div>
 
             <div className="glass-card rounded-[32px] p-1.5 sm:p-2 transition-all focus-within:ring-1 focus-within:ring-[var(--accent)]/40 focus-within:app-shadow-xl">
+              {replyTarget && (
+                <div className="mx-2 mt-1 flex min-w-0 items-center gap-1.5">
+                  <ReplyQuote target={replyTarget} onJump={jumpToTurn} inComposer />
+                  <button
+                    type="button"
+                    aria-label="Cancel reply"
+                    disabled={sending}
+                    className="w-9 h-9 shrink-0 rounded-full app-text-secondary hover:app-text-primary hover:app-surface-secondary press-scale disabled:opacity-50"
+                    onClick={() => setReplyDraft(null)}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
               {mediaError && (
                 <div className="px-3 pt-2 pb-1 text-[12px] text-rose-500">
                   {mediaError}

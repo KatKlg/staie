@@ -2,8 +2,10 @@ import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import VoiceNotePlayer from './VoiceNotePlayer'
 import PersonAvatar from './PersonAvatar'
+import ReplyQuote from './ReplyQuote'
 
 const REPHRASE_OPTIONS = [
   'Keep my tone',
@@ -14,13 +16,11 @@ const REPHRASE_OPTIONS = [
 ]
 
 const REACTION_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏']
-const LONG_PRESS_DURATION = 500
 
-export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGroup, isLastInThread, seen }) {
+export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGroup, isLastInThread, seen, onReply, replyTarget, onJumpToReply }) {
   const participants = useBridgeStore((s) => s.participants)
   const selectedTurnId = useBridgeStore((s) => s.selectedTurnId)
   const selectTurn = useBridgeStore((s) => s.selectTurn)
-  const prepareContinueTurn = useBridgeStore((s) => s.prepareContinueTurn)
   const setSpace = useBridgeStore((s) => s.setSpace)
   const setView = useBridgeStore((s) => s.setView)
   const setInput = useBridgeStore((s) => s.setInput)
@@ -51,7 +51,6 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const [reactionOpen, setReactionOpen] = useState(false)
   const [showTranscript, setShowTranscript] = useState(false)
 
-  const pressTimer = useRef(null)
   const bubbleRef = useRef(null)
 
   const buildContext = () => ({
@@ -94,29 +93,19 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
     setView('perspective')
   }
 
+  const touchHandlers = useHorizontalSwipe({
+    enabled: !isSelectionActive && !editing && !menuOpen && !rephraseOpen,
+    onSwipe: (direction) => direction === 'left' ? openPerspective() : onReply(turn),
+    onLongPress: (position) => {
+      setMenuPos(position)
+      setMenuOpen(true)
+    },
+  })
+
   const useInReply = (text) => {
     const separator = ''
     setInput((prev) => `${prev.trim()}${separator}${text} `.trimStart())
     setMenuOpen(false)
-  }
-
-  const handleTouchStart = (e) => {
-    if (pressTimer.current) return
-    pressTimer.current = setTimeout(() => {
-      const touch = e.touches?.[0]
-      if (touch) {
-        setMenuPos({ x: touch.clientX, y: touch.clientY })
-        setMenuOpen(true)
-      }
-      pressTimer.current = null
-    }, LONG_PRESS_DURATION)
-  }
-
-  const handleTouchEnd = () => {
-    if (pressTimer.current) {
-      clearTimeout(pressTimer.current)
-      pressTimer.current = null
-    }
   }
 
   const handleContextMenu = (e) => {
@@ -172,6 +161,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
       return (
         <div className="space-y-2">
           <button
+            data-swipe-surface
             onClick={(e) => { e.stopPropagation(); setImageOpen(true) }}
             className="block rounded-[18px] overflow-hidden app-shadow hover:opacity-95 transition-opacity"
           >
@@ -194,6 +184,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
       return (
         <div className="space-y-2">
           <button
+            data-swipe-surface
             onClick={(e) => { e.stopPropagation(); setImageOpen(true) }}
             className="block rounded-[18px] overflow-hidden app-shadow hover:opacity-95 transition-opacity"
           >
@@ -217,7 +208,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
   const bubblePadding = turn.kind === 'image' || turn.kind === 'video' ? 'p-1' : 'px-4 py-3'
 
   return (
-    <div className={`group flex gap-3 sm:gap-4 ${isOwn ? 'flex-row-reverse' : ''}`}>
+    <div data-turn-id={turn.id} className={`group flex gap-3 sm:gap-4 ${isOwn ? 'flex-row-reverse' : ''}`}>
       {!isOwn && (
         <PersonAvatar
           uid={isFirstInGroup ? turn.user : null}
@@ -234,9 +225,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
         <div
           ref={bubbleRef}
           onClick={() => isSelectionActive ? toggleTurnSelection(turn.id) : selectTurn(turn.id)}
-          onTouchStart={isSelectionActive ? undefined : handleTouchStart}
-          onTouchEnd={isSelectionActive ? undefined : handleTouchEnd}
-          onTouchMove={isSelectionActive ? undefined : handleTouchEnd}
+          {...touchHandlers}
           onContextMenu={isSelectionActive ? undefined : handleContextMenu}
           onMouseDown={isSelectionActive ? undefined : handleMouseDown}
           className={`relative max-w-[85%] sm:max-w-[78%] text-[15px] leading-snug cursor-pointer transition-all duration-200 select-none message-pop ${isSelectionActive ? 'hover:scale-[1.01]' : 'hover-lift'} ${bubblePadding} ${
@@ -270,6 +259,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
             </div>
           ) : (
             <>
+              {turn.replyToId != null && <ReplyQuote target={replyTarget} onJump={onJumpToReply} />}
               {renderContent()}
               <span className="inline-block w-14 h-3" aria-hidden="true" />
             </>
@@ -286,8 +276,8 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
         {!editing && !isSelectionActive && (
           <div className="flex flex-wrap items-center gap-1 px-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
             <ActionButton
-              onClick={(e) => { e.stopPropagation(); prepareContinueTurn(turn.id) }}
-              label="Continue"
+              onClick={(e) => { e.stopPropagation(); onReply(turn) }}
+              label="Reply"
               icon={<ContinueIcon />}
             />
             <ActionButton
@@ -375,7 +365,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, isLastInGro
           currentUserId={currentUserId}
           onClose={closeMenu}
           onEdit={() => { setEditing(true); setEditText(turn.text); selectTurn(turn.id); closeMenu() }}
-          onContinue={() => { prepareContinueTurn(turn.id); closeMenu() }}
+          onReply={() => { onReply(turn); closeMenu() }}
           onRephrase={() => { setRephraseOpen(true); selectTurn(turn.id); closeMenu() }}
           onPerspective={() => { openPerspective(); closeMenu() }}
           onCopy={() => { navigator.clipboard.writeText(turn.text); closeMenu() }}
@@ -429,7 +419,7 @@ function MediaLightbox({ kind, src, onClose }) {
   )
 }
 
-function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onContinue, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply, onDelete, onRemoveMedia, onEnterSelection }) {
+function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onReply, onRephrase, onPerspective, onCopy, onToggleReaction, onUseInReply, onDelete, onRemoveMedia, onEnterSelection }) {
   const menuRef = useRef(null)
   const analysis = turn?.analysis
   // Phone: the menu becomes a bottom sheet. Anything else keeps the
@@ -522,7 +512,7 @@ function ContextMenu({ x, y, isOwn, turn, currentUserId, onClose, onEdit, onCont
       <div className="px-2 py-1.5">
         <div className="text-[10px] app-text-meta uppercase tracking-wide mb-1 px-1">Actions</div>
         <MenuItem onClick={onPerspective} icon={<AIIcon />} label="Get perspective" />
-        <MenuItem onClick={onContinue} icon={<ContinueIcon />} label="Continue this thought" />
+        <MenuItem onClick={onReply} icon={<ContinueIcon />} label="Reply" />
         <MenuItem onClick={onEnterSelection} icon={<CheckIcon />} label="Select messages" />
         {isOwn && (
           <>

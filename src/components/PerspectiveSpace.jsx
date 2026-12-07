@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import { useThreadAnalysis } from '../hooks/useThreadAnalysis'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import MeaningPanel from './MeaningPanel'
@@ -18,10 +19,25 @@ const subtabs = [
 ]
 
 export default function PerspectiveSpace() {
-  const { turns, threads, selectedTurnId, selectedThreadId, participants } = useBridgeStore()
+  const { turns, threads, selectedTurnId, selectedThreadId, participants, setView } = useBridgeStore()
   const [activeSubtab, setActiveSubtab] = useState('meaning')
   const { analyze } = useThreadAnalysis()
   const [analyzing, setAnalyzing] = useState(false)
+  const tabStripRef = useRef(null)
+
+  const touchHandlers = useHorizontalSwipe({
+    onSwipe: (direction) => {
+      const currentIndex = subtabs.findIndex((tab) => tab.key === activeSubtab)
+      const next = subtabs[currentIndex + (direction === 'left' ? 1 : -1)]
+      if (next) setActiveSubtab(next.key)
+      else if (direction === 'right') setView('talk')
+    },
+  })
+
+  useEffect(() => {
+    const activeTab = tabStripRef.current?.querySelector('[aria-pressed="true"]')
+    activeTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeSubtab])
 
   const selectedTurn = turns.find((t) => t.id === selectedTurnId)
   const selectedThread = threads.find((t) => t.id === selectedThreadId)
@@ -48,7 +64,7 @@ export default function PerspectiveSpace() {
   const threadAnalysis = threadForTurn?.analysis
 
   return (
-    <div className="h-full flex flex-col overflow-hidden app-surface-elevated">
+    <div {...touchHandlers} className="h-full flex flex-col overflow-hidden app-surface-elevated">
       <div className="flex-shrink-0 px-4 py-3 border-b border-[var(--border)] app-surface-glass-strong">
         {/* Thread context */}
         <div className="flex items-center gap-2 mb-2">
@@ -115,7 +131,7 @@ export default function PerspectiveSpace() {
       </div>
 
       <div className="flex-shrink-0 px-3 py-2 border-b border-[var(--border)]">
-        <div className="flex gap-1.5 overflow-x-auto app-scrollbar pb-0.5">
+        <div ref={tabStripRef} data-no-swipe className="flex gap-1.5 overflow-x-auto app-scrollbar pb-0.5">
           {subtabs.map((sub) => {
             const Icon = sub.icon
             const active = activeSubtab === sub.key
@@ -123,6 +139,7 @@ export default function PerspectiveSpace() {
               <button
                 key={sub.key}
                 onClick={() => setActiveSubtab(sub.key)}
+                aria-pressed={active}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-all press-scale ${
                   active
                     ? 'app-surface-ai app-text-ai border border-[var(--border-ai)] app-shadow-sm'
@@ -137,7 +154,7 @@ export default function PerspectiveSpace() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto app-scrollbar p-4 sm:p-5">
+      <div key={activeSubtab} className="flex-1 overflow-y-auto app-scrollbar p-4 sm:p-5">
         {selectedTurn ? (
           <div className="space-y-4">
             {activeSubtab === 'meaning' && <MeaningPanel turn={selectedTurn} thread={threadForTurn} threadTurns={threadTurns} />}

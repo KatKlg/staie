@@ -150,6 +150,7 @@ export const useBridgeStore = create(
   peopleOpen: false, settingsOpen: false,
   workspaceOpen: false,
   perspectiveOpen: false,
+  jumpToTurnId: null,
   theme: 'dark',
   // Multi-select state for moving/deleting messages
   selectionMode: false,
@@ -234,7 +235,7 @@ export const useBridgeStore = create(
   sessionTouchedSpaces: [],
   sessionLastThread: {},
 
-  goHome: () => set({ activeSpace: 'home', perspectiveOpen: false }),
+  goHome: () => set({ activeSpace: 'home', perspectiveOpen: false, jumpToTurnId: null }),
   setSpace: (spaceId) => set((s) => {
     const lastView = s.spaceLastView[spaceId] || 'talk'
     const threadsInSpace = s.threads.filter((t) => t.spaceId === spaceId)
@@ -256,6 +257,7 @@ export const useBridgeStore = create(
       selectedSpaceId: spaceId,
       selectedThreadId,
       perspectiveOpen: false,
+      jumpToTurnId: null,
       sessionLastThread,
       sessionTouchedSpaces: touched ? s.sessionTouchedSpaces : [...s.sessionTouchedSpaces, spaceId],
     }
@@ -491,6 +493,7 @@ export const useBridgeStore = create(
   // ---- Threads ----
   selectThread: (threadId) => set((s) => ({
     selectedThreadId: threadId,
+    jumpToTurnId: threadId === s.selectedThreadId ? s.jumpToTurnId : null,
     sessionLastThread: s.selectedSpaceId
       ? { ...s.sessionLastThread, [s.selectedSpaceId]: threadId }
       : s.sessionLastThread,
@@ -772,6 +775,18 @@ export const useBridgeStore = create(
   })),
 
   // ---- Turns ----
+  jumpToTurn: (id) => {
+    const state = get()
+    const turn = state.turns.find((t) => t.id === id)
+    const thread = state.threads.find((t) => t.id === turn?.threadId)
+    if (!thread) return
+    if (state.activeSpace !== thread.spaceId) state.setSpace(thread.spaceId)
+    state.setView('talk')
+    state.selectThread(thread.id)
+    state.selectTurn(id)
+    set({ jumpToTurnId: id })
+  },
+  finishTurnJump: (id) => set((s) => s.jumpToTurnId === id ? { jumpToTurnId: null } : s),
   selectTurn: (id) => set((s) => {
     const turn = s.turns.find((t) => t.id === id)
     if (!turn) return { selectedTurnId: null }
@@ -1037,6 +1052,7 @@ export const useBridgeStore = create(
     activeSpace: 'home',
     activeView: 'talk',
     selectedTurnId: null,
+    jumpToTurnId: null,
     selectedVersionId: null,
     // Fresh launch: no thread selected — entering a room opens a new
     // conversation; the per-launch memory takes over from there.
@@ -1229,20 +1245,6 @@ export const useBridgeStore = create(
     return { turns: nextTurns, selectedVersionId: nextVersionId }
   }),
 
-  prepareContinueTurn: (id) => set((s) => {
-    const turn = s.turns.find((t) => t.id === id)
-    if (!turn) return {}
-    const thread = s.threads.find((t) => t.id === turn.threadId)
-    const threadName = thread?.name || 'this conversation'
-    const preview = turn.text.length > 60 ? `${turn.text.substring(0, 60)}...` : turn.text
-    const continuation = `(Continuing "${threadName}": "${preview}") `
-    return {
-      selectedThreadId: turn.threadId ?? s.selectedThreadId,
-      draftInput: continuation,
-      activeView: 'talk',
-    }
-  }),
-
   // ---- Repair ----
   toggleRepairMode: () => set((s) => ({ repairMode: !s.repairMode })),
 
@@ -1338,7 +1340,7 @@ export const useBridgeStore = create(
     return state
   },
   partialize: (state) => Object.fromEntries(
-    Object.entries(state).filter(([key]) => !['pendingMedia', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
+    Object.entries(state).filter(([key]) => !['pendingMedia', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
   ),
 }))
 
