@@ -1,10 +1,22 @@
+import { useEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
+import { ANALYSIS_VERSION } from '../lib/agentOrchestrator'
 
-export default function QuestionsPanel({ turn }) {
+export default function QuestionsPanel({ turn, active }) {
   const { spaces, selectedSpaceId, setView, setInput } = useBridgeStore()
+  const { analyze } = useTurnAnalysis()
+  const attempted = useRef(null)
+  const currentAnalysis = turn?.analysis?.version === ANALYSIS_VERSION ? turn.analysis : null
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
-  const questions = Array.isArray(turn?.analysis?.curiosityQuestions) ? turn.analysis.curiosityQuestions : []
-  const suggestions = Array.isArray(turn?.analysis?.suggestions) ? turn.analysis.suggestions : []
+  const questions = currentAnalysis?.curiosityQuestions || []
+  const suggestions = currentAnalysis?.suggestions || []
+
+  useEffect(() => {
+    if (!active || !turn || currentAnalysis || attempted.current === turn.id) return
+    attempted.current = turn.id
+    analyze(turn).catch(() => { attempted.current = null })
+  }, [active, turn, currentAnalysis, analyze])
 
   const insertIntoReply = (text) => {
     setInput((prev) => {

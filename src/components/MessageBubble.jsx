@@ -10,6 +10,7 @@ import EmojiGlyph from './EmojiGlyph'
 import ReactionPicker from './ReactionPicker'
 import ReplyQuote from './ReplyQuote'
 import { messageTimes, receiptTimeAgo } from '../lib/messageReceipts'
+import { ANALYSIS_VERSION } from '../lib/agentOrchestrator'
 
 const REPHRASE_OPTIONS = [
   'Keep my tone',
@@ -505,10 +506,10 @@ function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, 
   if (analysis?.neutralTranslation) {
     suggestions.push({ label: 'Possible reading', text: analysis.neutralTranslation })
   }
-  if (Array.isArray(analysis?.suggestions) && analysis.suggestions.length > 0) {
+  if (analysis?.version === ANALYSIS_VERSION && analysis.suggestions?.length) {
     suggestions.push({ label: 'Try this', text: analysis.suggestions[0] })
   }
-  if (Array.isArray(analysis?.curiosityQuestions) && analysis.curiosityQuestions.length > 0) {
+  if (analysis?.version === ANALYSIS_VERSION && analysis.curiosityQuestions?.length) {
     suggestions.push({ label: 'You could ask', text: analysis.curiosityQuestions[0] })
   }
 

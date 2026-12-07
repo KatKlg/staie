@@ -188,7 +188,7 @@ export default function PerspectiveSpace() {
               aria-hidden={index !== activeIndex}
               className="min-w-0 w-full shrink-0 overflow-y-auto touch-pan-y app-scrollbar p-4 sm:p-5"
             >
-              {selectedTurn ? <Panel turn={selectedTurn} /> : (
+              {selectedTurn ? <Panel turn={selectedTurn} active={index === activeIndex} /> : (
                 <EmptyPerspective message="Tap a message in Talk to see its perspective alongside the thread context." />
               )}
             </div>
