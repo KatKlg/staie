@@ -47,7 +47,7 @@ function activityLink(data) {
     case 'missed_call':
       return { type: 'feed', id: `missed-${data.callId}` }
     case 'system':
-      return { type: 'home', section: 'links' }
+      return { type: 'home', section: 'links', id: data.requestId }
     default:
       return { type: 'home' }
   }
@@ -62,7 +62,7 @@ export function queueDeepLink(data) {
 export function queueQuickReply(data) {
   const replyText = data.replyText?.trim()
   if (!replyText || !data.roomId || !data.threadId) return
-  queueDeepLink({ ...data, action: 'reply', replyText, replyId: data.actionId || crypto.randomUUID() })
+  queueDeepLink({ ...data, action: 'reply', replyText, replyId: encodeURIComponent(data.actionId || crypto.randomUUID()) })
 }
 
 function authenticatedWorkspace() {

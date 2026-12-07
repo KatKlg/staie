@@ -129,7 +129,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
         }
 
         NotificationManagerCompat.from(this).notify(notificationId, builder.build());
-        if (isMessage) refreshMessageSummary(this);
+        if (isMessage) refreshMessageSummary(this, notificationId, contentIntent);
     }
 
     @Override
@@ -163,17 +163,19 @@ public class StaieMessagingService extends FirebaseMessagingService {
         builder.setGroup(GROUP_MESSAGES);
     }
 
-    static void refreshMessageSummary(Context context) {
+    static void refreshMessageSummary(Context context, int changedId, PendingIntent postedMessage) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        int count = 0;
+        int count = postedMessage == null ? 0 : 1;
         StatusBarNotification latest = null;
         for (StatusBarNotification item : manager.getActiveNotifications()) {
-            if (item.getId() == GROUP_SUMMARY_ID || !GROUP_MESSAGES.equals(item.getNotification().getGroup())) continue;
+            if (item.getId() == changedId || item.getId() == GROUP_SUMMARY_ID
+                || !GROUP_MESSAGES.equals(item.getNotification().getGroup())) continue;
             count++;
             if (latest == null || item.getPostTime() > latest.getPostTime()) latest = item;
         }
-        if (latest == null) {
+        PendingIntent target = postedMessage != null ? postedMessage : latest == null ? null : latest.getNotification().contentIntent;
+        if (target == null) {
             manager.cancel(GROUP_SUMMARY_ID);
             return;
         }
@@ -183,7 +185,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .setGroup(GROUP_MESSAGES)
             .setGroupSummary(true)
             .setNumber(count)
-            .setContentIntent(latest.getNotification().contentIntent)
+            .setContentIntent(target)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .build());

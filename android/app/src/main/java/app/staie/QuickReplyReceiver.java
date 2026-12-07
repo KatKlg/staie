@@ -50,7 +50,7 @@ public class QuickReplyReceiver extends BroadcastReceiver {
         }, "staie-notification-reply").start();
     }
 
-    private boolean sendReply(String ticket, String text) throws Exception {
+    boolean sendReply(String ticket, String text) throws Exception {
         TimeZone zone = TimeZone.getDefault();
         JSONObject data = new JSONObject()
             .put("ticket", ticket)
@@ -86,7 +86,7 @@ public class QuickReplyReceiver extends BroadcastReceiver {
             if (item.getId() != id || !messageId.equals(notification.extras.getString(StaieMessagingService.EXTRA_MESSAGE_ID))) continue;
             if (sent) {
                 NotificationManagerCompat.from(context).cancel(id);
-                StaieMessagingService.refreshMessageSummary(context);
+                StaieMessagingService.refreshMessageSummary(context, id, null);
             } else {
                 Notification retry = Notification.Builder.recoverBuilder(context, notification)
                     .setRemoteInputHistory(new CharSequence[] { "Reply couldn’t send. Try again." })

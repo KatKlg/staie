@@ -103,7 +103,9 @@ export default function HomeSpace({ activeContact }) {
 
   // Incoming link requests addressed to me (link type only — unlink requests
   // are auto-consumed by the listener in lib/partnerLink).
-  const pendingLinkRequest = (incomingLinkRequests || []).find((r) => r.type === 'link')
+  const linkRequests = (incomingLinkRequests || []).filter((request) => request.type === 'link')
+  const pendingLinkRequest = (homeActivity?.section === 'links' && linkRequests.find((request) => request.id === homeActivity.id))
+    || linkRequests[0]
   const [requestBusy, setRequestBusy] = useState(false)
 
   const handleAcceptRequest = async () => {
