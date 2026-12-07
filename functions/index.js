@@ -8,7 +8,7 @@ const { getMessaging } = require('firebase-admin/messaging')
 const { getAuth } = require('firebase-admin/auth')
 const { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS } = require('./aiPrompts.cjs')
 
-initializeApp()
+const firebaseApp = initializeApp()
 const db = getFirestore()
 
 // The Gemini key lives only here, server-side. Clients call the callable
@@ -439,6 +439,45 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
   }
 
   await Promise.all(jobs)
+})
+
+// ---- Linked contact avatar ----
+
+function canShareAvatar(profile, contactUid) {
+  if (!profile || profile.deletionAt) return false
+  if (Array.isArray(profile.blocked) && profile.blocked.includes(contactUid)) return false
+  return Array.isArray(profile.links)
+    ? profile.links.some((link) => link?.uid === contactUid)
+    : profile.partnerUid === contactUid
+}
+
+exports.getContactAvatar = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
+  const uid = request.auth.uid
+  const contactUid = request.data?.contactUid
+  if (typeof contactUid !== 'string' || !contactUid || contactUid.length > 128 || contactUid.includes('/') || contactUid === uid) {
+    throw new HttpsError('invalid-argument', 'A linked contact is required.')
+  }
+
+  const [ownerSnap, contactSnap] = await db.getAll(
+    db.doc(`users/${uid}/meta/profile`),
+    db.doc(`users/${contactUid}/meta/profile`),
+  )
+  const contact = contactSnap.data()
+  if (!canShareAvatar(ownerSnap.data(), contactUid) || !canShareAvatar(contact, uid)) {
+    return { photoURL: null }
+  }
+
+  const bucket = firebaseApp.options.storageBucket
+  if (!bucket || typeof contact.photoURL !== 'string' || !URL.canParse(contact.photoURL)) return { photoURL: null }
+  const url = new URL(contact.photoURL)
+  const path = `/v0/b/${bucket}/o/${encodeURIComponent(`users/${contactUid}/media/avatar.jpg`)}`
+  const token = url.searchParams.get('token')
+  if (url.origin !== 'https://firebasestorage.googleapis.com' || url.pathname !== path || !token) {
+    return { photoURL: null }
+  }
+
+  return { photoURL: `${url.origin}${path}?${new URLSearchParams({ alt: 'media', token })}` }
 })
 
 // ---- Account deletion (soft delete, 15-day grace) ----

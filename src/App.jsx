@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
-import { activeContactOf, profileLinks } from './lib/usernames'
+import { profileLinks } from './lib/usernames'
 import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
@@ -222,7 +222,7 @@ export default function App() {
         {activeSpace === 'photos' ? (
           <PhotosSpace />
         ) : activeSpace === 'home' ? (
-          <HomeSpace />
+          <HomeSpace activeContact={activeContact} />
         ) : (
           <SpaceView />
         )}
@@ -328,9 +328,7 @@ function DeletionGate({ onReactivated }) {
 }
 
 function TopBar() {
-  const { activeSpace, togglePeople, toggleSettings, spaces, currentUserId, participants, goHome, setSpace, theme, turns, threads, notifState } = useBridgeStore()
-  const profile = useAuthStore((s) => s.profile)
-  const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
+  const { activeSpace, spaces, currentUserId, goHome, setSpace, theme, turns, threads, notifState } = useBridgeStore()
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
   const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
@@ -385,30 +383,8 @@ function TopBar() {
           )}
         </nav>
 
-        {/* Right: servers + activity + settings + people */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 mt-2 sm:mt-0">
+        <div className="flex-shrink-0 mt-2 sm:mt-0">
           <NotificationBell />
-          <button
-            onClick={toggleSettings}
-            className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex items-center justify-center"
-            title="Settings"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-            </svg>
-          </button>
-          <button
-            onClick={togglePeople}
-            className="flex items-center p-1 rounded-full app-text-secondary hover:app-text-primary transition-all press-scale flex-shrink-0"
-            title="People"
-          >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full app-accent-bg app-accent-hover-bg flex items-center justify-center text-[12px] font-semibold transition-all overflow-hidden">
-              {profile?.photoURL
-                ? <img src={profile.photoURL} alt="" className="w-full h-full object-cover" />
-                : currentUser?.initial}
-            </div>
-          </button>
         </div>
       </div>
     </header>

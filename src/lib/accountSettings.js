@@ -11,8 +11,8 @@ import { useAuthStore } from '../stores/useAuthStore'
 import { saveProfileFields, validateUsername } from './usernames'
 import { compressImage } from './mediaUpload'
 
-// Fixed path per user: the avatar overwrites itself, and the token URL on
-// the profile is what every surface (TopBar, People, Settings) renders.
+// Fixed path per user: the avatar overwrites itself, and the profile stores
+// its current download URL.
 export async function uploadAvatar(file) {
   const uid = useAuthStore.getState().user?.uid
   if (!uid) throw new Error('Not signed in')
@@ -78,6 +78,11 @@ export async function sendPasswordReset() {
 // account is purged (daily job, or immediately on sign-in).
 
 const functions = getFunctions(firebaseApp, 'europe-west1')
+
+export async function fetchContactAvatar(contactUid) {
+  const { data } = await httpsCallable(functions, 'getContactAvatar')({ contactUid })
+  return data.photoURL
+}
 
 export async function requestAccountDeletion() {
   const { data } = await httpsCallable(functions, 'requestAccountDeletion')({})
