@@ -2,8 +2,7 @@ import { useCallback } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { analyzeTurn, analyzeWithClarification, continueReply } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
-import { sortByCreatedAt } from '../lib/sortByCreatedAt'
-import { contextTurn, contextFacts, spaceContextOf, speakerName, contextDuoAnswers } from '../lib/aiContext'
+import { contextConversation, contextTurn, contextFacts, spaceContextOf, contextDuoAnswers } from '../lib/aiContext'
 
 export function useTurnAnalysis() {
   const updateTurnAnalysis = useBridgeStore((s) => s.updateTurnAnalysis)
@@ -12,27 +11,20 @@ export function useTurnAnalysis() {
   // Everything the analyst sees about a thread: names, timestamps, memory,
   // per-person profiles. Built from live state so drafts and fresh turns see
   // the same world.
-  const buildFullContext = useCallback((threadId, extraContext = {}, excludeTurnId = null) => {
+  const buildFullContext = useCallback((threadId, extraContext = {}, focus = null) => {
     const state = useBridgeStore.getState()
     const thread = state.threads.find((t) => t.id === threadId)
-    const rawTurns = sortByCreatedAt(
-      state.turns.filter((t) => t.threadId === threadId && t.id !== excludeTurnId)
-    ).slice(-12)
+    const { messages, replyContext } = contextConversation(
+      state.turns.filter((t) => t.threadId === threadId), state.participants, focus, state.turns,
+    )
 
     return {
       ...extraContext,
       spaceContext: spaceContextOf(state.spaces, thread?.spaceId || state.selectedSpaceId),
       threadId,
       threadName: thread?.name || null,
-      // answeredBy marks which messages are already handled and which are
-      // still open: the core context the suggestions are built from.
-      threadTurns: rawTurns.map((t, i) => {
-        const later = rawTurns.slice(i + 1).find((x) => x.user !== t.user)
-        return {
-          ...contextTurn(t, state.participants),
-          answeredBy: later ? speakerName(later, state.participants) : null,
-        }
-      }),
+      threadTurns: messages.slice(-12),
+      ...(replyContext ? { replyContext } : {}),
       memoryFacts: contextFacts(state.memoryFacts),
       duoAnswers: contextDuoAnswers(state.play, state.participants),
       recentlyShown: (state.shownStarters || [])
@@ -68,15 +60,12 @@ export function useTurnAnalysis() {
   const analyze = useCallback(async (turn, context, clarification = null) => {
     try {
       const state = useBridgeStore.getState()
-      const fullContext = buildFullContext(turn.threadId, context, turn.id)
+      const fullContext = buildFullContext(turn.threadId, context, turn)
       // The strategies on this turn belong to the other participant. Name
       // both sides explicitly so the model never has to infer who replies.
       const replier = state.participants.find((p) => p.id !== turn.user)
       fullContext.replyFor = replier?.name || 'the partner'
-      const turnForAi = {
-        kind: turn.kind,
-        ...contextTurn(turn, state.participants),
-      }
+      const turnForAi = contextTurn(turn, state.participants)
       const result = await runAnalysis(turnForAi, fullContext, clarification)
 
       updateTurnAnalysis(turn.id, result)
@@ -91,12 +80,12 @@ export function useTurnAnalysis() {
   // Analyzes a not-yet-sent draft against the current thread — the pre-send
   // guardrail. Returns the full analysis (never written to the store) or null
   // when the check can't run; callers must treat null as "send normally".
-  const analyzeDraft = useCallback(async (draftText, threadId) => {
+  const analyzeDraft = useCallback(async (draftText, threadId, replyToId = null) => {
     try {
       const state = useBridgeStore.getState()
       const me = state.participants.find((p) => p.id === state.currentUserId)
       const partner = state.participants.find((p) => p.id !== state.currentUserId)
-      const fullContext = buildFullContext(threadId)
+      const fullContext = buildFullContext(threadId, {}, { user: state.currentUserId, text: draftText, replyToId })
       fullContext.isDraft = true
       // The draft's author is the current user, so the person who will reply
       // is the partner. This analysis is stored on the sent turn and the
@@ -116,10 +105,10 @@ export function useTurnAnalysis() {
   // Reply autocomplete for the composer suggestion bar: a tap on a starter
   // or continuation asks for the next few pieces. Returns [] on failure so
   // chip taps can never break the composer.
-  const continueReplyDraft = useCallback(async (draftText, strategyLabel, threadId) => {
+  const continueReplyDraft = useCallback(async (draftText, strategyLabel, threadId, replyToId = null) => {
     try {
       const state = useBridgeStore.getState()
-      const fullContext = buildFullContext(threadId)
+      const fullContext = buildFullContext(threadId, {}, { user: state.currentUserId, text: draftText, replyToId })
       // Name both sides so continuations are always spoken by the writer.
       const me = state.participants.find((p) => p.id === state.currentUserId)
       const partner = state.participants.find((p) => p.id !== state.currentUserId)

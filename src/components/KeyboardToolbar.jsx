@@ -20,7 +20,7 @@ function appendPiece(current, piece) {
 // session, so seeded/legacy turns trigger the analyst exactly once.
 const strategyFetchAttempted = new Set()
 
-export default function KeyboardToolbar({ text, onChange }) {
+export default function KeyboardToolbar({ text, onChange, replyTarget = null }) {
   const {
     turns,
     selectedThreadId,
@@ -44,13 +44,14 @@ export default function KeyboardToolbar({ text, onChange }) {
     () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThreadId)),
     [turns, selectedThreadId]
   )
-  // Suggestions answer the partner's latest message, whoever sent last overall.
+  // A quoted message takes precedence over the partner's latest message.
   const targetTurn = useMemo(() => {
+    if (replyTarget) return replyTarget.user !== currentUserId ? replyTarget : null
     for (let i = threadTurns.length - 1; i >= 0; i--) {
       if (threadTurns[i].user !== currentUserId) return threadTurns[i]
     }
     return null
-  }, [threadTurns, currentUserId])
+  }, [threadTurns, currentUserId, replyTarget])
 
   const lastOwnTurn = useMemo(() => {
     for (let i = threadTurns.length - 1; i >= 0; i--) {
@@ -63,7 +64,7 @@ export default function KeyboardToolbar({ text, onChange }) {
   // they answer. Stale suggestions lingering after your own reply read as
   // noise and repeat things you already said.
   const answeredTarget = Boolean(
-    targetTurn && lastOwnTurn && threadTurns.indexOf(lastOwnTurn) > threadTurns.indexOf(targetTurn)
+    !replyTarget && targetTurn && lastOwnTurn && threadTurns.indexOf(lastOwnTurn) > threadTurns.indexOf(targetTurn)
   )
 
   // Three states: null = turn not analyzed yet (stay quiet until it lands),
@@ -87,10 +88,12 @@ export default function KeyboardToolbar({ text, onChange }) {
 
   // A new partner message (or a new own send) resets the bar to strategies.
   useEffect(() => {
+    requestSeq.current += 1
     setPhase('strategies')
     setActiveStrategy(null)
     setContinuations([])
-  }, [targetTurn?.id, lastOwnTurn?.id])
+    setLoading(false)
+  }, [targetTurn?.id, lastOwnTurn?.id, replyTarget?.id])
 
   // Clearing the composer after pieces were inserted (sent or deleted)
   // resets the flow. The starters phase has inserted nothing yet, so an
@@ -125,7 +128,7 @@ export default function KeyboardToolbar({ text, onChange }) {
   const fetchContinuations = async (draft, strategyLabel) => {
     const seq = ++requestSeq.current
     setLoading(true)
-    const pieces = await continueReplyDraft(draft, strategyLabel, selectedThreadId)
+    const pieces = await continueReplyDraft(draft, strategyLabel, selectedThreadId, replyTarget?.id)
     if (seq !== requestSeq.current) return // a newer tap superseded this one
     setContinuations(pieces)
     setLoading(false)
@@ -178,6 +181,8 @@ export default function KeyboardToolbar({ text, onChange }) {
 
   const chipClass =
     'flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary app-text-primary hover:app-surface-tertiary transition-all press-scale app-shadow-sm'
+
+  if (!targetTurn && replyTarget) return null
 
   if (!targetTurn) {
     return (

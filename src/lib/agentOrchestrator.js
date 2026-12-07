@@ -1,11 +1,12 @@
 import { callGemini } from './gemini'
 import { filterSuggestions, settledFactTexts } from './suggestionFilter'
 import { humanizeText } from './humanizeText'
+import { contextConversation } from './aiContext'
 
 // Bump when the prompt or context shape changes in ways that make older
 // cached analyses stale. The reply bar re-analyzes turns whose stored
 // analysis predates this version.
-export const ANALYSIS_VERSION = 12
+export const ANALYSIS_VERSION = 13
 
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
@@ -27,7 +28,7 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
 
   const confidenceScore = Number(result.confidence) || 50
   const analysis = {
-    ...normalizeTurnAnalysis(result, context),
+    ...normalizeTurnAnalysis(result, context, turn),
     confidence: confidenceScore,
   }
 
@@ -79,7 +80,8 @@ export async function analyzeThread(thread, turns, context) {
  * Distills durable couple memory from a freshly analyzed thread. Returns
  * normalized ops { add: [...], update: [...] } for the store to apply.
  */
-export async function distillMemory({ thread, turns, existingFacts, threadAnalysis, participants = [], enabledFrameworks = [], existingProfiles = {}, recentOutcomes = [] }) {
+export async function distillMemory({ thread, turns, knownTurns = turns, existingFacts, threadAnalysis, participants = [], enabledFrameworks = [], existingProfiles = {}, recentOutcomes = [] }) {
+  const { messages } = contextConversation(turns, participants, null, knownTurns)
   const raw = await callGemini('memoryDistiller', {
     now: new Date().toISOString(),
     existingFacts: existingFacts.map((f) => ({ id: f.id, text: f.text, kind: f.kind, status: f.status, dateText: f.dateText })),
@@ -91,12 +93,7 @@ export async function distillMemory({ thread, turns, existingFacts, threadAnalys
     threadSummary: threadAnalysis?.summary || null,
     openPoint: threadAnalysis?.openPoint || null,
     feelsResolved: threadAnalysis?.feelsResolved ?? null,
-    recentTurns: turns.slice(-10).map((t) => ({
-      user: t.user,
-      text: (t.text || t.transcript || '').slice(0, 200),
-      at: t.createdAt || null,
-      reception: t.analysis?.reception || null,
-    })),
+    recentTurns: messages.slice(-10),
   })
 
   const VALID_KINDS = new Set(['fact', 'plan', 'preference', 'joke'])
@@ -163,7 +160,7 @@ export async function runTimeTravel(turn, context) {
   })
 }
 
-function normalizeTurnAnalysis(result, context = {}) {
+function normalizeTurnAnalysis(result, context, turn) {
   return {
     version: ANALYSIS_VERSION,
     emotion: result.emotion || 'TBD',
@@ -175,10 +172,29 @@ function normalizeTurnAnalysis(result, context = {}) {
     curiosityQuestions: (Array.isArray(result.curiosityQuestions) ? result.curiosityQuestions : []).map(humanizeText),
     suggestions: (Array.isArray(result.suggestions) ? result.suggestions : []).map(humanizeText),
     replyStrategies: normalizeReplyStrategies(result.replyStrategies, context.replyFor),
-    reception: result.reception && typeof result.reception === 'object' ? result.reception : null,
+    reception: normalizeReception(result.reception, context.replyContext, turn),
     intervention: result.intervention && typeof result.intervention === 'object'
       ? { ...result.intervention, suggestion: humanizeText(result.intervention.suggestion || '') }
       : null,
+  }
+}
+
+function normalizeReception(reception, replyContext, turn) {
+  if (!reception || !['full', 'partial', 'missed', 'ignored'].includes(reception.addressed)) return null
+  if (replyContext?.ownTarget || replyContext?.target.unavailable || replyContext?.target.contentUnavailable) return null
+  if (turn.contentUnavailable && !replyContext?.relatedMessages.some((message) => !message.contentUnavailable)) return null
+  const relatedIds = new Set(replyContext?.relatedMessages.map((message) => message.id) || [])
+  const evidence = Array.isArray(reception.supportingMessageIds) ? reception.supportingMessageIds : []
+  return {
+    addressed: reception.addressed,
+    tone: typeof reception.tone === 'string' ? reception.tone : null,
+    note: typeof reception.note === 'string' ? humanizeText(reception.note) : '',
+    ...(replyContext ? {
+      replyToId: replyContext.target.id,
+      assessedThroughId: replyContext.assessedThroughId,
+      ...(replyContext.unavailableMessageIds?.length ? { unavailableMessageIds: replyContext.unavailableMessageIds } : {}),
+      supportingMessageIds: [...new Set(evidence.filter((id) => relatedIds.has(id)))],
+    } : {}),
   }
 }
 
