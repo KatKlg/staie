@@ -1,6 +1,5 @@
 import { callGemini } from './gemini'
-import { relativeAge, contextDuoAnswers } from './aiContext'
-import { filterSuggestions, settledFactTexts } from './suggestionFilter'
+import { discoveryContext, freshDiscoveryText } from './discovery'
 
 export const TIERS = ['light', 'medium', 'deep']
 
@@ -48,49 +47,31 @@ export function normalizeSuggestions(raw) {
   return result
 }
 
-export async function fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts = [], exchanges = [], exchangeSuggestions = null, play = null }) {
-  const nameOf = (id) => participants.find((p) => p.id === id)?.name || id
-  const recentTurns = turns
-    .slice(-30)
-    .map((t) => ({
-      from: nameOf(t.user),
-      text: (t.text || t.transcript || '').slice(0, 160),
-      spaceId: t.spaceId,
-      age: relativeAge(t.createdAt),
-    }))
-
-  // Only threads that are still open may feed suggestions — resolved ones are
-  // exactly what we must stop re-asking about.
+export async function fetchExchangeSuggestions(state, recipientUid, previousSuggestions) {
+  const { spaces, threads, exchanges } = state
+  const context = discoveryContext(state, recipientUid)
   const openQuestions = threads
-    .filter((t) => t.analysis && t.analysis.feelsResolved === false)
-    .map((t) => t.openQuestion || t.analysis?.openPoint)
+    .filter((thread) => thread.analysis?.feelsResolved === false)
+    .map((thread) => thread.openQuestion || thread.analysis.openPoint)
     .filter(Boolean)
     .slice(0, 6)
-
-  const recentAsks = exchanges.slice(-10).map((e) => e.content).filter(Boolean)
-  const recentSuggestions = exchangeSuggestions
-    ? TIERS.flatMap((tier) => exchangeSuggestions[tier] || [])
-    : []
-
-  const payload = {
-    participants: participants.map((p) => p.name || p),
-    now: new Date().toISOString(),
-    spaces: spaces.map((s) => ({ name: s.name, emoji: s.emoji, description: s.description })),
-    recentMessages: recentTurns,
-    openQuestions,
-    memoryFacts: memoryFacts.map((f) => ({ text: f.text, kind: f.kind, status: f.status, date: f.dateText || null })),
-    recentAsks,
-    recentSuggestions,
-    duoAnswers: contextDuoAnswers(play, participants),
-  }
-
-  const raw = await callGemini('exchangeGenerator', payload)
+  const recentAsks = exchanges.slice(-10).flatMap((exchange) =>
+    [exchange.content, ...Object.values(exchange.options || {})]).filter(Boolean)
+  const recentSuggestions = TIERS.flatMap((tier) => previousSuggestions?.[tier] || [])
+  const used = [...context.previousPrompts, ...recentAsks, ...recentSuggestions]
+  const raw = await callGemini('exchangeGenerator', {
+    ...context, now: new Date().toISOString(),
+    spaces: spaces.map(({ name, emoji, description }) => ({ name, emoji, description })),
+    openQuestions, recentAsks, recentSuggestions,
+  })
   const normalized = normalizeSuggestions(raw)
-
-  // Safety net: drop anything touching settled plans or repeating past asks.
-  const blocked = [...settledFactTexts(memoryFacts), ...recentAsks, ...recentSuggestions]
   for (const tier of TIERS) {
-    normalized[tier] = filterSuggestions(normalized[tier], blocked)
+    normalized[tier] = normalized[tier].flatMap((suggestion) => {
+      const text = freshDiscoveryText(suggestion, state, used)
+      if (!text) return []
+      used.push(text)
+      return [text]
+    })
   }
   return normalized
 }

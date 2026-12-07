@@ -175,19 +175,6 @@ function getMockResponse(agentKey, payload) {
     }
   }
 
-  if (agentKey === 'playGenerator') {
-    return {
-      question: 'What made you laugh today, even a little?',
-      deck: [
-        { type: 'question', emoji: '🎲', text: 'What is your current unpopular opinion?' },
-        { type: 'thisOrThat', emoji: '⚖️', text: 'Slow morning together or spontaneous night out?' },
-        { type: 'dare', emoji: '📸', text: 'Dare: send a photo of your exact view right now' },
-        { type: 'song', emoji: '🎧', text: 'Send a song that sounds like your mood today' },
-        { type: 'photo', emoji: '🌇', text: 'Photo prompt: something small that made you smile' },
-        { type: 'dare', emoji: '💌', text: 'Dare: compliment them in exactly five words' },
-      ],
-    }
-  }
 
   return {}
 }

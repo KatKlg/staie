@@ -10,10 +10,6 @@ import android.service.notification.StatusBarNotification;
 import android.util.Log;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.RemoteInput;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.TimeZone;
 import org.json.JSONObject;
 
@@ -21,7 +17,6 @@ public class QuickReplyReceiver extends BroadcastReceiver {
 
     public static final String ACTION_QUICK_REPLY = "app.staie.QUICK_REPLY";
     public static final String KEY_REPLY_TEXT = "quick_reply";
-    private static final String REPLY_URL = "https://europe-west1-getstaie.cloudfunctions.net/replyToNotification";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -57,23 +52,7 @@ public class QuickReplyReceiver extends BroadcastReceiver {
             .put("text", text)
             .put("timeZone", zone.getID())
             .put("offset", zone.getOffset(System.currentTimeMillis()) / 60000);
-        byte[] body = data.toString().getBytes(StandardCharsets.UTF_8);
-        HttpURLConnection connection = (HttpURLConnection) new URL(REPLY_URL).openConnection();
-        try {
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(3500);
-            connection.setReadTimeout(4500);
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setDoOutput(true);
-            connection.setFixedLengthStreamingMode(body.length);
-            try (OutputStream stream = connection.getOutputStream()) {
-                stream.write(body);
-            }
-            return connection.getResponseCode() == HttpURLConnection.HTTP_OK;
-        } finally {
-            connection.disconnect();
-        }
+        return NotificationDeliveryClient.post(data);
     }
 
     private void updateNotification(Context context, Intent intent, boolean sent) {

@@ -1,22 +1,11 @@
 import { callGemini } from './gemini'
-import { contextDuoAnswers, contextFacts, quietPartnerAudience } from './aiContext'
+import { discoveryContext, discoveryScope, freshDiscoveryText } from './discovery'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 // Pass the ball: one partner serves a question, the other answers, then the
 // asker says what surprised them. The ask → receive → get-curious loop is
 // the connection practice; no explanation required. Completed rounds archive
 // into the same calendar as duo questions.
-
-const FALLBACK_QUESTIONS = [
-  'What is a tiny thing that made you smile this week?',
-  'What is something you loved as a kid that you never do anymore?',
-  'What song have you had on repeat lately?',
-  'What is a place you would take me tomorrow if we could teleport?',
-  'What is the best thing you ate this week?',
-  'What is something new you would try with me this month?',
-  'What was your favorite moment of ours this month?',
-  'What is a weird little habit of yours I might not know about?',
-]
 
 function mySide() {
   const s = useBridgeStore.getState()
@@ -25,25 +14,21 @@ function mySide() {
   return { me, partner }
 }
 
-export async function startPassBall() {
-  const s = useBridgeStore.getState()
+export async function suggestPassBallQuestion(previousQuestion) {
+  const state = useBridgeStore.getState()
+  const { partner } = mySide()
+  if (!partner) return null
+  const context = discoveryContext(state, partner)
+  if (previousQuestion) context.previousPrompts.push(previousQuestion)
+  const result = await callGemini('passTheBall', context)
+  if (discoveryScope(useBridgeStore.getState()) !== discoveryScope(state)) return null
+  return freshDiscoveryText(result.question, state, context.previousPrompts)
+}
+
+export function startPassBall(text) {
   const { me, partner } = mySide()
-  if (!partner) return false
-
-  let question = null
-  try {
-    const result = await callGemini('passTheBall', {
-      participants: s.participants.map((p) => p.name),
-      duoAnswers: contextDuoAnswers(s.play, s.participants, 6),
-      memoryFacts: contextFacts(s.memoryFacts, 8),
-      audience: quietPartnerAudience(s.play, s.participants),
-    })
-    question = typeof result.question === 'string' ? result.question.trim() : null
-  } catch { /* fall back below */ }
-  if (!question) {
-    question = FALLBACK_QUESTIONS[Math.floor(Math.random() * FALLBACK_QUESTIONS.length)]
-  }
-
+  const question = text.trim()
+  if (!question || !partner || useBridgeStore.getState().play?.passBall) return false
   updatePlay({
     passBall: {
       id: crypto.randomUUID(),
@@ -83,6 +68,8 @@ export function reflectPassBall(text) {
   const entry = {
     id: pb.id,
     kind: 'passBall',
+    fromUid: pb.fromUid,
+    toUid: pb.toUid,
     text: pb.question,
     answers: {
       [pb.toUid]: { text: pb.answer, createdAt: pb.answeredAt || now },

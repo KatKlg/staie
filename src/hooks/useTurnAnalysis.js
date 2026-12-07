@@ -3,6 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { analyzeTurn, analyzeWithClarification, continueReply } from '../lib/agentOrchestrator'
 import { calculateHealth } from '../lib/healthCalculator'
 import { contextConversation, contextTurn, contextFacts, spaceContextOf, contextDuoAnswers } from '../lib/aiContext'
+import { isSharedJoke } from '../lib/suggestionFilter'
 
 export function useTurnAnalysis() {
   const updateTurnAnalysis = useBridgeStore((s) => s.updateTurnAnalysis)
@@ -25,21 +26,22 @@ export function useTurnAnalysis() {
       threadName: thread?.name || null,
       threadTurns: messages.slice(-12),
       ...(replyContext ? { replyContext } : {}),
-      memoryFacts: contextFacts(state.memoryFacts),
+      memoryFacts: contextFacts(state.memoryFacts.filter((fact) => !isSharedJoke(fact))),
+      sharedJokes: state.memoryFacts.filter((fact) => isSharedJoke(fact) && typeof fact.text === 'string').map((fact) => fact.text),
       duoAnswers: contextDuoAnswers(state.play, state.participants),
       recentlyShown: (state.shownStarters || [])
-        .filter((e) => e.threadId === threadId)
-        .slice(-24)
+        .slice(-36)
         .map((e) => e.text),
       people: state.participants
         .map((p) => ({
           name: p.name,
+          wantsToTalkAbout: state.promptInterests?.[p.id] || null,
           profile: Object.entries(state.profiles[p.id] || {}).map(([fwId, d]) => ({
             lens: state.frameworks.find((f) => f.id === fwId)?.name || fwId,
             note: d.note,
           })),
         }))
-        .filter((p) => p.profile.length > 0),
+        .filter((p) => p.profile.length > 0 || p.wantsToTalkAbout),
     }
   }, [])
 

@@ -1,3 +1,5 @@
+import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
+
 // Derives the activity feed + unread counts from store data — no separate
 // event log to sync, everything recomputes from turns/exchanges/capsules.
 
@@ -31,11 +33,7 @@ export function isActivityUnread(item, notifState = {}) {
   return Date.parse(item.at) > readAt
 }
 
-export function dailyActivityId(question, userId) {
-  return `daily-${question.date || question.text}-${userId}`
-}
-
-export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, notifState, missedCalls, contactIdentities = {}, question }) {
+export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, notifState, missedCalls, contactIdentities = {}, play }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
   // Older turns carry no spaceId — the room lives on the thread.
@@ -92,28 +90,13 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
     })
   }
 
-  for (const ex of exchanges) {
-    if (ex.toId === currentUserId && ex.status === 'pending') {
-      items.push({
-        id: `ask-${ex.id}`,
-        kind: 'exchange',
-        at: ex.createdAt,
-        title: `${nameOf(participants, ex.fromId)} asked you something`,
-        body: null,
-        link: { type: 'home', section: 'exchange', id: ex.id },
-      })
-    }
-    if (ex.fromId === currentUserId && ex.status === 'completed'
-        && new Date(ex.updatedAt).getTime() >= cutoff) {
-      items.push({
-        id: `done-${ex.id}`,
-        kind: 'exchange',
-        at: ex.updatedAt,
-        title: `${nameOf(participants, ex.toId)} did it`,
-        body: null,
-        link: { type: 'home', section: 'exchange', id: ex.id },
-      })
-    }
+  for (const exchange of exchanges) {
+    const event = exchangeEvent(exchange, participants)
+    if (!event || event.to !== currentUserId) continue
+    items.push({
+      id: event.id, kind: 'exchange', at: event.at, title: event.title, body: event.body,
+      link: { type: 'home', section: 'exchange', id: event.targetId },
+    })
   }
 
   for (const c of capsules) {
@@ -129,21 +112,12 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
     })
   }
 
-  // Daily question: partner answered, I haven't — completing the pair
-  // reveals both answers. Actionable until I answer, then it disappears.
-  if (question?.answers && !question.answers[currentUserId]) {
-    for (const [uid, answer] of Object.entries(question.answers)) {
-      if (uid === currentUserId) continue
-      items.push({
-        id: dailyActivityId(question, uid),
-        kind: 'nudge',
-        at: answer.createdAt || null,
-        title: `${nameOf(participants, uid)} answered today's question 🔒`,
-        body: 'Answer to reveal',
-        link: { type: 'home', section: 'question' },
-      })
-      break
-    }
+  for (const event of playEvents(play, participants)) {
+    if (event.to !== currentUserId) continue
+    items.push({
+      id: event.id, kind: 'nudge', at: event.at, title: event.title, body: event.body,
+      link: { type: 'home', section: event.section, id: event.targetId },
+    })
   }
 
   // Missed calls come from the calls collection (via useCallStore), not the

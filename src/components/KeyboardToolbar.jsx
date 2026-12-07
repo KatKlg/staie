@@ -71,6 +71,7 @@ export default function KeyboardToolbar({ text, onChange, replyTarget = null }) 
   // [] = analyzed and the exchange reads as closed (stay quiet),
   // non-empty = per-turn strategies.
   const strategies = useMemo(() => {
+    if (targetTurn?.analysis?.version !== ANALYSIS_VERSION) return null
     const s = targetTurn?.analysis?.replyStrategies
     if (!Array.isArray(s)) return null
     return s

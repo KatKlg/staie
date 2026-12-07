@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { navigateActivity } from '../lib/deepLinks'
+import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
+import { createPortal } from 'react-dom'
 
 // Floating banner for activity that lands while you're looking somewhere
 // else — Messenger-style. System pushes cover the background case; this is
@@ -43,10 +45,25 @@ export default function InAppBanner() {
     }
 
     const unsub = useBridgeStore.subscribe((state, prev) => {
-      if (state.turns === prev.turns && state.play === prev.play) return
+      if (state.turns === prev.turns && state.play === prev.play && state.exchanges === prev.exchanges) return
       const me = state.currentUserId
       const nameOf = (id) => state.participants.find((p) => p.id === id)?.name || 'Your person'
       const freshAfter = Math.max(mountedAt.current - FRESH_MS, Date.now() - FRESH_MS)
+      const eventRows = (snapshot) => [
+        ...playEvents(snapshot.play, snapshot.participants),
+        ...snapshot.exchanges.map((exchange) => exchangeEvent(exchange, snapshot.participants)).filter(Boolean),
+      ]
+      const previousEvents = new Set(eventRows(prev).map((item) => item.id))
+      const latestEvent = eventRows(state)
+        .filter((item) => item.to === me && !previousEvents.has(item.id) && Date.parse(item.at) >= freshAfter)
+        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
+      if (latestEvent) {
+        show({
+          ...latestEvent,
+          link: { type: 'home', section: latestEvent.section, id: latestEvent.targetId },
+        })
+        return
+      }
 
       // Newest fresh partner turn — skip it if you're already in its room.
       const roomOf = (t) => t.spaceId || state.threads.find((th) => th.id === t.threadId)?.spaceId
@@ -110,7 +127,7 @@ export default function InAppBanner() {
     navigateActivity(banner.link)
   }
 
-  return (
+  return createPortal(
     <button
       onClick={jump}
       className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl float-up px-4 py-3 flex items-start gap-3 text-left press-scale"
@@ -126,6 +143,7 @@ export default function InAppBanner() {
       >
         ×
       </span>
-    </button>
+    </button>,
+    document.body,
   )
 }

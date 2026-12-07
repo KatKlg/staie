@@ -303,57 +303,44 @@ exports.replyToNotification = onRequest({ region: 'europe-west1' }, async (reque
   }
 })
 
-exports.notifyExchange = onDocumentUpdated({ document: 'rooms/{roomId}/meta/exchange', region: 'europe-west1' }, async (event) => {
-  const before = event.data?.before.data()?.exchanges || []
-  const after = event.data?.after.data()?.exchanges || []
-  if (after.length === 0) return
-
-  const participants = await participantsOf(event.params.roomId)
-  const beforeById = new Map(before.map((e) => [e.id, e]))
+async function notifyExchangeActivity(roomId, previous, current) {
+  const before = previous?.exchanges || []
+  const after = current?.exchanges || []
+  if (!after.length) return
+  const { exchangeEvent } = await import('./activityEvents.mjs')
+  const participants = await participantsOf(roomId)
+  const beforeById = new Map(before.map((exchange) => [exchange.id, exchange.status]))
   const jobs = []
-
-  for (const ex of after) {
-    const prev = beforeById.get(ex.id)
-    if (!prev && ex.status === 'pending') {
-      jobs.push(
-        notify(
-          [ex.toId],
-          {
-            title: `${nameOf(participants, ex.fromId)} asked you something`,
-            body: ex.options
-              ? 'Three questions. Pick how deep you want to go 💎'
-              : (ex.content || '').slice(0, 120),
-          },
-          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId, senderUid: ex.fromId }
-        )
-      )
-    } else if (prev && prev.status !== 'completed' && ex.status === 'completed') {
-      jobs.push(
-        notify(
-          [ex.fromId],
-          { title: `${nameOf(participants, ex.toId)} did it ✨`, body: (ex.content || '').slice(0, 120) },
-          { kind: 'exchange', exchangeId: ex.id, roomId: event.params.roomId, senderUid: ex.toId }
-        )
-      )
-    }
+  for (const exchange of after) {
+    if (beforeById.get(exchange.id) === exchange.status) continue
+    const item = exchangeEvent(exchange, participants)
+    if (!item) continue
+    jobs.push(notify([item.to], { title: item.title, body: item.body }, {
+      kind: 'exchange', roomId, exchangeId: exchange.id, senderUid: item.from,
+    }))
   }
-
   await Promise.all(jobs)
-})
+}
+const notifyExchangeDocument = { document: 'rooms/{roomId}/meta/exchange', region: 'europe-west1' }
+exports.notifyExchange = onDocumentUpdated(notifyExchangeDocument, (event) =>
+  notifyExchangeActivity(event.params.roomId, event.data?.before.data(), event.data?.after.data()))
+exports.notifyExchangeCreated = onDocumentCreated(notifyExchangeDocument, (event) =>
+  notifyExchangeActivity(event.params.roomId, undefined, event.data?.data()))
 
 // ---- Time capsule sealed for you ----
 
-exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsules', region: 'europe-west1' }, async (event) => {
-  const before = event.data?.before.data()?.capsules || []
-  const after = event.data?.after.data()?.capsules || []
+async function notifyCapsuleActivity(roomId, previous, current) {
+  const before = previous?.capsules || []
+  const after = current?.capsules || []
   if (after.length === 0) return
 
-  const participants = await participantsOf(event.params.roomId)
+  const participants = await participantsOf(roomId)
   const beforeIds = new Set(before.map((c) => c.id))
   const jobs = []
 
   for (const cap of after) {
-    if (beforeIds.has(cap.id)) continue
+    if (beforeIds.has(cap.id) || !participants.some((person) => person.id === cap.toId)
+      || !participants.some((person) => person.id === cap.fromId)) continue
     jobs.push(
       notify(
         [cap.toId],
@@ -361,13 +348,18 @@ exports.notifyCapsule = onDocumentUpdated({ document: 'rooms/{roomId}/meta/capsu
           title: `${nameOf(participants, cap.fromId)} sealed a time capsule for you 🔒`,
           body: cap.unlockType === 'ask' ? 'It opens when you complete the ask.' : 'It opens when the time comes.',
         },
-        { kind: 'capsule', capsuleId: cap.id, roomId: event.params.roomId, senderUid: cap.fromId }
+        { kind: 'capsule', capsuleId: cap.id, roomId, senderUid: cap.fromId }
       )
     )
   }
 
   await Promise.all(jobs)
-})
+}
+const notifyCapsuleDocument = { document: 'rooms/{roomId}/meta/capsules', region: 'europe-west1' }
+exports.notifyCapsule = onDocumentUpdated(notifyCapsuleDocument, (event) =>
+  notifyCapsuleActivity(event.params.roomId, event.data?.before.data(), event.data?.after.data()))
+exports.notifyCapsuleCreated = onDocumentCreated(notifyCapsuleDocument, (event) =>
+  notifyCapsuleActivity(event.params.roomId, undefined, event.data?.data()))
 
 // ---- Nudge (wave / hug / thinking of you / miss you) ----
 // Nudges live in rooms/{roomId}/meta/play alongside the daily deck; a new id
@@ -381,17 +373,18 @@ const NUDGE_LINES = {
   miss: '🌙 misses you',
 }
 
-exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', region: 'europe-west1' }, async (event) => {
-  const before = event.data?.before.data()?.nudges || []
-  const after = event.data?.after.data()?.nudges || []
+async function notifyNudgeActivity(roomId, previous, current) {
+  const before = previous?.nudges || []
+  const after = current?.nudges || []
 
-  const participants = await participantsOf(event.params.roomId)
+  const participants = await participantsOf(roomId)
   const jobs = []
 
   if (after.length > 0) {
     const beforeIds = new Set(before.map((n) => n.id))
     for (const nudge of after) {
-      if (beforeIds.has(nudge.id) || !nudge.to) continue
+      if (beforeIds.has(nudge.id) || !participants.some((person) => person.id === nudge.to)
+          || !participants.some((person) => person.id === nudge.from)) continue
       jobs.push(
         notify(
           [nudge.to],
@@ -399,113 +392,30 @@ exports.notifyNudge = onDocumentUpdated({ document: 'rooms/{roomId}/meta/play', 
             title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
             body: 'Tap to send one back',
           },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: nudge.from, activitySection: 'nudges', activityId: nudge.id }
+          { kind: 'nudge', roomId, senderUid: nudge.from, activitySection: 'nudges', activityId: nudge.id, activityEventId: nudge.id }
         )
       )
     }
   }
 
-  // Daily question: one side answered → the other gets nudged to complete
-  // the pair (answers stay hidden until both are in).
-  const beforeQ = event.data?.before.data()?.question
-  const afterQ = event.data?.after.data()?.question
-  if (afterQ?.text && afterQ.text === beforeQ?.text) {
-    const beforeAnswerers = new Set(Object.keys(beforeQ?.answers || {}))
-    const afterAnswers = afterQ.answers || {}
-    for (const uid of Object.keys(afterAnswers)) {
-      if (beforeAnswerers.has(uid)) continue
-      for (const p of participants) {
-        if (p.id === uid || afterAnswers[p.id]) continue
-        jobs.push(
-          notify(
-            [p.id],
-            {
-              title: `${nameOf(participants, uid)} answered today's question 🔒`,
-              body: 'Answer to reveal what they said',
-            },
-            { kind: 'nudge', roomId: event.params.roomId, senderUid: uid, activitySection: 'question' }
-          )
-        )
-      }
-    }
-  }
-
-  // Pass the ball: a served question notifies the receiver; an answer
-  // notifies the asker to come get curious about it.
-  const beforePB = event.data?.before.data()?.passBall
-  const afterPB = event.data?.after.data()?.passBall
-  if (afterPB) {
-    if (afterPB.state === 'asked' && beforePB?.id !== afterPB.id && afterPB.toUid) {
-      jobs.push(
-        notify(
-          [afterPB.toUid],
-          {
-            title: `🏀 ${nameOf(participants, afterPB.fromUid)} passed you the ball`,
-            body: (afterPB.question || '').slice(0, 120),
-          },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.fromUid, activitySection: 'passball' }
-        )
-      )
-    } else if (afterPB.state === 'answered' && beforePB?.state === 'asked' && afterPB.fromUid) {
-      jobs.push(
-        notify(
-          [afterPB.fromUid],
-          {
-            title: `🏀 ${nameOf(participants, afterPB.toUid)} answered your question`,
-            body: 'Come get curious about the answer',
-          },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterPB.toUid, activitySection: 'passball' }
-        )
-      )
-    }
-  }
-
-  // Two truths & a lie + Teach me your world rounds.
-  const beforeTT = event.data?.before.data()?.twoTruths
-  const afterTT = event.data?.after.data()?.twoTruths
-  if (afterTT) {
-    if (afterTT.state === 'guessing' && beforeTT?.id !== afterTT.id && afterTT.toUid) {
-      jobs.push(
-        notify(
-          [afterTT.toUid],
-          { title: `🤥 ${nameOf(participants, afterTT.fromUid)} sent you two truths & a lie`, body: 'Tap to guess' },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.fromUid, activitySection: 'twoTruths' }
-        )
-      )
-    } else if (afterTT.state === 'revealed' && beforeTT?.state === 'guessing' && afterTT.fromUid) {
-      jobs.push(
-        notify(
-          [afterTT.fromUid],
-          {
-            title: `🤥 ${nameOf(participants, afterTT.toUid)} guessed`,
-            body: afterTT.guess === afterTT.lieIndex ? 'They spotted the lie' : 'You got away with it 😏',
-          },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTT.toUid, activitySection: 'twoTruths' }
-        )
-      )
-    }
-  }
-
-  const beforeTM = event.data?.before.data()?.teachMe
-  const afterTM = event.data?.after.data()?.teachMe
-  if (afterTM && beforeTM?.id !== afterTM.id) {
-    const learner = participants.find((p) => p.id !== afterTM.expertUid)
-    if (learner) {
-      jobs.push(
-        notify(
-          [learner.id],
-          {
-            title: `🌍 ${nameOf(participants, afterTM.expertUid)} wants to teach you their world`,
-            body: `Today's topic: ${(afterTM.topic || '').slice(0, 80)}`,
-          },
-          { kind: 'nudge', roomId: event.params.roomId, senderUid: afterTM.expertUid, activitySection: 'teachMe' }
-        )
-      )
-    }
+  const { playEvents } = await import('./activityEvents.mjs')
+  const beforeEvents = playEvents(previous, participants)
+  const beforeIds = new Set(beforeEvents.map((item) => item.id))
+  for (const item of playEvents(current, participants)) {
+    if (beforeIds.has(item.id)) continue
+    jobs.push(notify([item.to], { title: item.title, body: item.body }, {
+      kind: 'nudge', roomId, senderUid: item.from, activityEventId: item.id,
+      activitySection: item.section, ...(item.targetId ? { activityId: item.targetId } : {}),
+    }))
   }
 
   await Promise.all(jobs)
-})
+}
+const notifyNudgeDocument = { document: 'rooms/{roomId}/meta/play', region: 'europe-west1' }
+exports.notifyNudge = onDocumentUpdated(notifyNudgeDocument, (event) =>
+  notifyNudgeActivity(event.params.roomId, event.data?.before.data(), event.data?.after.data()))
+exports.notifyNudgeCreated = onDocumentCreated(notifyNudgeDocument, (event) =>
+  notifyNudgeActivity(event.params.roomId, undefined, event.data?.data()))
 
 // ---- Linked contact avatar ----
 

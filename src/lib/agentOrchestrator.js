@@ -1,12 +1,12 @@
 import { callGemini } from './gemini'
-import { filterSuggestions, settledFactTexts } from './suggestionFilter'
+import { filterSuggestions, filterSharedJokes, settledFactTexts } from './suggestionFilter'
 import { humanizeText } from './humanizeText'
 import { contextConversation } from './aiContext'
 
 // Bump when the prompt or context shape changes in ways that make older
 // cached analyses stale. The reply bar re-analyzes turns whose stored
 // analysis predates this version.
-export const ANALYSIS_VERSION = 13
+export const ANALYSIS_VERSION = 14
 
 const CONFIDENCE_THRESHOLD = 70
 const MAX_MEMORY_FACTS = 30
@@ -18,9 +18,10 @@ const MAX_MEMORY_FACTS = 30
  * Low confidence + a clarification question maps to the clarification flow.
  */
 export async function analyzeTurn(turn, context, previousClarifications = []) {
+  const { sharedJokes, ...modelContext } = context
   const result = await callGemini('turnAnalyst', {
     turn,
-    context,
+    context: modelContext,
     spaceId: context.spaceId,
     previousClarifications,
     now: new Date().toISOString(),
@@ -33,13 +34,14 @@ export async function analyzeTurn(turn, context, previousClarifications = []) {
   }
 
   // Safety net: never surface suggestions about settled/past topics.
-  const blocked = settledFactTexts(context.memoryFacts)
-  analysis.suggestions = filterSuggestions(analysis.suggestions, blocked)
-  analysis.curiosityQuestions = filterSuggestions(analysis.curiosityQuestions, blocked)
+  const blocked = [...settledFactTexts(context.memoryFacts), ...(context.recentlyShown || [])]
+  const fresh = (suggestions) => filterSharedJokes(filterSuggestions(suggestions, blocked), sharedJokes)
+  analysis.suggestions = fresh(analysis.suggestions)
+  analysis.curiosityQuestions = fresh(analysis.curiosityQuestions)
   analysis.replyStrategies = analysis.replyStrategies
-    .map((s) => ({ ...s, starters: filterSuggestions(s.starters, blocked) }))
+    .map((s) => ({ ...s, starters: fresh(s.starters) }))
     .filter((s) => s.starters.length > 0)
-  analysis.replyStrategies = await filterStartersBlindly(analysis.replyStrategies, context)
+  analysis.replyStrategies = await filterStartersBlindly(analysis.replyStrategies, modelContext)
 
   if (confidenceScore < CONFIDENCE_THRESHOLD && result.clarificationQuestion) {
     return {
@@ -282,8 +284,9 @@ function normalizeReplyStrategies(value, replyFor) {
  * the writer picked, returns a few short pieces that could come next.
  */
 export async function continueReply({ context, strategyLabel, draft }) {
+  const { sharedJokes, ...modelContext } = context
   const raw = await callGemini('replyContinuation', {
-    context,
+    context: modelContext,
     strategy: strategyLabel,
     draftSoFar: draft,
     now: new Date().toISOString(),
@@ -300,7 +303,7 @@ export async function continueReply({ context, strategyLabel, draft }) {
     .filter((c) => stanceIsOwn(c.stance))
     .map((c) => c.text)
     .slice(0, 4)
-  return filterSuggestions(pieces, blocked).slice(0, 3)
+  return filterSharedJokes(filterSuggestions(pieces, blocked), sharedJokes).slice(0, 3)
 }
 
 export { MAX_MEMORY_FACTS }

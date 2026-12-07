@@ -348,6 +348,7 @@ function NotificationSettings() {
 export default function SettingsPanel({ onClose }) {
   const { status, user, profile, signOut } = useAuthStore()
   const { notifPrefs, setPref } = useBridgeStore()
+  const promptInterests = useBridgeStore((s) => s.promptInterests?.[s.currentUserId])
   const [bundleId, setBundleId] = useState(null)
   const [updateStatus, setUpdateStatus] = useState(null)
 
@@ -384,6 +385,18 @@ export default function SettingsPanel({ onClose }) {
         </div>
 
         <div className="flex-1 overflow-y-auto app-scrollbar px-5 py-2" style={{ scrollbarGutter: 'stable' }}>
+          <Section title="Questions for you">
+            <EditableField
+              label="Ask me about"
+              value={promptInterests}
+              placeholder="Topics you’d enjoy talking about"
+              onSave={async (text) => {
+                const { savePromptInterests } = await import('../lib/firestoreSync')
+                await savePromptInterests(text)
+              }}
+            />
+            <p className="text-[11px] app-text-meta">Shared with your partner in this space and used to tailor prompts for you.</p>
+          </Section>
           {status === 'signed-in' && (
             <>
               <AvatarEditor profile={profile} />

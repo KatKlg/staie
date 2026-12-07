@@ -17,7 +17,7 @@ import QuestsSection from './QuestsSection'
 import WeeklyDigestCard from './WeeklyDigestCard'
 import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
 import HomeActions from './HomeActions'
-import { dailyActivityId } from '../lib/notifFeed'
+import { playEvents } from '../../functions/activityEvents.mjs'
 import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
 
 const PLAY_SECTIONS = new Set(['question', 'capsule', 'passball', 'twoTruths', 'teachMe'])
@@ -186,7 +186,17 @@ export default function HomeSpace({ activeContact }) {
   const [activePlay, setActivePlay] = useState(
     questionInPlay ? 'question' : capsuleReady ? 'capsule' : 'question'
   )
-  const partnerAnswer = Object.entries(play?.question?.answers || {}).find(([uid]) => uid !== currentUserId)
+  const playableEvents = playEvents(play, participants).filter((event) => event.to === currentUserId)
+  const playSection = (section, targetId) => {
+    const event = playableEvents.find((item) => item.section === section && item.targetId === targetId)
+    return { 'data-activity-section': section, 'data-activity-section-visible': '', ...(event ? activityAttributes(event.id, event.at) : {}) }
+  }
+  const passRoundId = homeActivity?.section === 'passball' && homeActivity.id
+    ? homeActivity.id
+    : play?.passBall?.id || play?.archive?.findLast((entry) => entry.kind === 'passBall')?.id
+  const questionId = (homeActivity?.section === 'question' && homeActivity.id)
+    || play?.question?.id || play?.question?.date || play?.question?.text
+  const truthRoundId = (homeActivity?.section === 'twoTruths' && homeActivity.id) || play?.twoTruths?.id
 
   useEffect(() => {
     if (PLAY_SECTIONS.has(homeActivity?.section)) setActivePlay(homeActivity.section)
@@ -296,7 +306,7 @@ export default function HomeSpace({ activeContact }) {
             Play together
           </div>
           <div className="grid grid-cols-4 gap-2">
-            <PlayTile emoji="🤪" label="Silly" active={activePlay === 'silly'} onClick={() => togglePlay('silly')} />
+            <PlayTile emoji="✨" label="Playful" active={activePlay === 'silly'} onClick={() => togglePlay('silly')} />
             <PlayTile emoji="🤥" label="Two truths" active={activePlay === 'twoTruths'} onClick={() => togglePlay('twoTruths')} />
             <PlayTile emoji="🌍" label="Teach me" active={activePlay === 'teachMe'} onClick={() => togglePlay('teachMe')} />
             <PlayTile emoji="🏀" label="Pass ball" active={activePlay === 'passball'} onClick={() => togglePlay('passball')} />
@@ -313,18 +323,17 @@ export default function HomeSpace({ activeContact }) {
             Now
           </div>
           {activePlay === 'question' && (
-            <div data-activity-section="question" data-activity-section-visible
-              {...(partnerAnswer ? activityAttributes(dailyActivityId(play.question, partnerAnswer[0]), partnerAnswer[1].createdAt) : {})}>
-              <DailyQuestion />
+            <div {...playSection('question', questionId)}>
+              <DailyQuestion questionId={questionId} />
             </div>
           )}
           {activePlay === 'prompt' && <PromptDeck />}
           {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
           {activePlay === 'answers' && <AnswersCalendar />}
-          {activePlay === 'passball' && <div data-activity-section="passball" data-activity-section-visible><PassBall /></div>}
+          {activePlay === 'passball' && <div {...playSection('passball', passRoundId)}><PassBall roundId={passRoundId} /></div>}
           {activePlay === 'silly' && <SillyDeck />}
-          {activePlay === 'twoTruths' && <div data-activity-section="twoTruths" data-activity-section-visible><TwoTruths /></div>}
-          {activePlay === 'teachMe' && <div data-activity-section="teachMe" data-activity-section-visible><TeachMe /></div>}
+          {activePlay === 'twoTruths' && <div {...playSection('twoTruths', truthRoundId)}><TwoTruths roundId={truthRoundId} /></div>}
+          {activePlay === 'teachMe' && <div {...playSection('teachMe', play?.teachMe?.id)}><TeachMe /></div>}
         </div>
 
         {/* This week: digest, quests, and exchange in one tabbed card */}

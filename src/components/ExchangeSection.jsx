@@ -3,6 +3,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { KIND_META } from './TimeCapsule'
 import NotifBadge from './NotifBadge'
 import { activityAttributes } from '../hooks/useVisibleActivity'
+import { exchangeEvent } from '../../functions/activityEvents.mjs'
 import {
   TIERS,
   TIER_COST,
@@ -58,9 +59,9 @@ export default function ExchangeSection({ activityTarget }) {
 
   const incoming = useMemo(
     () => exchanges
-      .filter((e) => e.toId === currentUserId && ['pending', 'accepted'].includes(e.status))
+      .filter((e) => e.toId === currentUserId && (['pending', 'accepted'].includes(e.status) || e.id === activityTarget?.id))
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
-    [exchanges, currentUserId]
+    [exchanges, currentUserId, activityTarget?.id]
   )
 
   const outgoing = useMemo(
@@ -129,8 +130,8 @@ export default function ExchangeSection({ activityTarget }) {
         <AskTab
           balance={balance}
           partner={partner}
-          suggestions={exchangeSuggestions}
-          setSuggestions={setExchangeSuggestions}
+          suggestions={exchangeSuggestions?.byRecipient?.[partner.id]}
+          setSuggestions={(suggestions) => setExchangeSuggestions(partner.id, suggestions)}
           onSend={createExchange}
         />
       )}
@@ -141,8 +142,13 @@ export default function ExchangeSection({ activityTarget }) {
 
 // ---------------- Inbox ----------------
 
+function exchangeActivityAttributes(exchange, participants, currentUserId) {
+  const event = exchangeEvent(exchange, participants)
+  return event?.to === currentUserId ? activityAttributes(event.id, event.at) : {}
+}
+
 function InboxTab({ items, partnerName }) {
-  const { acceptExchange, pickExchangeTier, declineExchange, counterExchange, completeExchange, tokenBalances, currentUserId, declineAllowance } = useBridgeStore()
+  const { acceptExchange, pickExchangeTier, declineExchange, counterExchange, completeExchange, tokenBalances, currentUserId, declineAllowance, participants } = useBridgeStore()
   const [counterFor, setCounterFor] = useState(null)
   const [counterTier, setCounterTier] = useState('light')
   const [counterText, setCounterText] = useState('')
@@ -176,7 +182,7 @@ function InboxTab({ items, partnerName }) {
   return (
     <div className="space-y-3">
       {items.map((ex) => (
-        <div key={ex.id} data-activity-target={ex.id} {...activityAttributes(`ask-${ex.id}`, ex.createdAt)} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
+        <div key={ex.id} data-activity-target={ex.id} {...exchangeActivityAttributes(ex, participants, currentUserId)} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
           <div className="flex items-start justify-between gap-2 mb-1.5">
             {ex.tier
               ? <TierBadge tier={ex.tier} />
@@ -207,6 +213,7 @@ function InboxTab({ items, partnerName }) {
           {!(ex.options && ex.status === 'pending') && ex.content && (
             <p className="text-[14px] app-text-primary leading-relaxed mb-3">{ex.content}</p>
           )}
+          {ex.status === 'cancelled' && <p className="app-text-meta text-[12px] mt-2">{partnerName} closed the counter-offer.</p>}
 
           {ex.status === 'pending' && counterFor !== ex.id && (
             <div className="flex flex-wrap gap-2">
@@ -289,7 +296,7 @@ function InboxTab({ items, partnerName }) {
 // ---------------- Ask ----------------
 
 function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
-  const { spaces, threads, turns, participants, memoryFacts, exchanges, exchangeSuggestions, createCapsule, play } = useBridgeStore()
+  const createCapsule = useBridgeStore((state) => state.createCapsule)
   const [texts, setTexts] = useState({ light: '', medium: '', deep: '' })
   const [attachCapsule, setAttachCapsule] = useState(false)
   const [capsuleKind, setCapsuleKind] = useState('message')
@@ -306,7 +313,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
   useEffect(() => {
     if (!suggestionsFresh(suggestions) && !loading) {
       setLoading(true)
-      fetchExchangeSuggestions({ participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions, play })
+      fetchExchangeSuggestions(useBridgeStore.getState(), partner.id, suggestions)
         .then((result) => setSuggestions(result))
         .catch(() => setError("Couldn't load suggestions. You can still write your own."))
         .finally(() => setLoading(false))
@@ -340,9 +347,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
     if (redrawingTier) return
     setRedrawingTier(tier)
     try {
-      const result = await fetchExchangeSuggestions({
-        participants, spaces, turns, threads, memoryFacts, exchanges, exchangeSuggestions: suggestions, play,
-      })
+      const result = await fetchExchangeSuggestions(useBridgeStore.getState(), partner.id, suggestions)
       if (result?.[tier]?.length) {
         setSuggestions({ ...suggestions, [tier]: result[tier], fetchedAt: Date.now() })
       }
@@ -475,6 +480,7 @@ function AskTab({ balance, partner, suggestions, setSuggestions, onSend }) {
 // ---------------- Sent ----------------
 
 function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
+  const { participants, currentUserId } = useBridgeStore()
   if (items.length === 0) {
     return (
       <p className="text-[13px] app-text-secondary text-center py-6">
@@ -486,7 +492,7 @@ function SentTab({ items, partnerName, onAcceptCounter, onDeclineCounter }) {
   return (
     <div className="space-y-3">
       {items.map((ex) => (
-        <div key={ex.id} data-activity-target={ex.id} {...(ex.status === 'completed' ? activityAttributes(`done-${ex.id}`, ex.updatedAt) : {})} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
+        <div key={ex.id} data-activity-target={ex.id} {...exchangeActivityAttributes(ex, participants, currentUserId)} className="rounded-[var(--radius)] app-surface-secondary p-3.5">
           <div className="flex items-start justify-between gap-2 mb-1.5">
             {ex.tier
               ? <TierBadge tier={ex.tier} />

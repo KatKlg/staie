@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
+import { ensureDailyPlay } from '../lib/playGenerator'
 
 const TYPE_META = {
   question: { label: 'Question', space: 'thoughts' },
@@ -21,11 +22,20 @@ export default function PromptDeck() {
   const addTurn = useBridgeStore((s) => s.addTurn)
   const useDeckCard = useBridgeStore((s) => s.useDeckCard)
   const [index, setIndex] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   if (!deck || deck.length === 0) {
     return (
-      <div className="text-center text-[13px] app-text-meta py-2">
-        That's all for today. Fresh prompts tomorrow ✨
+      <div className="text-center text-[13px] app-text-meta py-2 space-y-3">
+        <button type="button" disabled={loading} onClick={async () => {
+          setLoading(true)
+          setFailed(!(await ensureDailyPlay()))
+          setLoading(false)
+        }} className="rounded-full px-4 py-2 app-surface-secondary app-text-primary press-scale disabled:opacity-50">
+          {loading ? 'Finding prompts…' : 'Find prompts'}
+        </button>
+        {failed && <p role="status">Couldn’t find any fresh prompts. Try again shortly.</p>}
       </div>
     )
   }
@@ -47,6 +57,7 @@ export default function PromptDeck() {
       threadId: latestThread?.id ?? null,
       spaceId: targetSpace,
       kind: 'text',
+      promptSource: 'deck',
       text: `${card.emoji} ${card.text}`,
       dateLabel: 'Today',
       editType: 'original',

@@ -35,9 +35,11 @@ export function guessTwoTruths(index) {
   if (!tt || tt.state !== 'guessing' || tt.toUid !== s.currentUserId) return
   const correct = index === tt.lieIndex
   const now = new Date().toISOString()
+  const round = { ...tt, guess: index, guessedAt: now, state: 'revealed' }
   const entry = {
     id: tt.id,
     kind: 'twoTruths',
+    round,
     text: `Two truths & a lie: ${tt.statements.map((x, i) => `${i + 1}) ${x}`).join('  ')}`,
     answers: {
       [tt.fromUid]: { text: `The lie was #${tt.lieIndex + 1}`, createdAt: tt.createdAt },
@@ -46,7 +48,7 @@ export function guessTwoTruths(index) {
     closedAt: now,
   }
   updatePlay({
-    twoTruths: { ...tt, guess: index, state: 'revealed' },
+    twoTruths: round,
     archive: [...(s.play?.archive || []), entry].slice(-90),
   })
 }

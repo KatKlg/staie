@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useCallStore } from '../stores/useCallStore'
@@ -23,6 +24,8 @@ export default function NotificationBell() {
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
   const listRef = useRef(null)
+  const bellRef = useRef(null)
+  const panelRef = useRef(null)
   const requestedItem = homeActivity?.section === 'feed' ? homeActivity.id : null
   useVisibleActivity(listRef, open)
   const missedCalls = useCallStore((s) => s.missedCalls)
@@ -32,7 +35,7 @@ export default function NotificationBell() {
     () => buildFeed({
       turns, threads, exchanges, capsules, participants, currentUserId, spaces,
       nudges: play?.nudges, notifState, missedCalls, contactIdentities,
-      question: play?.question,
+      play,
     }),
     [turns, threads, exchanges, capsules, participants, currentUserId, spaces, play, notifState, missedCalls, contactIdentities]
   )
@@ -42,6 +45,12 @@ export default function NotificationBell() {
   useEffect(() => {
     if (requestedItem) setOpen(true)
   }, [homeActivity, requestedItem])
+
+  useEffect(() => {
+    if (!open) return
+    panelRef.current?.focus({ preventScroll: true })
+    return () => bellRef.current?.focus({ preventScroll: true })
+  }, [open])
 
   useEffect(() => {
     if (!open || !requestedEventExists) return
@@ -58,9 +67,12 @@ export default function NotificationBell() {
   return (
     <div className="relative">
       <button
+        ref={bellRef}
         onClick={() => setOpen((v) => !v)}
         className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary hover:app-surface-tertiary transition-all press-scale flex items-center justify-center"
         title="Activity"
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -73,12 +85,21 @@ export default function NotificationBell() {
         )}
       </button>
 
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] z-50 rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl float-up flex flex-col max-h-[70vh]">
-            <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">
+      {open && createPortal(
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setOpen(false)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setOpen(false)
+          }}
+        >
+          <div role="dialog" aria-modal="true" aria-label="Activity" ref={panelRef} tabIndex={-1}
+            className="flex w-full max-w-sm max-h-[min(100%,36rem)] min-h-0 flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl outline-none">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2.5">
               <span className="font-display text-[15px] app-text-primary">Activity</span>
+              <div className="flex items-center gap-3">
               {unread > 0 && (
                 <button
                   onClick={markFeedRead}
@@ -87,6 +108,9 @@ export default function NotificationBell() {
                   Mark all read
                 </button>
               )}
+                <button type="button" aria-label="Close activity" onClick={() => setOpen(false)}
+                  className="h-8 w-8 rounded-full app-text-secondary hover:app-surface-secondary press-scale">×</button>
+              </div>
             </div>
 
             <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto app-scrollbar px-2 pb-2">
@@ -123,7 +147,8 @@ export default function NotificationBell() {
 
 
           </div>
-        </>
+        </div>,
+        document.body,
       )}
     </div>
   )

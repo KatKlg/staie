@@ -306,9 +306,11 @@ export const useBridgeStore = create(
     return { tokenBalances: balances, lastAllowanceWeek: week }
   }),
 
-  setExchangeSuggestions: (suggestions) => set({
-    exchangeSuggestions: { ...suggestions, fetchedAt: Date.now() },
-  }),
+  setExchangeSuggestions: (recipientUid, suggestions) => set((s) => ({
+    exchangeSuggestions: {
+      byRecipient: { ...s.exchangeSuggestions?.byRecipient, [recipientUid]: { ...suggestions, fetchedAt: Date.now() } },
+    },
+  })),
 
   // Asking always costs ASK_COST (1). Two shapes: a bundle of three
   // questions (options) where the recipient picks the depth, or a single ask
@@ -363,6 +365,7 @@ export const useBridgeStore = create(
             content: e.options[tier],
             cost: TIER_COST[tier] ?? TIER_COST.light,
             status: 'accepted',
+            acceptedBy: s.currentUserId,
             updatedAt: new Date().toISOString(),
           }
         : e),
@@ -371,7 +374,7 @@ export const useBridgeStore = create(
 
   acceptExchange: (id) => set((s) => ({
     exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'
-      ? { ...e, status: 'accepted', updatedAt: new Date().toISOString() }
+      ? { ...e, status: 'accepted', acceptedBy: s.currentUserId, updatedAt: new Date().toISOString() }
       : e),
   })),
 
@@ -429,6 +432,7 @@ export const useBridgeStore = create(
             cost: e.counter.cost,
             counter: null,
             status: 'accepted',
+            acceptedBy: s.currentUserId,
             updatedAt: new Date().toISOString(),
           }
         : e),
@@ -894,8 +898,9 @@ export const useBridgeStore = create(
   })),
 
   // ---- Home playground ----
-  setPlayContent: ({ date, question, deck, archive }) => set((s) => ({
-    play: { ...s.play, date, question, deck, ...(archive ? { archive } : {}) },
+  promptInterests: {},
+  setPlayContent: ({ date, question, deck, archive, promptVersion }) => set((s) => ({
+    play: { ...s.play, date, question, deck, ...(archive ? { archive } : {}), ...(promptVersion ? { promptVersion } : {}) },
   })),
 
   setQuests: (quests, balances) => set((s) => ({
@@ -1074,6 +1079,8 @@ export const useBridgeStore = create(
     pendingMedia: {},
     healthSnapshots: [],
     play: { date: null, question: null, deck: [], nudges: [], archive: [] },
+    promptInterests: {},
+    shownStarters: [],
     tokenBalances: {},
     exchanges: [],
     exchangeSuggestions: null,
@@ -1140,6 +1147,7 @@ export const useBridgeStore = create(
     ...(play ? {
       play: {
         date: play.date ?? null,
+        promptVersion: play.promptVersion ?? null,
         question: play.question ?? null,
         deck: play.deck ?? [],
         nudges: play.nudges ?? [],

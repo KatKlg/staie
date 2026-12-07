@@ -14,6 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.service.notification.StatusBarNotification;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -25,6 +26,7 @@ import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
+import org.json.JSONObject;
 
 /**
  * Renders staie notifications from FCM data messages.
@@ -59,12 +61,28 @@ public class StaieMessagingService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
         PushNotificationsPlugin.sendRemoteMessage(remoteMessage);
+        Map<String, String> data = remoteMessage.getData();
+        try {
+            showNotification(remoteMessage, data);
+        } finally {
+            String ticket = data.get("replyTicket");
+            if ("message".equals(data.get("kind")) && ticket != null && !ticket.isEmpty()) acknowledgeDelivery(ticket);
+        }
+    }
 
+    void acknowledgeDelivery(String ticket) {
+        try {
+            NotificationDeliveryClient.post(new JSONObject().put("ticket", ticket).put("action", "delivered"));
+        } catch (Exception error) {
+            Log.w("StaieDelivery", "Delivery acknowledgment could not reach Staie", error);
+        }
+    }
+
+    private void showNotification(RemoteMessage remoteMessage, Map<String, String> data) {
         // App open: Firestore listeners refresh the UI and play the in-app
         // chime — a system banner on top would double up.
         if (MainActivity.inForeground) return;
 
-        Map<String, String> data = remoteMessage.getData();
         String title = data.get("title");
         String body = data.get("body");
         if ((title == null || title.isEmpty()) && (body == null || body.isEmpty())) return;
@@ -79,7 +97,16 @@ public class StaieMessagingService extends FirebaseMessagingService {
         // of stacking — matches how the in-app feed condenses per room.
         String roomId = data.get("roomId");
         String notificationKey = channelId + "|" + spaceId;
-        if (isMessage && roomId != null && !roomId.isEmpty()) notificationKey += "|" + roomId;
+        if (roomId != null && !roomId.isEmpty()) notificationKey += "|" + roomId;
+        if (!isMessage) {
+            for (String key : new String[] { "activityEventId", "exchangeId", "capsuleId", "callId", "requestId" }) {
+                String event = data.get(key);
+                if (event != null && !event.isEmpty()) {
+                    notificationKey += "|" + event;
+                    break;
+                }
+            }
+        }
         int notificationId = notificationKey.hashCode();
 
         String messageId = remoteMessage.getMessageId();

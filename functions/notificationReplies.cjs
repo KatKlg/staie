@@ -1,4 +1,5 @@
 const { createHash, randomBytes } = require('node:crypto')
+const { FieldValue } = require('firebase-admin/firestore')
 
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const segment = (value) => typeof value === 'string' && value.length > 0 && value.length <= 256 && !value.includes('/')
@@ -27,8 +28,9 @@ async function issueReplyTicket(db, recipient, message) {
 
 async function sendNotificationReply(db, input, canContact) {
   const match = typeof input?.ticket === 'string' && /^([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/.exec(input.ticket)
+  const delivery = input?.action === 'delivered'
   const text = typeof input?.text === 'string' ? input.text.trim() : ''
-  if (!match || !text || text.length > 10000) return 400
+  if (!match || (!delivery && (!text || text.length > 10000))) return 400
   const [, slot, token] = match
   const tokenHash = digest(token)
   const ticketRef = db.doc(`notificationReplySlots/${slot}`)
@@ -49,6 +51,14 @@ async function sendNotificationReply(db, input, canContact) {
     if (!room?.members?.includes(recipient) || !room.members.includes(senderUid)
       || !canContact(recipientProfile, senderUid) || !canContact(senderProfile, recipient)) return 403
     if (original?.user !== senderUid || original.threadId !== threadId || !thread?.spaceId) return 409
+    if (delivery) {
+      const receiptRef = roomRef.collection('turnReceipts').doc(turnId)
+      const receipt = await transaction.get(receiptRef)
+      if (!receipt.exists) {
+        transaction.create(receiptRef, { recipientUid: recipient, deliveredAt: FieldValue.serverTimestamp() })
+      }
+      return 200
+    }
 
     // A retry after a timeout acknowledges the same send without duplicating it.
     if (ticket.sent) return 200

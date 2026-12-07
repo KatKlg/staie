@@ -40,7 +40,16 @@ public class NotificationDeliveryTest {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         MainActivity.inForeground = false;
         String messageId = UUID.randomUUID().toString();
-        StaieMessagingService service = new StaieMessagingService() {{ attachBaseContext(context); }};
+        AtomicReference<String> delivered = new AtomicReference<>();
+        class FixtureService extends StaieMessagingService {
+            FixtureService() { attachBaseContext(context); }
+
+            @Override
+            void acknowledgeDelivery(String ticket) {
+                delivered.set(ticket);
+            }
+        }
+        StaieMessagingService service = new FixtureService();
         service.onMessageReceived(new RemoteMessage.Builder("fixture")
             .setMessageId(messageId)
             .setData(Map.of(
@@ -48,6 +57,7 @@ public class NotificationDeliveryTest {
                 "roomId", "notification-test-room", "spaceId", "photos", "threadId", "test-thread",
                 "turnId", "test-turn", "replyTicket", "test-ticket"
             )).build());
+        assertEquals("test-ticket", delivered.get());
 
         StatusBarNotification child = awaitMessage(manager, messageId, true);
         assertNotNull(child);

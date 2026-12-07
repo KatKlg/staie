@@ -4,19 +4,20 @@ import { drawDuoQuestion } from '../lib/playGenerator'
 
 // The duo question: same card for both partners, answers stay sealed until
 // both are in, then both reveal. Either side can draw a new one anytime.
-export default function DailyQuestion() {
-  const question = useBridgeStore((s) => s.play.question)
+export default function DailyQuestion({ questionId }) {
+  const currentQuestion = useBridgeStore((s) => s.play.question)
+  const archived = useBridgeStore((s) => questionId && s.play.archive?.find((entry) => !entry.kind && entry.id === questionId))
+  const question = archived || currentQuestion
   const participants = useBridgeStore((s) => s.participants)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
   const answerDailyQuestion = useBridgeStore((s) => s.answerDailyQuestion)
   const [draft, setDraft] = useState('')
   const [drawing, setDrawing] = useState(false)
-
-  if (!question) return null
+  const [drawFailed, setDrawFailed] = useState(false)
 
   const me = participants.find((p) => p.id === currentUserId)
   const partner = participants.find((p) => p.id !== currentUserId)
-  const answers = question.answers || {}
+  const answers = question?.answers || {}
   const myAnswer = answers[currentUserId]
   const partnerAnswer = partner ? answers[partner.id] : null
   const bothAnswered = Boolean(myAnswer) && (!partner || Boolean(partnerAnswer))
@@ -31,9 +32,23 @@ export default function DailyQuestion() {
   const redraw = async () => {
     if (drawing) return
     setDrawing(true)
-    await drawDuoQuestion()
+    const generated = await drawDuoQuestion()
+    setDrawFailed(!generated)
     setDrawing(false)
   }
+
+  if (!question) {
+    return (
+      <div className="rounded-[var(--radius-lg)] glass-card p-5 text-center space-y-3">
+        <div className="font-display app-text-primary">Question for both</div>
+        <button type="button" onClick={redraw} disabled={drawing} className="rounded-full px-4 py-2 text-[12px] app-accent-bg disabled:opacity-50">
+          {drawing ? 'Finding a question…' : 'Find a question'}
+        </button>
+        {drawFailed && <p role="status" className="text-[12px] app-text-meta">Couldn’t find a fresh question. Try again shortly.</p>}
+      </div>
+    )
+  }
+  if (archived && !bothAnswered) return null
 
   return (
     <div className={`rounded-[var(--radius-lg)] glass-card ${bothAnswered ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}`}>
@@ -41,20 +56,25 @@ export default function DailyQuestion() {
         <span className="text-[11px] font-semibold uppercase tracking-wider app-text-meta">
           Question for both
         </span>
-        <button
+        {archived ? (
+          <button type="button" onClick={() => useBridgeStore.setState({ homeActivity: null })} className="text-[11px] app-accent press-scale">
+            Current question
+          </button>
+        ) : <button
           onClick={redraw}
           disabled={drawing}
           title="Draw a different question"
           className="text-[13px] app-text-meta hover:app-text-primary transition-colors press-scale disabled:opacity-40"
         >
           {drawing ? '…' : '↻'}
-        </button>
+        </button>}
       </div>
       <div className={`text-center leading-snug ${bothAnswered ? 'text-[14px] app-text-secondary mb-3' : 'font-display text-[18px] sm:text-[20px] app-text-primary mb-4'}`}>
         {question.text}
       </div>
+      {drawFailed && <p role="status" className="mb-2 text-center text-[12px] app-text-meta">Couldn’t find a fresh question. Try again shortly.</p>}
 
-      {!myAnswer ? (
+      {!myAnswer && !archived ? (
         <div className="flex flex-col gap-2.5">
           <textarea
             value={draft}

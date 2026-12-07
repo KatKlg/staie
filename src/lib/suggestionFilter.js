@@ -14,15 +14,15 @@ const STOPWORDS = new Set([
 function contentWords(text) {
   return new Set(
     String(text)
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
+      .normalize('NFKC').toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
       .split(/\s+/)
       .filter((w) => w.length > 2 && !STOPWORDS.has(w))
   )
 }
 
 // Drops suggestions sharing enough content words with any blocked text.
-export function filterSuggestions(suggestions, blockedTexts) {
+export function filterSuggestions(suggestions, blockedTexts, minimumShared = 2) {
   if (!Array.isArray(suggestions) || suggestions.length === 0) return suggestions || []
   const blocked = (blockedTexts || []).map(contentWords).filter((s) => s.size > 0)
   if (blocked.length === 0) return suggestions
@@ -32,9 +32,21 @@ export function filterSuggestions(suggestions, blockedTexts) {
     return !blocked.some((bw) => {
       let shared = 0
       for (const w of sw) if (bw.has(w)) shared++
-      return shared >= 2 && shared / Math.min(sw.size, bw.size) >= 0.4
+      return shared >= minimumShared && shared / Math.min(sw.size, bw.size) >= 0.4
     })
   })
+}
+
+export function isSharedJoke(fact) {
+  return /^(?:joke|inside[ _-]?joke|callback|running[ _-]?joke)$/i.test(fact?.kind || '')
+}
+
+export function filterSharedJokes(suggestions, jokes = []) {
+  const shortReferences = jokes.flatMap((text) => {
+    const quotes = Array.from(text.matchAll(/["“]([^"”]+)["”]/g), (match) => match[1])
+    return contentWords(text).size <= 2 ? [...quotes, text] : quotes
+  })
+  return filterSuggestions(filterSuggestions(suggestions, jokes), shortReferences, 1)
 }
 
 // Texts a suggestion must never touch: plans already done/past.

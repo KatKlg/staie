@@ -134,8 +134,16 @@ export function spaceContextOf(spaces, spaceId) {
 // inferred behavior.
 export function contextDuoAnswers(play, participants, limit = 12) {
   const nameOf = (id) => participants.find((p) => p.id === id)?.name || 'Partner'
-  return (play?.archive || [])
-    .filter((e) => e.text && e.answers && Object.keys(e.answers).length > 0)
+  const active = []
+  if (play?.question?.text && Object.keys(play.question.answers || {}).length > 1) active.push(play.question)
+  if (play?.passBall?.answer) active.push({
+    kind: 'passBall',
+    text: play.passBall.question,
+    answers: { [play.passBall.toUid]: { text: play.passBall.answer } },
+    closedAt: play.passBall.answeredAt,
+  })
+  return [...(play?.archive || []), ...active]
+    .filter((e) => e.kind !== 'twoTruths' && e.text && Object.keys(e.answers || {}).length >= (e.kind === 'passBall' ? 1 : 2))
     .slice(-limit)
     .map((e) => ({
       question: e.text,

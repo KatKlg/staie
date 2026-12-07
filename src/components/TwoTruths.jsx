@@ -3,8 +3,11 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { startTwoTruths, guessTwoTruths } from '../lib/twoTruths'
 
 // Two truths & a lie: the writer marks the lie, the partner taps a guess.
-export default function TwoTruths() {
-  const tt = useBridgeStore((s) => s.play.twoTruths)
+export default function TwoTruths({ roundId }) {
+  const currentRound = useBridgeStore((s) => s.play.twoTruths)
+  const archived = useBridgeStore((s) => roundId && roundId !== s.play.twoTruths?.id
+    && s.play.archive?.find((entry) => entry.kind === 'twoTruths' && entry.id === roundId)?.round)
+  const tt = archived || currentRound
   const participants = useBridgeStore((s) => s.participants)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
   const [drafts, setDrafts] = useState(['', '', ''])
@@ -30,7 +33,7 @@ export default function TwoTruths() {
           🤥 Two truths & a lie
         </div>
         <p className="text-[13px] app-text-secondary text-center mb-3">
-          Write three statements about yourself. One is a lie.
+          Pick a part of your life they haven’t heard much about. Write two true details and one believable invention.
         </p>
         <div className="space-y-2">
           {drafts.map((d, i) => (
@@ -104,7 +107,7 @@ export default function TwoTruths() {
         {revealed
           ? tt.guess === tt.lieIndex
             ? `${nameOf(tt.toUid)} spotted it!`
-            : `${nameOf(tt.fromUid)} got away with it 😏`
+            : `Number ${tt.lieIndex + 1} was the invented one.`
           : iAmWriter
             ? 'Waiting for their guess…'
             : 'Tap the one you think is the lie.'}
@@ -112,10 +115,13 @@ export default function TwoTruths() {
       {(revealed || iAmWriter) && (
         <div className="flex justify-center mt-2">
           <button
-            onClick={() => useBridgeStore.setState((s) => ({ play: { ...s.play, twoTruths: null } }))}
+            onClick={() => useBridgeStore.setState((s) => ({
+              homeActivity: null,
+              ...(archived ? {} : { play: { ...s.play, twoTruths: null } }),
+            }))}
             className="px-4 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary transition-colors press-scale"
           >
-            New round
+            {archived && currentRound ? 'Current round' : 'New round'}
           </button>
         </div>
       )}
