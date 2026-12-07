@@ -125,7 +125,7 @@ export default function VoiceNotePlayer({ src, peaks: storedPeaks, durationSecon
         )}
       </button>
       <div
-        className="flex items-center gap-[2px] h-8 flex-1 min-w-[120px] cursor-pointer"
+        className="flex items-center gap-[2px] h-8 flex-1 min-w-0 cursor-pointer"
         onClick={seek}
       >
         {bars.map((p, i) => (

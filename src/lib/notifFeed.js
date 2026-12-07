@@ -23,7 +23,7 @@ const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' 
 // Actionable items (pending asks, ready capsules) stay until handled.
 const RECENT_WINDOW_MS = 7 * 86400000
 
-export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt, missedCalls, question }) {
+export function buildFeed({ turns, threads, exchanges, capsules, participants, currentUserId, spaces, nudges, spaceVisitedAt, missedCalls, contactIdentities = {}, question }) {
   const items = []
   const spaceName = (id) => spaces?.find((s) => s.id === id)?.name
   // Older turns carry no spaceId — the room lives on the thread.
@@ -144,7 +144,7 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
       kind: 'missed_call',
       at: call.at,
       title: `Missed ${call.type === 'video' ? 'video' : 'voice'} call`,
-      body: call.callerName || null,
+      body: contactIdentities[call.callerUid]?.name || call.callerName || null,
       link: { type: 'home' },
     })
   }

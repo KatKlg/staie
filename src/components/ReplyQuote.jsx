@@ -1,4 +1,5 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
+import { usePersonName } from '../hooks/usePersonName'
 
 function quoteText(turn) {
   if (!turn) return 'Original message unavailable'
@@ -10,7 +11,8 @@ function quoteText(turn) {
 }
 
 export default function ReplyQuote({ target, onJump, inComposer = false }) {
-  const author = useBridgeStore((s) => s.participants.find((p) => p.id === target?.user)?.name)
+  const participantName = useBridgeStore((s) => s.participants.find((p) => p.id === target?.user)?.name)
+  const author = usePersonName(target?.user, participantName)
   const className = `block max-w-full min-w-0 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left leading-tight ${
     inComposer ? 'flex-1 app-accent-light border-[var(--accent)] app-text-primary' : 'mb-1.5 bg-black/[0.15] border-current'
   }`

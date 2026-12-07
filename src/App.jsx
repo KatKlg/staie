@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
-import { profileLinks } from './lib/usernames'
+import { linkedContacts } from './lib/usernames'
 import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
@@ -26,12 +26,11 @@ import RoomSwipe from './components/RoomSwipe'
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance, turns, markSpaceVisited } = useBridgeStore()
-  const linkPartnerParticipant = useBridgeStore((s) => s.linkPartnerParticipant)
-  const unlinkPartnerParticipant = useBridgeStore((s) => s.unlinkPartnerParticipant)
   const authStatus = useAuthStore((s) => s.status)
   const dataStatus = useAuthStore((s) => s.dataStatus)
   const authUser = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
+  const contactIdentities = useAuthStore((s) => s.contactIdentities)
   const [deletionPending, setDeletionPending] = useState(false)
 
   // Weekly Exchange token allowance for all participants. Must run AFTER
@@ -122,13 +121,12 @@ export default function App() {
   // fallback. No selection means the contact picker, not someone else's room.
   const [workspaceVersion, setWorkspaceVersion] = useState(0)
   const selectedUid = getSelectedContactUid(authUid)
-  const links = profileLinks(profile)
+  const links = linkedContacts(profile, contactIdentities)
   const activeContact = links.find((l) => l.uid === selectedUid) || null
   const partnerUid = activeContact?.uid || null
   const partnerName = activeContact?.name || null
   const needsWorkspacePick = authStatus === 'signed-in' && dataStatus === 'ready'
     && profile !== null && links.length > 0 && !partnerUid
-  const prevPartnerRef = useRef(null)
 
   // Move the sync target between the solo tree and the shared couple room as
   // the partner link resolves or changes (link/unlink). No-op when unchanged.
@@ -140,22 +138,11 @@ export default function App() {
   }, [authStatus, dataStatus, authUid, authUser?.email, partnerUid, profile === null])
 
   useEffect(() => {
-    if (authStatus !== 'signed-in') return
-    if (partnerUid) {
-      linkPartnerParticipant({
-        uid: partnerUid,
-        name: partnerName || 'Partner',
-      })
-    }
-    const prev = prevPartnerRef.current
-    if (prev && prev !== partnerUid) unlinkPartnerParticipant(prev)
-    prevPartnerRef.current = partnerUid
-    // Link/unlink churn can leave participants incoherent (missing self or a
-    // stale partner entry); rebuild them from the profile.
-    if (authUid && profile !== null) {
-      import('./lib/firestoreSync').then((m) => m.repairParticipants(authUid))
-    }
-  }, [authStatus, authUid, partnerUid, partnerName, linkPartnerParticipant, unlinkPartnerParticipant, profile === null])
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid || profile === null) return
+    import('./lib/firestoreSync')
+      .then(({ repairParticipants }) => repairParticipants(authUid))
+      .catch((err) => console.error('[app] participant repair failed', err))
+  }, [authStatus, dataStatus, authUid, partnerUid, partnerName, profile?.displayName, profile?.username, profile === null])
 
   // Being in a room marks it seen — the unread dot only counts what arrives
   // while you're elsewhere.
@@ -243,7 +230,8 @@ export default function App() {
 
 function WorkspacePicker({ onPick }) {
   const profile = useAuthStore((s) => s.profile)
-  const links = profileLinks(profile)
+  const contactIdentities = useAuthStore((s) => s.contactIdentities)
+  const links = linkedContacts(profile, contactIdentities)
   return (
     <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center px-4">
       <OrbField />

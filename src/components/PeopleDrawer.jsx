@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
-import { profileLinks, activeContactOf } from '../lib/usernames'
+import { linkedContacts } from '../lib/usernames'
+import { getSelectedContactUid } from '../lib/workspaceSelection'
 import { setActiveContact, sendUnlinkRequest } from '../lib/partnerLink'
 import { setContactRestricted, blockContact } from '../lib/accountSettings'
 import { BUILD_VERSION, getCurrentBundle, isNative } from '../lib/updater'
@@ -28,13 +29,14 @@ function VersionBadge() {
 // The ⋯ menu carries the safety actions (restrict, block).
 function ContactsList() {
   const profile = useAuthStore((s) => s.profile)
+  const contactIdentities = useAuthStore((s) => s.contactIdentities)
+  const uid = useAuthStore((s) => s.user?.uid)
   const [busyUid, setBusyUid] = useState(null)
   const [menuFor, setMenuFor] = useState(null)
-  const links = [...profileLinks(profile)].sort((a, b) => {
-    const activeUid = activeContactOf(profile)?.uid
+  const activeUid = getSelectedContactUid(uid)
+  const links = linkedContacts(profile, contactIdentities).sort((a, b) => {
     return (a.uid === activeUid ? -1 : 0) - (b.uid === activeUid ? -1 : 0)
   })
-  const active = activeContactOf(profile)
   const restricted = profile?.restricted || []
 
   const unlink = async (uid) => {
@@ -55,7 +57,7 @@ function ContactsList() {
         </p>
       )}
       {links.map((contact) => {
-        const isActive = active?.uid === contact.uid
+        const isActive = activeUid === contact.uid
         const isRestricted = restricted.includes(contact.uid)
         return (
           <div

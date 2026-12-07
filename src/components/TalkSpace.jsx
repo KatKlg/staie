@@ -7,6 +7,9 @@ import ThoughtLab from './ThoughtLab'
 import VoiceRecorder from './VoiceRecorder'
 import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 import { useThreadAnalysis } from '../hooks/useThreadAnalysis'
+import { useTypingIndicator } from '../hooks/useTypingIndicator'
+import { useVisibleMessageReceipts } from '../hooks/useVisibleMessageReceipts'
+import { usePersonName } from '../hooks/usePersonName'
 import MoveTargetDrawer from './MoveTargetDrawer'
 import ThreadManagerDrawer from './ThreadManagerDrawer'
 import { useRef, useState, useEffect, useMemo } from 'react'
@@ -15,6 +18,7 @@ import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { mediaLimitError, uploadChatMedia } from '../lib/mediaUpload'
 import { transcribeAudio } from '../lib/gemini'
 import { getSelectedContactUid } from '../lib/workspaceSelection'
+import { messageReceipt } from '../lib/messageReceipts'
 
 export default function TalkSpace({ hideComposer = false }) {
   const {
@@ -66,10 +70,13 @@ export default function TalkSpace({ hideComposer = false }) {
   const [voiceQueue, setVoiceQueue] = useState([])
   const [pendingIntervention, setPendingIntervention] = useState(null)
   const [replyDraft, setReplyDraft] = useState(null)
+  const [detailTurnId, setDetailTurnId] = useState(null)
   const [doOverBusy, setDoOverBusy] = useState(null)
   const [interventionDismissedFor, setInterventionDismissedFor] = useState(null)
   const authStatus = useAuthStore((s) => s.status)
   const authUser = useAuthStore((s) => s.user)
+  const dataStatus = useAuthStore((s) => s.dataStatus)
+  const turnReceipts = useBridgeStore((s) => s.turnReceipts)
 
   useEffect(() => {
     if (!mediaError) return
@@ -78,16 +85,24 @@ export default function TalkSpace({ hideComposer = false }) {
   }, [mediaError])
 
   const currentUser = participants.find((p) => p.id === currentUserId) || participants[0]
+  const partner = participants.find((p) => p.id !== currentUserId)
+  const currentUserName = usePersonName(currentUserId, currentUser?.name || 'me')
+  const partnerName = usePersonName(partner?.id, partner?.name || 'Your person')
   const selectedThread = threads.find((t) => t.id === selectedThreadId && t.spaceId === selectedSpaceId)
-  const presence = useBridgeStore((s) => s.presence)
-    || threads.find((t) => t.spaceId === selectedSpaceId)
-    || null
   const currentSpace = spaces.find((s) => s.id === selectedSpaceId)
   const spaceThreads = threads.filter((t) => t.spaceId === selectedSpaceId)
   const visibleTurns = useMemo(
     () => sortByCreatedAt(turns.filter((t) => t.threadId === selectedThread?.id)),
     [turns, selectedThread]
   )
+  useVisibleMessageReceipts(scrollRef, visibleTurns)
+  const { partnerTyping, noteTyping, stopTyping } = useTypingIndicator({
+    userId: authUser?.uid,
+    partnerId: getSelectedContactUid(authUser?.uid),
+    spaceId: selectedSpaceId,
+    threadId: selectedThread?.id ?? null,
+    enabled: authStatus === 'signed-in' && dataStatus === 'ready' && !hideComposer && !selectionMode,
+  })
   const turnsById = useMemo(() => new Map(turns.map((turn) => [turn.id, turn])), [turns])
   const replyTarget = replyDraft?.threadId === selectedThread?.id
     ? turnsById.get(replyDraft?.id) || null
@@ -114,7 +129,13 @@ export default function TalkSpace({ hideComposer = false }) {
 
   useEffect(() => {
     setPendingIntervention(null)
+    setDetailTurnId(null)
   }, [selectedSpaceId, selectedThreadId])
+
+  const toggleMessageDetails = (id) => {
+    selectTurn(id)
+    setDetailTurnId((openId) => openId === id ? null : id)
+  }
 
   const beginReply = (turn) => {
     if (sending || hideComposer) return
@@ -303,6 +324,7 @@ export default function TalkSpace({ hideComposer = false }) {
 
   const send = async () => {
     const text = draftInput.trim()
+    stopTyping()
     const contactUid = getSelectedContactUid(authUser?.uid)
 
     // Capture the thread we are sending into so switching spaces mid-send cannot leak media
@@ -555,27 +577,16 @@ export default function TalkSpace({ hideComposer = false }) {
               {group.turns.map((turn, idx) => {
                 const isOwn = turn.user === currentUserId
                 const prev = group.turns[idx - 1]
-                const next = group.turns[idx + 1]
                 const isFirstInGroup = !prev || prev.user !== turn.user
-                const isLastInGroup = !next || next.user !== turn.user
-                const isLastInThread =
-                  idx === group.turns.length - 1 &&
-                  group === grouped[grouped.length - 1]
-                const partnerId = participants.find((p) => p.id !== currentUserId)?.id
-                const partnerReadAt = presence?.[partnerId]?.lastReadAt
-                  ? new Date(presence[partnerId].lastReadAt).getTime()
-                  : 0
-                const seen = isLastInThread && isOwn && partnerReadAt > 0
-                  && partnerReadAt >= new Date(turn.createdAt).getTime()
                 return (
                   <MessageBubble
                     key={turn.id}
                     turn={turn}
                     isOwn={isOwn}
                     isFirstInGroup={isFirstInGroup}
-                    isLastInGroup={isLastInGroup}
-                    isLastInThread={isLastInThread}
-                    seen={seen}
+                    receipt={messageReceipt(turn, turnReceipts, isOwn ? partner?.id : currentUserId)}
+                    showDetails={detailTurnId === turn.id}
+                    onToggleDetails={toggleMessageDetails}
                     onReply={beginReply}
                     replyTarget={turnsById.get(turn.replyToId)}
                     onJumpToReply={jumpToTurn}
@@ -586,6 +597,12 @@ export default function TalkSpace({ hideComposer = false }) {
           ))
         )}
       </div>
+
+      {partnerTyping && (
+        <div role="status" className="shrink-0 px-4 pt-1.5 text-[11px] app-text-secondary sm:px-6">
+          {partnerName} is typing…
+        </div>
+      )}
 
       {!hideComposer && (
         <div data-room-swipe-exclude className="flex-shrink-0 px-4 sm:px-6 pb-4 pt-2">
@@ -724,7 +741,11 @@ export default function TalkSpace({ hideComposer = false }) {
                     <textarea
                       ref={inputRef}
                       value={draftInput}
-                      onChange={(e) => setInput(e.target.value)}
+                      onChange={(e) => {
+                        setInput(e.target.value)
+                        noteTyping(e.target.value)
+                      }}
+                      onBlur={stopTyping}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault()
@@ -732,7 +753,7 @@ export default function TalkSpace({ hideComposer = false }) {
                         }
                       }}
                       className="flex-1 min-h-[44px] max-h-[160px] px-3 py-3 bg-transparent text-[15px] leading-relaxed outline-none resize-none app-text-primary placeholder:app-text-meta"
-                      placeholder={`Message as ${currentUser?.name}...`}
+                      placeholder={`Message as ${currentUserName}...`}
                       disabled={sending}
                       rows={1}
                     />

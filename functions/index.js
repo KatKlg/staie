@@ -140,15 +140,32 @@ async function membersOf(roomId) {
 }
 
 async function participantsOf(roomId) {
-  const snap = await db.doc(`rooms/${roomId}/meta/config`).get()
-  return snap.exists ? snap.data().participants || [] : []
+  const [config, members] = await Promise.all([
+    db.doc(`rooms/${roomId}/meta/config`).get(),
+    membersOf(roomId),
+  ])
+  const people = config.data()?.participants || []
+  return Promise.all(members.map(async (id) => ({
+    id,
+    name: accountDisplayName(await readAccountProfile(id), nameOf(people, id)),
+  })))
 }
 
 function nameOf(participants, id) {
-  return participants.find((p) => p.id === id)?.name || 'Your person'
+  return participants.find((p) => p?.id === id)?.name || 'Your person'
 }
 
-async function notify(uids, notification, data) {
+function accountDisplayName(profile, fallback = null) {
+  const name = typeof profile?.displayName === 'string' ? profile.displayName.trim() : ''
+  return name || (typeof profile?.username === 'string' ? profile.username : '') || fallback
+}
+
+async function readAccountProfile(uid) {
+  if (!validAvatarUid(uid)) return null
+  return db.doc(`users/${uid}/meta/profile`).get().then((snap) => snap.data()).catch(() => null)
+}
+
+async function notify(uids, notification, data, knownSenderProfile) {
   const pairs = []
   const sender = data?.senderUid
   for (const uid of uids) {
@@ -173,9 +190,7 @@ async function notify(uids, notification, data) {
   )
 
   if (pairs.some((pair) => pair.canSeeSender)) {
-    const senderProfile = await db.doc(`users/${sender}/meta/profile`).get()
-      .then((snap) => snap.data())
-      .catch(() => null)
+    const senderProfile = knownSenderProfile === undefined ? await readAccountProfile(sender) : knownSenderProfile
     const senderPhotoURL = avatarUrlOf(senderProfile, sender)
     if (senderPhotoURL) {
       const withPhoto = [], withoutPhoto = []
@@ -227,15 +242,18 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
   const turn = event.data?.data()
   if (!turn) return
   const roomId = event.params.roomId
-  const participants = await participantsOf(roomId)
   const members = await membersOf(roomId)
   const recipients = members.filter((id) => id && id !== turn.user)
   if (recipients.length === 0) return
 
-  const configSnap = await db.doc(`rooms/${roomId}/meta/config`).get()
-  const spaces = configSnap.exists ? configSnap.data().spaces || [] : []
+  const [configSnap, senderProfile] = await Promise.all([
+    db.doc(`rooms/${roomId}/meta/config`).get(),
+    members.includes(turn.user) ? readAccountProfile(turn.user) : null,
+  ])
+  const config = configSnap.data() || {}
+  const spaces = config.spaces || []
   const room = spaces.find((s) => s.id === turn.spaceId)?.name
-  const sender = nameOf(participants, turn.user)
+  const sender = accountDisplayName(senderProfile, nameOf(config.participants || [], turn.user))
   const body = turn.text
     ? turn.text.slice(0, 120)
     : (turn.mediaType || '').startsWith('image/')
@@ -255,7 +273,8 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
       // Split fields for the native MessagingStyle (sender bubble, room as
       // conversation title) — title/body stay for the collapsed one-liner.
       sender, room: room || '',
-    }
+    },
+    senderProfile,
   )
 })
 
@@ -506,7 +525,11 @@ exports.getContactAvatar = onCall({ region: 'europe-west1' }, async (request) =>
     return { photoURL: null }
   }
 
-  return { photoURL: avatarUrlOf(contact, contactUid) }
+  return {
+    displayName: accountDisplayName(contact),
+    username: typeof contact.username === 'string' ? contact.username : null,
+    photoURL: avatarUrlOf(contact, contactUid),
+  }
 })
 
 // ---- Account deletion (soft delete, 15-day grace) ----
@@ -582,11 +605,12 @@ exports.purgeDeletedAccounts = onSchedule(
 exports.notifyCall = onDocumentCreated({ document: 'calls/{callId}', region: 'europe-west1' }, async (event) => {
   const call = event.data?.data()
   if (!call || call.state !== 'ringing' || !call.calleeUid) return
+  const callerName = accountDisplayName(await readAccountProfile(call.callerUid), call.callerName || 'Your person')
 
   await notify(
     [call.calleeUid],
     {
-      title: `${call.callerName || 'Your person'} is calling`,
+      title: `${callerName} is calling`,
       body: call.type === 'video' ? 'Incoming video call' : 'Incoming voice call',
     },
     { kind: 'call', callId: event.params.callId, callType: call.type || 'voice' }
@@ -600,17 +624,18 @@ exports.notifyCall = onDocumentCreated({ document: 'calls/{callId}', region: 'eu
 exports.notifyLinkRequest = onDocumentCreated({ document: 'linkRequests/{requestId}', region: 'europe-west1' }, async (event) => {
   const req = event.data?.data()
   if (!req || !req.toUid) return
+  const sender = accountDisplayName(await readAccountProfile(req.fromUid), req.fromName)
   if (req.type === 'unlink') {
     await notify(
       [req.toUid],
-      { title: `${req.fromName || 'Your person'} unlinked from you`, body: 'Your shared space stays, but new moments stop syncing.' },
+      { title: `${sender || 'Your person'} unlinked from you`, body: 'Your shared space stays, but new moments stop syncing.' },
       { kind: 'system', event: 'unlink' }
     )
     return
   }
   await notify(
     [req.toUid],
-    { title: `${req.fromName || 'Someone'} wants to link with you`, body: 'Accept to share one space together 💜' },
+    { title: `${sender || 'Someone'} wants to link with you`, body: 'Accept to share one space together 💜' },
     { kind: 'system', event: 'link_request' }
   )
 })
@@ -620,16 +645,18 @@ exports.notifyLinkOutcome = onDocumentUpdated({ document: 'linkRequests/{request
   const after = event.data?.after.data()
   if (!before || !after || before.status !== 'pending' || !after.fromUid) return
   if (after.type !== 'link') return
+  if (after.status !== 'accepted' && after.status !== 'declined') return
+  const responder = accountDisplayName(await readAccountProfile(after.toUid), after.toName)
   if (after.status === 'accepted') {
     await notify(
       [after.fromUid],
-      { title: `${after.toName || 'Your person'} accepted`, body: "You're linked — your spaces are shared now 💜" },
+      { title: `${responder || 'Your person'} accepted`, body: "You're linked — your spaces are shared now 💜" },
       { kind: 'system', event: 'link_accepted' }
     )
   } else if (after.status === 'declined') {
     await notify(
       [after.fromUid],
-      { title: `${after.toName || 'They'} declined the link request`, body: 'No changes were made to your space.' },
+      { title: `${responder || 'They'} declined the link request`, body: 'No changes were made to your space.' },
       { kind: 'system', event: 'link_declined' }
     )
   }
@@ -647,11 +674,12 @@ exports.notifyMissedCall = onDocumentUpdated({ document: 'calls/{callId}', regio
   const after = event.data?.after.data()
   if (!before || !after) return
   if (before.state === 'missed' || after.state !== 'missed' || !after.calleeUid) return
+  const callerName = accountDisplayName(await readAccountProfile(after.callerUid), after.callerName || 'your person')
 
   await notify(
     [after.calleeUid],
     {
-      title: `Missed call from ${after.callerName || 'your person'}`,
+      title: `Missed call from ${callerName}`,
       body: after.type === 'video' ? 'Video call · tap to call back' : 'Voice call · tap to call back',
     },
     { kind: 'missed_call', callId: event.params.callId, callType: after.type || 'voice' }

@@ -621,6 +621,14 @@
     transition: transform 170ms var(--ease-out-expo);
   }
 
+  .chat-desktop-actions {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .chat-desktop-actions { display: flex; }
+  }
+
   .message-swipe[data-dragging] {
     transform: translate3d(var(--swipe-x, 0px), 0, 0);
   }

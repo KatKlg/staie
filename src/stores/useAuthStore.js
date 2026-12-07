@@ -21,10 +21,23 @@ export const useAuthStore = create(
       user: null,
       demoMode: false,
       profile: null,
+      contactIdentities: {},
       incomingLinkRequests: [],
       outgoingLinkRequests: [],
 
-      setProfile: (profile) => set({ profile }),
+      setProfile: (profile) => set((state) => {
+        const linkedUids = Array.isArray(profile?.links)
+          ? new Set(profile.links.map((link) => link?.uid))
+          : new Set([profile?.partnerUid])
+        const blockedUids = new Set(Array.isArray(profile?.blocked) ? profile.blocked : [])
+        const contactIdentities = Object.fromEntries(
+          Object.entries(state.contactIdentities).filter(([uid]) => linkedUids.has(uid) && !blockedUids.has(uid)),
+        )
+        return { profile, contactIdentities }
+      }),
+      setContactIdentity: (uid, identity) => set((state) => ({
+        contactIdentities: { ...state.contactIdentities, [uid]: identity },
+      })),
       setIncomingLinkRequests: (requests) => set({ incomingLinkRequests: requests }),
       setOutgoingLinkRequests: (requests) => set({ outgoingLinkRequests: requests }),
 
@@ -82,7 +95,10 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   if (user) {
-    useAuthStore.setState({ status: 'signed-in', user, dataStatus: 'loading' })
+    useAuthStore.setState((state) => ({
+      status: 'signed-in', user, dataStatus: 'loading',
+      ...(state.user?.uid === user.uid ? {} : { profile: null, contactIdentities: {} }),
+    }))
     try {
       const { identifyForCrashReporting } = await import('../lib/crashReporting')
       identifyForCrashReporting(user.uid)
@@ -105,8 +121,8 @@ onAuthStateChanged(auth, async (user) => {
   stopSync()
 
   if (useAuthStore.getState().demoMode) {
-    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle', profile: null, incomingLinkRequests: [], outgoingLinkRequests: [] })
+    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle', profile: null, contactIdentities: {}, incomingLinkRequests: [], outgoingLinkRequests: [] })
   } else {
-    useAuthStore.setState({ status: 'signed-out', user: null, dataStatus: 'idle', profile: null, incomingLinkRequests: [], outgoingLinkRequests: [] })
+    useAuthStore.setState({ status: 'signed-out', user: null, dataStatus: 'idle', profile: null, contactIdentities: {}, incomingLinkRequests: [], outgoingLinkRequests: [] })
   }
 })

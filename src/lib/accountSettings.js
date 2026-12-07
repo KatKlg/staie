@@ -8,7 +8,7 @@ import { verifyBeforeUpdateEmail, sendPasswordResetEmail } from 'firebase/auth'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { auth, db, storage, firebaseApp } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
-import { saveProfileFields, validateUsername } from './usernames'
+import { profileRef, profileDisplayName, saveProfileFields, validateUsername } from './usernames'
 import { compressImage } from './mediaUpload'
 
 // Fixed path per user: the avatar overwrites itself, and the profile stores
@@ -29,31 +29,56 @@ export async function uploadAvatar(file) {
 // nobody can squat it mid-swap. Contacts reference uids, so links survive.
 export async function changeUsername(raw) {
   const uid = useAuthStore.getState().user?.uid
-  const profile = useAuthStore.getState().profile || {}
   if (!uid) throw new Error('Not signed in')
   const { username, valid, reason } = validateUsername(String(raw).replace(/^@+/, ''))
   if (!valid) throw new Error(reason)
-  if (username === profile.username) return username
 
   await runTransaction(db, async (tx) => {
+    const ref = profileRef(uid)
+    const profile = (await tx.get(ref)).data() || {}
+    if (profile.username === username) return
     const newRef = doc(db, 'usernames', username)
     const existing = await tx.get(newRef)
     if (existing.exists() && existing.data().uid !== uid) {
       throw new Error('That username is taken.')
     }
-    tx.set(newRef, { uid, displayName: profile.displayName || username })
+    tx.set(newRef, { uid, displayName: profileDisplayName({ ...profile, username }) })
     if (profile.username && profile.username !== username) {
       tx.delete(doc(db, 'usernames', profile.username))
     }
     tx.set(
-      doc(db, 'users', uid, 'meta', 'profile'),
+      ref,
       { username, updatedAt: serverTimestamp() },
       { merge: true }
     )
   })
 
-  useAuthStore.getState().setProfile({ ...(useAuthStore.getState().profile || {}), username })
+  const authState = useAuthStore.getState()
+  if (authState.user?.uid === uid) authState.setProfile({ ...authState.profile, username })
   return username
+}
+
+// Keep the name used by username lookup aligned with the private profile.
+export async function changeDisplayName(raw) {
+  const uid = useAuthStore.getState().user?.uid
+  if (!uid) throw new Error('Not signed in')
+  const displayName = raw.trim()
+  if (!displayName) throw new Error('Enter a name.')
+
+  await runTransaction(db, async (tx) => {
+    const ref = profileRef(uid)
+    const profile = (await tx.get(ref)).data()
+    if (!profile?.username) throw new Error('Claim a username first.')
+    const lookup = doc(db, 'usernames', profile.username)
+    const registered = await tx.get(lookup)
+    if (registered.exists() && registered.data().uid !== uid) throw new Error('This username belongs to another account.')
+    tx.set(lookup, { uid, displayName }, { merge: true })
+    tx.set(ref, { displayName, updatedAt: serverTimestamp() }, { merge: true })
+  })
+
+  const authState = useAuthStore.getState()
+  if (authState.user?.uid === uid) authState.setProfile({ ...authState.profile, displayName })
+  return displayName
 }
 
 // Firebase emails a verification link to the NEW address; the email flips
@@ -79,9 +104,9 @@ export async function sendPasswordReset() {
 
 const functions = getFunctions(firebaseApp, 'europe-west1')
 
-export async function fetchContactAvatar(contactUid) {
+export async function fetchContactIdentity(contactUid) {
   const { data } = await httpsCallable(functions, 'getContactAvatar')({ contactUid })
-  return data.photoURL
+  return { name: profileDisplayName(data), username: data?.username, photoURL: data?.photoURL }
 }
 
 export async function requestAccountDeletion() {

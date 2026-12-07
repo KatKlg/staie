@@ -17,6 +17,11 @@ import { useAuthStore } from '../stores/useAuthStore'
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/
 
+export function profileDisplayName(profile, fallback = '') {
+  const displayName = typeof profile?.displayName === 'string' ? profile.displayName.trim() : ''
+  return displayName || (typeof profile?.username === 'string' ? profile.username : '') || fallback
+}
+
 export function validateUsername(raw) {
   const username = (raw || '').trim().toLowerCase()
   if (username.length < 3) return { username, valid: false, reason: 'At least 3 characters.' }
@@ -97,6 +102,18 @@ export function profileLinks(profile) {
     }]
   }
   return []
+}
+
+export function linkedContacts(profile, contactIdentities = {}) {
+  return profileLinks(profile).map((link) => {
+    const identity = contactIdentities[link.uid]
+    if (!identity) return link
+    return {
+      ...link,
+      name: identity.name || link.name,
+      username: identity.username || link.username,
+    }
+  })
 }
 
 export function activeContactOf(profile) {

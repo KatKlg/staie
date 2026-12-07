@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { saveProfileFields } from '../lib/usernames'
 import {
-  uploadAvatar, changeUsername, requestEmailChange, sendPasswordReset,
+  uploadAvatar, changeDisplayName, changeUsername, requestEmailChange, sendPasswordReset,
   requestAccountDeletion, setContactRestricted, blockContact, unblockContact,
 } from '../lib/accountSettings'
 import { BUILD_VERSION, getCurrentBundle, isNative, checkNativeUpdate, checkForUpdate } from '../lib/updater'
-import { profileLinks } from '../lib/usernames'
+import { linkedContacts } from '../lib/usernames'
 import { PUSH_CHANNELS } from '../lib/pushNotifications'
 import SoundPrefs from './SoundPrefs'
 import LinkPartner from './LinkPartner'
@@ -265,7 +264,8 @@ function DeleteAccount() {
 
 function ContactSafetyList({ kind }) {
   const profile = useAuthStore((s) => s.profile)
-  const links = profileLinks(profile)
+  const contactIdentities = useAuthStore((s) => s.contactIdentities)
+  const links = linkedContacts(profile, contactIdentities)
   const ids = kind === 'blocked' ? (profile?.blocked || []) : (profile?.restricted || [])
   const people = links.filter((l) => ids.includes(l.uid))
 
@@ -346,7 +346,7 @@ function NotificationSettings() {
 }
 
 export default function SettingsPanel({ onClose }) {
-  const { status, user, profile, signOut, setProfile } = useAuthStore()
+  const { status, user, profile, signOut } = useAuthStore()
   const { notifPrefs, setPref } = useBridgeStore()
   const [bundleId, setBundleId] = useState(null)
   const [updateStatus, setUpdateStatus] = useState(null)
@@ -355,12 +355,6 @@ export default function SettingsPanel({ onClose }) {
     if (!isNative()) return
     getCurrentBundle().then((id) => setBundleId(id)).catch(() => {})
   }, [])
-
-  const saveName = async (name) => {
-    if (!name) throw new Error('Enter a name.')
-    await saveProfileFields(user.uid, { displayName: name })
-    setProfile({ ...(profile || {}), displayName: name })
-  }
 
   const checkUpdates = async () => {
     setUpdateStatus('checking')
@@ -395,7 +389,7 @@ export default function SettingsPanel({ onClose }) {
               <AvatarEditor profile={profile} />
 
               <Section title="Account" icon="user" defaultOpen>
-                <EditableField label="Display name" value={profile?.displayName} onSave={saveName} placeholder="Your name" />
+                <EditableField label="Display name" value={profile?.displayName} onSave={changeDisplayName} placeholder="Your name" />
                 <EditableField
                   label="Username"
                   value={profile?.username ? `@${profile.username}` : ''}

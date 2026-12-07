@@ -28,8 +28,9 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
-import { lookupUsername, profileRef, saveProfileFields, profileLinks, activeContactOf } from './usernames'
+import { lookupUsername, profileRef, profileDisplayName, saveProfileFields, profileLinks, activeContactOf } from './usernames'
 import { selectWorkspace } from './workspaceSelection'
+import { watchContactIdentities } from './contactIdentities'
 
 function myIdentity() {
   const { user, profile } = useAuthStore.getState()
@@ -37,7 +38,7 @@ function myIdentity() {
   return {
     uid: user.uid,
     username: profile.username,
-    name: profile.displayName || profile.username,
+    name: profileDisplayName(profile),
   }
 }
 
@@ -135,7 +136,9 @@ export async function acceptLinkRequest(request) {
     links,
     activeContactUid: active,
   })
-  await updateDoc(doc(db, 'linkRequests', request.id), { status: 'accepted' })
+  await updateDoc(doc(db, 'linkRequests', request.id), {
+    status: 'accepted', toName: me.name, toUsername: me.username,
+  })
 }
 
 export async function declineLinkRequest(request) {
@@ -227,7 +230,8 @@ export function listenOutgoingLinkRequests(uid, handlers) {
 // Live subscription to my own profile so partner changes made elsewhere
 // (and the other side's writes to their own doc) reflect immediately.
 export function listenProfile(uid) {
-  return onSnapshot(
+  const stopContacts = watchContactIdentities(uid)
+  const stopProfile = onSnapshot(
     profileRef(uid),
     (snap) => {
       if (!snap.exists()) return
@@ -239,4 +243,8 @@ export function listenProfile(uid) {
     },
     (err) => console.error('[partnerLink] profile listener error', err)
   )
+  return () => {
+    stopProfile()
+    stopContacts()
+  }
 }

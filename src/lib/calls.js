@@ -23,7 +23,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { uploadChatMedia } from './mediaUpload'
-import { activeContactOf } from './usernames'
+import { activeContactOf, profileDisplayName } from './usernames'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
@@ -352,7 +352,12 @@ function previewPartnerName(demoMode, profile) {
     const other = s.participants?.find((p) => p.id !== s.currentUserId)
     if (other?.name) return other.name
   }
-  return activeContactOf(profile)?.name || 'Partner'
+  const contact = activeContactOf(profile)
+  return contactName(contact?.uid, contact?.name || 'Partner')
+}
+
+function contactName(uid, recordedName) {
+  return useAuthStore.getState().contactIdentities[uid]?.name || recordedName
 }
 
 async function startPreviewCall(type, demoMode, profile) {
@@ -389,6 +394,7 @@ export async function startCall(type) {
   if (demoMode || !user?.uid || !contact) {
     return startPreviewCall(type, demoMode, profile)
   }
+  const remoteName = contactName(contact.uid, contact.name || 'Partner')
 
   store.setCall({
     phase: 'outgoing',
@@ -396,7 +402,7 @@ export async function startCall(type) {
     callId: null,
     callRole: 'caller',
     remoteUid: contact.uid,
-    remoteName: contact.name || 'Partner',
+    remoteName,
     error: null,
     endReason: null,
   })
@@ -416,9 +422,9 @@ export async function startCall(type) {
   try {
     const callRef = await addDoc(collection(db, 'calls'), {
       callerUid: user.uid,
-      callerName: profile.displayName || profile.username || 'Me',
+      callerName: profileDisplayName(useAuthStore.getState().profile, 'Me'),
       calleeUid: contact.uid,
-      calleeName: contact.name || 'Partner',
+      calleeName: contactName(contact.uid, remoteName),
       type,
       state: 'ringing',
       offer: null,
@@ -958,7 +964,7 @@ export function listenIncomingCalls(uid) {
             callType: data.type,
             callId: change.doc.id,
             remoteUid: data.callerUid,
-            remoteName: data.callerName || 'Partner',
+            remoteName: contactName(data.callerUid, data.callerName || 'Partner'),
             error: null,
             endReason: null,
           })
@@ -1025,6 +1031,7 @@ export function listenMissedCalls(uid) {
           const atMs = data.endedAt?.toMillis?.() ?? data.createdAt?.toMillis?.() ?? 0
           return {
             id: d.id,
+            callerUid: data.callerUid,
             callerName: data.callerName,
             type: data.type,
             at: atMs ? new Date(atMs).toISOString() : null,
@@ -1155,6 +1162,13 @@ useCallStore.subscribe(async (state, prev) => {
   if (state.phase === 'active') startOngoingCallUi(state.remoteName, state.callType)
   if (prev.phase === 'active') stopOngoingCallUi()
   if (prev.phase === 'incoming' || prev.phase === 'outgoing') clearDeliveredCallPushes()
+})
+
+useAuthStore.subscribe((state, prev) => {
+  if (state.contactIdentities === prev.contactIdentities) return
+  const { remoteUid, remoteName, setCall } = useCallStore.getState()
+  const name = state.contactIdentities[remoteUid]?.name
+  if (name && name !== remoteName) setCall({ remoteName: name })
 })
 
 // PiP transitions swap the overlay to a partner-only view (see CallOverlay).

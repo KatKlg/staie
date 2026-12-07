@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
+import { messageClockData } from '../lib/messageReceipts'
 import { TIERS, TIER_COST, DECLINE_COST, ASK_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
 
 function generateId() {
@@ -195,25 +196,16 @@ export const useBridgeStore = create(
     uploadQuality: 'compressed', // 'compressed' | 'original'
     autoSaveGallery: false,
   },
-  // Partner's read markers per room (rooms/{room}/meta/presence), synced.
-  presence: {},
+  turnReceipts: {}, // Delivery and seen times for messages in the current workspace.
   quests: { week: null, items: [] }, // cooperative weekly quests (synced)
   digest: null, // "Your week" card (synced)
 
-  markSpaceVisited: (spaceId) => {
-    set((s) => ({
-      notifState: {
-        ...s.notifState,
-        spaceVisitedAt: { ...s.notifState.spaceVisitedAt, [spaceId]: nowISO() },
-      },
-    }))
-    // Read receipts: tell the other side I saw this room (when enabled).
-    if (useBridgeStore.getState().notifPrefs.readReceipts) {
-      import('../lib/firestoreSync')
-        .then((m) => m.publishPresence(spaceId))
-        .catch(() => {})
-    }
-  },
+  markSpaceVisited: (spaceId) => set((s) => ({
+    notifState: {
+      ...s.notifState,
+      spaceVisitedAt: { ...s.notifState.spaceVisitedAt, [spaceId]: nowISO() },
+    },
+  })),
 
   markFeedRead: () => set((s) => ({
     notifState: { ...s.notifState, feedReadAt: nowISO() },
@@ -834,6 +826,7 @@ export const useBridgeStore = create(
       const time = turn.time || nowTime()
       created = {
         ...turn,
+        ...messageClockData(createdAt),
         id: turn.id || generateId(),
         threadId,
         createdAt,
@@ -1073,7 +1066,7 @@ export const useBridgeStore = create(
     capsules: [],
     quests: { week: null, items: [] },
     digest: null,
-    presence: {},
+    turnReceipts: {},
     notifState: { feedReadAt: null, spaceVisitedAt: {} },
     notifPrefs: {
       message: 'chime', exchange: 'soft', capsule: 'soft', nudge: 'soft',
@@ -1114,7 +1107,7 @@ export const useBridgeStore = create(
     }
   }),
 
-  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif, presence, quests, digest }) => set((s) => ({
+  applyRemoteMeta: ({ memory, config, play, exchange, capsules, notif, turnReceipts, quests, digest }) => set((s) => ({
     ...(memory ? {
       sharedNotes: memory.sharedNotes ?? [],
       learnings: memory.learnings ?? [],
@@ -1150,7 +1143,7 @@ export const useBridgeStore = create(
     } : {}),
     ...(quests ? { quests: { week: quests.week ?? null, items: quests.items ?? [] } } : {}),
     ...(digest ? { digest: digest.text ? digest : null } : {}),
-    ...(presence ? { presence } : {}),
+    ...(turnReceipts ? { turnReceipts } : {}),
     ...(capsules ? { capsules: capsules.capsules ?? [] } : {}),
     ...(notif ? {
       notifState: {
@@ -1340,7 +1333,7 @@ export const useBridgeStore = create(
     return state
   },
   partialize: (state) => Object.fromEntries(
-    Object.entries(state).filter(([key]) => !['pendingMedia', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
+    Object.entries(state).filter(([key]) => !['pendingMedia', 'turnReceipts', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
   ),
 }))
 

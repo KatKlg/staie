@@ -10,10 +10,11 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuthStore } from '../stores/useAuthStore'
-import { activeContactOf, profileLinks } from './usernames'
+import { linkedContacts, profileDisplayName } from './usernames'
 import { getSelectedContactUid } from './workspaceSelection'
 import { useBridgeStore, seedSpaces, seedFrameworks } from '../stores/useBridgeStore'
 import { playNotifSound } from './notifSounds'
+import { startReceiptSync } from './receiptSync'
 
 // Two-way sync between Firestore and the bridge store. Only runs for signed-in
 // accounts; demo mode never touches this module.
@@ -58,7 +59,6 @@ const lastSynced = {
   play: null,
   quests: null,
   digest: null,
-  presence: null,
   exchange: null,
   capsules: null,
   notif: null,
@@ -113,7 +113,7 @@ function refs(uid, partnerUid) {
       capsules: doc(db, 'rooms', roomId, 'meta', 'capsules'),
       quests: doc(db, 'rooms', roomId, 'meta', 'quests'),
       digest: doc(db, 'rooms', roomId, 'meta', 'digest'),
-      presence: doc(db, 'rooms', roomId, 'meta', 'presence'),
+      receipts: collection(db, 'rooms', roomId, 'turnReceipts'),
       // Personal read/notification state stays in the user's own tree.
       notif: doc(db, 'users', uid, 'meta', 'notifications'),
     }
@@ -131,7 +131,6 @@ function refs(uid, partnerUid) {
     capsules: doc(db, 'users', uid, 'meta', 'capsules'),
     quests: doc(db, 'users', uid, 'meta', 'quests'),
     digest: doc(db, 'users', uid, 'meta', 'digest'),
-    presence: doc(db, 'users', uid, 'meta', 'presence'),
     notif: doc(db, 'users', uid, 'meta', 'notifications'),
   }
 }
@@ -142,37 +141,41 @@ function refs(uid, partnerUid) {
 // churn. Rebuild from the profile and persist the corrected config doc
 // immediately — a debounced write would let stale snapshots re-introduce
 // the wrong people before it lands.
+function workspaceParticipants(uid, partnerUid, current = [], ownFallback = 'Me') {
+  const { profile, contactIdentities } = useAuthStore.getState()
+  const existing = (id) => current.find((person) => person?.id === id)?.name
+  const ownName = profileDisplayName(profile, existing(uid) || ownFallback)
+  const participant = (id, name) => ({ id, name, initial: name.charAt(0).toUpperCase() })
+  if (!partnerUid) return [participant(uid, ownName)]
+
+  const partner = linkedContacts(profile, contactIdentities).find((link) => link.uid === partnerUid)
+  // The other person's config may already contain their latest name. Do not
+  // replace it with an old link snapshot while the identity lookup loads.
+  const configName = existing(partnerUid)
+  const partnerName = contactIdentities[partnerUid]?.name
+    || (configName && configName !== 'Partner' ? configName : partner?.name)
+    || 'Partner'
+  return [participant(uid, ownName), participant(partnerUid, partnerName)]
+}
+
 export function repairParticipants(uid) {
-  const profile = useAuthStore.getState().profile
-  // Only the explicitly selected workspace may be repaired — never a room
-  // derived from a profile fallback.
   const selectedUid = getSelectedContactUid(uid)
-  const active = (profileLinks(profile).find((l) => l.uid === selectedUid)) || null
-  const s = useBridgeStore.getState()
-  const realIds = new Set(active ? [uid, active.uid] : [uid])
-  const hasForeign = s.participants.some((p) => !realIds.has(p.id))
-  const missingSelf = !s.participants.some((p) => p.id === uid)
-  const missingPartner = active && !s.participants.some((p) => p.id === active.uid)
-  if (!hasForeign && !missingSelf && !missingPartner) return
+  // A workspace switch can change the selection before its data is loaded.
+  if (activeUid !== uid || activePartnerUid !== selectedUid) return
 
-  const myName = profile?.displayName || profile?.username || 'Me'
-  const participants = [{ id: uid, name: myName, initial: myName.charAt(0).toUpperCase() }]
-  if (active) {
-    participants.push({ id: active.uid, name: active.name || 'Partner', initial: (active.name || 'P').charAt(0).toUpperCase() })
+  const state = useBridgeStore.getState()
+  const participants = workspaceParticipants(uid, selectedUid, state.participants)
+  const samePeople = participants.length === state.participants.length && participants.every((person) =>
+    state.participants.some((old) => old?.id === person.id && old.name === person.name && old.initial === person.initial),
+  )
+  if (samePeople) {
+    if (state.currentUserId !== uid) useBridgeStore.setState({ currentUserId: uid })
+    return
   }
-  const currentUserId = participants.some((p) => p.id === s.currentUserId) ? s.currentUserId : uid
-  useBridgeStore.setState({ participants, currentUserId })
 
-  const r = refs(uid, active?.uid || null)
-  setDoc(
-    r.config,
-    {
-      spaces: s.spaces,
-      conversationName: s.conversationName,
-      participants,
-    },
-    { merge: true }
-  ).catch((err) => console.warn('[firestoreSync] participant repair write failed', err))
+  useBridgeStore.setState({ participants, currentUserId: uid })
+  setDoc(refs(uid, selectedUid).config, { participants }, { merge: true })
+    .catch((err) => console.warn('[firestoreSync] participant repair write failed', err))
 }
 
 function memoryOf(s) {
@@ -245,6 +248,7 @@ function nameFromEmail(email) {
 
 export async function startSync(uid, email, partnerUid = null) {
   stopSync()
+  const generation = syncGeneration
   // Hard server reset (Discord model): the previous workspace's content is
   // wiped from memory BEFORE the new server's refs go live, so no write can
   // ever carry one relationship's data into another's.
@@ -260,6 +264,7 @@ export async function startSync(uid, email, partnerUid = null) {
     // gates every rule below it. Both sides compute the same sorted list, so
     // a simultaneous create writes identical content.
     const roomSnap = await getDoc(r.roomDoc)
+    if (generation !== syncGeneration) return
     if (!roomSnap.exists()) {
       await setDoc(r.roomDoc, {
         members: [uid, partnerUid].sort(),
@@ -280,19 +285,12 @@ export async function startSync(uid, email, partnerUid = null) {
     getDoc(r.digest),
     getDoc(r.notif),
   ])
+  if (generation !== syncGeneration) return
 
   if (!configSnap.exists()) {
     // Brand-new workspace: default spaces and frameworks. In a room, both
     // partners are participants from the start.
-    const profile = useAuthStore.getState().profile
-    const myName = profile?.displayName || profile?.username || nameFromEmail(email)
-    const partnerName = profile?.partnerName || profile?.partnerUsername || 'Partner'
-    const participants = partnerUid
-      ? [
-          { id: uid, name: myName, initial: myName.charAt(0).toUpperCase() },
-          { id: partnerUid, name: partnerName, initial: partnerName.charAt(0).toUpperCase() },
-        ]
-      : [{ id: uid, name: myName, initial: myName.charAt(0).toUpperCase() }]
+    const participants = workspaceParticipants(uid, partnerUid, [], nameFromEmail(email))
     const config = {
       spaces: seedSpaces,
       conversationName: 'staie',
@@ -302,6 +300,7 @@ export async function startSync(uid, email, partnerUid = null) {
     useBridgeStore.getState().hydrateFromRemote({ threads: [], turns: [], memory, config, asUserId: uid })
     await setDoc(r.config, cleanForWrite(config))
     await setDoc(r.memory, cleanForWrite(memory))
+    if (generation !== syncGeneration) return
   } else {
     useBridgeStore.getState().hydrateFromRemote({
       threads: threadsSnap.docs.map((d) => d.data()),
@@ -469,11 +468,19 @@ async function pushLocalChanges(uid, gen) {
 
 function startRemoteListeners(uid) {
   const r = refs(uid, activePartnerUid)
+  const receiptSync = r.receipts && startReceiptSync(r.receipts, uid, activePartnerUid, (turnReceipts) => {
+    applyingRemote = true
+    useBridgeStore.getState().applyRemoteMeta({ turnReceipts })
+    applyingRemote = false
+  })
+  if (receiptSync) unsubscribers.push(receiptSync.stop)
 
-  const listenCollection = (ref, registry, sanitize, apply) => {
+  const listenCollection = (ref, registry, apply, onConfirmed) => {
+    let serverBaseline = false
     unsubscribers.push(
       onSnapshot(
         ref,
+        { includeMetadataChanges: Boolean(onConfirmed) },
         (snap) => {
           const upserts = []
           const deleted = []
@@ -498,22 +505,34 @@ function startRemoteListeners(uid) {
             apply(upserts, deleted)
             applyingRemote = false
           }
+          if (onConfirmed) {
+            if (snap.metadata.fromCache) {
+              serverBaseline = false
+            } else {
+              const initial = !serverBaseline
+              const confirmed = serverBaseline
+                ? snap.docChanges({ includeMetadataChanges: true }).filter((change) => change.type !== 'removed').map((change) => change.doc)
+                : snap.docs
+              serverBaseline = true
+              onConfirmed(confirmed.filter((row) => !row.metadata.hasPendingWrites).map((row) => ({ ...row.data(), id: row.id })), initial)
+            }
+          }
         },
         (err) => console.error('[firestoreSync] listener error', err)
       )
     )
   }
 
-  listenCollection(r.threads, lastSynced.threads, (t) => t, (upserts, deleted) =>
+  listenCollection(r.threads, lastSynced.threads, (upserts, deleted) =>
     useBridgeStore.getState().applyRemoteThreads(upserts, deleted)
   )
-  listenCollection(r.turns, lastSynced.turns, sanitizeTurn, (upserts, deleted) => {
+  listenCollection(r.turns, lastSynced.turns, (upserts, deleted) => {
     soundForRemoteTurns(upserts)
     useBridgeStore.getState().applyRemoteTurns(upserts, deleted)
     import('./mediaPrefs')
       .then((m) => m.maybePrefetchMedia(upserts))
       .catch(() => {})
-  })
+  }, receiptSync?.confirmDelivered)
 
   const listenDoc = (ref, key, pick) => {
     unsubscribers.push(
@@ -556,7 +575,6 @@ function startRemoteListeners(uid) {
     soundForRemoteExchange(data.exchanges, prev?.exchanges)
     return { exchange: data }
   })
-  listenDoc(r.presence, 'presence', (data) => ({ presence: data }))
   listenDoc(r.quests, 'quests', (data) => ({ quests: data }))
   listenDoc(r.digest, 'digest', (data) => ({ digest: data }))
   listenDoc(r.capsules, 'capsules', (data, prev) => {
@@ -588,27 +606,11 @@ export async function ensureSyncTarget(uid, email, partnerUid) {
   // The app shows its loading screen while the new server hydrates, so the
   // old workspace is neither visible nor interactive during the switch.
   useAuthStore.setState({ dataStatus: 'loading' })
+  const startup = startSync(uid, email, partnerUid)
+  const generation = syncGeneration
   try {
-    await startSync(uid, email, partnerUid)
+    await startup
   } finally {
-    useAuthStore.setState({ dataStatus: 'ready' })
+    if (generation === syncGeneration) useAuthStore.setState({ dataStatus: 'ready' })
   }
-}
-
-
-// Read receipts: my read marker for the current room, visible to the other
-// side. Written directly (not via the batch) and throttled per space.
-const presenceLastWrite = new Map()
-
-export function publishPresence(spaceId) {
-  if (!activeUid || !spaceId || spaceId === 'home') return
-  const last = presenceLastWrite.get(spaceId) || 0
-  if (Date.now() - last < 8000) return
-  presenceLastWrite.set(spaceId, Date.now())
-  const r = refs(activeUid, activePartnerUid)
-  setDoc(
-    r.presence,
-    { [activeUid]: { lastReadAt: new Date().toISOString(), spaceId } },
-    { merge: true }
-  ).catch((err) => console.warn('[firestoreSync] presence write failed', err))
 }

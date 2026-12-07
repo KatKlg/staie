@@ -71,7 +71,11 @@ export function useHorizontalSwipe({ enabled = true, exclude, onSwipe, onLongPre
     onTouchEnd(event) {
       const touch = finish()
       if (touch?.axis === 'horizontal' || touch?.longPressed) suppressClickUntil.current = performance.now() + 350
-      if (!enabled || !touch || touch.longPressed || touch.axis === 'vertical' || event.touches.length !== 0) return
+      if (touch?.longPressed) {
+        if (event.cancelable) event.preventDefault()
+        return
+      }
+      if (!enabled || !touch || touch.axis === 'vertical' || event.touches.length !== 0) return
       const end = Array.from(event.changedTouches).find(({ identifier }) => identifier === touch.identifier)
       if (!end) return
 

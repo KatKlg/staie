@@ -22,9 +22,32 @@ service cloud.firestore {
         && request.resource.data.members.hasAll([request.auth.uid]);
       allow update, delete: if false;
 
-      match /{document=**} {
-        allow read, write: if request.auth != null
+      function isMember() {
+        return request.auth != null
           && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.members;
+      }
+
+      match /{collection}/{document=**} {
+        allow read, write: if collection != 'turnReceipts' && isMember();
+      }
+
+      match /turnReceipts/{turnId} {
+        function receivedTurn() {
+          let sender = get(/databases/$(database)/documents/rooms/$(roomId)/turns/$(turnId)).data.user;
+          return sender is string && sender != request.auth.uid;
+        }
+
+        allow read: if isMember();
+        allow create: if isMember() && receivedTurn()
+          && request.resource.data.recipientUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['recipientUid', 'deliveredAt', 'seenAt'])
+          && request.resource.data.deliveredAt == request.time
+          && (!('seenAt' in request.resource.data) || request.resource.data.seenAt == request.time);
+        allow update: if isMember()
+          && resource.data.recipientUid == request.auth.uid
+          && !('seenAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt'])
+          && request.resource.data.seenAt == request.time;
       }
     }
 
