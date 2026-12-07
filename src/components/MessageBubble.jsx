@@ -261,17 +261,14 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
   const showActions = !editing && !isSelectionActive
   const showMetadata = showDetails && !editing && !isSelectionActive
   const bubblePadding = isMedia ? 'p-1' : 'px-4 py-3'
-  const reactions = turn.reactions || {}
-  const myReaction = reactions[currentUserId]
-  const reactionCounts = new Map()
-  for (const emoji of Object.values(reactions)) {
-    reactionCounts.set(emoji, (reactionCounts.get(emoji) || 0) + 1)
-  }
-  const myReactionCount = reactionCounts.get(myReaction)
-  if (showActions && myReaction) reactionCounts.delete(myReaction)
-  const reactionLabel = myReaction
-    ? `Change reaction ${myReaction}${myReactionCount > 1 ? ` (${myReactionCount} reactions)` : ''}`
-    : 'React'
+  const myReaction = turn.reactions?.[currentUserId]
+  const reactions = Object.entries(turn.reactions || {})
+  const hasReactions = reactions.length > 0
+  const ReactionControl = showActions ? 'button' : 'span'
+  const reactionAction = myReaction ? 'Change reaction' : 'React'
+  const reactionLabel = hasReactions
+    ? `${showActions ? `${reactionAction}. ` : ''}Reactions ${reactions.map(([, emoji]) => emoji).join(' ')}`
+    : reactionAction
   const bubbleWidth = isMedia || turn.kind === 'voice' || editing
     ? 'max-w-[85%]'
     : 'max-w-[min(82%,calc(100%_-_4.25rem))]'
@@ -345,22 +342,22 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
             )}
           </div>
 
-          {(showActions || reactionCounts.size > 0) && (
-            <div className="flex shrink-0 flex-col items-center">
-              {showActions && (
-                <button
-                  type="button"
-                  aria-label={reactionLabel}
-                  title={reactionLabel}
-                  onClick={() => { cancelTap(); setReactionOpen(true) }}
-                  className="flex h-8 w-8 items-center justify-center gap-0.5 rounded-full text-base app-text-secondary hover:app-text-primary hover:app-surface-secondary press-scale"
-                >
-                  {myReaction ? <EmojiGlyph emoji={myReaction} /> : <ReactIcon />}
-                  {myReactionCount > 1 && <span className="text-[10px] app-text-meta">{myReactionCount}</span>}
-                </button>
-              )}
-              {reactionCounts.size > 0 && <ReactionsDisplay counts={reactionCounts} />}
-            </div>
+          {(showActions || hasReactions) && (
+            <ReactionControl
+              type={showActions ? 'button' : undefined}
+              role={showActions ? undefined : 'img'}
+              aria-label={reactionLabel}
+              aria-haspopup={showActions ? 'dialog' : undefined}
+              title={reactionLabel}
+              onClick={showActions ? () => { cancelTap(); setReactionOpen(true) } : undefined}
+              className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full text-base leading-none app-text-secondary ${
+                hasReactions ? 'gap-1 whitespace-nowrap border border-[var(--border)] app-surface-elevated app-shadow-sm px-1.5' : 'w-8'
+              } ${showActions ? 'hover:app-text-primary hover:app-surface-secondary press-scale' : ''}`}
+            >
+              {hasReactions ? reactions.map(([uid, emoji]) => (
+                <span key={uid} aria-hidden="true"><EmojiGlyph emoji={emoji} /></span>
+              )) : <ReactIcon />}
+            </ReactionControl>
           )}
         </div>
 
@@ -450,7 +447,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
       {reactionOpen && (
         <ReactionPicker
           userId={currentUserId}
-          selectedEmoji={turn.reactions?.[currentUserId]}
+          selectedEmoji={myReaction}
           onSelect={(emoji) => toggleReaction(turn.id, currentUserId, emoji)}
           onClose={() => setReactionOpen(false)}
         />
@@ -666,21 +663,6 @@ function StatusIcon({ status }) {
       <path d="M17 7 8 16l-5-5" />
       {status !== 'sent' && <path d="m22 8-9 9" />}
     </svg>
-  )
-}
-
-function ReactionsDisplay({ counts }) {
-  return (
-    <div className="flex flex-col items-center gap-0.5">
-      {Array.from(counts, ([emoji, count]) => (
-        <span
-          key={emoji}
-          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[12px] leading-none app-surface-elevated border border-[var(--border)] app-shadow-sm"
-        >
-          <EmojiGlyph emoji={emoji} />{count > 1 && <span className="text-[10px] app-text-meta">{count}</span>}
-        </span>
-      ))}
-    </div>
   )
 }
 
