@@ -11,9 +11,9 @@ function HomeAction({ label, accessibleLabel, onClick, iconStyle, children }) {
       type="button"
       onClick={onClick}
       aria-label={accessibleLabel}
-      className="w-14 flex flex-col items-center gap-1.5 rounded-lg text-[11px] font-medium app-text-secondary transition-all press-scale focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+      className="w-14 shrink-0 flex flex-col items-center gap-1.5 rounded-lg text-[11px] font-medium app-text-secondary transition-all press-scale focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
     >
-      <span className={`relative w-14 h-14 rounded-full overflow-hidden flex items-center justify-center ${iconStyle}`} aria-hidden="true">
+      <span className={`relative w-14 h-14 rounded-full grid place-items-center ${iconStyle}`} aria-hidden="true">
         {children}
       </span>
       {label}
@@ -21,7 +21,7 @@ function HomeAction({ label, accessibleLabel, onClick, iconStyle, children }) {
   )
 }
 
-export default function HomeActions({ activeContact, demoPartnerName, myName, myPhotoURL }) {
+export default function HomeActions({ activeContact, demoPartnerName, myUid, myName }) {
   const togglePeople = useBridgeStore((s) => s.togglePeople)
   const toggleSettings = useBridgeStore((s) => s.toggleSettings)
 
@@ -56,7 +56,7 @@ export default function HomeActions({ activeContact, demoPartnerName, myName, my
         </svg>
       </HomeAction>
       <HomeAction label="Settings" onClick={toggleSettings} iconStyle={avatarStyle}>
-        <PersonAvatar name={myName} photoURL={myPhotoURL} className="h-full w-full text-[19px] font-semibold" />
+        <PersonAvatar uid={myUid} name={myName} className="h-full w-full text-[19px] font-semibold" />
       </HomeAction>
     </div>
   )

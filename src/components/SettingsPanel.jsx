@@ -6,7 +6,6 @@ import {
   uploadAvatar, changeDisplayName, changeUsername, requestEmailChange, sendPasswordReset,
   requestAccountDeletion, setContactRestricted, blockContact, unblockContact,
 } from '../lib/accountSettings'
-import { BUILD_VERSION, getCurrentBundle, isNative, checkNativeUpdate, checkForUpdate } from '../lib/updater'
 import { linkedContacts } from '../lib/usernames'
 import { PUSH_CHANNELS } from '../lib/pushNotifications'
 import SoundPrefs from './SoundPrefs'
@@ -348,33 +347,10 @@ function NotificationSettings() {
 export default function SettingsPanel({ onClose }) {
   const { status, user, profile, signOut } = useAuthStore()
   const { notifPrefs, setPref } = useBridgeStore()
-  const [bundleId, setBundleId] = useState(null)
-  const [updateStatus, setUpdateStatus] = useState(null)
-
-  useEffect(() => {
-    if (!isNative()) return
-    getCurrentBundle().then((id) => setBundleId(id)).catch(() => {})
-  }, [])
-
-  const checkUpdates = async () => {
-    setUpdateStatus('checking')
-    const bundle = await checkForUpdate()
-    if (bundle.available) {
-      setUpdateStatus('New content update ready')
-      return
-    }
-    const native = await checkNativeUpdate()
-    if (native.available) {
-      setUpdateStatus(`Version ${native.version} is ready in the updates panel`)
-      return
-    }
-    setUpdateStatus('Up to date')
-  }
-
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/25 dark:bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative h-[100dvh] sm:h-full w-full sm:w-[min(400px,90vw)] app-surface-elevated border-l border-[var(--border)] app-shadow-xl flex flex-col float-up">
+      <div className="relative h-full w-full sm:w-[min(400px,90vw)] app-surface-elevated border-l border-[var(--border)] app-shadow-xl flex flex-col float-up">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] flex-shrink-0">
           <h2 className="text-[17px] font-semibold app-text-primary">Settings</h2>
           <button
@@ -485,22 +461,6 @@ export default function SettingsPanel({ onClose }) {
                 <NotificationSettings />
               </Section>
 
-              <Section title="About" icon="info">
-                <Row label="Version" value={`v${BUILD_VERSION}${isNative() ? ` · ${bundleId || 'builtin'}` : ' · web'}`} />
-                {isNative() && (
-                  <button
-                    onClick={checkUpdates}
-                    className="w-full mt-1 px-4 py-2.5 rounded-full text-[12px] font-medium app-surface-tertiary app-text-primary press-scale"
-                  >
-                    Check for updates
-                  </button>
-                )}
-                {updateStatus && (
-                  <p className="text-[11px] app-text-meta mt-1.5">
-                    {updateStatus === 'checking' ? 'Checking…' : updateStatus}
-                  </p>
-                )}
-              </Section>
             </>
           )}
 

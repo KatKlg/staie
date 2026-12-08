@@ -7,8 +7,11 @@ export default function PersonAvatar({ uid, name, initial, photoURL, fallback, c
   const viewerUid = useAuthStore((s) => s.user?.uid)
   const personPhoto = useAuthStore((s) => uid && (uid === s.user?.uid ? s.profile?.photoURL : s.contactIdentities[uid]?.photoURL))
   const personName = usePersonName(uid)
-  const url = photoURL || personPhoto
+  const source = photoURL || personPhoto
+  const url = typeof source === 'string' ? source.trim() : ''
+  const [loadedPhoto, setLoadedPhoto] = useState(null)
   const [failedPhoto, setFailedPhoto] = useState(null)
+  const showPhoto = Boolean(url && loadedPhoto === url && failedPhoto !== url)
 
   useEffect(() => {
     if (uid && viewerUid && uid !== viewerUid) void refreshContactIdentity(uid)
@@ -16,15 +19,16 @@ export default function PersonAvatar({ uid, name, initial, photoURL, fallback, c
 
   return (
     <span aria-hidden="true" className={`relative shrink-0 overflow-hidden rounded-full flex items-center justify-center ${className}`}>
-      {personName?.charAt(0).toUpperCase() || initial || name?.charAt(0).toUpperCase() || fallback || '?'}
+      {!showPhoto && (personName?.trim().charAt(0).toUpperCase() || initial || name?.trim().charAt(0).toUpperCase() || fallback || '?')}
       {url && url !== failedPhoto && (
         <img
           key={url}
           src={url}
           alt=""
           draggable={false}
+          onLoad={() => setLoadedPhoto(url)}
           onError={() => setFailedPhoto(url)}
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover ${showPhoto ? '' : 'invisible'}`}
         />
       )}
     </span>

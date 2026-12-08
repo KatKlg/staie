@@ -1,0 +1,66 @@
+#app {
+  height: 100dvh;
+}
+
+/* Keep the existing content in the safe area while the wordmark is centered
+   on the same full display as Android's launch view. */
+.android-edge #app {
+  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --inset-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --inset-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-viewport-height: calc(100dvh - var(--inset-top) - var(--inset-bottom));
+  position: fixed;
+  inset: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+  height: auto;
+  contain: layout;
+}
+
+.startup-screen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #080910;
+  transition: opacity 220ms ease-out, visibility 220ms;
+}
+
+.startup-screen::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse min(43vw, 21rem) 9rem at 50% 50%, #9a7ef438, #7c5ce012 58%, transparent 100%),
+    radial-gradient(ellipse min(68vw, 34rem) 19rem at 50% 51%, #7c5ce021, transparent 100%);
+  animation: startup-glow 760ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.startup-screen img {
+  display: block;
+  width: 96px;
+  height: 32px;
+  opacity: 0.8;
+}
+
+.startup-screen[data-finished] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.startup-screen[data-finished]::before { animation-play-state: paused; }
+
+@keyframes startup-glow {
+  from { opacity: 0; transform: scale(0.76); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-screen { transition: none; }
+  .startup-screen::before { animation: none; opacity: 0.45; }
+}

@@ -1,11 +1,11 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import ReactDOM from 'react-dom/client'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/fredoka'
 import './index.css'
 import { Capacitor } from '@capacitor/core'
-import { autoUpdateInBackground, notifyReady } from './lib/updater.js'
+import { notifyReady, startAutomaticUpdates } from './lib/updater.js'
 import { setupCrashReporting } from './lib/crashReporting.js'
 
 setupCrashReporting()
@@ -16,20 +16,18 @@ if (Capacitor.isNativePlatform()) {
   import('./lib/reminders').then(({ listenToReminderActions }) => listenToReminderActions())
 }
 
-notifyReady().catch(() => {
-  // Expected on web; native failures are non-fatal.
-})
+startAutomaticUpdates()
 
-// The updater runs BEFORE the UI bundle is even imported: if an app change
-// ever crashes on startup, the next launch still stages a fixed bundle
-// instead of being stranded on a broken one.
-autoUpdateInBackground().catch(() => {})
+function Ready({ children }) {
+  useEffect(() => { notifyReady().catch(() => {}) }, [])
+  return children
+}
 
 ;(async () => {
   const { default: App } = await import('./App.jsx')
-  ReactDOM.createRoot(document.getElementById('root')).render(
+  ReactDOM.createRoot(document.getElementById('app')).render(
     <React.StrictMode>
-      <App />
+      <Ready><App /></Ready>
     </React.StrictMode>,
   )
 })()

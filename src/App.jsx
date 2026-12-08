@@ -13,8 +13,6 @@ import CallOverlay from './components/CallOverlay'
 import IncomingCallOverlay from './components/IncomingCallOverlay'
 import NotificationBell from './components/NotificationBell'
 import { unreadBySpace } from './lib/notifFeed'
-import UpdatePrompt from './components/UpdatePrompt'
-import DesktopUpdateToast from './components/DesktopUpdateToast'
 import OrbField from './components/OrbField'
 import RoomSwipe from './components/RoomSwipe'
 
@@ -23,14 +21,6 @@ const PerspectiveSpace = lazy(() => import('./components/PerspectiveSpace'))
 const PhotosSpace = lazy(() => import('./components/PhotosSpace'))
 const PeopleDrawer = lazy(() => import('./components/PeopleDrawer'))
 const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
-
-function StartupScreen() {
-  return (
-    <div className="fixed inset-0 grid place-items-center bg-[#080910]">
-      <img src={`${import.meta.env.BASE_URL}staie-wordmark.png`} alt="staie" className="h-8 w-24 opacity-80" />
-    </div>
-  )
-}
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance } = useBridgeStore()
@@ -154,9 +144,14 @@ export default function App() {
     }
   }, [])
 
-  if (authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')) {
-    return <StartupScreen />
-  }
+  const loading = authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')
+  useLayoutEffect(() => {
+    const startup = document.getElementById('staie-startup')
+    startup?.toggleAttribute('data-finished', !loading)
+    startup?.setAttribute('aria-hidden', String(!loading))
+  }, [loading])
+
+  if (loading) return null
 
   if (authStatus === 'signed-out') {
     return <LoginScreen />
@@ -189,7 +184,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-[100dvh] w-screen overflow-hidden flex flex-col aurora-bg">
+    <div className="h-full w-full overflow-hidden flex flex-col aurora-bg">
       <OrbField />
 
       <RoomSwipe header={<TopBar />}>
@@ -210,8 +205,6 @@ export default function App() {
       </Suspense>
       <CallOverlay />
       <IncomingCallOverlay />
-      <UpdatePrompt />
-      <DesktopUpdateToast />
     </div>
   )
 }
@@ -221,7 +214,7 @@ function WorkspacePicker({ onPick }) {
   const contactIdentities = useAuthStore((s) => s.contactIdentities)
   const links = linkedContacts(profile, contactIdentities)
   return (
-    <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center px-4">
+    <div className="h-full w-full aurora-bg flex items-center justify-center px-4">
       <OrbField />
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-xl p-6 panel-scale">
         <h1 className="font-display text-xl app-text-primary mb-1 text-center">Your people</h1>
@@ -275,7 +268,7 @@ function DeletionGate() {
   }
 
   return (
-    <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center px-4">
+    <div className="h-full w-full aurora-bg flex items-center justify-center px-4">
       <OrbField />
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-xl p-6 text-center panel-scale">
         <div className="text-3xl mb-3">⏳</div>

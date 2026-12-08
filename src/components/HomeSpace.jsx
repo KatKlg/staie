@@ -340,8 +340,8 @@ export default function HomeSpace({ activeContact }) {
         <HomeActions
           activeContact={activeContact}
           demoPartnerName={isDemo ? partner?.name : undefined}
+          myUid={currentUserId}
           myName={myName}
-          myPhotoURL={profile?.photoURL}
         />
       </div>
     </div>

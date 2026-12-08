@@ -5,12 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>staie</title>
   <link rel="preload" as="image" href="%BASE_URL%staie-wordmark.png" />
+  <link rel="stylesheet" href="/src/startup.css" />
+  <script>
+    if (window.androidBridge) {
+      document.documentElement.classList.add('android-edge');
+      document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
+    }
+  </script>
 </head>
 <body>
   <div id="root">
-    <div style="position:fixed;inset:0;display:grid;place-items:center;background:#080910">
-      <img alt="staie" src="%BASE_URL%staie-wordmark.png" width="96" height="32" style="opacity:.8" />
+    <div id="staie-startup" class="startup-screen">
+      <img alt="staie" src="%BASE_URL%staie-wordmark.png" width="96" height="32" />
     </div>
+    <div id="app"></div>
   </div>
   <div class="grain-overlay" aria-hidden="true"></div>
   <script type="module" src="/src/main.jsx"></script>

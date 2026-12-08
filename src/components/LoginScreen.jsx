@@ -58,7 +58,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <div className="h-[100dvh] w-screen overflow-hidden aurora-bg flex items-center justify-center px-4">
+    <div className="h-full w-full overflow-hidden aurora-bg flex items-center justify-center px-4">
       <OrbField />
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-lg p-6 sm:p-8 flex flex-col items-center float-up">
         <img src={wordmark} alt="staie" className="h-8 w-auto mb-2 select-none" onClick={handleWordmarkTap} />
