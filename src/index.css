@@ -463,6 +463,7 @@
     width: 100%;
     height: 100%;
     border-radius: 999px;
+    filter: blur(16px);
   }
 
   .orb-one {
@@ -542,22 +543,26 @@
 
   .orb-one .orb-core {
     background:
-      radial-gradient(circle closest-side at 46% 46%, rgb(106 64 245 / 16%) 0%, rgb(112 83 205 / 9%) 52%, rgb(112 83 205 / 3%) 78%, transparent 100%);
+      radial-gradient(circle at 45% 44%, rgba(106, 64, 245, 0.066) 0 34%, rgba(112, 83, 205, 0.05) 52%, transparent 72%),
+      radial-gradient(circle at 66% 68%, rgba(133, 111, 206, 0.05) 0 24%, transparent 68%);
   }
 
   .orb-two .orb-core {
     background:
-      radial-gradient(circle closest-side at 47% 47%, rgb(124 92 240 / 21%) 0%, rgb(124 92 240 / 10%) 54%, rgb(154 126 244 / 3%) 79%, transparent 100%);
+      radial-gradient(circle at 45% 45%, rgba(124, 92, 240, 0.12) 0 36%, rgba(124, 92, 240, 0.06) 54%, transparent 74%),
+      radial-gradient(circle at 70% 70%, rgba(154, 126, 244, 0.05) 0 22%, transparent 70%);
   }
 
   .orb-three .orb-core {
     background:
-      radial-gradient(circle closest-side at 48% 47%, rgb(157 102 233 / 18%) 0%, rgb(220 155 247 / 10%) 54%, rgb(243 178 255 / 3%) 78%, transparent 100%);
+      radial-gradient(circle at 44% 44%, rgba(157, 102, 233, 0.105) 0 34%, rgba(220, 155, 247, 0.051) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(243, 178, 255, 0.08) 0 24%, transparent 70%);
   }
 
   .orb-four .orb-core {
     background:
-      radial-gradient(circle closest-side at 47% 47%, rgb(197 111 221 / 21%) 0%, rgb(232 162 252 / 11%) 54%, rgb(244 194 255 / 3%) 79%, transparent 100%);
+      radial-gradient(circle at 45% 45%, rgba(197, 111, 221, 0.107) 0 34%, rgba(232, 162, 252, 0.07) 54%, transparent 72%),
+      radial-gradient(circle at 68% 68%, rgba(244, 194, 255, 0.07) 0 24%, transparent 70%);
   }
 
   .panel-scale {
