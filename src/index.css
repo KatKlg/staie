@@ -703,6 +703,15 @@
     animation: float-up 0.3s var(--ease-out-expo) forwards;
   }
 
+  .activity-popover {
+    position: absolute;
+    z-index: 50;
+    inset-inline-end: 0;
+    inset-block-start: calc(100% + 0.5rem);
+    inline-size: min(22rem, calc(100vw - 1.5rem));
+    max-block-size: min(36rem, calc(100dvh - 5.5rem - env(safe-area-inset-bottom, 0px)));
+  }
+
   /* Call reactions: emoji rises from the bottom and fades out (Messenger-style). */
   @keyframes reaction-rise {
     0% {

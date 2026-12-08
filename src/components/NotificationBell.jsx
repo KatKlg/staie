@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useCallStore } from '../stores/useCallStore'
 import { buildFeed, isActivityUnread } from '../lib/notifFeed'
 import { navigateActivity } from '../lib/deepLinks'
 import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
+import InAppBanner from './InAppBanner'
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
@@ -23,6 +23,7 @@ export default function NotificationBell() {
     notifState, markFeedRead, homeActivity,
   } = useBridgeStore()
   const [open, setOpen] = useState(false)
+  const anchorRef = useRef(null)
   const listRef = useRef(null)
   const bellRef = useRef(null)
   const panelRef = useRef(null)
@@ -49,7 +50,16 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!open) return
     panelRef.current?.focus({ preventScroll: true })
-    return () => bellRef.current?.focus({ preventScroll: true })
+    const closeOutside = (event) => {
+      if (!anchorRef.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      if (panelRef.current?.contains(document.activeElement) || document.activeElement === document.body) {
+        bellRef.current?.focus({ preventScroll: true })
+      }
+    }
   }, [open])
 
   useEffect(() => {
@@ -65,7 +75,9 @@ export default function NotificationBell() {
   }
 
   return (
-    <div className="relative">
+    <div ref={anchorRef} className="relative" onKeyDown={(event) => {
+      if (open && event.key === 'Escape') setOpen(false)
+    }}>
       <button
         ref={bellRef}
         onClick={() => setOpen((v) => !v)}
@@ -85,18 +97,10 @@ export default function NotificationBell() {
         )}
       </button>
 
-      {open && createPortal(
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setOpen(false)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setOpen(false)
-          }}
-        >
-          <div role="dialog" aria-modal="true" aria-label="Activity" ref={panelRef} tabIndex={-1}
-            className="flex w-full max-w-sm max-h-[min(100%,36rem)] min-h-0 flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl outline-none">
+      <InAppBanner covered={open} />
+      {open && (
+          <div role="dialog" aria-label="Activity" ref={panelRef} tabIndex={-1}
+            className="activity-popover flex min-h-0 flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl outline-none">
             <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2.5">
               <span className="font-display text-[15px] app-text-primary">Activity</span>
               <div className="flex items-center gap-3">
@@ -144,11 +148,7 @@ export default function NotificationBell() {
                 })
               )}
             </div>
-
-
           </div>
-        </div>,
-        document.body,
       )}
     </div>
   )

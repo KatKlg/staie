@@ -16,7 +16,6 @@ import LoginScreen from './components/LoginScreen'
 import UsernameGate from './components/UsernameGate'
 import CallOverlay from './components/CallOverlay'
 import IncomingCallOverlay from './components/IncomingCallOverlay'
-import InAppBanner from './components/InAppBanner'
 import NotificationBell from './components/NotificationBell'
 import { unreadBySpace } from './lib/notifFeed'
 import UpdatePrompt from './components/UpdatePrompt'
@@ -212,7 +211,6 @@ export default function App() {
 
       {peopleOpen && <PeopleDrawer onClose={closePeople} />}
       {settingsOpen && <SettingsPanel onClose={closeSettings} />}
-      <InAppBanner />
       <CallOverlay />
       <IncomingCallOverlay />
       <UpdatePrompt />

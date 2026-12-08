@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { navigateActivity } from '../lib/deepLinks'
 import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
-import { createPortal } from 'react-dom'
 
 // Floating banner for activity that lands while you're looking somewhere
 // else — Messenger-style. System pushes cover the background case; this is
@@ -22,7 +21,7 @@ function turnPreview(t) {
 
 const NUDGE_LABEL = { wave: 'waved at you', hug: 'sent you a hug', thinking: 'is thinking of you', miss: 'misses you' }
 
-export default function InAppBanner() {
+export default function InAppBanner({ covered }) {
   const [banner, setBanner] = useState(null)
   const notificationError = useBridgeStore((state) => state.notificationError)
   const mountedAt = useRef(Date.now())
@@ -36,6 +35,10 @@ export default function InAppBanner() {
   }, [notificationError])
 
   useEffect(() => {
+    if (covered) {
+      setBanner(null)
+      return
+    }
     const show = (next) => {
       if (shownIds.current.has(next.id)) return
       shownIds.current.add(next.id)
@@ -110,40 +113,42 @@ export default function InAppBanner() {
       unsub()
       clearTimeout(hideTimer.current)
     }
-  }, [])
+  }, [covered])
+
+  if (covered) return null
 
   if (notificationError) {
     return (
-      <div role="status" className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl px-4 py-3 text-sm app-text-primary">
+      <div role="status" className="activity-popover rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl px-4 py-3 text-sm app-text-primary">
         {notificationError}
       </div>
     )
   }
   if (!banner) return null
 
-  const jump = () => {
+  const dismiss = () => {
     clearTimeout(hideTimer.current)
     setBanner(null)
+  }
+  const jump = () => {
+    dismiss()
     navigateActivity(banner.link)
   }
 
-  return createPortal(
-    <button
-      onClick={jump}
-      className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl float-up px-4 py-3 flex items-start gap-3 text-left press-scale"
-    >
-      <span className="flex-1 min-w-0">
+  return (
+    <div className="activity-popover flex items-start rounded-[var(--radius)] border border-[var(--border)] app-surface-popover app-shadow-xl">
+      <button type="button" onClick={jump} className="min-w-0 flex-1 px-4 py-3 text-left">
         <span className="block text-[12px] font-semibold app-text-primary truncate">{banner.title}</span>
         {banner.body && <span className="block text-[11px] app-text-secondary truncate">{banner.body}</span>}
-      </span>
-      <span
-        onClick={(e) => { e.stopPropagation(); clearTimeout(hideTimer.current); setBanner(null) }}
-        className="flex-shrink-0 app-text-meta hover:app-text-primary text-[13px] leading-none mt-0.5 px-1"
-        aria-label="Dismiss"
+      </button>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="h-8 w-8 shrink-0 rounded-full app-text-meta hover:app-text-primary text-[13px] m-1"
+        aria-label="Dismiss notification"
       >
         ×
-      </span>
-    </button>,
-    document.body,
+      </button>
+    </div>
   )
 }

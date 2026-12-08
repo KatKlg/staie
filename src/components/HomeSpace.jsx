@@ -285,9 +285,6 @@ export default function HomeSpace({ activeContact }) {
           </div>
         )}
 
-        {/* Your week: staie's celebratory digest */}
-        <WeeklyDigestCard />
-
         {/* Capsule teaser: the lock is the invitation */}
         {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
           <button
