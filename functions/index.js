@@ -368,30 +368,25 @@ exports.notifyCapsuleCreated = onDocumentCreated(notifyCapsuleDocument, (event) 
 // in the array is a new nudge. The client caps the list at 10, so detection
 // is by id, not by length.
 
-const NUDGE_LINES = {
-  wave: '👋 waved at you',
-  hug: '🤗 sent you a hug',
-  thinking: '💭 is thinking of you',
-  miss: '🌙 misses you',
-}
-
 async function notifyNudgeActivity(roomId, previous, current) {
   const before = previous?.nudges || []
   const after = current?.nudges || []
 
   const participants = await participantsOf(roomId)
   const jobs = []
+  const { gestureOf } = await import('./gestures.mjs')
 
   if (after.length > 0) {
     const beforeIds = new Set(before.map((n) => n.id))
     for (const nudge of after) {
       if (beforeIds.has(nudge.id) || !participants.some((person) => person.id === nudge.to)
           || !participants.some((person) => person.id === nudge.from)) continue
+      const gesture = gestureOf(nudge.type)
       jobs.push(
         notify(
           [nudge.to],
           {
-            title: `${nameOf(participants, nudge.from)} ${NUDGE_LINES[nudge.type] || '✨ sent you a nudge'}`,
+            title: `${gesture?.emoji || '👋'} ${nameOf(participants, nudge.from)} ${gesture?.received || 'sent you a gesture'}`,
             body: 'Tap to send one back',
           },
           { kind: 'nudge', roomId, senderUid: nudge.from, activitySection: 'nudges', activityId: nudge.id, activityEventId: nudge.id }

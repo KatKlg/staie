@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { navigateActivity } from '../lib/deepLinks'
 import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
+import { gestureOf } from '../../functions/gestures.mjs'
 
 // Floating banner for activity that lands while you're looking somewhere
 // else — Messenger-style. System pushes cover the background case; this is
@@ -18,8 +19,6 @@ function turnPreview(t) {
   if (t.mediaType === 'audio') return 'Sent a voice message'
   return 'Sent you something'
 }
-
-const NUDGE_LABEL = { wave: 'waved at you', hug: 'sent you a hug', thinking: 'is thinking of you', miss: 'misses you' }
 
 export default function InAppBanner({ covered }) {
   const [banner, setBanner] = useState(null)
@@ -100,10 +99,11 @@ export default function InAppBanner({ covered }) {
         if (!newestNudge || at > newestNudge.at) newestNudge = { n, at }
       }
       if (newestNudge && state.activeSpace !== 'home') {
+        const gesture = gestureOf(newestNudge.n.type)
         show({
           id: `nudge-${newestNudge.n.id}`,
-          title: nameOf(newestNudge.n.from),
-          body: NUDGE_LABEL[newestNudge.n.type] || 'sent you a nudge',
+          title: `${gesture?.emoji || '👋'} ${nameOf(newestNudge.n.from)}`,
+          body: gesture?.received || 'sent you a gesture',
           link: { type: 'home', section: 'nudges', id: newestNudge.n.id },
         })
       }

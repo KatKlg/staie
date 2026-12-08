@@ -1,4 +1,5 @@
 import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
+import { gestureOf } from '../../functions/gestures.mjs'
 
 // Derives the activity feed + unread counts from store data — no separate
 // event log to sync, everything recomputes from turns/exchanges/capsules.
@@ -18,8 +19,6 @@ function capsuleReady(capsule, exchanges) {
   if (capsule.unlockType === 'time') return Date.now() >= new Date(capsule.unlockAt).getTime()
   return exchanges.find((e) => e.id === capsule.exchangeId)?.status === 'completed'
 }
-
-const NUDGE_EMOJI = { wave: '👋', hug: '🤗', thinking: '💭', miss: '🌙' }
 
 // Messages, nudges, and completed asks older than this stop being "activity".
 // Actionable items (pending asks, ready capsules) stay until handled.
@@ -80,11 +79,12 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
     nudgeGroups.set(key, group)
   }
   for (const { count, latest } of nudgeGroups.values()) {
+    const gesture = gestureOf(latest.type)
     items.push({
       id: `nudge-${latest.id}`,
       kind: 'nudge',
       at: latest.createdAt,
-      title: `${NUDGE_EMOJI[latest.type] || '👋'} · ${nameOf(participants, latest.from)}`,
+      title: `${gesture?.emoji || '👋'} · ${nameOf(participants, latest.from)}${gesture ? ` ${gesture.received}` : ''}`,
       body: count > 1 ? `${count} times today` : null,
       link: { type: 'home', section: 'nudges', id: latest.id },
     })

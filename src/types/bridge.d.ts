@@ -64,7 +64,7 @@ export interface Nudge {
   id: string
   from: string
   to: string | null
-  type: 'wave' | 'hug' | 'thinking' | 'miss'
+  type: 'wave' | 'hug' | 'thinking' | 'miss' | 'kiss' | 'love'
   createdAt: string
 }
 

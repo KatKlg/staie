@@ -4,7 +4,7 @@ import { useAuthStore } from '../stores/useAuthStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { ensureDailyPlay } from '../lib/playGenerator'
 import { acceptLinkRequest, declineLinkRequest } from '../lib/partnerLink'
-import NudgeBar from './NudgeBar'
+import SharedGestures from './SharedGestures'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
 import AnswersCalendar from './AnswersCalendar'
@@ -21,23 +21,6 @@ import { playEvents } from '../../functions/activityEvents.mjs'
 import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
 
 const PLAY_SECTIONS = new Set(['question', 'capsule', 'passball', 'twoTruths', 'teachMe'])
-
-const NUDGE_VERBS = {
-  wave: (name) => `${name} waved 👋`,
-  hug: (name) => `${name} sent a hug 🤗`,
-  thinking: (name) => `${name} is thinking of you 💭`,
-  miss: (name) => `${name} misses you 🌙`,
-}
-
-function timeAgo(iso) {
-  const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (seconds < 60) return 'just now'
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.floor(hours / 24)}d ago`
-}
 
 // Digest, quests, and exchange in one tabbed card: the weekly layer stays
 // one tap away without stacking three big cards down the page.
@@ -164,17 +147,6 @@ export default function HomeSpace({ activeContact }) {
     return 'Good evening'
   }
 
-  const recentNudges = (play?.nudges || [])
-    .filter((n) => Date.now() - new Date(n.createdAt).getTime() < 24 * 60 * 60 * 1000)
-    .slice(0, 2)
-  const targetedNudge = homeActivity?.section === 'nudges' && play?.nudges?.find((nudge) => nudge.id === homeActivity.id)
-  if (targetedNudge && !recentNudges.some((nudge) => nudge.id === targetedNudge.id)) recentNudges.push(targetedNudge)
-  const nudgeText = (nudge) => {
-    const from = participants.find((p) => p.id === nudge.from)
-    const verb = NUDGE_VERBS[nudge.type] || ((name) => `${name} says hi ✨`)
-    return verb(from?.name || 'Someone')
-  }
-
   // Content that is already in play surfaces on its own; untouched content
   // waits behind an initiation tap.
   const questionInPlay = Boolean(
@@ -237,8 +209,12 @@ export default function HomeSpace({ activeContact }) {
           </h1>
         </div>
 
-        {/* Playful one-tap nudges */}
-        <NudgeBar />
+        <SharedGestures
+          activeContact={activeContact}
+          myName={myName}
+          myPhotoURL={profile?.photoURL}
+          targetId={homeActivity?.section === 'nudges' ? homeActivity.id : null}
+        />
 
         {/* Incoming partner-link request */}
         {pendingLinkRequest && (
@@ -270,18 +246,6 @@ export default function HomeSpace({ activeContact }) {
                 Decline
               </button>
             </div>
-          </div>
-        )}
-
-        {/* Moments: latest nudges between you */}
-        {recentNudges.length > 0 && (
-          <div data-activity-section="nudges" data-activity-section-visible className="text-center text-[12px] app-text-meta -mt-4">
-            {recentNudges.map((n, i) => (
-              <span key={n.id} data-activity-target={n.id} {...(n.to === currentUserId ? activityAttributes(`nudge-${n.id}`, n.createdAt) : {})}>
-                {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
-                {nudgeText(n)} <span className="opacity-60">{timeAgo(n.createdAt)}</span>
-              </span>
-            ))}
           </div>
         )}
 

@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  runTransaction,
   serverTimestamp,
   setDoc,
   writeBatch,
@@ -96,6 +97,28 @@ function sanitizeTurn(t) {
 // id without a round trip.
 export function coupleIdFor(uidA, uidB) {
   return [uidA, uidB].sort().join('_')
+}
+
+export async function sendSharedGesture(type) {
+  const { status, user } = useAuthStore.getState()
+  if (status === 'demo') {
+    useBridgeStore.getState().sendNudge(type)
+    return
+  }
+  if (!user?.uid || activeUid !== user.uid || !activePartnerUid
+      || getSelectedContactUid(user.uid) !== activePartnerUid) throw new Error('Shared space is unavailable')
+
+  const target = refs(activeUid, activePartnerUid).play
+  const gesture = {
+    id: crypto.randomUUID(), from: activeUid, to: activePartnerUid,
+    type, createdAt: new Date().toISOString(),
+  }
+  await runTransaction(db, async (transaction) => {
+    const existing = (await transaction.get(target)).data()?.nudges || []
+    const nudges = [gesture, ...existing].sort((a, b) =>
+      Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id)).slice(0, 10)
+    transaction.set(target, { nudges }, { merge: true })
+  })
 }
 
 function refs(uid, partnerUid) {
@@ -241,6 +264,12 @@ function soundForRemotePlay(after, before) {
   const beforeIds = new Set([...(before?.nudges || []), ...playEvents(before, participants)].map((item) => item.id))
   const events = [...(after?.nudges || []), ...playEvents(after, participants)]
   if (events.some((item) => !beforeIds.has(item.id) && item.to === currentUserId)) playFor('nudge')
+}
+
+function playWithoutGestures(play) {
+  const content = { ...play }
+  delete content.nudges
+  return content
 }
 
 function nameFromEmail(email) {
@@ -410,11 +439,12 @@ async function pushLocalChanges(uid, gen) {
     writes += 1
   }
 
-  const play = cleanForWrite(s.play)
-  const playJson = JSON.stringify(play)
-  if (lastSynced.play !== playJson) {
-    batch.set(r.play, play)
-    lastSynced.play = playJson
+  const play = cleanForWrite(playWithoutGestures(s.play))
+  const savedPlay = JSON.parse(lastSynced.play || '{}')
+  if (JSON.stringify(playWithoutGestures(savedPlay)) !== JSON.stringify(play)) {
+    // Gesture sends merge their own field, so game changes cannot overwrite them.
+    batch.set(r.play, play, { mergeFields: Object.keys(play) })
+    lastSynced.play = JSON.stringify({ ...play, nudges: savedPlay.nudges || [] })
     writes += 1
   }
 
@@ -571,6 +601,9 @@ function startRemoteListeners(uid) {
   listenDoc(r.config, 'config', (data) => ({ config: data }))
   listenDoc(r.play, 'play', (data, prev) => {
     soundForRemotePlay(data, prev)
+    if (JSON.stringify(playWithoutGestures(data)) === JSON.stringify(playWithoutGestures(prev))) {
+      return { gestures: data.nudges || [] }
+    }
     return { play: data }
   })
   listenDoc(r.exchange, 'exchange', (data, prev) => {
