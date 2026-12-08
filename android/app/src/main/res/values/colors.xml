@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="startup_background">#080910</color>
     <!-- Accent tint applied to the small icon + app name in the notification shade -->
     <color name="notification_accent">#9a7ef4</color>
 </resources>

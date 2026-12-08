@@ -2,6 +2,7 @@
   "appId": "app.staie",
   "appName": "staie",
   "webDir": "dist",
+  "backgroundColor": "#080910",
   "server": {
     "androidScheme": "https",
     "cleartext": true
