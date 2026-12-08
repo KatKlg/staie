@@ -17,6 +17,7 @@ export default function UpdatePrompt() {
   const [nativeUpdate, setNativeUpdate] = useState(null)
   const [status, setStatus] = useState('idle') // idle | downloading | ready | error
   const [progress, setProgress] = useState(0)
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -58,8 +59,12 @@ export default function UpdatePrompt() {
     if (!nativeUpdate) return
     setStatus('downloading')
     setProgress(0)
+    setPaused(false)
     try {
-      await installApkUpdate(nativeUpdate.url, setProgress)
+      await installApkUpdate(nativeUpdate.url, (fraction, waiting) => {
+        setProgress(fraction)
+        setPaused(waiting)
+      })
       setStatus('ready') // installer UI is open; the OS takes it from here
     } catch (error) {
       setStatus('error')
@@ -83,7 +88,7 @@ export default function UpdatePrompt() {
               New staie version
             </h3>
             <p className="text-sm app-text-meta">
-              staie {nativeUpdate.version} is available. Downloads and installs right here. No browser, no old installers to clean up.
+              Staie update {nativeUpdate.versionCode} is available.
             </p>
             {nativeUpdate.message && (
               <p className="text-sm app-text-secondary">{nativeUpdate.message}</p>
@@ -98,8 +103,8 @@ export default function UpdatePrompt() {
                   style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }}
                 />
               </div>
-              <p className="text-xs app-text-meta">
-                {progress > 0 ? `Downloading… ${Math.round(progress * 100)}%` : 'Starting download…'}
+              <p className="text-xs app-text-meta" role="status">
+                {paused ? 'Android paused the download. Waiting to resume…' : progress > 0 ? `Downloading… ${Math.round(progress * 100)}%` : 'Starting download…'}
               </p>
             </div>
           )}
@@ -127,8 +132,8 @@ export default function UpdatePrompt() {
           )}
 
           {status === 'error' && (
-            <p className="text-sm text-rose-400">
-              Couldn&apos;t download the update. Please try again later.
+            <p className="text-sm text-rose-400" role="status">
+              The update couldn&apos;t finish. Try again or download it in your browser.
             </p>
           )}
 
@@ -139,7 +144,7 @@ export default function UpdatePrompt() {
                 disabled={status === 'downloading'}
                 className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-sm font-medium app-shadow press-scale disabled:opacity-60"
               >
-                {status === 'downloading' ? 'Downloading…' : 'Download & install'}
+                {status === 'downloading' ? 'Downloading…' : status === 'error' ? 'Try again' : 'Download & install'}
               </button>
               <button
                 onClick={handleDismiss}
@@ -150,6 +155,9 @@ export default function UpdatePrompt() {
               </button>
             </div>
           )}
+          <a href={nativeUpdate.url} className="inline-block text-xs app-accent hover:underline">
+            Download in browser
+          </a>
         </div>
       </div>
     )

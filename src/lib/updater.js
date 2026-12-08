@@ -10,6 +10,7 @@ const UPDATE_URL = 'https://getstaie.web.app/updates/update.json'
 // Native (APK) updates: the app can't live-patch Java, so a newer versionCode
 // here triggers the in-app download + system installer instead.
 const NATIVE_UPDATE_URL = 'https://getstaie.web.app/updates/android.json'
+const APK_STALL_TIMEOUT_MS = 60_000
 
 const ApkInstaller = registerPlugin('ApkInstaller')
 
@@ -137,14 +138,37 @@ export async function checkNativeUpdate() {
 // resolves once the package installer UI opens.
 export async function installApkUpdate(url, onProgress) {
   let listener = null
-  if (onProgress) {
-    listener = await ApkInstaller.addListener('progress', (p) => {
-      onProgress(p.total > 0 ? p.received / p.total : 0)
-    })
+  let timer
+  let received = 0
+  let rejectStall
+  const stalled = new Promise((_, reject) => { rejectStall = reject })
+  const resetDeadline = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      rejectStall(new Error('The download stopped responding.'))
+      ApkInstaller.cancel().catch(() => {})
+    }, APK_STALL_TIMEOUT_MS)
   }
+
+  resetDeadline()
+  let active = true
   try {
-    await ApkInstaller.install({ url })
+    const subscription = ApkInstaller.addListener('progress', (event) => {
+      if (!active) return
+      if (event.received > received) {
+        received = event.received
+        resetDeadline()
+      }
+      onProgress?.(event.total > 0 ? Math.min(1, received / event.total) : 0, Boolean(event.paused))
+    }).then((handle) => {
+      if (!active) handle.remove().catch(() => {})
+      return handle
+    })
+    listener = await Promise.race([subscription, stalled])
+    await Promise.race([ApkInstaller.install({ url }), stalled])
   } finally {
-    listener?.remove()
+    active = false
+    clearTimeout(timer)
+    listener?.remove().catch(() => {})
   }
 }
