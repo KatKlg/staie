@@ -358,13 +358,17 @@ export default function SettingsPanel({ onClose }) {
 
   const checkUpdates = async () => {
     setUpdateStatus('checking')
+    const bundle = await checkForUpdate()
+    if (bundle.available) {
+      setUpdateStatus('New content update ready')
+      return
+    }
     const native = await checkNativeUpdate()
     if (native.available) {
       setUpdateStatus(`Version ${native.version} is ready in the updates panel`)
       return
     }
-    const bundle = await checkForUpdate()
-    setUpdateStatus(bundle.available ? 'New content update ready' : 'Up to date')
+    setUpdateStatus('Up to date')
   }
 
   return (

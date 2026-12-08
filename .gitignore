@@ -32,4 +32,5 @@ Icon?
 site/app/
 site/downloads/
 .firebase/
-site/updates/
+site/updates/*
+!site/updates/android.json

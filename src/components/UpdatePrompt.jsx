@@ -8,10 +8,8 @@ import {
   isNative,
 } from '../lib/updater'
 
-// Two update channels: the live-update bundle (silent, JS-only) and the
-// native APK (Java changes — downloaded in-app, installed via the system
-// installer). A newer APK includes the newest bundle, so it wins when both
-// are pending.
+// Offer content updates first. Android packages are announced separately
+// when a release requires native changes.
 export default function UpdatePrompt() {
   const [update, setUpdate] = useState(null) // bundle update
   const [nativeUpdate, setNativeUpdate] = useState(null)
@@ -24,15 +22,16 @@ export default function UpdatePrompt() {
 
     async function runCheck() {
       if (!isNative()) return
+      const result = await checkForUpdate()
+      if (cancelled) return
+      if (result.available) {
+        setUpdate(result)
+        return
+      }
       const nativeResult = await checkNativeUpdate()
       if (!cancelled && nativeResult.available) {
         console.log('[updater] native update available:', nativeResult.version, `(v${nativeResult.versionCode})`)
         setNativeUpdate(nativeResult)
-        return
-      }
-      const result = await checkForUpdate()
-      if (!cancelled && result.available) {
-        setUpdate(result)
       }
     }
 
@@ -133,7 +132,7 @@ export default function UpdatePrompt() {
 
           {status === 'error' && (
             <p className="text-sm text-rose-400" role="status">
-              The update couldn&apos;t finish. Try again or download it in your browser.
+              The update couldn&apos;t finish. Try again.
             </p>
           )}
 
@@ -155,9 +154,6 @@ export default function UpdatePrompt() {
               </button>
             </div>
           )}
-          <a href={nativeUpdate.url} className="inline-block text-xs app-accent hover:underline">
-            Download in browser
-          </a>
         </div>
       </div>
     )

@@ -13,6 +13,7 @@ const NATIVE_UPDATE_URL = 'https://getstaie.web.app/updates/android.json'
 const APK_STALL_TIMEOUT_MS = 60_000
 
 const ApkInstaller = registerPlugin('ApkInstaller')
+const activeBundleDownloads = new Map()
 
 export function isNative() {
   return Capacitor.isNativePlatform()
@@ -68,17 +69,18 @@ export async function checkForUpdate() {
 export async function downloadAndApplyUpdate(bundleId, url) {
   if (!isNative()) return false
 
-  try {
-    await LiveUpdate.downloadBundle({ bundleId, url })
-  } catch (err) {
-    // The silent background updater often downloads the same bundle first;
-    // a duplicate download fails even though the bundle is already on disk.
-    // Staging is enough in that case. If the copy really is missing,
-    // setNextBundle fails and the caller still sees an honest error.
-    console.warn('[updater] download failed, trying to stage existing copy', err)
+  let download = activeBundleDownloads.get(bundleId)
+  if (!download) {
+    // Both the startup check and the Update button use the same transfer.
+    download = (async () => {
+      const { bundleIds } = await LiveUpdate.getBundles()
+      if (!bundleIds.includes(bundleId)) await LiveUpdate.downloadBundle({ bundleId, url })
+      await LiveUpdate.setNextBundle({ bundleId })
+      return true
+    })().finally(() => activeBundleDownloads.delete(bundleId))
+    activeBundleDownloads.set(bundleId, download)
   }
-  await LiveUpdate.setNextBundle({ bundleId })
-  return true
+  return download
 }
 
 export async function reloadApp() {

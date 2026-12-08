@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Native release flow: bumps versionCode, builds the APK, publishes it to the
-// site's downloads with a versioned filename, writes the android update
-// manifest the in-app updater polls, and points the site's download links at
-// the new file. Deploy hosting afterwards to ship it (see npm run release:apk).
+// site's downloads with a versioned filename and points the site's download
+// links at the new file. Pass --offer-in-app for an intentional native update
+// announcement. Content updates use release-update.js.
 //
 // Output:
 //   site/downloads/staie-android-v<code>.apk   (versioned — no stale caches)
-//   site/updates/android.json                  ({ versionCode, versionName, url })
+//   site/updates/android.json                  (only with --offer-in-app)
 import { copyFile, readFile, writeFile } from 'fs/promises'
 import { execSync } from 'child_process'
 import { existsSync } from 'fs'
@@ -46,14 +46,16 @@ async function main() {
   await copyFile(APK_SOURCE, `./site/downloads/${filename}`)
   console.log(`APK -> site/downloads/${filename}`)
 
-  const manifest = {
-    versionCode,
-    versionName,
-    url: `${PUBLIC_BASE}/downloads/${filename}`,
-    message: '',
+  if (process.argv.includes('--offer-in-app')) {
+    const manifest = {
+      versionCode,
+      versionName,
+      url: `${PUBLIC_BASE}/downloads/${filename}`,
+      message: '',
+    }
+    await writeFile('./site/updates/android.json', JSON.stringify(manifest, null, 2) + '\n')
+    console.log('manifest -> site/updates/android.json')
   }
-  await writeFile('./site/updates/android.json', JSON.stringify(manifest, null, 2) + '\n')
-  console.log('manifest -> site/updates/android.json')
 
   // Point the site's Android download links at the new versioned file.
   let index = await readFile('./site/index.html', 'utf8')
