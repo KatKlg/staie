@@ -12,18 +12,19 @@ export function prepareNativeStartup() {
 
   const syncNativeWordmark = () => {
     const aligned = startup.style.getPropertyValue('--startup-shift-y') && logo.naturalWidth
-    if (aligned) {
-      startup.setAttribute('data-native-aligned', '')
-      openNativeHandoff()
-    } else if (!startup.hasAttribute('data-finished')) {
-      return
-    }
+    if (aligned) startup.setAttribute('data-native-aligned', '')
+    // The shared backdrop is painted independently of sign-in. Older shells
+    // can hand off to it while the app loads, with the duplicate logo hidden.
+    if (logo.complete) openNativeHandoff()
+    if (!aligned && !startup.hasAttribute('data-finished')) return
     observer.disconnect()
     logo.removeEventListener('load', syncNativeWordmark)
+    logo.removeEventListener('error', syncNativeWordmark)
   }
   const observer = new MutationObserver(syncNativeWordmark)
   observer.observe(startup, { attributes: true, attributeFilter: ['style', 'data-finished'] })
   logo.addEventListener('load', syncNativeWordmark)
+  logo.addEventListener('error', syncNativeWordmark)
   syncNativeWordmark()
 }
 
