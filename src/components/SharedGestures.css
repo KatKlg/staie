@@ -35,9 +35,15 @@
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -18% 0 -12%;
+  inset: -27% -5% -24%;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--gesture-color) 34%, transparent), transparent 66%);
+  background: radial-gradient(ellipse 52% 54% at 50% 48%,
+    color-mix(in srgb, var(--gesture-color) 32%, transparent) 0%,
+    color-mix(in srgb, var(--gesture-color) 24%, transparent) 26%,
+    color-mix(in srgb, var(--gesture-color) 12%, transparent) 51%,
+    color-mix(in srgb, var(--gesture-color) 4%, transparent) 73%,
+    color-mix(in srgb, var(--gesture-color) 1%, transparent) 88%,
+    transparent 100%);
 }
 
 .gesture-stars {
