@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { gestures, gestureOf } from '../../functions/gestures.mjs'
+import { useGesturePlayback } from '../hooks/useGesturePlayback'
 import { usePersonName } from '../hooks/usePersonName'
 import { activityAttributes } from '../hooks/useVisibleActivity'
 import { sendSharedGesture } from '../lib/firestoreSync'
@@ -14,7 +15,7 @@ const connectionPaths = {
   love: 'M68 77 H131 L143 58 L156 87 L173 34 L191 93 L207 65 L216 77 H292',
 }
 
-const durations = { wave: 1150, hug: 1500, thinking: 2050, miss: 1750, kiss: 1350, love: 1550 }
+const durations = { wave: 3900, hug: 5200, thinking: 6100, miss: 6700, kiss: 4100, love: 5100 }
 const elapsed = new Intl.RelativeTimeFormat(undefined, { numeric: 'always' })
 
 function relativeTime(at, now) {
@@ -30,9 +31,9 @@ function isBetween(gesture, userId, partnerId) {
     || (gesture.from === partnerId && gesture.to === userId))
 }
 
-function GestureAvatar({ person, name, photoURL, side }) {
+function GestureAvatar({ person, name, photoURL, side, recipient }) {
   return (
-    <div className={`gesture-avatar gesture-avatar--${side}`}>
+    <div className={`gesture-avatar gesture-avatar--${side}`} data-recipient={recipient ? '' : undefined}>
       <PersonAvatar uid={person?.id} name={person?.name} initial={person?.initial} photoURL={photoURL} className="gesture-avatar-photo" />
       <span className="gesture-avatar-name">{name}</span>
     </div>
@@ -43,6 +44,7 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
   const nudges = useBridgeStore((state) => state.play.nudges)
   const participants = useBridgeStore((state) => state.participants)
   const currentUserId = useBridgeStore((state) => state.currentUserId)
+  const covered = useBridgeStore((state) => state.peopleOpen || state.settingsOpen)
   const own = participants.find((person) => person.id === currentUserId)
   const partner = activeContact
     ? participants.find((person) => person.id === activeContact.uid) || { id: activeContact.uid, name: activeContact.name }
@@ -51,29 +53,25 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
   const exchanged = (nudges || []).filter((item) => isBetween(item, currentUserId, partner?.id) && gestureOf(item.type))
   const latest = exchanged[0]
   const targeted = targetId !== latest?.id && exchanged.find((item) => item.id === targetId)
-  const lastId = useRef(latest?.id)
-  const [playingId, setPlayingId] = useState(null)
+  const [sentId, setSentId] = useState(null)
   const [now, setNow] = useState(Date.now)
   const [sending, setSending] = useState(null)
   const [failed, setFailed] = useState(false)
   const gradientId = useId()
   const type = latest?.type
   const gesture = gestureOf(type)
-  const playing = Boolean(latest && playingId === latest.id)
   const incoming = latest?.to === currentUserId
   const path = connectionPaths[type] || connectionPaths.arc
   const hasGesture = Boolean(latest)
+  const { stageRef, playing, finishPlayback } = useGesturePlayback({
+    userId: currentUserId,
+    partnerId: partner?.id,
+    id: latest?.id,
+    eligible: incoming || latest?.id === sentId,
+    covered,
+  })
 
-  useEffect(() => {
-    const id = latest?.id
-    const changed = lastId.current !== id
-    lastId.current = id
-    if (!changed || !id) return
-    setNow(Date.now())
-    setPlayingId(id)
-    const timer = setTimeout(() => setPlayingId(null), durations[type])
-    return () => clearTimeout(timer)
-  }, [latest?.id, type])
+  useEffect(() => setNow(Date.now()), [latest?.id])
 
   useEffect(() => {
     if (!hasGesture) return
@@ -86,7 +84,7 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
     setSending(item.type)
     setFailed(false)
     try {
-      await sendSharedGesture(item.type)
+      setSentId(await sendSharedGesture(item.type))
     } catch {
       setFailed(true)
     } finally {
@@ -105,7 +103,8 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
       data-activity-section="nudges" data-activity-section-visible>
       <div className="gesture-scene" data-gesture={type} data-direction={incoming ? 'incoming' : 'outgoing'}
         data-playing={playing ? '' : undefined} style={{ '--gesture-duration': `${durations[type] || 0}ms` }}>
-        <div className="gesture-stage" key={latest?.id || 'empty'}>
+        <div className="gesture-stage" ref={stageRef} key={latest?.id || 'empty'}>
+          {type === 'miss' && <span className="gesture-stars" aria-hidden="true" />}
           <svg className="gesture-connection" viewBox="0 0 360 112" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id={gradientId}>
@@ -121,12 +120,12 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
             )}
           </svg>
 
-          <GestureAvatar side="me" person={own || { id: currentUserId, name: myName }} name="You" photoURL={myPhotoURL} />
-          <GestureAvatar side="partner" person={partner} name={partnerName} />
+          <GestureAvatar side="me" person={own || { id: currentUserId, name: myName }} name="You" photoURL={myPhotoURL} recipient={incoming} />
+          <GestureAvatar side="partner" person={partner} name={partnerName} recipient={hasGesture && !incoming} />
           {gesture && (
             <>
               <span className="gesture-orb" aria-hidden="true">{gesture.emoji}</span>
-              <span className="gesture-traveler" aria-hidden="true">{gesture.emoji}</span>
+              <span className="gesture-traveler" aria-hidden="true" onAnimationEnd={finishPlayback}>{gesture.emoji}</span>
             </>
           )}
         </div>

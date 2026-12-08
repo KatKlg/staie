@@ -103,7 +103,7 @@ export async function sendSharedGesture(type) {
   const { status, user } = useAuthStore.getState()
   if (status === 'demo') {
     useBridgeStore.getState().sendNudge(type)
-    return
+    return useBridgeStore.getState().play.nudges[0]?.id
   }
   if (!user?.uid || activeUid !== user.uid || !activePartnerUid
       || getSelectedContactUid(user.uid) !== activePartnerUid) throw new Error('Shared space is unavailable')
@@ -117,6 +117,7 @@ export async function sendSharedGesture(type) {
     const existing = (await transaction.get(target)).data()?.nudges || []
     transaction.set(target, { nudges: [gesture, ...existing].slice(0, 10) }, { merge: true })
   })
+  return gesture.id
 }
 
 function refs(uid, partnerUid) {

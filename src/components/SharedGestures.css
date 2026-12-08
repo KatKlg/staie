@@ -1,33 +1,21 @@
-.shared-gestures {
-  padding: clamp(0.375rem, 2vw, 0.75rem);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-secondary);
-}
-
 .gesture-scene {
   --gesture-color: #b7a0ed;
   --from: 20%;
   --to: 80%;
-  --near: 78%;
   --quarter: 35%;
   --three-quarters: 65%;
+  --tilt: 1;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  padding: 0.35rem 0.4rem 0.65rem;
-  border-radius: calc(var(--radius-lg) - 0.375rem);
-  background:
-    radial-gradient(ellipse at 50% 43%, color-mix(in srgb, var(--gesture-color) 25%, transparent), transparent 58%),
-    #171424;
+  padding: 0.35rem 0 0.65rem;
 }
 
 .gesture-scene[data-direction="incoming"] {
   --from: 80%;
   --to: 20%;
-  --near: 22%;
   --quarter: 65%;
   --three-quarters: 35%;
+  --tilt: -1;
 }
 
 .gesture-scene[data-gesture="wave"] { --gesture-color: #f5cb79; }
@@ -36,22 +24,34 @@
 .gesture-scene[data-gesture="kiss"] { --gesture-color: #ed91bd; }
 .gesture-scene[data-gesture="love"] { --gesture-color: #f0d7fa; }
 
-.gesture-scene[data-gesture="miss"] {
-  --gesture-color: #ababef;
-  background:
-    radial-gradient(circle at 13% 17%, #b4a9ea 0.8px, transparent 2px),
-    radial-gradient(circle at 31% 12%, #cec5f6 1px, transparent 2px),
-    radial-gradient(circle at 37% 57%, #8479b4 0.8px, transparent 1.8px),
-    radial-gradient(circle at 62% 13%, #e1d4ff 1px, transparent 2px),
-    radial-gradient(circle at 79% 31%, #a693db 1px, transparent 2px),
-    radial-gradient(circle at 90% 15%, #d1c5fb 0.8px, transparent 1.8px),
-    radial-gradient(ellipse at 50% 38%, #383154, transparent 65%),
-    #111123;
-}
+.gesture-scene[data-gesture="miss"] { --gesture-color: #ababef; }
 
 .gesture-stage {
   position: relative;
   height: clamp(8.5rem, 27vw, 11rem);
+}
+
+.gesture-stage::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -18% 0 -12%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--gesture-color) 34%, transparent), transparent 66%);
+}
+
+.gesture-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 13% 21%, #b4a9ea 0.8px, transparent 2px),
+    radial-gradient(circle at 28% 7%, #cec5f6 1px, transparent 2px),
+    radial-gradient(circle at 37% 62%, #b8aae2 0.8px, transparent 1.8px),
+    radial-gradient(circle at 65% 9%, #e1d4ff 1px, transparent 2px),
+    radial-gradient(circle at 79% 37%, #c1b2f3 1px, transparent 2px),
+    radial-gradient(circle at 90% 20%, #d1c5fb 0.8px, transparent 1.8px);
+  opacity: 0.75;
 }
 
 .gesture-connection {
@@ -119,7 +119,7 @@
 .gesture-avatar-name {
   max-width: 100%;
   overflow: hidden;
-  color: #c8bdda;
+  color: var(--text-primary);
   font-size: 0.76rem;
   font-weight: 550;
   text-overflow: ellipsis;
@@ -150,14 +150,14 @@
 
 .gesture-caption, .gesture-previous {
   padding-inline: 0.25rem;
-  color: #dacfe6;
+  color: var(--text-primary);
   text-align: center;
   font-size: 0.82rem;
   overflow-wrap: anywhere;
 }
 
 .gesture-time, .gesture-previous {
-  color: #b6a9c8;
+  color: var(--text-secondary);
 }
 
 .gesture-previous {
@@ -195,108 +195,183 @@
 .gesture-control:disabled { opacity: 0.55; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .gesture-scene[data-playing] .gesture-orb { opacity: 0; }
+  .gesture-scene[data-playing] .gesture-orb {
+    animation: gesture-settle var(--gesture-duration) ease-out both;
+  }
   .gesture-scene[data-playing] .gesture-traveler {
-    animation-duration: var(--gesture-duration);
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
-  }
-  .gesture-scene[data-playing] .gesture-connection-trace {
-    animation: gesture-trace var(--gesture-duration) linear both;
+    animation: var(--gesture-motion) var(--gesture-duration) both;
   }
 
-  .gesture-scene[data-playing][data-gesture="wave"] .gesture-traveler {
-    animation-name: gesture-wave;
-    animation-timing-function: linear;
-  }
-  .gesture-scene[data-playing][data-gesture="hug"] .gesture-traveler { animation-name: gesture-hug; }
-  .gesture-scene[data-playing][data-gesture="thinking"] .gesture-traveler { animation-name: gesture-thought; }
-  .gesture-scene[data-playing][data-gesture="miss"] .gesture-traveler { animation-name: gesture-moon; }
-  .gesture-scene[data-playing][data-gesture="kiss"] .gesture-traveler { animation-name: gesture-kiss; }
-  .gesture-scene[data-playing][data-gesture="love"] .gesture-traveler {
-    animation-name: gesture-heart;
-    animation-timing-function: linear;
-  }
+  .gesture-scene[data-gesture="wave"] { --gesture-motion: gesture-wave; }
+  .gesture-scene[data-gesture="hug"] { --gesture-motion: gesture-hug; }
+  .gesture-scene[data-gesture="thinking"] { --gesture-motion: gesture-thought; }
+  .gesture-scene[data-gesture="miss"] { --gesture-motion: gesture-moon; }
+  .gesture-scene[data-gesture="kiss"] { --gesture-motion: gesture-kiss; }
+  .gesture-scene[data-gesture="love"] { --gesture-motion: gesture-heart; }
 
-  .gesture-scene[data-playing][data-gesture="wave"][data-direction="outgoing"] .gesture-avatar--partner .gesture-avatar-photo,
-  .gesture-scene[data-playing][data-gesture="wave"][data-direction="incoming"] .gesture-avatar--me .gesture-avatar-photo {
-    animation: gesture-bounce var(--gesture-duration) ease-out both;
+  .gesture-scene[data-playing][data-gesture="wave"] [data-recipient] .gesture-avatar-photo {
+    animation: gesture-bounce var(--gesture-duration) both;
+  }
+  .gesture-scene[data-playing][data-gesture="hug"] .gesture-stage::before {
+    animation: gesture-hug-glow var(--gesture-duration) ease-in-out both;
   }
   .gesture-scene[data-playing][data-gesture="hug"] .gesture-avatar {
     animation: gesture-embrace var(--gesture-duration) ease-in-out both;
   }
-  .gesture-scene[data-playing][data-gesture="love"] .gesture-avatar-photo {
-    animation: gesture-pulse var(--gesture-duration) ease-out both;
+  .gesture-scene[data-playing][data-gesture="hug"] .gesture-connection {
+    animation: gesture-fold var(--gesture-duration) ease-in-out both;
   }
-  .gesture-scene[data-playing][data-gesture="kiss"][data-direction="outgoing"] .gesture-avatar--partner .gesture-avatar-photo,
-  .gesture-scene[data-playing][data-gesture="kiss"][data-direction="incoming"] .gesture-avatar--me .gesture-avatar-photo {
+  .gesture-scene[data-playing][data-gesture="thinking"] .gesture-traveler::before,
+  .gesture-scene[data-playing][data-gesture="thinking"] .gesture-traveler::after {
+    content: '';
+    position: absolute;
+    top: 85%;
+    right: calc(50% + var(--tilt) * 55%);
+    width: 0.42rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--gesture-color);
+    opacity: 0.7;
+  }
+  .gesture-scene[data-playing][data-gesture="thinking"] .gesture-traveler::after {
+    top: 105%;
+    right: calc(50% + var(--tilt) * 72%);
+    width: 0.23rem;
+    opacity: 0.45;
+  }
+  .gesture-scene[data-playing][data-gesture="miss"] .gesture-stars {
+    animation: gesture-starlight var(--gesture-duration) ease-out both;
+  }
+  .gesture-scene[data-playing][data-gesture="miss"] .gesture-connection-trace {
+    stroke-dasharray: 1 1;
+    animation: gesture-moonlight var(--gesture-duration) ease-out both;
+  }
+  .gesture-scene[data-playing][data-gesture="kiss"] [data-recipient] .gesture-avatar-photo {
     animation: gesture-blush var(--gesture-duration) ease-out both;
+  }
+  .gesture-scene[data-playing][data-gesture="love"] .gesture-connection-trace {
+    animation: gesture-heartbeat var(--gesture-duration) linear both;
+  }
+  .gesture-scene[data-playing][data-gesture="love"] .gesture-avatar-photo {
+    animation: gesture-pulse var(--gesture-duration) both;
+  }
+
+  @keyframes gesture-settle {
+    0%, 88% { opacity: 0; scale: 0.84; }
+    100% { opacity: 1; scale: 1; }
   }
 
   @keyframes gesture-wave {
-    0% { left: var(--from); top: 65%; opacity: 0; transform: rotate(-18deg); }
-    25% { left: var(--quarter); top: 36%; opacity: 1; transform: rotate(12deg); }
-    50% { left: 50%; top: 70%; transform: rotate(-13deg); }
-    75% { left: var(--three-quarters); top: 36%; transform: rotate(18deg); }
-    90% { opacity: 1; }
-    100% { left: var(--to); top: 65%; opacity: 0; transform: rotate(0); }
-  }
-  @keyframes gesture-hug {
-    0% { left: var(--from); top: 55%; opacity: 0; transform: scale(0.8); }
-    35% { left: 50%; top: 40%; opacity: 1; transform: scale(1.12); }
-    63% { left: 50%; top: 40%; opacity: 1; box-shadow: 0 0 48px 16px #c4a0f369; }
-    100% { left: var(--to); top: 56%; opacity: 0; transform: scale(0.82); }
-  }
-  @keyframes gesture-thought {
-    0% { left: var(--from); top: 56%; opacity: 0; transform: scale(0.6); }
-    25% { opacity: 0.95; }
-    42% { left: 50%; top: 18%; transform: scale(0.94); }
-    67%, 88% { left: var(--near); top: 39%; opacity: 1; transform: scale(0.7); }
-    100% { left: var(--to); top: 34%; opacity: 0; transform: scale(0.48); }
-  }
-  @keyframes gesture-moon {
-    0% { left: var(--from); top: 59%; opacity: 0; }
-    18% { opacity: 1; }
-    50% { left: 50%; top: 19%; box-shadow: 0 0 28px 8px #b9a7f56b; }
-    88% { opacity: 0.95; }
-    100% { left: var(--to); top: 49%; opacity: 0; }
-  }
-  @keyframes gesture-kiss {
-    0% { left: var(--from); top: 56%; opacity: 0; transform: rotate(-17deg) scale(0.7); }
-    17% { opacity: 1; }
-    48% { left: 50%; top: 20%; transform: rotate(12deg) scale(1.12); }
-    82% { left: var(--near); top: 54%; opacity: 1; transform: rotate(-8deg) scale(0.87); }
-    100% { left: var(--to); top: 64%; opacity: 0; transform: scale(0.6); }
-  }
-  @keyframes gesture-heart {
-    0% { left: var(--from); top: 66%; opacity: 0; transform: scale(0.65); }
-    15% { opacity: 1; }
-    45% { top: 49%; }
-    50% { left: 50%; top: 27%; transform: scale(1.17); }
-    58% { top: 75%; }
-    68%, 90% { top: 63%; opacity: 1; transform: scale(0.82); }
-    100% { left: var(--to); top: 63%; opacity: 0; }
-  }
-  @keyframes gesture-trace {
-    0% { stroke-dashoffset: 0.06; opacity: 0; }
-    18%, 83% { opacity: 0.9; }
-    100% { stroke-dashoffset: -0.93; opacity: 0; }
+    0% { left: var(--from); top: 59%; opacity: 0; rotate: -22deg; }
+    8% { opacity: 1; }
+    15% { left: var(--quarter); top: 25%; rotate: 25deg; }
+    27% { left: 50%; top: 59%; rotate: -20deg; }
+    40% { left: var(--three-quarters); top: 27%; rotate: 28deg; }
+    53% { left: var(--to); top: 40%; rotate: -16deg; }
+    65% { rotate: 20deg; }
+    75% { rotate: -14deg; }
+    53%, 86% { opacity: 1; left: var(--to); top: 40%; }
+    100% { left: var(--to); top: 42%; rotate: 0deg; opacity: 0; }
   }
   @keyframes gesture-bounce {
-    0%, 62%, 100% { transform: none; }
-    78% { transform: translateY(-0.5rem); }
-    91% { transform: translateY(0.12rem); }
+    0%, 51%, 68%, 86%, 100% { transform: none; }
+    60% { transform: translateY(-0.65rem) scale(1.05); }
+    75% { transform: translateY(-0.23rem); }
+  }
+
+  @keyframes gesture-hug {
+    0% { left: var(--from); top: 54%; opacity: 0; scale: 0.68; }
+    14% { opacity: 1; }
+    37%, 71% { left: 50%; top: 43%; opacity: 1; }
+    37% { scale: 1.07; }
+    55% { scale: 1.23; }
+    71% { scale: 1.12; }
+    91% { opacity: 0.75; }
+    100% { left: var(--to); top: 55%; opacity: 0; scale: 0.75; }
   }
   @keyframes gesture-embrace {
-    0%, 100% { left: var(--anchor); }
-    42%, 69% { left: var(--embrace); }
+    0%, 10%, 100% { left: var(--anchor); }
+    39%, 72% { left: var(--embrace); }
   }
-  @keyframes gesture-pulse {
-    0%, 30%, 54%, 72%, 100% { transform: scale(1); }
-    43%, 65% { transform: scale(1.1); box-shadow: 0 0 0 5px #f0d7fa41, 0 0 24px #f0d7fa55; }
+  @keyframes gesture-fold {
+    0%, 10%, 100% { scale: 1 1; }
+    39%, 72% { scale: 0.46 0.85; }
+  }
+  @keyframes gesture-hug-glow {
+    0%, 100% { scale: 1; opacity: 1; }
+    40%, 73% { scale: 1.16 1.27; opacity: 0.95; }
+    55% { scale: 1.24 1.35; filter: drop-shadow(0 0 20px var(--gesture-color)); }
+  }
+
+  @keyframes gesture-thought {
+    0% { left: var(--from); top: 48%; opacity: 0; scale: 0.52; }
+    17% { left: var(--quarter); top: 29%; opacity: 0.85; }
+    39% { left: 50%; top: 16%; scale: 0.9; }
+    59% { left: var(--to); top: 25%; opacity: 1; scale: 0.71; }
+    72% { top: 20%; scale: 0.78; }
+    87% { top: 24%; opacity: 1; }
+    59%, 100% { left: var(--to); }
+    100% { top: 16%; opacity: 0; scale: 0.66; }
+  }
+
+  @keyframes gesture-moon {
+    0% { left: var(--from); top: 62%; opacity: 0; scale: 0.69; }
+    18% { opacity: 0.9; }
+    48% { left: 50%; top: 16%; scale: 1.06; box-shadow: 0 0 28px 8px #b9a7f56b; }
+    84% { left: var(--to); top: 47%; opacity: 0.92; scale: 0.92; }
+    100% { left: var(--to); top: 54%; opacity: 0; scale: 0.76; }
+  }
+  @keyframes gesture-starlight {
+    0%, 8% { opacity: 0; scale: 0.93; }
+    52% { opacity: 1; }
+    71% { opacity: 0.53; }
+    86% { opacity: 1; }
+    100% { opacity: 0.75; scale: 1; }
+  }
+  @keyframes gesture-moonlight {
+    0%, 10% { stroke-dashoffset: 1; opacity: 0; }
+    84% { stroke-dashoffset: 0; opacity: 0.9; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+
+  @keyframes gesture-kiss {
+    0% { left: var(--from); top: 37%; opacity: 0; scale: 0.58; }
+    13% { opacity: 1; }
+    25% { left: var(--from); top: 29%; scale: 0.98; rotate: calc(-24deg * var(--tilt)); animation-timing-function: cubic-bezier(0.7, 0, 0.65, 1); }
+    40% { left: var(--to); top: 50%; scale: 1.05; rotate: calc(14deg * var(--tilt)); }
+    48% { top: 44%; scale: 1.14; }
+    67% { top: 42%; scale: 0.99; }
+    40%, 86% { opacity: 1; }
+    40%, 100% { left: var(--to); }
+    100% { top: 37%; opacity: 0; scale: 1.05; rotate: 0deg; }
   }
   @keyframes gesture-blush {
-    0%, 60%, 100% { box-shadow: 0 8px 20px #0e0b1c50; }
-    78% { box-shadow: 0 0 0 5px #ed91bd3f, 0 0 26px #ed91bd77; }
+    0%, 36%, 100% { box-shadow: 0 8px 20px #0e0b1c50; }
+    47% { box-shadow: 0 0 0 6px #ed91bd60, 0 0 26px #ed91bd88; }
+    75% { box-shadow: 0 0 0 3px #ed91bd30, 0 0 21px #ed91bd52; }
+  }
+
+  @keyframes gesture-heart {
+    0% { left: var(--from); top: 63%; opacity: 0; scale: 0.7; }
+    11% { opacity: 1; }
+    29% { left: 50%; top: 31%; scale: 1.17; }
+    42% { left: var(--to); top: 46%; scale: 0.86; }
+    55%, 68% { scale: 1.16; }
+    60%, 76% { scale: 0.93; }
+    42%, 100% { left: var(--to); top: 46%; }
+    88% { opacity: 0.9; }
+    100% { opacity: 0; }
+  }
+  @keyframes gesture-heartbeat {
+    0% { stroke-dashoffset: 0.06; opacity: 0; }
+    9% { opacity: 1; }
+    42% { stroke-dashoffset: -0.93; opacity: 1; }
+    49% { opacity: 0; }
+    55%, 68% { stroke-dasharray: 1 0; stroke-dashoffset: 0; opacity: 0.9; }
+    60%, 81%, 100% { opacity: 0; }
+  }
+  @keyframes gesture-pulse {
+    0%, 48%, 60%, 76%, 100% { scale: 1; }
+    55%, 68% { scale: 1.1; box-shadow: 0 0 0 5px #f0d7fa49, 0 0 24px #f0d7fa77; }
   }
 }
