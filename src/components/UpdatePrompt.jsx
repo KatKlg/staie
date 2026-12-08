@@ -8,28 +8,31 @@ import {
   isNative,
 } from '../lib/updater'
 
+// Offer content updates first. Android packages are announced separately
+// when a release requires native changes.
 export default function UpdatePrompt() {
   const [update, setUpdate] = useState(null) // bundle update
   const [nativeUpdate, setNativeUpdate] = useState(null)
   const [status, setStatus] = useState('idle') // idle | downloading | ready | error
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
-  const [nativeError, setNativeError] = useState('')
 
   useEffect(() => {
     let cancelled = false
 
     async function runCheck() {
       if (!isNative()) return
-      const nativeCheck = checkNativeUpdate()
       const result = await checkForUpdate()
       if (cancelled) return
       if (result.available) {
         setUpdate(result)
-        if (result.staged) setStatus('ready')
+        return
       }
-      const nativeResult = await nativeCheck
-      if (!cancelled && nativeResult.available) setNativeUpdate(nativeResult)
+      const nativeResult = await checkNativeUpdate()
+      if (!cancelled && nativeResult.available) {
+        console.log('[updater] native update available:', nativeResult.version, `(v${nativeResult.versionCode})`)
+        setNativeUpdate(nativeResult)
+      }
     }
 
     runCheck()
@@ -56,20 +59,13 @@ export default function UpdatePrompt() {
     setStatus('downloading')
     setProgress(0)
     setPaused(false)
-    setNativeError('')
     try {
       await installApkUpdate(nativeUpdate.url, (fraction, waiting) => {
         setProgress(fraction)
         setPaused(waiting)
       })
-      setStatus('ready')
+      setStatus('ready') // installer UI is open; the OS takes it from here
     } catch (error) {
-      const stalled = error?.code === 'DOWNLOAD_STALLED' || error?.message === 'The download stopped responding.'
-      setNativeError(stalled
-        ? 'The download stopped. Try again. If it is still stuck, close Staie and reopen it before trying again.'
-        : error?.code === 'INSTALLER_UNAVAILABLE'
-          ? 'Android couldn’t open the installer. Try opening it again.'
-          : 'Android couldn’t finish preparing the update. Try again.')
       setStatus('error')
       // eslint-disable-next-line no-console
       console.error('Failed to install update:', error)
@@ -77,24 +73,23 @@ export default function UpdatePrompt() {
   }
 
   function handleDismiss() {
-    if (update) setUpdate(null)
-    else setNativeUpdate(null)
-    setStatus('idle')
+    setUpdate(null)
+    setNativeUpdate(null)
   }
 
   // ---- Native APK update ----
-  if (!update && nativeUpdate) {
+  if (nativeUpdate) {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
         <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] border border-[var(--border)] app-shadow-xl p-5 space-y-4 panel-scale">
           <div className="space-y-1">
             <h3 className="text-base font-semibold app-text-primary">
-              Android update {nativeUpdate.versionCode}
+              New staie version
             </h3>
             <p className="text-sm app-text-meta">
-              Android will ask you to confirm the installation after the download.
+              Staie update {nativeUpdate.versionCode} is available.
             </p>
-            {status !== 'ready' && nativeUpdate.message && (
+            {nativeUpdate.message && (
               <p className="text-sm app-text-secondary">{nativeUpdate.message}</p>
             )}
           </div>
@@ -116,14 +111,14 @@ export default function UpdatePrompt() {
           {status === 'ready' && (
             <div className="space-y-3">
               <p className="text-sm app-text-secondary">
-                Download complete. Tap <strong>Update</strong> in Android’s installer. If it asks for permission, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong> for Staie, then go back and tap <strong>Update</strong>.
+                Installer opened. Tap <strong>Install</strong>. The first time, Android will ask you to allow updates from staie.
               </p>
               <div className="flex gap-2">
                 <button
                   onClick={handleNativeInstall}
                   className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-sm font-medium app-shadow press-scale"
                 >
-                  Continue installation
+                  Open installer again
                 </button>
                 <button
                   onClick={handleDismiss}
@@ -137,7 +132,7 @@ export default function UpdatePrompt() {
 
           {status === 'error' && (
             <p className="text-sm text-rose-400" role="status">
-              {nativeError}
+              The update couldn&apos;t finish. Try again.
             </p>
           )}
 
@@ -172,10 +167,10 @@ export default function UpdatePrompt() {
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] border border-[var(--border)] app-shadow-xl p-5 space-y-4 panel-scale">
         <div className="space-y-1">
           <h3 className="text-base font-semibold app-text-primary">
-            App update
+            Update available
           </h3>
           <p className="text-sm app-text-meta">
-            {status === 'ready' ? 'Download complete. Restart Staie to apply it.' : 'An update for Staie is available.'}
+            staie {update.version} is ready{update.mandatory && ' and required'}.
           </p>
           {update.message && (
             <p className="text-sm app-text-secondary">{update.message}</p>
@@ -193,7 +188,7 @@ export default function UpdatePrompt() {
 
         {status === 'error' && (
           <p className="text-sm text-rose-400">
-            Couldn&apos;t download the app update. Try again.
+            Couldn&apos;t download the update. Please try again later.
           </p>
         )}
 
@@ -209,7 +204,7 @@ export default function UpdatePrompt() {
               onClick={handleDismiss}
               className="px-4 py-2.5 rounded-full app-surface-secondary text-sm font-medium app-text-secondary hover:app-text-primary transition-colors"
             >
-              {nativeUpdate ? 'Android update' : 'Later'}
+              Later
             </button>
           </div>
         ) : (
@@ -219,7 +214,7 @@ export default function UpdatePrompt() {
               disabled={status === 'downloading'}
               className="flex-1 px-4 py-2.5 rounded-full app-accent-bg text-sm font-medium app-shadow press-scale disabled:opacity-60"
             >
-              {status === 'downloading' ? 'Downloading…' : status === 'error' ? 'Try again' : 'Update'}
+              {status === 'downloading' ? 'Downloading…' : 'Update'}
             </button>
             {!update.mandatory && (
               <button
@@ -227,7 +222,7 @@ export default function UpdatePrompt() {
                 disabled={status === 'downloading'}
                 className="px-4 py-2.5 rounded-full app-surface-secondary text-sm font-medium app-text-secondary hover:app-text-primary transition-colors disabled:opacity-60"
               >
-                {nativeUpdate ? 'Android update' : 'Later'}
+                Later
               </button>
             )}
           </div>
