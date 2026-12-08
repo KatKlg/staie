@@ -36,6 +36,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GalleryPlugin.class);
         super.onCreate(savedInstanceState);
         WebView webView = getBridge().getWebView();
+        View decor = getWindow().getDecorView();
+        decor.post(() -> decor.setBackgroundColor(getColor(R.color.startup_background)));
         splash.setOnExitAnimationListener(provider -> provider.getView().animate()
             .alpha(0).setDuration(160).withEndAction(provider::remove).start());
         waitForStartupFrame(webView, startupDeadline);

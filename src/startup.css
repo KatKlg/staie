@@ -24,13 +24,8 @@
   contain: layout;
 }
 
-.startup-screen {
-  transition: opacity 180ms ease-out, visibility 180ms;
-}
-
 .startup-screen[data-finished] {
   visibility: hidden;
-  opacity: 0;
   pointer-events: none;
 }
 
@@ -44,6 +39,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .startup-screen { transition: none; }
   .startup-screen[data-finished] ~ #app { animation: none; }
 }
