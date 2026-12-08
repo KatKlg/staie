@@ -5,6 +5,7 @@ import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
 import { keepTabVisible } from './lib/keepTabVisible'
+import { showStartup } from './lib/startup'
 import HomeSpace from './components/HomeSpace'
 import PersonAvatar from './components/PersonAvatar'
 import LoginScreen from './components/LoginScreen'
@@ -13,7 +14,6 @@ import CallOverlay from './components/CallOverlay'
 import IncomingCallOverlay from './components/IncomingCallOverlay'
 import NotificationBell from './components/NotificationBell'
 import { unreadBySpace } from './lib/notifFeed'
-import OrbField from './components/OrbField'
 import RoomSwipe from './components/RoomSwipe'
 
 const TalkSpace = lazy(() => import('./components/TalkSpace'))
@@ -145,11 +145,7 @@ export default function App() {
   }, [])
 
   const loading = authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')
-  useLayoutEffect(() => {
-    const startup = document.getElementById('staie-startup')
-    startup?.toggleAttribute('data-finished', !loading)
-    startup?.setAttribute('aria-hidden', String(!loading))
-  }, [loading])
+  useLayoutEffect(() => showStartup(loading), [loading])
 
   if (loading) return null
 
@@ -184,8 +180,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-full w-full overflow-hidden flex flex-col aurora-bg">
-      <OrbField />
+    <div className="h-full w-full overflow-hidden flex flex-col">
 
       <RoomSwipe header={<TopBar />}>
         <Suspense fallback={null}>
@@ -214,8 +209,7 @@ function WorkspacePicker({ onPick }) {
   const contactIdentities = useAuthStore((s) => s.contactIdentities)
   const links = linkedContacts(profile, contactIdentities)
   return (
-    <div className="h-full w-full aurora-bg flex items-center justify-center px-4">
-      <OrbField />
+    <div className="h-full w-full flex items-center justify-center px-4">
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-xl p-6 panel-scale">
         <h1 className="font-display text-xl app-text-primary mb-1 text-center">Your people</h1>
         <p className="text-[13px] app-text-secondary mb-5 text-center">Open a shared space.</p>
@@ -268,8 +262,7 @@ function DeletionGate() {
   }
 
   return (
-    <div className="h-full w-full aurora-bg flex items-center justify-center px-4">
-      <OrbField />
+    <div className="h-full w-full flex items-center justify-center px-4">
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-xl p-6 text-center panel-scale">
         <div className="text-3xl mb-3">⏳</div>
         <h1 className="font-display text-xl app-text-primary mb-2">Account scheduled for deletion</h1>

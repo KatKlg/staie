@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { useAuthStore } from '../stores/useAuthStore'
-import OrbField from './OrbField'
 
 const friendlyErrors = {
   'auth/invalid-credential': 'Wrong email or password.',
@@ -58,8 +57,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <div className="h-full w-full overflow-hidden aurora-bg flex items-center justify-center px-4">
-      <OrbField />
+    <div className="h-full w-full overflow-hidden flex items-center justify-center px-4">
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-lg p-6 sm:p-8 flex flex-col items-center float-up">
         <img src={wordmark} alt="staie" className="h-8 w-auto mb-2 select-none" onClick={handleWordmarkTap} />
         <p className="text-[13px] app-text-secondary mb-6 text-center">

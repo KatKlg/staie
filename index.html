@@ -6,11 +6,14 @@
   <title>staie</title>
   <link rel="preload" as="image" href="%BASE_URL%staie-wordmark.png" />
   <style>
-    #staie-startup { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #080910; }
+    html { background: #080910; }
+    #staie-startup { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; }
     #staie-startup img {
-      display: block; width: 96px; height: 32px; opacity: .8;
+      display: block; width: 96px; height: 32px;
       transform: translate(var(--startup-shift-x, 0px), var(--startup-shift-y, 0px));
     }
+    .android-edge #staie-startup:not([data-native-aligned]) img { visibility: hidden; }
+    .android-edge #staie-startup[data-native-aligned]:not([data-native-white]) img { opacity: .8; }
   </style>
   <link rel="stylesheet" href="/src/startup.css" />
   <script>
@@ -21,12 +24,19 @@
   </script>
 </head>
 <body>
-  <div id="root">
-    <div id="staie-startup" class="startup-screen">
-      <img alt="staie" src="%BASE_URL%staie-wordmark.png" width="96" height="32" />
+  <div id="staie-ambient" class="aurora-bg" aria-hidden="true">
+    <div class="orb-field">
+      <span class="orb orb-one"><span class="orb-core"></span></span>
+      <span class="orb orb-two"><span class="orb-core"></span></span>
+      <span class="orb orb-three"><span class="orb-core"></span></span>
+      <span class="orb orb-four"><span class="orb-core"></span></span>
     </div>
-    <div id="app"></div>
   </div>
+  <div id="staie-startup" class="startup-screen">
+    <img alt="staie" src="%BASE_URL%staie-wordmark.png" width="96" height="32" />
+  </div>
+  <div id="root" hidden></div>
+  <div id="app"></div>
   <div class="grain-overlay" aria-hidden="true"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

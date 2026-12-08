@@ -15,7 +15,7 @@
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask"/>
                         <subviews>
-                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" alpha="0.8" image="StartupWordmark" translatesAutoresizingMaskIntoConstraints="NO" id="H0y-KB-vKL">
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="StartupWordmark" translatesAutoresizingMaskIntoConstraints="NO" id="H0y-KB-vKL">
                                 <constraints>
                                     <constraint firstAttribute="width" constant="96" id="Eaq-dv-o5q"/>
                                     <constraint firstAttribute="height" constant="32" id="VnG-Iu-jgS"/>

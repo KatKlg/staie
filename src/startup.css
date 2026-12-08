@@ -1,10 +1,18 @@
 #app {
+  position: relative;
+  z-index: 1;
   height: 100dvh;
 }
 
-/* Keep the existing content in the safe area while the wordmark is centered
-   on the same full display as Android's launch view. */
-.android-edge #app {
+#staie-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Preserve the content area while the wordmark uses the full display. */
+.android-edge :is(#app, #staie-ambient) {
   --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --inset-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -17,21 +25,7 @@
 }
 
 .startup-screen {
-  isolation: isolate;
-  overflow: hidden;
-  transition: opacity 220ms ease-out, visibility 220ms;
-}
-
-.startup-screen::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse min(43vw, 21rem) 9rem at 50% 50%, #9a7ef438, #7c5ce012 58%, transparent 100%),
-    radial-gradient(ellipse min(68vw, 34rem) 19rem at 50% 51%, #7c5ce021, transparent 100%);
-  animation: startup-glow 760ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  transition: opacity 180ms ease-out, visibility 180ms;
 }
 
 .startup-screen[data-finished] {
@@ -40,14 +34,16 @@
   pointer-events: none;
 }
 
-.startup-screen[data-finished]::before { animation-play-state: paused; }
+.startup-screen:not([data-finished]) ~ #app { visibility: hidden; }
 
-@keyframes startup-glow {
-  from { opacity: 0; transform: translate(var(--startup-shift-x, 0px), var(--startup-shift-y, 0px)) scale(0.76); }
-  to { opacity: 1; transform: translate(var(--startup-shift-x, 0px), var(--startup-shift-y, 0px)); }
+.startup-screen[data-finished] ~ #app { animation: startup-content 240ms ease-out both; }
+
+@keyframes startup-content {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .startup-screen { transition: none; }
-  .startup-screen::before { animation: none; opacity: 0.45; }
+  .startup-screen[data-finished] ~ #app { animation: none; }
 }

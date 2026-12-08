@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuthStore } from '../stores/useAuthStore'
-import OrbField from './OrbField'
 import { claimUsername, isUsernameAvailable, validateUsername } from '../lib/usernames'
 
 // Post-signup gate: every signed-in account claims one unique username before
@@ -65,8 +64,7 @@ export default function UsernameGate() {
   }[availability]
 
   return (
-    <div className="h-full w-full overflow-hidden aurora-bg flex items-center justify-center px-4">
-      <OrbField />
+    <div className="h-full w-full overflow-hidden flex items-center justify-center px-4">
       <div className="w-full max-w-sm glass-card rounded-[var(--radius-lg)] app-shadow-lg p-6 sm:p-8 flex flex-col items-center float-up">
         <h1 className="font-display text-2xl app-text-primary mb-1">Pick your username</h1>
         <p className="text-[13px] app-text-secondary mb-6 text-center">

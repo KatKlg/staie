@@ -73,10 +73,18 @@ public class MainActivity extends BridgeActivity {
         String check = String.format(Locale.US, """
                 (() => {
                   const root = document.getElementById('root');
-                  const logo = root?.querySelector('img[alt="staie"]');
                   const startup = document.getElementById('staie-startup');
-                  startup?.style.setProperty('--startup-shift-x', '%.3fpx');
-                  startup?.style.setProperty('--startup-shift-y', '%.3fpx');
+                  if (startup) {
+                    startup.setAttribute('data-native-white', '');
+                    startup.style.setProperty('--startup-shift-x', '%.3fpx');
+                    startup.style.setProperty('--startup-shift-y', '%.3fpx');
+                    const wordmark = startup.querySelector('img');
+                    if (wordmark?.complete && wordmark.naturalWidth) {
+                      startup.setAttribute('data-native-aligned', '');
+                      return true;
+                    }
+                  }
+                  const logo = root?.querySelector('img[alt="staie"]');
                   return Boolean(root?.firstElementChild && (!logo || (logo.complete && logo.naturalWidth)));
                 })()
                 """, shiftX, shiftY);
