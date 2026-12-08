@@ -1,17 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBridgeStore } from './stores/useBridgeStore'
 import { linkedContacts } from './lib/usernames'
 import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
 import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
 import { keepTabVisible } from './lib/keepTabVisible'
-import TalkSpace from './components/TalkSpace'
-import PerspectiveSpace from './components/PerspectiveSpace'
 import HomeSpace from './components/HomeSpace'
-import PhotosSpace from './components/PhotosSpace'
-import PeopleDrawer from './components/PeopleDrawer'
 import PersonAvatar from './components/PersonAvatar'
-import SettingsPanel from './components/SettingsPanel'
 import LoginScreen from './components/LoginScreen'
 import UsernameGate from './components/UsernameGate'
 import CallOverlay from './components/CallOverlay'
@@ -23,6 +18,20 @@ import DesktopUpdateToast from './components/DesktopUpdateToast'
 import OrbField from './components/OrbField'
 import RoomSwipe from './components/RoomSwipe'
 
+const TalkSpace = lazy(() => import('./components/TalkSpace'))
+const PerspectiveSpace = lazy(() => import('./components/PerspectiveSpace'))
+const PhotosSpace = lazy(() => import('./components/PhotosSpace'))
+const PeopleDrawer = lazy(() => import('./components/PeopleDrawer'))
+const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
+
+function StartupScreen() {
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-[#080910]">
+      <img src={`${import.meta.env.BASE_URL}staie-wordmark.png`} alt="staie" className="h-8 w-24 opacity-80" />
+    </div>
+  )
+}
+
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance } = useBridgeStore()
   const authStatus = useAuthStore((s) => s.status)
@@ -30,7 +39,19 @@ export default function App() {
   const authUser = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
   const contactIdentities = useAuthStore((s) => s.contactIdentities)
-  const [deletionPending, setDeletionPending] = useState(false)
+  const deletionAt = profile?.deletionAt
+  const deletionPending = Boolean(deletionAt)
+
+  // The open workspace is an EXPLICIT, device-local choice — never a profile
+  // fallback. No selection means the contact picker, not someone else's room.
+  const [, setWorkspaceVersion] = useState(0)
+  const selectedUid = getSelectedContactUid(authUid)
+  const links = linkedContacts(profile, contactIdentities)
+  const activeContact = links.find((l) => l.uid === selectedUid) || null
+  const partnerUid = activeContact?.uid || null
+  const partnerName = activeContact?.name || null
+  const needsWorkspacePick = authStatus === 'signed-in' && dataStatus === 'ready'
+    && profile !== null && links.length > 0 && !partnerUid
 
   // Weekly Exchange token allowance for all participants. Must run AFTER
   // Firestore hydration for signed-in users — running at mount races the
@@ -43,7 +64,7 @@ export default function App() {
       ensureWeeklyAllowance()
       return
     }
-    if (authStatus !== 'signed-in' || dataStatus !== 'ready') return
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || deletionPending || needsWorkspacePick) return
     ensureWeeklyAllowance()
     const hourly = setInterval(() => {
       ensureWeeklyAllowance()
@@ -53,95 +74,76 @@ export default function App() {
     import('./lib/quests').then((m) => m.ensureWeeklyQuests())
     import('./lib/weeklyDigest').then((m) => m.ensureWeeklyDigest())
     return () => clearInterval(hourly)
-  }, [authStatus, dataStatus, ensureWeeklyAllowance])
+  }, [authStatus, dataStatus, deletionPending, needsWorkspacePick, ensureWeeklyAllowance])
 
-  // Signed-in identity: load the profile and subscribe to partner-link +
-  // incoming-call listeners once the workspace is hydrated.
   const authUid = authUser?.uid
+  const identityReady = profile !== null || dataStatus === 'ready'
   useEffect(() => {
-    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid) return
+    if (authStatus !== 'signed-in' || !authUid || !identityReady || deletionPending) return
     let cancelled = false
     let unsubs = []
-    ;(async () => {
-      try {
-        const { fetchProfile } = await import('./lib/usernames')
-        const { listenProfile, listenIncomingLinkRequests, listenOutgoingLinkRequests } = await import('./lib/partnerLink')
-        const { listenIncomingCalls, listenMissedCalls } = await import('./lib/calls')
-        const { setupReminders } = await import('./lib/reminders')
-        const loaded = await fetchProfile(authUid).catch(() => undefined)
-        if (cancelled || loaded === undefined) return
-        // No profile doc yet (fresh account) -> {} so the username gate opens;
-        // `null` is reserved for "not loaded yet".
+    const startListeners = async () => {
+      const [links, calls, reminders, push] = await Promise.all([
+        import('./lib/partnerLink'), import('./lib/calls'), import('./lib/reminders'), import('./lib/pushNotifications'),
+      ])
+      if (cancelled) return
+      unsubs = [
+        links.listenProfile(authUid),
+        links.listenIncomingLinkRequests(authUid, {
+          onChange: (requests) => useAuthStore.getState().setIncomingLinkRequests(requests),
+        }),
+        links.listenOutgoingLinkRequests(authUid, {
+          onChange: (requests) => useAuthStore.getState().setOutgoingLinkRequests(requests),
+        }),
+        calls.listenIncomingCalls(authUid),
+        calls.listenMissedCalls(authUid),
+        reminders.setupReminders(),
+      ]
+      void push.setupPushNotifications(authUid)
+
+      const current = useAuthStore.getState().profile
+      if (current?.partnerUid && !Array.isArray(current.links)) {
         const { migrateProfileLinks } = await import('./lib/usernames')
-        const migrated = loaded ? await migrateProfileLinks(authUid, loaded) : null
-
-        // Account scheduled for deletion: past the grace deadline the account
-        // purges right here; inside it, the gate offers reactivation.
-        if (migrated?.deletionAt) {
-          const deadline = new Date(migrated.deletionAt).getTime()
-          const { purgeAccountNow } = await import('./lib/accountSettings')
-          if (deadline <= Date.now()) {
-            await purgeAccountNow().catch(() => {})
-            const { signOut } = useAuthStore.getState()
-            await signOut().catch(() => {})
-            return
-          }
-          useAuthStore.getState().setProfile(migrated)
-          setDeletionPending(true)
-          return
-        }
-
-        useAuthStore.getState().setProfile(migrated || {})
-        const { repairParticipants } = await import('./lib/firestoreSync')
-        repairParticipants(authUid)
-        unsubs = [
-          listenProfile(authUid),
-          listenIncomingLinkRequests(authUid, {
-            onChange: (requests) => useAuthStore.getState().setIncomingLinkRequests(requests),
-          }),
-          listenOutgoingLinkRequests(authUid, {
-            onChange: (requests) => useAuthStore.getState().setOutgoingLinkRequests(requests),
-          }),
-          listenIncomingCalls(authUid),
-          listenMissedCalls(authUid),
-          setupReminders(),
-        ]
-      } catch (err) {
-        console.error('[app] identity listeners failed to start', err)
+        if (!cancelled) await migrateProfileLinks(authUid, current)
       }
-    })()
+    }
+    startListeners().catch((err) => console.error('[app] identity listeners failed to start', err))
     return () => {
       cancelled = true
       for (const unsub of unsubs) unsub()
     }
-  }, [authStatus, dataStatus, authUid])
+  }, [authStatus, authUid, identityReady, deletionPending])
 
-  // The open workspace is an EXPLICIT, device-local choice — never a profile
-  // fallback. No selection means the contact picker, not someone else's room.
-  const [workspaceVersion, setWorkspaceVersion] = useState(0)
-  const selectedUid = getSelectedContactUid(authUid)
-  const links = linkedContacts(profile, contactIdentities)
-  const activeContact = links.find((l) => l.uid === selectedUid) || null
-  const partnerUid = activeContact?.uid || null
-  const partnerName = activeContact?.name || null
-  const needsWorkspacePick = authStatus === 'signed-in' && dataStatus === 'ready'
-    && profile !== null && links.length > 0 && !partnerUid
+  useEffect(() => {
+    if (!authUid || !deletionAt || !(new Date(deletionAt).getTime() <= Date.now())) return
+    import('./lib/accountSettings')
+      .then(({ purgeAccountNow }) => {
+        const { user, profile } = useAuthStore.getState()
+        if (user?.uid === authUid && profile?.deletionAt === deletionAt) return purgeAccountNow()
+      })
+      .catch(() => {})
+      .then(() => {
+        const state = useAuthStore.getState()
+        if (state.user?.uid === authUid && state.profile?.deletionAt === deletionAt) return state.signOut()
+      })
+      .catch(() => {})
+  }, [authUid, deletionAt])
 
   // Move the sync target between the solo tree and the shared couple room as
   // the partner link resolves or changes (link/unlink). No-op when unchanged.
   useEffect(() => {
-    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid || profile === null) return
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid || profile === null || deletionPending || needsWorkspacePick) return
     import('./lib/firestoreSync')
       .then(({ ensureSyncTarget }) => ensureSyncTarget(authUid, authUser?.email || '', partnerUid))
       .catch((err) => console.error('[app] sync retarget failed', err))
-  }, [authStatus, dataStatus, authUid, authUser?.email, partnerUid, profile === null])
+  }, [authStatus, dataStatus, authUid, authUser?.email, partnerUid, profile === null, deletionPending, needsWorkspacePick])
 
   useEffect(() => {
-    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid || profile === null) return
+    if (authStatus !== 'signed-in' || dataStatus !== 'ready' || !authUid || profile === null || deletionPending || needsWorkspacePick) return
     import('./lib/firestoreSync')
       .then(({ repairParticipants }) => repairParticipants(authUid))
       .catch((err) => console.error('[app] participant repair failed', err))
-  }, [authStatus, dataStatus, authUid, partnerUid, partnerName, profile?.displayName, profile?.username, profile === null])
+  }, [authStatus, dataStatus, authUid, partnerUid, partnerName, profile?.displayName, profile?.username, profile === null, deletionPending, needsWorkspacePick])
 
   // staie ships dark-only for now (brand theme); light theme CSS is kept for later.
   useEffect(() => {
@@ -153,16 +155,7 @@ export default function App() {
   }, [])
 
   if (authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')) {
-    return (
-      <div className="h-[100dvh] w-screen aurora-bg flex items-center justify-center">
-        <OrbField />
-        <img
-          src={getResolvedTheme(theme) === 'dark' ? `${import.meta.env.BASE_URL}staie-wordmark.png` : `${import.meta.env.BASE_URL}staie-wordmark-purple.png`}
-          alt="staie"
-          className="h-8 w-auto opacity-80"
-        />
-      </div>
-    )
+    return <StartupScreen />
   }
 
   if (authStatus === 'signed-out') {
@@ -171,7 +164,7 @@ export default function App() {
 
   // Account is inside its 15-day deletion grace: reactivate or leave.
   if (deletionPending) {
-    return <DeletionGate onReactivated={() => setDeletionPending(false)} />
+    return <DeletionGate />
   }
 
   // Messenger rule: a conversation opens only by an explicit tap.
@@ -200,17 +193,21 @@ export default function App() {
       <OrbField />
 
       <RoomSwipe header={<TopBar />}>
-        {activeSpace === 'photos' ? (
-          <PhotosSpace />
-        ) : activeSpace === 'home' ? (
-          <HomeSpace activeContact={activeContact} />
-        ) : (
-          <SpaceView />
-        )}
+        <Suspense fallback={null}>
+          {activeSpace === 'photos' ? (
+            <PhotosSpace />
+          ) : activeSpace === 'home' ? (
+            <HomeSpace activeContact={activeContact} />
+          ) : (
+            <SpaceView />
+          )}
+        </Suspense>
       </RoomSwipe>
 
-      {peopleOpen && <PeopleDrawer onClose={closePeople} />}
-      {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+      <Suspense fallback={null}>
+        {peopleOpen && <PeopleDrawer onClose={closePeople} />}
+        {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+      </Suspense>
       <CallOverlay />
       <IncomingCallOverlay />
       <UpdatePrompt />
@@ -249,7 +246,7 @@ function WorkspacePicker({ onPick }) {
   )
 }
 
-function DeletionGate({ onReactivated }) {
+function DeletionGate() {
   const profile = useAuthStore((s) => s.profile)
   const signOut = useAuthStore((s) => s.signOut)
   const [busy, setBusy] = useState(false)
@@ -270,7 +267,6 @@ function DeletionGate({ onReactivated }) {
         deletionScheduledAt: null,
         deletionAt: null,
       })
-      onReactivated()
     } catch (err) {
       setError(err?.message || 'Could not reactivate right now.')
     } finally {

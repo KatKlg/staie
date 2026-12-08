@@ -97,32 +97,45 @@ onAuthStateChanged(auth, async (user) => {
   if (user) {
     useAuthStore.setState((state) => ({
       status: 'signed-in', user, dataStatus: 'loading',
-      ...(state.user?.uid === user.uid ? {} : { profile: null, contactIdentities: {} }),
+      ...(state.user?.uid === user.uid ? {} : { profile: null, contactIdentities: {}, incomingLinkRequests: [], outgoingLinkRequests: [] }),
     }))
     try {
-      const { identifyForCrashReporting } = await import('../lib/crashReporting')
-      identifyForCrashReporting(user.uid)
-      const { startSync } = await import('../lib/firestoreSync')
-      await startSync(user.uid, user.email || '')
-      const { setupPushNotifications } = await import('../lib/pushNotifications')
-      await setupPushNotifications(user.uid)
+      import('../lib/crashReporting').then(({ identifyForCrashReporting }) => identifyForCrashReporting(user.uid)).catch(() => {})
+      const identity = import('../lib/usernames').then(async ({ fetchProfile, profileLinks }) => ({
+        profile: await fetchProfile(user.uid).catch(() => undefined),
+        profileLinks,
+      }))
+      const [{ profile, profileLinks }, { startSync, stopSync }, { getSelectedContactUid }] = await Promise.all([
+        identity,
+        import('../lib/firestoreSync'),
+        import('../lib/workspaceSelection'),
+      ])
+      if (auth.currentUser?.uid !== user.uid) return
+      if (profile !== undefined) useAuthStore.getState().setProfile(profile || {})
+      // Open the selected shared space directly. A linked account with no
+      // selection can show the workspace picker without loading a solo room.
+      const partnerUid = getSelectedContactUid(user.uid)
+      if (profile?.deletionAt || (!partnerUid && profileLinks(profile).length)) {
+        stopSync()
+      } else {
+        await startSync(user.uid, user.email || '', partnerUid)
+      }
     } catch (err) {
       console.error('[auth] Firestore sync failed to start', err)
     } finally {
       // Ready even on failure so the app is usable offline / before rules are set.
-      if (useAuthStore.getState().user?.uid === user.uid) {
+      if (auth.currentUser?.uid === user.uid && useAuthStore.getState().user?.uid === user.uid) {
         useAuthStore.setState({ dataStatus: 'ready' })
       }
     }
     return
   }
 
-  const { stopSync } = await import('../lib/firestoreSync')
-  stopSync()
-
-  if (useAuthStore.getState().demoMode) {
-    useAuthStore.setState({ status: 'demo', user: null, dataStatus: 'idle', profile: null, contactIdentities: {}, incomingLinkRequests: [], outgoingLinkRequests: [] })
-  } else {
-    useAuthStore.setState({ status: 'signed-out', user: null, dataStatus: 'idle', profile: null, contactIdentities: {}, incomingLinkRequests: [], outgoingLinkRequests: [] })
-  }
+  useAuthStore.setState({
+    status: useAuthStore.getState().demoMode ? 'demo' : 'signed-out',
+    user: null, dataStatus: 'idle', profile: null, contactIdentities: {}, incomingLinkRequests: [], outgoingLinkRequests: [],
+  })
+  import('../lib/firestoreSync').then(({ stopSync }) => {
+    if (!auth.currentUser) stopSync()
+  }).catch((err) => console.error('[auth] Firestore sync failed to stop', err))
 })
