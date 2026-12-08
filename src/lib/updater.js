@@ -52,12 +52,14 @@ export async function checkForUpdate() {
       return { available: false, reason: 'up-to-date', currentVersion }
     }
 
+    const staged = await LiveUpdate.getNextBundle().catch(() => null)
     return {
       available: true,
       currentVersion,
       version: manifest.version,
       bundleId: manifest.bundleId,
       url: manifest.url,
+      staged: staged?.bundleId === manifest.bundleId,
       mandatory: !!manifest.mandatory,
       message: manifest.message || '',
     }
@@ -100,7 +102,7 @@ export async function autoUpdateInBackground() {
   if (!isNative()) return
   try {
     const check = await checkForUpdate()
-    if (!check.available) return
+    if (!check.available || check.staged) return
     await downloadAndApplyUpdate(check.bundleId, check.url)
     console.log(`[updater] staged bundle ${check.bundleId} for next launch`)
   } catch (err) {

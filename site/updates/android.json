@@ -2,5 +2,5 @@
   "versionCode": 21,
   "versionName": "0.1.0",
   "url": "https://getstaie.web.app/downloads/staie-android-v21.apk",
-  "message": ""
+  "message": "If Android asks for permission, tap Settings, turn on Allow from this source for Staie, then go back and tap Update."
 }
