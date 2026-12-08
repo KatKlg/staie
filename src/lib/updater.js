@@ -44,4 +44,7 @@ export function startAutomaticUpdates() {
     if (isActive) checkInBackground()
   }).catch((error) => console.warn('[updater] could not monitor app activity', error))
   window.addEventListener('online', () => checkInBackground(true))
+  window.setInterval(() => {
+    if (!document.hidden) checkInBackground()
+  }, CHECK_INTERVAL_MS)
 }
