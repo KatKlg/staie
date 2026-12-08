@@ -14,7 +14,19 @@
                     <view key="view" contentMode="scaleToFill" id="snD-IY-ifK">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" alpha="0.8" image="StartupWordmark" translatesAutoresizingMaskIntoConstraints="NO" id="H0y-KB-vKL">
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="96" id="Eaq-dv-o5q"/>
+                                    <constraint firstAttribute="height" constant="32" id="VnG-Iu-jgS"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
                         <color key="backgroundColor" red="0.031372549" green="0.035294118" blue="0.062745098" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="H0y-KB-vKL" firstAttribute="centerX" secondItem="snD-IY-ifK" secondAttribute="centerX" id="lzA-a6-UKh"/>
+                            <constraint firstItem="H0y-KB-vKL" firstAttribute="centerY" secondItem="snD-IY-ifK" secondAttribute="centerY" id="8KG-MP-G3E"/>
+                        </constraints>
                     </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -22,4 +34,7 @@
             <point key="canvasLocation" x="53" y="375"/>
         </scene>
     </scenes>
+    <resources>
+        <image name="StartupWordmark" width="96" height="32"/>
+    </resources>
 </document>
