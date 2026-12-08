@@ -22,7 +22,7 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:windowBackground">@drawable/startup_window</item>
         <item name="android:windowSplashScreenBehavior">icon_preferred</item>
-        <item name="windowSplashScreenBackground">@color/startup_background</item>
+        <item name="windowSplashScreenBackground">@color/startup_violet</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/startup_splash_wordmark</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

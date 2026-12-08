@@ -13,7 +13,7 @@
       transform: translate(var(--startup-shift-x, 0px), var(--startup-shift-y, 0px));
     }
     .android-edge #staie-startup:not([data-native-aligned]) img { visibility: hidden; }
-    .android-edge #staie-startup[data-native-aligned]:not([data-native-white]) img { opacity: .8; }
+    .android-edge #staie-startup[data-native-aligned]:not([data-native-white]):not([data-native-brand]) img { opacity: .8; }
   </style>
   <link rel="stylesheet" href="/src/startup.css" />
   <script>
@@ -33,7 +33,7 @@
     </div>
   </div>
   <div id="staie-startup" class="startup-screen">
-    <img alt="staie" src="%BASE_URL%staie-wordmark.png" width="96" height="32" />
+    <img alt="staie" src="%BASE_URL%staie-wordmark.png" data-brand-src="%BASE_URL%staie-launch-wordmark.png" width="96" height="32" />
   </div>
   <div id="root" hidden></div>
   <div id="app"></div>

@@ -77,14 +77,19 @@ public class MainActivity extends BridgeActivity {
                   const root = document.getElementById('root');
                   const startup = document.getElementById('staie-startup');
                   if (startup) {
-                    startup.setAttribute('data-native-white', '');
+                    const wordmark = startup.querySelector('img');
+                    const brandSource = wordmark?.dataset.brandSrc;
+                    if (brandSource) {
+                      startup.setAttribute('data-native-brand', '');
+                      if (wordmark.getAttribute('src') !== brandSource) wordmark.setAttribute('src', brandSource);
+                    }
                     startup.style.setProperty('--startup-shift-x', '%.3fpx');
                     startup.style.setProperty('--startup-shift-y', '%.3fpx');
-                    const wordmark = startup.querySelector('img');
                     if (wordmark?.complete && wordmark.naturalWidth) {
                       startup.setAttribute('data-native-aligned', '');
                       return true;
                     }
+                    if (brandSource) return false;
                   }
                   const logo = root?.querySelector('img[alt="staie"]');
                   return Boolean(root?.firstElementChild && (!logo || (logo.complete && logo.naturalWidth)));
