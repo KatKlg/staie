@@ -37,6 +37,7 @@ export default function App() {
   const authStatus = useAuthStore((s) => s.status)
   const dataStatus = useAuthStore((s) => s.dataStatus)
   const authUser = useAuthStore((s) => s.user)
+  const authUid = authUser?.uid
   const profile = useAuthStore((s) => s.profile)
   const contactIdentities = useAuthStore((s) => s.contactIdentities)
   const deletionAt = profile?.deletionAt
@@ -76,7 +77,6 @@ export default function App() {
     return () => clearInterval(hourly)
   }, [authStatus, dataStatus, deletionPending, needsWorkspacePick, ensureWeeklyAllowance])
 
-  const authUid = authUser?.uid
   const identityReady = profile !== null || dataStatus === 'ready'
   useEffect(() => {
     if (authStatus !== 'signed-in' || !authUid || !identityReady || deletionPending) return
