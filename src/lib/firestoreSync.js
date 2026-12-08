@@ -115,9 +115,7 @@ export async function sendSharedGesture(type) {
   }
   await runTransaction(db, async (transaction) => {
     const existing = (await transaction.get(target)).data()?.nudges || []
-    const nudges = [gesture, ...existing].sort((a, b) =>
-      Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id)).slice(0, 10)
-    transaction.set(target, { nudges }, { merge: true })
+    transaction.set(target, { nudges: [gesture, ...existing].slice(0, 10) }, { merge: true })
   })
 }
 

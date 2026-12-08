@@ -49,10 +49,7 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
     : participants.find((person) => person.id !== currentUserId)
   const partnerName = usePersonName(partner?.id, activeContact?.name || partner?.name || 'Your person')
   const exchanged = (nudges || []).filter((item) => isBetween(item, currentUserId, partner?.id) && gestureOf(item.type))
-  const latest = exchanged.reduce((newest, item) => {
-    if (!newest || Date.parse(item.createdAt) > Date.parse(newest.createdAt)) return item
-    return item.createdAt === newest.createdAt && item.id > newest.id ? item : newest
-  }, null)
+  const latest = exchanged[0]
   const targeted = targetId !== latest?.id && exchanged.find((item) => item.id === targetId)
   const lastId = useRef(latest?.id)
   const [playingId, setPlayingId] = useState(null)
