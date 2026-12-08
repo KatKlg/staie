@@ -11,6 +11,9 @@
     "cleartext": true
   },
   "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    },
     "SplashScreen": {
       "launchShowDuration": 0
     },
