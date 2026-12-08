@@ -10,7 +10,7 @@ function HomeAction({ label, accessibleLabel, onClick, iconStyle, children }) {
     <button
       type="button"
       onClick={onClick}
-      aria-label={accessibleLabel}
+      aria-label={accessibleLabel || label}
       className="w-14 shrink-0 flex flex-col items-center gap-1.5 rounded-lg text-[11px] font-medium app-text-secondary transition-all press-scale focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
     >
       <span className={`relative w-14 h-14 rounded-full grid place-items-center ${iconStyle}`} aria-hidden="true">

@@ -7,9 +7,11 @@ import android.net.Uri;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.View;
 import android.webkit.WebView;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import java.util.Locale;
 
 public class MainActivity extends BridgeActivity {
 
@@ -34,7 +36,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GalleryPlugin.class);
         super.onCreate(savedInstanceState);
         WebView webView = getBridge().getWebView();
-        splash.setOnExitAnimationListener(provider -> provider.remove());
+        splash.setOnExitAnimationListener(provider -> provider.getView().animate()
+            .alpha(0).setDuration(160).withEndAction(provider::remove).start());
         waitForStartupFrame(webView, startupDeadline);
 
         // staie's UI is dark by design. The WebView's automatic darkening
@@ -53,14 +56,31 @@ public class MainActivity extends BridgeActivity {
 
     private void waitForStartupFrame(WebView webView, long deadline) {
         if (isFinishing() || isDestroyed() || SystemClock.uptimeMillis() >= deadline) return;
-        // Check the DOM so previously downloaded web bundles work as well.
-        webView.evaluateJavascript("""
+        View window = getWindow().getDecorView();
+        if (webView.getWidth() == 0 || webView.getHeight() == 0) {
+            webView.postDelayed(() -> waitForStartupFrame(webView, deadline), 50);
+            return;
+        }
+        int[] windowOrigin = new int[2];
+        int[] webOrigin = new int[2];
+        window.getLocationOnScreen(windowOrigin);
+        webView.getLocationOnScreen(webOrigin);
+        float density = getResources().getDisplayMetrics().density;
+        float shiftX = (windowOrigin[0] - webOrigin[0] + (window.getWidth() - webView.getWidth()) / 2f) / density;
+        float shiftY = (windowOrigin[1] - webOrigin[1] + (window.getHeight() - webView.getHeight()) / 2f) / density;
+        // The system centers its wordmark in the whole window. Older WebViews
+        // lay out inside the bars, so center the first web frame at the same point.
+        String check = String.format(Locale.US, """
                 (() => {
                   const root = document.getElementById('root');
                   const logo = root?.querySelector('img[alt="staie"]');
-                  return Boolean(root?.firstElementChild && (!logo || logo.complete));
+                  const startup = document.getElementById('staie-startup');
+                  startup?.style.setProperty('--startup-shift-x', '%.3fpx');
+                  startup?.style.setProperty('--startup-shift-y', '%.3fpx');
+                  return Boolean(root?.firstElementChild && (!logo || (logo.complete && logo.naturalWidth)));
                 })()
-                """, result -> {
+                """, shiftX, shiftY);
+        webView.evaluateJavascript(check, result -> {
             if (!"true".equals(result)) {
                 webView.postDelayed(() -> waitForStartupFrame(webView, deadline), 50);
                 return;
