@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The system scales this drawable up inside its splash icon slot. -->
+    <item android:gravity="center" android:width="54dp" android:height="18dp">
+        <bitmap android:src="@drawable/startup_wordmark_image" android:filter="true" />
+    </item>
+</layer-list>

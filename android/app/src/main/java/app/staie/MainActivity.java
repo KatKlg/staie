@@ -5,7 +5,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.webkit.WebView;
+import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -16,21 +19,29 @@ public class MainActivity extends BridgeActivity {
 
     private static final String PREFS = "staie_prefs";
     private static final String KEY_BATTERY_ASKED = "battery_optimization_asked";
+    private static final long STARTUP_TIMEOUT_MS = 8000;
     private static boolean batteryPromptQueued = false;
+    private boolean startupFrameReady = false;
 
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
+        SplashScreen splash = SplashScreen.installSplashScreen(this);
+        long startupDeadline = SystemClock.uptimeMillis() + STARTUP_TIMEOUT_MS;
+        splash.setKeepOnScreenCondition(() -> !startupFrameReady && SystemClock.uptimeMillis() < startupDeadline);
         registerPlugin(CallServicePlugin.class);
         registerPlugin(ApkInstallerPlugin.class);
         registerPlugin(SystemSettingsPlugin.class);
         registerPlugin(GalleryPlugin.class);
         super.onCreate(savedInstanceState);
+        WebView webView = getBridge().getWebView();
+        splash.setOnExitAnimationListener(provider -> provider.remove());
+        waitForStartupFrame(webView, startupDeadline);
 
         // staie's UI is dark by design. The WebView's automatic darkening
         // (DayNight device theme) inverts bright elements — white toggle
         // tracks turned black, knobs went gray — so disable it.
         if (android.os.Build.VERSION.SDK_INT >= 29) {
-            android.webkit.WebSettings settings = getBridge().getWebView().getSettings();
+            android.webkit.WebSettings settings = webView.getSettings();
             if (androidx.webkit.WebViewFeature.isFeatureSupported(
                     androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING)) {
                 androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, false);
@@ -38,6 +49,29 @@ public class MainActivity extends BridgeActivity {
                 settings.setForceDark(android.webkit.WebSettings.FORCE_DARK_OFF);
             }
         }
+    }
+
+    private void waitForStartupFrame(WebView webView, long deadline) {
+        if (isFinishing() || isDestroyed() || SystemClock.uptimeMillis() >= deadline) return;
+        // Check the DOM so previously downloaded web bundles work as well.
+        webView.evaluateJavascript("""
+                (() => {
+                  const root = document.getElementById('root');
+                  const logo = root?.querySelector('img[alt="staie"]');
+                  return Boolean(root?.firstElementChild && (!logo || logo.complete));
+                })()
+                """, result -> {
+            if (!"true".equals(result)) {
+                webView.postDelayed(() -> waitForStartupFrame(webView, deadline), 50);
+                return;
+            }
+            webView.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) {
+                    startupFrameReady = true;
+                    webView.invalidate();
+                }
+            });
+        });
     }
 
     @Override
