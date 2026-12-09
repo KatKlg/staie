@@ -18,7 +18,7 @@ const count = homeActivities.length
 const half = Math.floor(count / 2)
 const slotAt = (index, center) => (index - center + count + half) % count - half
 const stepDelay = 175
-const trackPath = 'M18 7 A182 146 0 0 0 382 7'
+const trackPath = 'M18 -20 A182 157 0 0 0 382 -20'
 
 export default function HomeActivityPicker({ centerIndex, active, onRotate, onOpen, children }) {
   const panelId = useId()
@@ -55,7 +55,7 @@ export default function HomeActivityPicker({ centerIndex, active, onRotate, onOp
             </defs>
             <path className="home-activity-halo" d={trackPath} stroke={`url(#${railId})`} />
             <path className="home-activity-track" d={trackPath} stroke={`url(#${railId})`} />
-            <path className="home-activity-trail" d="M14 23 A186 144 0 0 0 386 23" stroke={`url(#${railId})`} />
+            <path className="home-activity-trail" d="M14 -4 A186 154 0 0 0 386 -4" stroke={`url(#${railId})`} />
           </svg>
           {homeActivities.map(({ key, label }, index) => {
             const slot = slotAt(index, wheel.index)
