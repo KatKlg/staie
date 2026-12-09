@@ -6,7 +6,6 @@ import { useAuthStore } from './stores/useAuthStore'
 import { applyTheme, getResolvedTheme } from './lib/theme'
 import { keepTabVisible } from './lib/keepTabVisible'
 import { showStartup } from './lib/startup'
-import { offerBrandedAndroidUpgrade } from './lib/updater'
 import HomeSpace from './components/HomeSpace'
 import PersonAvatar from './components/PersonAvatar'
 import LoginScreen from './components/LoginScreen'
@@ -147,11 +146,6 @@ export default function App() {
 
   const loading = authStatus === 'loading' || (authStatus === 'signed-in' && dataStatus !== 'ready')
   useLayoutEffect(() => showStartup(loading), [loading])
-  useEffect(() => {
-    if (!loading && !needsWorkspacePick && !deletionPending && (authStatus === 'demo' || profile?.username)) {
-      void offerBrandedAndroidUpgrade()
-    }
-  }, [loading, needsWorkspacePick, deletionPending, authStatus, profile?.username])
 
   if (loading) return null
 

@@ -1,44 +1,64 @@
 import { LiveUpdate } from '@capawesome/capacitor-live-update'
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { useCallStore } from '../stores/useCallStore'
 
 const UPDATE_URL = 'https://getstaie.web.app/updates/update.json'
 const CHECK_INTERVAL_MS = 15 * 60 * 1000
-const LAUNCH_UPGRADE_VERSION = 24
-const LAUNCH_UPGRADE_KEY = 'staie-launch-upgrade-24'
-const LAUNCH_UPGRADE_URL = 'https://getstaie.web.app/downloads/staie-android-v24.apk'
-const ApkInstaller = registerPlugin('ApkInstaller')
+const RESUME_CHECK_INTERVAL_MS = 60 * 1000
+const BACKGROUND_SETTLE_MS = 1500
+const ACTIVATION_KEY = 'staie-live-update-activation'
 
 let activeCheck = null
 let lastSuccessfulCheck = 0
-let launchUpgradeInProgress = false
+let ready = false
+let pendingBundleId = null
+let activationTimer = null
+let activating = false
 
 export async function notifyReady() {
-  if (Capacitor.isNativePlatform()) await LiveUpdate.ready()
+  if (!Capacitor.isNativePlatform()) return
+  const { currentBundleId } = await LiveUpdate.ready()
+  if (currentBundleId && currentBundleId === localStorage.getItem(ACTIVATION_KEY)) {
+    localStorage.removeItem(ACTIVATION_KEY)
+  }
+  ready = true
+  scheduleActivation()
 }
 
-export async function offerBrandedAndroidUpgrade() {
-  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('ApkInstaller')
-      || launchUpgradeInProgress || document.hidden) return
+function scheduleActivation() {
+  if (!ready || !pendingBundleId || !document.hidden || activeCheck || activating || activationTimer !== null) return
+  activationTimer = window.setTimeout(() => {
+    activationTimer = null
+    void activateWhileIdle()
+  }, BACKGROUND_SETTLE_MS)
+}
 
-  launchUpgradeInProgress = true
+async function activateWhileIdle() {
+  if (!pendingBundleId || !document.hidden || activeCheck || activating) return
+  activating = true
+  const bundleId = pendingBundleId
   try {
-    const installedBuild = Number((await App.getInfo()).build)
-    if (!installedBuild || installedBuild >= LAUNCH_UPGRADE_VERSION || document.hidden
-        || useCallStore.getState().phase !== 'idle' || localStorage.getItem(LAUNCH_UPGRADE_KEY)) return
+    const { useBridgeStore } = await import('../stores/useBridgeStore.js')
+    const state = useBridgeStore.getState()
+    // Chat and open forms can hold recordings, uploads, or edits in memory.
+    // A cold launch can still use the staged update when it is unsafe to reload.
+    if (!document.hidden || activeCheck || pendingBundleId !== bundleId || state.activeSpace !== 'home'
+        || state.draftInput || Object.values(state.pendingMedia).some((items) => items.length)
+        || state.peopleOpen || state.settingsOpen || state.workspaceOpen
+        || document.querySelector('textarea, input:not([type="hidden"]), [contenteditable="true"], [aria-modal="true"]')
+        || useCallStore.getState().phase !== 'idle') return
 
-    // Record the offer before handing control to Android so dismissing the
-    // system confirmation or relaunching Staie cannot bring it back.
-    localStorage.setItem(LAUNCH_UPGRADE_KEY, 'offered')
-    await ApkInstaller.install({ url: LAUNCH_UPGRADE_URL })
+    // A failed bundle must not cause another automatic reload after rollback.
+    if (localStorage.getItem(ACTIVATION_KEY) === bundleId) return
+    localStorage.setItem(ACTIVATION_KEY, bundleId)
+    await LiveUpdate.reload()
+    pendingBundleId = null
   } catch (error) {
-    if (['DOWNLOAD_START_FAILED', 'DOWNLOAD_MISSING', 'DOWNLOAD_FAILED', 'DOWNLOAD_STALLED', 'DOWNLOAD_QUERY_FAILED'].includes(error?.code)) {
-      localStorage.removeItem(LAUNCH_UPGRADE_KEY)
-    }
-    console.warn('[updater] Android launch upgrade could not open', error)
+    if (localStorage.getItem(ACTIVATION_KEY) === bundleId) localStorage.removeItem(ACTIVATION_KEY)
+    console.warn('[updater] could not activate the staged bundle', error)
   } finally {
-    launchUpgradeInProgress = false
+    activating = false
   }
 }
 
@@ -46,24 +66,29 @@ async function stageLatestBundle() {
   const response = await fetch(UPDATE_URL, { headers: { Accept: 'application/json' } })
   if (!response.ok) throw new Error(`Update check failed (${response.status})`)
   const { bundleId, url } = await response.json()
+  pendingBundleId = null
   if (!bundleId || !url) return
 
   const [current, next] = await Promise.all([LiveUpdate.getCurrentBundle(), LiveUpdate.getNextBundle()])
-  if (bundleId === current.bundleId || bundleId === next.bundleId) return
+  if (bundleId === current.bundleId || bundleId === localStorage.getItem(ACTIVATION_KEY)) return
 
-  const { bundleIds } = await LiveUpdate.getBundles()
-  if (!bundleIds.includes(bundleId)) await LiveUpdate.downloadBundle({ bundleId, url })
-  // Let the native wrapper take over on its next launch. A live session can
-  // have unsent edits or a call in progress.
-  await LiveUpdate.setNextBundle({ bundleId })
+  if (bundleId !== next.bundleId) {
+    const { bundleIds } = await LiveUpdate.getBundles()
+    if (!bundleIds.includes(bundleId)) await LiveUpdate.downloadBundle({ bundleId, url })
+    await LiveUpdate.setNextBundle({ bundleId })
+  }
+  pendingBundleId = bundleId
 }
 
-function checkInBackground(force = false) {
-  if (activeCheck || (!force && Date.now() - lastSuccessfulCheck < CHECK_INTERVAL_MS)) return
+function checkInBackground(minInterval = CHECK_INTERVAL_MS) {
+  if (activeCheck || activating || Date.now() - lastSuccessfulCheck < minInterval) return
   activeCheck = stageLatestBundle()
     .then(() => { lastSuccessfulCheck = Date.now() })
     .catch((error) => console.warn('[updater] background update failed', error))
-    .finally(() => { activeCheck = null })
+    .finally(() => {
+      activeCheck = null
+      scheduleActivation()
+    })
 }
 
 export function startAutomaticUpdates() {
@@ -71,9 +96,11 @@ export function startAutomaticUpdates() {
 
   checkInBackground()
   App.addListener('appStateChange', ({ isActive }) => {
-    if (isActive) checkInBackground()
+    if (isActive) checkInBackground(RESUME_CHECK_INTERVAL_MS)
+    else scheduleActivation()
   }).catch((error) => console.warn('[updater] could not monitor app activity', error))
-  window.addEventListener('online', () => checkInBackground(true))
+  document.addEventListener('visibilitychange', scheduleActivation)
+  window.addEventListener('online', () => checkInBackground(0))
   window.setInterval(() => {
     if (!document.hidden) checkInBackground()
   }, CHECK_INTERVAL_MS)
