@@ -5,7 +5,7 @@ import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { discoveryContext, discoveryScope, freshDiscoveryText } from '../lib/discovery'
 
 export default function SillyDeck() {
-  const { spaces, threads, currentUserId, setSpace, addTurn, participants } = useBridgeStore()
+  const { spaces, threads, currentUserId, addTurn, participants } = useBridgeStore()
   const partnerUid = participants.find((person) => person.id !== currentUserId)?.id
   const [cards, setCards] = useState([])
   const [index, setIndex] = useState(0)
@@ -52,7 +52,6 @@ export default function SillyDeck() {
   const send = () => {
     const targetSpace = spaces.some((sp) => sp.id === 'life') ? 'life' : spaces[0]?.id
     const latestThread = sortByCreatedAt(threads.filter((t) => t.spaceId === targetSpace), 'desc')[0]
-    setSpace(targetSpace)
     addTurn({
       user: currentUserId,
       threadId: latestThread?.id ?? null,

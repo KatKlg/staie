@@ -1,0 +1,102 @@
+.gesture-avatar-activities {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+  width: min(10rem, 39vw);
+  max-block-size: 4.9rem;
+  overflow: auto;
+  padding: 0.3rem 0.125rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.gesture-activity-badge {
+  flex: 0 0 2.35rem;
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  color: var(--text-primary);
+  border-radius: 50%;
+}
+.gesture-activity-badge[data-in-flight="true"] { visibility: hidden; }
+.gesture-activity-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.thought-bubble {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.thought-bubble-icon {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.48rem;
+  border: 1px solid color-mix(in srgb, var(--accent-text) 42%, transparent);
+  border-radius: 47% 53% 44% 49% / 52% 48% 52% 48%;
+  background: linear-gradient(155deg, var(--accent-glow), var(--surface-secondary));
+  box-shadow: inset 0 1px 5px var(--surface-tertiary), 0 0 10px var(--accent-glow);
+}
+.thought-bubble-icon svg { width: 0.95rem; height: 0.95rem; }
+.thought-bubble-dots {
+  position: relative;
+  justify-self: center;
+  margin-top: 0.1rem;
+  margin-inline-start: 0.3rem;
+  width: 0.24rem;
+  height: 0.24rem;
+  border-radius: 50%;
+  background: var(--accent-text);
+  opacity: 0.68;
+}
+.thought-bubble-dots::after {
+  position: absolute;
+  inset-block-start: 0.32rem;
+  inset-inline-start: -0.15rem;
+  width: 0.14rem;
+  height: 0.14rem;
+  border-radius: 50%;
+  background: inherit;
+  content: '';
+}
+
+.activity-flight {
+  --start: 20%;
+  --end: 80%;
+  position: absolute;
+  z-index: 3;
+  top: 39%;
+  left: var(--start);
+  translate: -50% -50%;
+  color: var(--text-primary);
+  pointer-events: none;
+  animation: activity-bubble-flight 3.65s both;
+}
+.activity-flight[data-direction="incoming"] { --start: 80%; --end: 20%; }
+.activity-flight .thought-bubble-icon { width: 2.55rem; height: 2.25rem; }
+.activity-flight .thought-bubble-icon svg { width: 1.35rem; height: 1.35rem; }
+
+@keyframes activity-bubble-flight {
+  0% { left: var(--start); top: 48%; opacity: 0; scale: 0.55; }
+  15% { opacity: 1; scale: 0.92; }
+  42% { left: 50%; top: 15%; scale: 1; animation-timing-function: ease-in-out; }
+  78% { left: var(--end); top: 21%; scale: 0.77; }
+  90% { left: var(--end); top: 25%; scale: 0.72; opacity: 0.9; }
+  100% { left: var(--end); top: 25%; scale: 0.68; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gesture-activity-badge .thought-bubble { animation: thought-bubble-hover 4.5s ease-in-out infinite; }
+  .gesture-activity-badge:nth-child(3n + 2) .thought-bubble { animation-delay: -1.4s; }
+  .gesture-activity-badge:nth-child(3n) .thought-bubble { animation-delay: -2.8s; }
+}
+@keyframes thought-bubble-hover {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -0.17rem; }
+}

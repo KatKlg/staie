@@ -18,7 +18,6 @@ export default function PromptDeck() {
   const spaces = useBridgeStore((s) => s.spaces)
   const threads = useBridgeStore((s) => s.threads)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
-  const setSpace = useBridgeStore((s) => s.setSpace)
   const addTurn = useBridgeStore((s) => s.addTurn)
   const useDeckCard = useBridgeStore((s) => s.useDeckCard)
   const [index, setIndex] = useState(0)
@@ -51,7 +50,6 @@ export default function PromptDeck() {
       'desc'
     )[0]
 
-    setSpace(targetSpace)
     addTurn({
       user: currentUserId,
       threadId: latestThread?.id ?? null,

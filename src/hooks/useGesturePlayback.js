@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const playedByRoom = new Map()
 
@@ -18,11 +18,10 @@ function rememberPlayback(key, id) {
   } catch { /* Playback is still remembered for this session. */ }
 }
 
-export function useGesturePlayback({ userId, partnerId, id, eligible, covered }) {
-  const stageRef = useRef(null)
+export function useGesturePlayback({ stageRef, userId, partnerId, id, eligible, covered, channel = 'gesture' }) {
   const [playingId, setPlayingId] = useState(null)
   const [settledId, setSettledId] = useState(null)
-  const key = `staie-played-gesture:${JSON.stringify([userId, partnerId])}`
+  const key = `staie-played-${channel}:${JSON.stringify([userId, partnerId])}`
 
   useEffect(() => {
     setPlayingId(null)
@@ -56,7 +55,7 @@ export function useGesturePlayback({ userId, partnerId, id, eligible, covered })
       document.removeEventListener('visibilitychange', update)
       reducedMotion.removeEventListener('change', update)
     }
-  }, [key, id, eligible, covered])
+  }, [stageRef, key, id, eligible, covered])
 
   const playing = Boolean(id && playingId === id && !covered)
   function finishPlayback() {
@@ -66,5 +65,5 @@ export function useGesturePlayback({ userId, partnerId, id, eligible, covered })
     setSettledId(id)
   }
 
-  return { stageRef, playing, settled: Boolean(id && settledId === id), finishPlayback }
+  return { playing, settled: Boolean(id && settledId === id), finishPlayback }
 }

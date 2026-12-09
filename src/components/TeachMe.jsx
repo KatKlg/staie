@@ -7,7 +7,7 @@ import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 // three curiosity prompts to ask in chat.
 export default function TeachMe() {
   const tm = useBridgeStore((s) => s.play.teachMe)
-  const { participants, currentUserId, spaces, threads, setSpace, addTurn } = useBridgeStore()
+  const { participants, currentUserId, spaces, threads, addTurn } = useBridgeStore()
   const [topic, setTopic] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -25,12 +25,12 @@ export default function TeachMe() {
   const ask = (prompt) => {
     const targetSpace = spaces.some((sp) => sp.id === 'thoughts') ? 'thoughts' : spaces[0]?.id
     const latestThread = sortByCreatedAt(threads.filter((t) => t.spaceId === targetSpace), 'desc')[0]
-    setSpace(targetSpace)
     addTurn({
       user: currentUserId,
       threadId: latestThread?.id ?? null,
       spaceId: targetSpace,
       kind: 'text',
+      promptSource: 'teachMe',
       text: prompt,
       dateLabel: 'Today',
       editType: 'original',

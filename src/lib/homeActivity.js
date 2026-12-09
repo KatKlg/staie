@@ -3,7 +3,7 @@ import { capsuleUnlocked } from './capsules'
 import { isActivityUnread } from './notifFeed'
 
 const recentWindow = 7 * 86400000
-const promptSections = { deck: 'prompt', playful: 'silly' }
+const promptSections = { deck: 'prompt', playful: 'silly', teachMe: 'teachMe' }
 const sentPlayTitles = {
   'daily-': 'You answered the question for both',
   'pass-question-': 'You passed the ball',
@@ -56,7 +56,9 @@ export function homeMoments({ play, participants, currentUserId, partnerId, exch
     const event = exchangeEvent(exchange, participants, 0)
     if (event) {
       const title = event.from === currentUserId ? sentAskTitles[exchange.status] : event.title
-      add({ ...event, title, pending: exchange.status === 'pending' || exchange.status === 'countered' })
+      add({ ...event, title, pending: exchange.status === 'pending' || exchange.status === 'countered',
+        keepPanelOpen: exchange.status === 'accepted',
+        logTitle: event.to === currentUserId && exchange.status === 'pending' ? 'You have a new ask' : undefined })
     }
     // An accepted ask still waits for the recipient to write their answer.
     if (exchange.status === 'accepted') {
@@ -70,7 +72,7 @@ export function homeMoments({ play, participants, currentUserId, partnerId, exch
     if (capsule.openedAt) {
       add({ id: `cap-opened-${capsule.id}`, from: capsule.toId, to: capsule.fromId, at: capsule.openedAt,
         title: capsule.toId === currentUserId ? 'You opened a capsule' : `${nameOf(capsule.toId)} opened your capsule`,
-        section: 'capsule', targetId: capsule.id })
+        section: 'capsule', targetId: capsule.id, keepPanelOpen: true })
     } else {
       const unlocked = capsuleUnlocked(capsule, exchanges, now)
       const title = capsule.fromId === currentUserId ? 'You sealed a capsule'
@@ -86,7 +88,8 @@ export function homeMoments({ play, participants, currentUserId, partnerId, exch
     const reply = prompts.get(String(turn.replyToId))
     if (!prompt && (!reply || reply.user === turn.user)) continue
     const section = promptSections[(prompt || reply).promptSource]
-    const title = `${nameOf(turn.user)} ${prompt ? 'shared a prompt' : 'replied to a prompt'}`
+    const action = section === 'teachMe' && prompt ? 'asked about your topic' : prompt ? 'shared a prompt' : 'replied to a prompt'
+    const title = `${nameOf(turn.user)} ${action}`
     add({ id: `msg-${turn.id}`, from: turn.user, to: turn.user === currentUserId ? partnerId : currentUserId,
       at: turn.createdAt, title, section }, { type: 'space', spaceId: turn.spaceId, threadId: turn.threadId, turnId: turn.id })
   }

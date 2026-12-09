@@ -5,7 +5,7 @@ import { usePersonName } from '../hooks/usePersonName'
 import { activityAttributes } from '../hooks/useVisibleActivity'
 import { sendSharedGesture } from '../lib/firestoreSync'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import ActivitySymbol from './ActivitySymbol'
+import SharedActivityBubbles, { ActivityFlight } from './SharedActivityBubbles'
 import PersonAvatar from './PersonAvatar'
 import './SharedGestures.css'
 
@@ -15,8 +15,9 @@ const connectionPaths = {
   hug: 'M68 77 Q180 16 292 77',
   love: 'M68 77 H131 L143 58 L156 87 L173 34 L191 93 L207 65 L216 77 H292',
 }
-const durations = { wave: 3900, hug: 5200, thinking: 6100, miss: 6700, kiss: 4100, love: 5100, activity: 4200 }
+const durations = { wave: 3900, hug: 5200, thinking: 6100, miss: 6700, kiss: 4100, love: 5100 }
 const restDuration = 6000
+const logDuration = 5200
 const elapsed = new Intl.RelativeTimeFormat(undefined, { numeric: 'always' })
 
 function relativeTime(at, now) {
@@ -32,64 +33,57 @@ function isBetween(gesture, userId, partnerId) {
     || (gesture.from === partnerId && gesture.to === userId))
 }
 
-function AvatarActivities({ items, name, onOpen }) {
-  const [expanded, setExpanded] = useState(false)
-  const anchor = useRef(null)
+function useRestingMark(id, settled) {
+  const [expired, setExpired] = useState(null)
   useEffect(() => {
-    if (!expanded) return
-    const closeOutside = (event) => {
-      if (!anchor.current?.contains(event.target)) setExpanded(false)
-    }
-    document.addEventListener('click', closeOutside, true)
-    return () => document.removeEventListener('click', closeOutside, true)
-  }, [expanded])
-  if (!items.length) return null
-  const [first, ...others] = items
-  const open = (item) => {
-    setExpanded(false)
-    onOpen(item.link)
-  }
-  return (
-    <div ref={anchor} className="gesture-avatar-activities" data-room-swipe-exclude onKeyDown={(event) => {
-      if (event.key === 'Escape' && expanded) {
-        event.preventDefault()
-        setExpanded(false)
-      }
-    }}>
-      <button type="button" className="gesture-activity-badge press-scale" onClick={() => open(first)}
-        title={first.title} aria-label={first.title}>
-        <span className="gesture-activity-mark"><ActivitySymbol name={first.section} /></span>
-      </button>
-      {others.length > 0 && (
-        <button type="button" className="gesture-activity-badge gesture-activity-count press-scale"
-          aria-label={`More activities for ${name}`} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          <span className="gesture-activity-mark">+{others.length}</span>
-        </button>
-      )}
-      {expanded && others.length > 0 && (
-        <div className="gesture-activity-list" aria-label={`Activities for ${name}`}>
-          {others.map((item) => (
-            <button type="button" key={item.id} onClick={() => open(item)}>
-              <ActivitySymbol name={item.section} />{item.title}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
+    if (!settled) return
+    const timer = setTimeout(() => setExpired(id), restDuration)
+    return () => clearTimeout(timer)
+  }, [id, settled])
+  return settled && expired !== id
 }
 
-function GestureAvatar({ person, name, photoURL, side, recipient, badges, onOpen }) {
+function GestureAvatar({ person, name, photoURL, side, recipient, badges, flyingId, onOpen }) {
   return (
     <div className={`gesture-avatar gesture-avatar--${side}`} data-recipient={recipient ? '' : undefined}>
-      <AvatarActivities items={badges} name={name} onOpen={onOpen} />
+      <SharedActivityBubbles items={badges} flyingId={flyingId} onOpen={onOpen} />
       <PersonAvatar uid={person?.id} name={person?.name} initial={person?.initial} photoURL={photoURL} className="gesture-avatar-photo" />
       <span className="gesture-avatar-name">{name}</span>
     </div>
   )
 }
 
-export default function SharedGestures({ myName, myPhotoURL, activeContact, targetId, moments, now, onOpen }) {
+function SharedSpaceLog({ gesture, activities, activeMoment, featuredGesture, target, partnerName, userId, now, onOpen }) {
+  const [position, setPosition] = useState(0)
+  const cycle = gesture ? (activities.length ? activities.flatMap((item) => [gesture, item]) : [gesture]) : activities
+  const entries = target && target.id !== gesture?.id ? [target, ...cycle] : cycle
+  const firstId = activities[0]?.id
+  useEffect(() => {
+    setPosition(0)
+    if (entries.length < 2) return
+    const timer = setInterval(() => setPosition((previous) => previous + 1), logDuration)
+    return () => clearInterval(timer)
+  }, [entries.length, firstId, gesture?.id, target?.id])
+
+  const entry = activeMoment || (featuredGesture && gesture) || (entries.length ? entries[position % entries.length] : null)
+  const time = entry && <span className="gesture-time"> · {relativeTime(entry.at, now)}</span>
+  return (
+    <div className="gesture-caption" role="log" aria-live="off">
+      {entry?.emoji ? (
+        <span data-activity-target={entry.id}
+          {...(entry.to === userId ? activityAttributes(`nudge-${entry.id}`, entry.at) : {})}>
+          <span aria-hidden="true">{entry.emoji} </span>{entry.title}{time}
+        </span>
+      ) : entry ? (
+        <button type="button" className="gesture-caption-link" onClick={() => onOpen(entry.link)}>
+          {entry.logTitle || entry.title}{time}
+        </button>
+      ) : partnerName ? 'Send a gesture' : 'Link someone to send gestures'}
+    </div>
+  )
+}
+
+export default function SharedGestures({ myName, myPhotoURL, activeContact, targetId, moments, sentActivityId, now, onOpen, regionRef }) {
   const nudges = useBridgeStore((state) => state.play.nudges)
   const participants = useBridgeStore((state) => state.participants)
   const currentUserId = useBridgeStore((state) => state.currentUserId)
@@ -105,36 +99,34 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
   const [sentId, setSentId] = useState(null)
   const [sending, setSending] = useState(null)
   const [failed, setFailed] = useState(false)
-  const [restedId, setRestedId] = useState(null)
   const gradientId = useId()
+  const stageRef = useRef(null)
+  const playback = { stageRef, userId: currentUserId, partnerId: partner?.id, covered }
+  const incoming = latest?.to === currentUserId
+  const gestureMotion = useGesturePlayback({ ...playback, id: latest?.id, eligible: incoming || latest?.id === sentId })
+  const restingGesture = useRestingMark(latest?.id, gestureMotion.settled)
+  const showMark = gestureMotion.playing || restingGesture
+  const type = showMark ? latest?.type : undefined
+  const path = connectionPaths[type] || connectionPaths.arc
+  const latestActivity = moments.timeline[0]
+  const sentActivity = moments.timeline.find((item) => item.id === sentActivityId)
+  const activity = sentActivity && Date.parse(sentActivity.at) >= Date.parse(latestActivity?.at) ? sentActivity : latestActivity
+  const activityIncoming = activity?.to === currentUserId
+  const activityMotion = useGesturePlayback({ ...playback, id: activity?.id, channel: 'activity',
+    eligible: activityIncoming || activity?.id === sentActivityId || Boolean(activity && Date.now() - Date.parse(activity.at) < 90000) })
+  const restingActivity = useRestingMark(activity?.id, activityMotion.settled)
+  const visibleBadges = restingActivity && !moments.badges.some((item) => item.id === activity.id)
+    ? [activity, ...moments.badges] : moments.badges
+  const flyingId = activityMotion.playing ? activity.id : null
 
-  const asMoment = (item) => {
+  const asGesture = (item) => {
+    if (!item) return null
     const gesture = gestureOf(item.type)
-    return { ...item, at: item.createdAt, section: item.type, emoji: gesture.emoji, gesture: true,
+    return { ...item, at: item.createdAt, emoji: gesture.emoji,
       title: item.from === currentUserId ? `You ${gesture.sent}` : `${partnerName} ${gesture.received}` }
   }
-  const latestActivity = moments.timeline[0]
-  const recent = latest && (!latestActivity || Date.parse(latest.createdAt) >= Date.parse(latestActivity.at)) ? asMoment(latest) : latestActivity
-  const type = recent ? (recent.gesture ? recent.type : 'activity') : undefined
-  const incoming = recent?.to === currentUserId
-  const { stageRef, playing, settled, finishPlayback } = useGesturePlayback({
-    userId: currentUserId,
-    partnerId: partner?.id,
-    id: recent?.id,
-    eligible: incoming || recent?.id === sentId || Boolean(recent && Date.now() - Date.parse(recent.at) < 90000),
-    covered,
-  })
-  const markVisible = recent && (playing || settled) && restedId !== recent.id
-  const sceneType = markVisible ? type : undefined
-  const path = connectionPaths[sceneType] || connectionPaths.arc
-  const mark = recent?.emoji || (recent && <ActivitySymbol name={recent.section} />)
-  const previous = targeted && targeted.id !== recent?.id ? asMoment(targeted) : null
-
-  useEffect(() => {
-    if (!settled) return
-    const timer = setTimeout(() => setRestedId(recent.id), restDuration)
-    return () => clearTimeout(timer)
-  }, [recent?.id, settled])
+  const logActivities = Array.from(new Map([latestActivity, ...moments.badges.filter((item) => item.to === currentUserId)]
+    .filter(Boolean).map((item) => [item.id, item])).values())
 
   async function send(item) {
     if (!partner || sending) return
@@ -149,17 +141,8 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
     }
   }
 
-  function gestureCaption(item) {
-    return (
-      <span data-activity-target={item.id}
-        {...(item.to === currentUserId ? activityAttributes(`nudge-${item.id}`, item.at) : {})}>
-        {item.title} <span className="gesture-time">· {relativeTime(item.at, now)}</span>
-      </span>
-    )
-  }
-
   return (
-    <section aria-label="Shared space" className="shared-gestures" data-activity-section="nudges" data-activity-section-visible>
+    <section ref={regionRef} aria-label="Shared space" className="shared-gestures" data-activity-section="nudges" data-activity-section-visible>
       <div className="gesture-controls" data-room-swipe-exclude>
         {gestures.map((item) => (
           <button type="button" className="gesture-control press-scale" key={item.type}
@@ -169,40 +152,36 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
           </button>
         ))}
       </div>
-      <div className="gesture-scene" data-gesture={sceneType} data-direction={incoming ? 'incoming' : 'outgoing'}
-        data-playing={playing ? '' : undefined} style={{ '--gesture-duration': `${durations[type] || 0}ms` }}>
-        <div className="gesture-stage" ref={stageRef} key={recent?.id || 'empty'}>
-          {type === 'miss' && markVisible && <span className="gesture-stars" aria-hidden="true" />}
+      <div className="gesture-scene" data-gesture={type} data-direction={incoming ? 'incoming' : 'outgoing'}
+        data-playing={gestureMotion.playing ? '' : undefined} style={{ '--gesture-duration': `${durations[type] || 0}ms` }}>
+        <div className="gesture-stage" ref={stageRef}>
+          {type === 'miss' && <span className="gesture-stars" aria-hidden="true" />}
           <svg className="gesture-connection" viewBox="0 0 360 112" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id={gradientId}>
-                <stop offset="0" stopColor="var(--accent)" />
-                <stop offset="0.5" stopColor="var(--accent-text)" />
-                <stop offset="1" stopColor="var(--accent)" />
+                <stop offset="0" stopColor="#b090ef" />
+                <stop offset="0.5" stopColor="var(--gesture-color)" />
+                <stop offset="1" stopColor="#8eabe9" />
               </linearGradient>
             </defs>
             <path className="gesture-connection-line" d={path} stroke={`url(#${gradientId})`} pathLength="1" />
-            {playing && (
-              <path className="gesture-connection-trace" d={path} stroke={`url(#${gradientId})`} pathLength="1"
+            {gestureMotion.playing && (
+              <path className="gesture-connection-trace" key={latest.id} d={path} stroke={`url(#${gradientId})`} pathLength="1"
                 transform={incoming ? 'translate(360 0) scale(-1 1)' : undefined} />
             )}
           </svg>
           <GestureAvatar side="me" person={own || { id: currentUserId, name: myName }} name="You" photoURL={myPhotoURL}
-            recipient={incoming} badges={moments.badges.filter((event) => event.to === currentUserId)} onOpen={onOpen} />
+            recipient={incoming} badges={visibleBadges.filter((event) => event.to === currentUserId)} flyingId={flyingId} onOpen={onOpen} />
           <GestureAvatar side="partner" person={partner} name={partnerName}
-            recipient={Boolean(recent && !incoming)} badges={moments.badges.filter((event) => event.to === partner?.id)} onOpen={onOpen} />
-          {markVisible && <span className="gesture-orb" aria-hidden="true">{mark}</span>}
-          {playing && <span className="gesture-traveler" aria-hidden="true" onAnimationEnd={finishPlayback}>{mark}</span>}
+            recipient={Boolean(latest && !incoming)} badges={visibleBadges.filter((event) => event.to === partner?.id)} flyingId={flyingId} onOpen={onOpen} />
+          {showMark && <span className="gesture-orb" key={latest.id} aria-hidden="true">{gestureOf(latest.type).emoji}</span>}
+          {gestureMotion.playing && <span className="gesture-traveler" key={`travel-${latest.id}`} aria-hidden="true"
+            onAnimationEnd={gestureMotion.finishPlayback}>{gestureOf(latest.type).emoji}</span>}
+          {activityMotion.playing && <ActivityFlight key={activity.id} activity={activity} incoming={activityIncoming} onFinish={activityMotion.finishPlayback} />}
         </div>
-
-        <div className="gesture-caption" aria-live="polite">
-          {recent?.gesture ? gestureCaption(recent) : recent ? (
-            <button type="button" className="gesture-caption-link" onClick={() => onOpen(recent.link)}>
-              {recent.title} <span className="gesture-time">· {relativeTime(recent.at, now)}</span>
-            </button>
-          ) : partner ? 'Send a gesture' : 'Link someone to send gestures'}
-        </div>
-        {previous && <div className="gesture-previous">{gestureCaption(previous)}</div>}
+        <SharedSpaceLog gesture={asGesture(latest)} activities={logActivities}
+          activeMoment={activityMotion.playing ? activity : null} featuredGesture={gestureMotion.playing}
+          target={asGesture(targeted)} partnerName={partner && partnerName} userId={currentUserId} now={now} onOpen={onOpen} />
         {failed && <p className="gesture-previous" role="status">Couldn’t send the gesture. Try again.</p>}
       </div>
     </section>

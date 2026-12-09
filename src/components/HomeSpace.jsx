@@ -61,6 +61,8 @@ export default function HomeSpace({ activeContact }) {
   const homeActivity = useBridgeStore((state) => state.homeActivity)
   const scrollRef = useRef(null)
   const activityRef = useRef(null)
+  const sharedSpaceRef = useRef(null)
+  const observedSends = useRef(null)
   useVisibleActivity(scrollRef)
   const profile = useAuthStore((s) => s.profile)
   const isDemo = useAuthStore((s) => s.status === 'demo')
@@ -139,11 +141,11 @@ export default function HomeSpace({ activeContact }) {
   }
 
   const [activePlay, setActivePlay] = useState(null)
-  const [wheel, setWheel] = useState({ index: exchangeIndex, previous: exchangeIndex })
-  const focusActivity = (index) => setWheel((current) => ({ index, previous: current.index }))
+  const [sentActivityId, setSentActivityId] = useState(null)
+  const [centerIndex, setCenterIndex] = useState(exchangeIndex)
   const selectActivity = (key) => {
     setActivePlay(key)
-    focusActivity(homeActivities.findIndex((item) => item.key === key))
+    setCenterIndex(homeActivities.findIndex((item) => item.key === key))
   }
   const closeActivity = () => {
     setActivePlay(null)
@@ -156,7 +158,7 @@ export default function HomeSpace({ activeContact }) {
   }
   const rotateActivity = (direction) => {
     closeActivity()
-    setWheel(({ index }) => ({ index: (index + direction + homeActivities.length) % homeActivities.length, previous: index }))
+    setCenterIndex((index) => (index + direction + homeActivities.length) % homeActivities.length)
   }
   const playableEvents = playEvents(play, participants).filter((event) => event.to === currentUserId)
   const playSection = (section, targetId) => {
@@ -174,6 +176,23 @@ export default function HomeSpace({ activeContact }) {
     if (homeActivities.some((item) => item.key === homeActivity?.section)) selectActivity(homeActivity.section)
     else if (homeActivity) setActivePlay(null)
   }, [homeActivity])
+
+  useEffect(() => {
+    const ownEvents = moments.timeline.filter((item) => item.from === currentUserId)
+    const previous = observedSends.current
+    observedSends.current = { partnerId, userId: currentUserId, ids: new Set(ownEvents.map((item) => item.id)) }
+    if (!activePlay || !previous || previous.partnerId !== partnerId || previous.userId !== currentUserId) return
+    const sent = ownEvents.find((item) => item.section === activePlay && !item.keepPanelOpen && !previous.ids.has(item.id))
+    if (!sent) return
+    closeActivity()
+    setSentActivityId(sent.id)
+  }, [moments.timeline, activePlay, currentUserId, partnerId])
+
+  useEffect(() => {
+    if (!sentActivityId) return
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    sharedSpaceRef.current?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [sentActivityId])
 
   useEffect(() => {
     const root = scrollRef.current
@@ -228,8 +247,10 @@ export default function HomeSpace({ activeContact }) {
           myPhotoURL={profile?.photoURL}
           targetId={homeActivity?.section === 'nudges' ? homeActivity.id : null}
           moments={moments}
+          sentActivityId={sentActivityId}
           now={now}
           onOpen={navigateActivity}
+          regionRef={sharedSpaceRef}
         />
 
         {/* Incoming partner-link request */}
@@ -266,7 +287,7 @@ export default function HomeSpace({ activeContact }) {
         )}
 
         <div ref={activityRef}>
-          <HomeActivityPicker wheel={wheel} active={activePlay} onRotate={rotateActivity} onOpen={toggleActivity}>
+          <HomeActivityPicker centerIndex={centerIndex} active={activePlay} onRotate={rotateActivity} onOpen={toggleActivity}>
             {activePlay === 'question' && (
               <div {...playSection('question', questionId)}>
                 <DailyQuestion questionId={questionId} />
