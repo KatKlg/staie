@@ -3,7 +3,7 @@ import { gestures, gestureOf } from '../../functions/gestures.mjs'
 import { useGesturePlayback } from '../hooks/useGesturePlayback'
 import { usePersonName } from '../hooks/usePersonName'
 import { activityAttributes } from '../hooks/useVisibleActivity'
-import { sendSharedGesture } from '../lib/firestoreSync'
+import { markSharedGestureSeen, sendSharedGesture } from '../lib/firestoreSync'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import SharedActivityBubbles, { ActivityFlight } from './SharedActivityBubbles'
 import PersonAvatar from './PersonAvatar'
@@ -17,6 +17,7 @@ const connectionPaths = {
 }
 const durations = { wave: 3900, hug: 5200, thinking: 6100, miss: 6700, kiss: 4100, love: 5100 }
 const restDuration = 6000
+const receiptRetryDelay = 15_000
 const logDuration = 5200
 const elapsed = new Intl.RelativeTimeFormat(undefined, { numeric: 'always' })
 
@@ -46,7 +47,7 @@ function useRestingMark(id, settled) {
 function GestureAvatar({ person, name, photoURL, side, recipient, badges, flyingId, onOpen }) {
   return (
     <div className={`gesture-avatar gesture-avatar--${side}`} data-recipient={recipient ? '' : undefined}>
-      <SharedActivityBubbles items={badges} flyingId={flyingId} onOpen={onOpen} />
+      <SharedActivityBubbles items={badges} flyingId={flyingId} side={side} onOpen={onOpen} />
       <PersonAvatar uid={person?.id} name={person?.name} initial={person?.initial} photoURL={photoURL} className="gesture-avatar-photo" />
       <span className="gesture-avatar-name">{name}</span>
     </div>
@@ -103,9 +104,10 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
   const stageRef = useRef(null)
   const playback = { stageRef, userId: currentUserId, partnerId: partner?.id, covered }
   const incoming = latest?.to === currentUserId
-  const gestureMotion = useGesturePlayback({ ...playback, id: latest?.id, eligible: incoming || latest?.id === sentId })
+  const gestureMotion = useGesturePlayback({ ...playback, id: latest?.id,
+    eligible: (incoming && !latest.seenAt) || (!incoming && latest?.id === sentId) })
   const restingGesture = useRestingMark(latest?.id, gestureMotion.settled)
-  const showMark = gestureMotion.playing || restingGesture
+  const showMark = Boolean(latest && (gestureMotion.playing || (incoming ? restingGesture : !latest.seenAt)))
   const type = showMark ? latest?.type : undefined
   const path = connectionPaths[type] || connectionPaths.arc
   const latestActivity = moments.timeline[0]
@@ -127,6 +129,24 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
   }
   const logActivities = Array.from(new Map([latestActivity, ...moments.badges.filter((item) => item.to === currentUserId)]
     .filter(Boolean).map((item) => [item.id, item])).values())
+
+  useEffect(() => {
+    if (!incoming || latest.seenAt || !gestureMotion.completed) return
+    let active = true
+    let retry
+    const markSeen = async () => {
+      try {
+        await markSharedGestureSeen(latest.id)
+      } catch {
+        if (active) retry = setTimeout(markSeen, receiptRetryDelay)
+      }
+    }
+    void markSeen()
+    return () => {
+      active = false
+      clearTimeout(retry)
+    }
+  }, [incoming, latest?.id, latest?.seenAt, gestureMotion.completed])
 
   async function send(item) {
     if (!partner || sending) return

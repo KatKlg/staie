@@ -43,7 +43,7 @@
   z-index: -1;
   inset: -27% -5% -24%;
   pointer-events: none;
-  background: radial-gradient(ellipse 52% 54% at 50% 48%,
+  background: radial-gradient(ellipse 52% 54% at 50% 62%,
     color-mix(in srgb, var(--gesture-color) 32%, transparent) 0%,
     color-mix(in srgb, var(--gesture-color) 24%, transparent) 26%,
     color-mix(in srgb, var(--gesture-color) 12%, transparent) 51%,
@@ -100,6 +100,7 @@
   --anchor: 20%;
   --embrace: 37%;
   --avatar-color: #ae91e1;
+  --gesture-avatar-size: clamp(2.9rem, 12.5vw, 4.65rem);
   position: absolute;
   top: 63%;
   left: var(--anchor);
@@ -118,7 +119,7 @@
 }
 
 .gesture-avatar-photo {
-  width: clamp(2.9rem, 12.5vw, 4.65rem);
+  width: var(--gesture-avatar-size);
   aspect-ratio: 1;
   border: 1.5px solid var(--avatar-color);
   background: color-mix(in srgb, var(--avatar-color) 21%, #231d32);
@@ -207,6 +208,15 @@
 .gesture-control:disabled { opacity: 0.55; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .gesture-scene:not([data-playing]) .gesture-orb {
+    animation: gesture-hover 4.8s ease-in-out infinite;
+  }
+
+  @keyframes gesture-hover {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.4rem); }
+  }
+
   .gesture-scene[data-playing] .gesture-orb {
     animation: gesture-settle var(--gesture-duration) ease-out both;
   }

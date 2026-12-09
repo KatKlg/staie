@@ -120,6 +120,32 @@ export async function sendSharedGesture(type) {
   return gesture.id
 }
 
+export async function markSharedGestureSeen(id) {
+  const { status, user } = useAuthStore.getState()
+  const seenAt = new Date().toISOString()
+  const seenBy = (nudges, recipientId) => {
+    const index = nudges.findIndex((gesture) => gesture.id === id && gesture.to === recipientId && !gesture.seenAt)
+    if (index < 0) return null
+    return nudges.map((gesture, position) => position === index ? { ...gesture, seenAt } : gesture)
+  }
+
+  if (status === 'demo') {
+    const { play, currentUserId } = useBridgeStore.getState()
+    const nudges = seenBy(play.nudges || [], currentUserId)
+    if (nudges) useBridgeStore.setState({ play: { ...play, nudges } })
+    return
+  }
+  if (!user?.uid || activeUid !== user.uid || !activePartnerUid
+      || getSelectedContactUid(user.uid) !== activePartnerUid) return
+
+  const target = refs(activeUid, activePartnerUid).play
+  await runTransaction(db, async (transaction) => {
+    const existing = (await transaction.get(target)).data()?.nudges || []
+    const nudges = seenBy(existing, user.uid)
+    if (nudges) transaction.set(target, { nudges }, { merge: true })
+  })
+}
+
 function refs(uid, partnerUid) {
   if (partnerUid) {
     const roomId = coupleIdFor(uid, partnerUid)

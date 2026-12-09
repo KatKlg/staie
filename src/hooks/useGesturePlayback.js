@@ -25,7 +25,7 @@ export function useGesturePlayback({ stageRef, userId, partnerId, id, eligible, 
 
   useEffect(() => {
     setPlayingId(null)
-    setSettledId(null)
+    setSettledId((previous) => previous === id ? previous : null)
     const stage = stageRef.current
     if (!stage || !id || !eligible || covered || wasPlayed(key, id)) return
 
@@ -65,5 +65,5 @@ export function useGesturePlayback({ stageRef, userId, partnerId, id, eligible, 
     setSettledId(id)
   }
 
-  return { playing, settled: Boolean(id && settledId === id), finishPlayback }
+  return { playing, settled: Boolean(id && settledId === id), completed: Boolean(id && wasPlayed(key, id)), finishPlayback }
 }

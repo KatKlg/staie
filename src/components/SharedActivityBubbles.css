@@ -1,26 +1,20 @@
 .gesture-avatar-activities {
   position: absolute;
-  inset-block-end: 100%;
+  inset-block-start: calc(var(--gesture-avatar-size) / 2);
   inset-inline-start: 50%;
-  translate: -50% 0;
   z-index: 1;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.1rem;
-  width: min(10rem, 39vw);
-  max-block-size: 4.9rem;
-  overflow: auto;
-  padding: 0.3rem 0.125rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
 .gesture-activity-badge {
-  flex: 0 0 2.35rem;
+  --orbit-radius: calc(var(--gesture-avatar-size) / 2 + 1.25rem + var(--bubble-ring) * 1.85rem);
+  position: absolute;
+  left: calc(var(--orbit-radius) * var(--bubble-x));
+  top: calc(var(--orbit-radius) * var(--bubble-y));
+  translate: -50% -50%;
   display: grid;
   place-items: center;
-  height: 2rem;
+  width: 2.15rem;
+  height: 2.15rem;
   color: var(--text-primary);
   border-radius: 50%;
 }
@@ -45,26 +39,23 @@
 }
 .thought-bubble-icon svg { width: 0.95rem; height: 0.95rem; }
 .thought-bubble-dots {
-  position: relative;
-  justify-self: center;
-  margin-top: 0.1rem;
-  margin-inline-start: 0.3rem;
-  width: 0.24rem;
-  height: 0.24rem;
+  position: absolute;
+  inset: 0;
+  rotate: var(--tail-angle);
+}
+.thought-bubble-dots::before, .thought-bubble-dots::after {
+  position: absolute;
+  top: calc(50% + 0.87rem);
+  left: 50%;
+  translate: -50% 0;
+  width: 0.22rem;
+  height: 0.22rem;
   border-radius: 50%;
   background: var(--accent-text);
   opacity: 0.68;
-}
-.thought-bubble-dots::after {
-  position: absolute;
-  inset-block-start: 0.32rem;
-  inset-inline-start: -0.15rem;
-  width: 0.14rem;
-  height: 0.14rem;
-  border-radius: 50%;
-  background: inherit;
   content: '';
 }
+.thought-bubble-dots::after { top: calc(50% + 1.18rem); width: 0.13rem; height: 0.13rem; }
 
 .activity-flight {
   --start: 20%;
