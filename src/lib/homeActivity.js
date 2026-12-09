@@ -25,6 +25,7 @@ function needsPlayResponse(event, play) {
       return Boolean(question && (question.id || question.date || question.text) === event.targetId && !question.answers?.[event.to])
     }
     case 'passball': return play.passBall?.id === event.targetId
+      && play.passBall.state === (event.id.startsWith('pass-question-') ? 'asked' : 'answered')
     case 'twoTruths': return play.twoTruths?.id === event.targetId && play.twoTruths.state === 'guessing'
     default: return false
   }
@@ -47,7 +48,7 @@ export function homeMoments({ play, participants, currentUserId, partnerId, exch
   // Keep old actionable rounds on Home, even after they age out of the bell.
   for (const event of playEvents(play, participants, 0)) {
     const sentTitle = Object.entries(sentPlayTitles).find(([prefix]) => event.id.startsWith(prefix))?.[1]
-    const title = event.from === currentUserId ? sentTitle : event.title
+    const title = event.from === currentUserId ? sentTitle || event.title : event.title
     add({ ...event, title, pending: needsPlayResponse(event, play) })
   }
 

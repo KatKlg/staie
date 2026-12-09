@@ -319,7 +319,7 @@ function TopBar() {
 
         {/* Center: room toggles in a glass bubble with active label */}
         <nav aria-label="Rooms" className="flex-1 min-w-0 flex flex-col items-center">
-          <div ref={roomStrip} className="relative glass-card rounded-full px-2 sm:px-3 py-1.5 flex touch-pan-y items-center gap-0.5 sm:gap-1 overflow-x-auto app-scrollbar max-w-full">
+          <div ref={roomStrip} className="relative glass-card rounded-full px-1.5 sm:px-3 py-1.5 flex touch-pan-y items-center sm:gap-1 overflow-x-auto app-scrollbar max-w-full">
             <RoomToggle
               active={activeSpace === 'home'}
               onClick={() => goHome()}
@@ -362,7 +362,7 @@ function RoomToggle({ active, onClick, icon, label, badge = 0 }) {
       title={label}
       aria-label={label}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-full transition-all duration-200 press-scale flex-shrink-0 ${
+      className={`relative flex items-center justify-center w-7 h-9 sm:w-10 sm:h-10 rounded-full transition-colors duration-200 press-scale flex-shrink-0 ${
         active ? 'app-accent-light app-accent' : 'app-text-primary hover:app-surface-secondary'
       }`}
     >

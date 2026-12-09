@@ -204,10 +204,10 @@ export default function HomeSpace({ activeContact }) {
     const closeOnEscape = (event) => {
       if (event.key === 'Escape' && !event.defaultPrevented) closeActivity()
     }
-    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('click', closeOutside, true)
     document.addEventListener('keydown', closeOnEscape)
     return () => {
-      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('click', closeOutside, true)
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [activePlay])

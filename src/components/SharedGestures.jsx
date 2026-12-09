@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { gestures, gestureOf } from '../../functions/gestures.mjs'
 import { useGesturePlayback } from '../hooks/useGesturePlayback'
 import { usePersonName } from '../hooks/usePersonName'
@@ -34,6 +34,15 @@ function isBetween(gesture, userId, partnerId) {
 
 function AvatarActivities({ items, name, onOpen }) {
   const [expanded, setExpanded] = useState(false)
+  const anchor = useRef(null)
+  useEffect(() => {
+    if (!expanded) return
+    const closeOutside = (event) => {
+      if (!anchor.current?.contains(event.target)) setExpanded(false)
+    }
+    document.addEventListener('click', closeOutside, true)
+    return () => document.removeEventListener('click', closeOutside, true)
+  }, [expanded])
   if (!items.length) return null
   const [first, ...others] = items
   const open = (item) => {
@@ -41,15 +50,20 @@ function AvatarActivities({ items, name, onOpen }) {
     onOpen(item.link)
   }
   return (
-    <div className="gesture-avatar-activities" data-room-swipe-exclude>
+    <div ref={anchor} className="gesture-avatar-activities" data-room-swipe-exclude onKeyDown={(event) => {
+      if (event.key === 'Escape' && expanded) {
+        event.preventDefault()
+        setExpanded(false)
+      }
+    }}>
       <button type="button" className="gesture-activity-badge press-scale" onClick={() => open(first)}
         title={first.title} aria-label={first.title}>
-        <ActivitySymbol name={first.section} />
+        <span className="gesture-activity-mark"><ActivitySymbol name={first.section} /></span>
       </button>
       {others.length > 0 && (
         <button type="button" className="gesture-activity-badge gesture-activity-count press-scale"
           aria-label={`More activities for ${name}`} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          +{others.length}
+          <span className="gesture-activity-mark">+{others.length}</span>
         </button>
       )}
       {expanded && others.length > 0 && (
@@ -96,14 +110,13 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
 
   const asMoment = (item) => {
     const gesture = gestureOf(item.type)
-    return { ...item, at: item.createdAt, section: item.type, gesture: true,
+    return { ...item, at: item.createdAt, section: item.type, emoji: gesture.emoji, gesture: true,
       title: item.from === currentUserId ? `You ${gesture.sent}` : `${partnerName} ${gesture.received}` }
   }
   const latestActivity = moments.timeline[0]
   const recent = latest && (!latestActivity || Date.parse(latest.createdAt) >= Date.parse(latestActivity.at)) ? asMoment(latest) : latestActivity
   const type = recent ? (recent.gesture ? recent.type : 'activity') : undefined
   const incoming = recent?.to === currentUserId
-  const path = connectionPaths[type] || connectionPaths.arc
   const { stageRef, playing, settled, finishPlayback } = useGesturePlayback({
     userId: currentUserId,
     partnerId: partner?.id,
@@ -112,6 +125,9 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
     covered,
   })
   const markVisible = recent && (playing || settled) && restedId !== recent.id
+  const sceneType = markVisible ? type : undefined
+  const path = connectionPaths[sceneType] || connectionPaths.arc
+  const mark = recent?.emoji || (recent && <ActivitySymbol name={recent.section} />)
   const previous = targeted && targeted.id !== recent?.id ? asMoment(targeted) : null
 
   useEffect(() => {
@@ -149,11 +165,11 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
           <button type="button" className="gesture-control press-scale" key={item.type}
             aria-label={item.label} title={item.label} disabled={!partner || sending !== null}
             data-sending={sending === item.type || undefined} onClick={() => send(item)}>
-            <ActivitySymbol name={item.type} />
+            <span aria-hidden="true">{item.emoji}</span>
           </button>
         ))}
       </div>
-      <div className="gesture-scene" data-gesture={type} data-direction={incoming ? 'incoming' : 'outgoing'}
+      <div className="gesture-scene" data-gesture={sceneType} data-direction={incoming ? 'incoming' : 'outgoing'}
         data-playing={playing ? '' : undefined} style={{ '--gesture-duration': `${durations[type] || 0}ms` }}>
         <div className="gesture-stage" ref={stageRef} key={recent?.id || 'empty'}>
           {type === 'miss' && markVisible && <span className="gesture-stars" aria-hidden="true" />}
@@ -175,8 +191,8 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
             recipient={incoming} badges={moments.badges.filter((event) => event.to === currentUserId)} onOpen={onOpen} />
           <GestureAvatar side="partner" person={partner} name={partnerName}
             recipient={Boolean(recent && !incoming)} badges={moments.badges.filter((event) => event.to === partner?.id)} onOpen={onOpen} />
-          {markVisible && <span className="gesture-orb"><ActivitySymbol name={recent.section} /></span>}
-          {playing && <span className="gesture-traveler" onAnimationEnd={finishPlayback}><ActivitySymbol name={recent.section} /></span>}
+          {markVisible && <span className="gesture-orb" aria-hidden="true">{mark}</span>}
+          {playing && <span className="gesture-traveler" aria-hidden="true" onAnimationEnd={finishPlayback}>{mark}</span>}
         </div>
 
         <div className="gesture-caption" aria-live="polite">
