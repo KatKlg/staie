@@ -2,6 +2,8 @@ import ActivitySymbol from './ActivitySymbol'
 import './SharedActivityBubbles.css'
 
 const bubblesPerRing = 7
+const angleOffsets = [-8, 5, -6, 4, 2, -4, 6]
+const radiusOffsets = [0.14, -0.07, 0.26, -0.15, 0.09, -0.03, 0.19]
 
 function bubblePosition(index, total, side) {
   const ring = Math.floor(index / bubblesPerRing)
@@ -12,10 +14,10 @@ function bubblePosition(index, total, side) {
   const outerAngle = side === 'me'
     ? -88 + (slot + 1) * 156 / (count + 1)
     : -92 - (slot + 1) * 156 / (count + 1)
-  const angle = ring ? outerAngle : innerAngle
+  const angle = (ring ? outerAngle : innerAngle) + angleOffsets[slot] * (side === 'me' ? 1 : -1)
   const radians = angle * Math.PI / 180
   return { '--bubble-x': Math.cos(radians), '--bubble-y': Math.sin(radians), '--bubble-ring': ring,
-    '--tail-angle': `${angle + 90}deg` }
+    '--bubble-offset': `${radiusOffsets[slot]}rem`, '--tail-angle': `${angle + 90}deg` }
 }
 
 function ThoughtBubble({ section, landed = false }) {

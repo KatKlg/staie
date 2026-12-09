@@ -41,9 +41,9 @@
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -27% -5% -24%;
+  inset: -27% -10% -55%;
   pointer-events: none;
-  background: radial-gradient(ellipse 52% 54% at 50% 62%,
+  background: radial-gradient(ellipse 47.7% 45% at 50% 51.5%,
     color-mix(in srgb, var(--gesture-color) 32%, transparent) 0%,
     color-mix(in srgb, var(--gesture-color) 24%, transparent) 26%,
     color-mix(in srgb, var(--gesture-color) 12%, transparent) 51%,

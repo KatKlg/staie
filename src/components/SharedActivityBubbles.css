@@ -6,7 +6,7 @@
 }
 
 .gesture-activity-badge {
-  --orbit-radius: calc(var(--gesture-avatar-size) / 2 + 1.25rem + var(--bubble-ring) * 1.85rem);
+  --orbit-radius: calc(var(--gesture-avatar-size) / 2 + 1.25rem + var(--bubble-ring) * 1.85rem + var(--bubble-offset));
   position: absolute;
   left: calc(var(--orbit-radius) * var(--bubble-x));
   top: calc(var(--orbit-radius) * var(--bubble-y));
@@ -84,10 +84,10 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .gesture-activity-badge .thought-bubble { animation: thought-bubble-hover 4.5s ease-in-out infinite; }
-  .gesture-activity-badge:nth-child(3n + 2) .thought-bubble { animation-delay: -1.4s; }
-  .gesture-activity-badge:nth-child(3n) .thought-bubble { animation-delay: -2.8s; }
+  .gesture-activity-badge:nth-child(3n + 2) .thought-bubble { animation-delay: -1.4s; animation-duration: 5.3s; }
+  .gesture-activity-badge:nth-child(3n) .thought-bubble { animation-delay: -2.8s; animation-duration: 4.9s; }
 }
 @keyframes thought-bubble-hover {
   0%, 100% { translate: 0 0; }
-  50% { translate: 0 -0.17rem; }
+  50% { translate: 0.07rem -0.19rem; }
 }
