@@ -10,6 +10,8 @@ export function prepareNativeStartup() {
   const logo = startup?.querySelector('img')
   if (!logo) return
 
+  if (window.androidBridge) startup.setAttribute('data-native-startup', '')
+
   const syncNativeWordmark = () => {
     const aligned = startup.style.getPropertyValue('--startup-shift-y') && logo.naturalWidth
     if (aligned) startup.setAttribute('data-native-aligned', '')

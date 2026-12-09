@@ -1,3 +1,7 @@
+html {
+  background: #080910;
+}
+
 #app {
   position: relative;
   z-index: 1;
@@ -11,17 +15,27 @@
   pointer-events: none;
 }
 
-/* Preserve the content area while the wordmark uses the full display. */
-.android-edge :is(#app, #staie-ambient) {
-  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-  --inset-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
-  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-  --inset-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
-  --app-viewport-height: calc(100dvh - var(--inset-top) - var(--inset-bottom));
+.startup-screen {
   position: fixed;
-  inset: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
-  height: auto;
-  contain: layout;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+}
+
+.startup-screen img {
+  display: block;
+  width: 96px;
+  height: 32px;
+  transform: translate(var(--startup-shift-x, 0px), var(--startup-shift-y, 0px));
+}
+
+.startup-screen[data-native-startup]:not([data-native-aligned]) img {
+  visibility: hidden;
+}
+
+.startup-screen[data-native-startup][data-native-aligned]:not([data-native-white]):not([data-native-brand]) img {
+  opacity: .8;
 }
 
 .startup-screen[data-finished] {
@@ -31,7 +45,7 @@
 
 .startup-screen:not([data-finished]) ~ #app { visibility: hidden; }
 
-.startup-screen[data-finished] ~ #app { animation: startup-content 240ms ease-out both; }
+.startup-screen[data-finished] ~ #app { animation: startup-content 240ms ease-out; }
 
 @keyframes startup-content {
   from { opacity: 0; }

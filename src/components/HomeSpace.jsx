@@ -200,7 +200,7 @@ export default function HomeSpace({ activeContact }) {
   }
 
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
+    <div ref={scrollRef} className="h-full overflow-x-hidden overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
       <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-5 sm:gap-6">
         {/* Compact header: greeting + moments in one breath */}
         <div className="text-center">

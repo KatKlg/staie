@@ -5,23 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>staie</title>
   <link rel="preload" as="image" href="%BASE_URL%staie-wordmark.png" />
-  <style>
-    html { background: #080910; }
-    #staie-startup { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; }
-    #staie-startup img {
-      display: block; width: 96px; height: 32px;
-      transform: translate(var(--startup-shift-x, 0px), var(--startup-shift-y, 0px));
-    }
-    .android-edge #staie-startup:not([data-native-aligned]) img { visibility: hidden; }
-    .android-edge #staie-startup[data-native-aligned]:not([data-native-white]):not([data-native-brand]) img { opacity: .8; }
-  </style>
   <link rel="stylesheet" href="/src/startup.css" />
-  <script>
-    if (window.androidBridge) {
-      document.documentElement.classList.add('android-edge');
-      document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
-    }
-  </script>
 </head>
 <body>
   <div id="staie-ambient" class="aurora-bg" aria-hidden="true">
