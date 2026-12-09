@@ -12,7 +12,9 @@
 
 .home-activity-arc {
   position: relative;
+  width: 92%;
   height: clamp(10rem, 34vw, 12.25rem);
+  margin-inline: auto;
 }
 
 .home-activity-rail {
