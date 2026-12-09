@@ -4,6 +4,7 @@ import { TIERS, TIER_COST, TIER_LABEL, TIER_EMOJI, ASK_COST } from '../lib/excha
 import { TokenIcon } from './ExchangeSection'
 import NotifBadge from './NotifBadge'
 import { activityAttributes } from '../hooks/useVisibleActivity'
+import { capsuleUnlocked } from '../lib/capsules'
 
 const TIME_PRESETS = [
   { label: 'Tomorrow', days: 1 },
@@ -14,14 +15,6 @@ const TIME_PRESETS = [
 export const KIND_META = {
   message: { emoji: '💌', label: 'Message', placeholder: 'Something for them to read later…' },
   song: { emoji: '🎧', label: 'Song', placeholder: 'A song (name, artist, or a link) for later…' },
-}
-
-export function capsuleUnlocked(capsule, exchanges) {
-  if (capsule.unlockType === 'time') {
-    return Date.now() >= new Date(capsule.unlockAt).getTime()
-  }
-  const ex = exchanges.find((e) => e.id === capsule.exchangeId)
-  return ex?.status === 'completed'
 }
 
 function countdown(unlockAt) {
@@ -325,7 +318,9 @@ export default function TimeCapsule() {
           {sent.map((c) => {
             const unlocked = capsuleUnlocked(c, exchanges)
             return (
-              <div key={c.id} className="flex items-center justify-between gap-3 text-[12px] app-text-meta">
+              <div key={c.id} data-activity-target={c.id}
+                {...(c.openedAt ? activityAttributes(`cap-opened-${c.id}`, c.openedAt) : {})}
+                className="flex items-center justify-between gap-3 text-[12px] app-text-meta">
                 <span className="truncate">
                   {KIND_META[c.kind]?.emoji} {c.openedAt ? `Opened by ${partner.name}` : unlocked ? 'Ready to open' : `Sealed — ${conditionLabel(c)}`}
                 </span>

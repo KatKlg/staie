@@ -21,10 +21,12 @@ function rememberPlayback(key, id) {
 export function useGesturePlayback({ userId, partnerId, id, eligible, covered }) {
   const stageRef = useRef(null)
   const [playingId, setPlayingId] = useState(null)
+  const [settledId, setSettledId] = useState(null)
   const key = `staie-played-gesture:${JSON.stringify([userId, partnerId])}`
 
   useEffect(() => {
     setPlayingId(null)
+    setSettledId(null)
     const stage = stageRef.current
     if (!stage || !id || !eligible || covered || wasPlayed(key, id)) return
 
@@ -36,6 +38,7 @@ export function useGesturePlayback({ userId, partnerId, id, eligible, covered })
       } else if (reducedMotion.matches) {
         rememberPlayback(key, id)
         setPlayingId(null)
+        setSettledId(id)
       } else {
         setPlayingId(id)
       }
@@ -60,7 +63,8 @@ export function useGesturePlayback({ userId, partnerId, id, eligible, covered })
     if (!playing || document.hidden) return
     rememberPlayback(key, id)
     setPlayingId(null)
+    setSettledId(id)
   }
 
-  return { stageRef, playing, finishPlayback }
+  return { stageRef, playing, settled: Boolean(id && settledId === id), finishPlayback }
 }

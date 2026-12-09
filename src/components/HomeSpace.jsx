@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { ensureDailyPlay } from '../lib/playGenerator'
 import { acceptLinkRequest, declineLinkRequest } from '../lib/partnerLink'
+import { homeMoments } from '../lib/homeActivity'
+import { navigateActivity } from '../lib/deepLinks'
 import SharedGestures from './SharedGestures'
 import DailyQuestion from './DailyQuestion'
 import PromptDeck from './PromptDeck'
@@ -15,70 +17,50 @@ import TeachMe from './TeachMe'
 import ExchangeSection from './ExchangeSection'
 import QuestsSection from './QuestsSection'
 import WeeklyDigestCard from './WeeklyDigestCard'
-import TimeCapsule, { capsuleUnlocked } from './TimeCapsule'
+import TimeCapsule from './TimeCapsule'
+import ActivitySymbol from './ActivitySymbol'
+import HomeActivityPicker, { homeActivities } from './HomeActivityPicker'
 import HomeActions from './HomeActions'
 import { playEvents } from '../../functions/activityEvents.mjs'
 import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
 
-const PLAY_SECTIONS = new Set(['question', 'capsule', 'passball', 'twoTruths', 'teachMe'])
+const exchangeIndex = homeActivities.findIndex(({ key }) => key === 'exchange')
 
-// Digest, quests, and exchange in one tabbed card: the weekly layer stays
-// one tap away without stacking three big cards down the page.
-function ThisWeek({ target }) {
+function ThisWeek() {
   const [tab, setTab] = useState('quests')
-  useEffect(() => {
-    if (target) setTab('exchange')
-  }, [target])
   const tabs = [
     { key: 'quests', label: 'Quests' },
     { key: 'digest', label: 'Your week' },
-    { key: 'exchange', label: 'Exchange' },
   ]
   return (
-    <div data-activity-section="exchange" data-activity-section-visible={tab === 'exchange' ? '' : undefined}>
-      <div className="flex justify-center mb-3">
-        <nav className="app-surface-secondary rounded-full p-1 flex gap-1">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
+    <details className="w-full max-w-lg mx-auto group">
+      <summary className="list-none cursor-pointer mx-auto w-fit rounded-full border border-[var(--border)] app-surface-secondary px-4 py-2 flex items-center gap-2 text-[12px] app-text-primary">
+        This week
+        <ActivitySymbol name="next" className="w-3.5 h-3.5 transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="mt-3">
+        <nav aria-label="This week" className="w-fit mx-auto mb-3 app-surface-secondary rounded-full p-1 flex">
+          {tabs.map((item) => (
+            <button type="button" key={item.key} onClick={() => setTab(item.key)} aria-pressed={tab === item.key}
               className={`px-4 py-1.5 rounded-full text-[12px] font-medium transition-all press-scale ${
-                tab === t.key ? 'app-accent-bg app-shadow-sm' : 'app-text-secondary hover:app-text-primary'
-              }`}
-            >
-              {t.label}
+                tab === item.key ? 'app-accent-bg app-shadow-sm' : 'app-text-secondary hover:app-text-primary'
+              }`}>
+              {item.label}
             </button>
           ))}
         </nav>
+        {tab === 'quests' ? <QuestsSection /> : <WeeklyDigestCard />}
       </div>
-      {tab === 'quests' && <QuestsSection />}
-      {tab === 'digest' && <WeeklyDigestCard />}
-      {tab === 'exchange' && <ExchangeSection activityTarget={target} />}
-    </div>
-  )
-}
-
-function PlayTile({ emoji, label, active, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex flex-col items-center gap-1.5 rounded-[var(--radius)] py-3 px-1 transition-all press-scale border ${
-        active
-          ? 'app-accent-light border-[var(--accent)]'
-          : 'glass-card border-transparent hover:ring-1 hover:ring-[var(--border-strong)]'
-      }`}
-    >
-      <span className="text-xl leading-none">{emoji}</span>
-      <span className="text-[11px] font-medium app-text-primary leading-tight text-center">{label}</span>
-    </button>
+    </details>
   )
 }
 
 export default function HomeSpace({ activeContact }) {
-  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, setSpace, selectThread, selectTurn } =
+  const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, notifState, setSpace, selectThread, selectTurn } =
     useBridgeStore()
   const homeActivity = useBridgeStore((state) => state.homeActivity)
   const scrollRef = useRef(null)
+  const activityRef = useRef(null)
   useVisibleActivity(scrollRef)
   const profile = useAuthStore((s) => s.profile)
   const isDemo = useAuthStore((s) => s.status === 'demo')
@@ -135,7 +117,16 @@ export default function HomeSpace({ activeContact }) {
     setSpace(continueThread.spaceId)
   }
 
-  const partner = participants.find((p) => p.id !== currentUserId)
+  const partner = activeContact ? participants.find((p) => p.id === activeContact.uid) || activeContact
+    : participants.find((p) => p.id !== currentUserId)
+  const partnerId = activeContact?.uid || partner?.id
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(timer)
+  }, [])
+  const moments = useMemo(() => homeMoments({ play, participants, currentUserId, partnerId,
+    capsules, exchanges, turns, notifState, now }), [play, participants, currentUserId, partnerId, capsules, exchanges, turns, notifState, now])
   // The greeting addresses the person holding the phone. Full stop.
   const myName = profile?.displayName || profile?.username
     || participants.find((p) => p.id === currentUserId)?.name
@@ -147,17 +138,26 @@ export default function HomeSpace({ activeContact }) {
     return 'Good evening'
   }
 
-  // Content that is already in play surfaces on its own; untouched content
-  // waits behind an initiation tap.
-  const questionInPlay = Boolean(
-    play?.question && Object.keys(play.question.answers || {}).length > 0
-  )
-  const capsuleForMe = (capsules || []).filter((c) => c.toId === currentUserId && !c.openedAt)
-  const capsuleReady = capsuleForMe.some((c) => capsuleUnlocked(c, exchanges))
-  const capsuleSealed = capsuleForMe.length > 0 && !capsuleReady
-  const [activePlay, setActivePlay] = useState(
-    questionInPlay ? 'question' : capsuleReady ? 'capsule' : 'question'
-  )
+  const [activePlay, setActivePlay] = useState(null)
+  const [wheel, setWheel] = useState({ index: exchangeIndex, previous: exchangeIndex })
+  const focusActivity = (index) => setWheel((current) => ({ index, previous: current.index }))
+  const selectActivity = (key) => {
+    setActivePlay(key)
+    focusActivity(homeActivities.findIndex((item) => item.key === key))
+  }
+  const closeActivity = () => {
+    setActivePlay(null)
+    const { homeActivity: target } = useBridgeStore.getState()
+    if (homeActivities.some((item) => item.key === target?.section)) useBridgeStore.setState({ homeActivity: null })
+  }
+  const toggleActivity = (key) => {
+    closeActivity()
+    if (key !== activePlay) selectActivity(key)
+  }
+  const rotateActivity = (direction) => {
+    closeActivity()
+    setWheel(({ index }) => ({ index: (index + direction + homeActivities.length) % homeActivities.length, previous: index }))
+  }
   const playableEvents = playEvents(play, participants).filter((event) => event.to === currentUserId)
   const playSection = (section, targetId) => {
     const event = playableEvents.find((item) => item.section === section && item.targetId === targetId)
@@ -171,7 +171,8 @@ export default function HomeSpace({ activeContact }) {
   const truthRoundId = (homeActivity?.section === 'twoTruths' && homeActivity.id) || play?.twoTruths?.id
 
   useEffect(() => {
-    if (PLAY_SECTIONS.has(homeActivity?.section)) setActivePlay(homeActivity.section)
+    if (homeActivities.some((item) => item.key === homeActivity?.section)) selectActivity(homeActivity.section)
+    else if (homeActivity) setActivePlay(null)
   }, [homeActivity])
 
   useEffect(() => {
@@ -195,17 +196,29 @@ export default function HomeSpace({ activeContact }) {
     return () => observer.disconnect()
   }, [homeActivity])
 
-  const togglePlay = (which) => {
-    setActivePlay((cur) => (cur === which ? null : which))
-  }
+  useEffect(() => {
+    if (!activePlay) return
+    const closeOutside = (event) => {
+      if (!activityRef.current?.contains(event.target)) closeActivity()
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeActivity()
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [activePlay])
 
   return (
-    <div ref={scrollRef} className="h-full overflow-x-hidden overflow-y-auto app-scrollbar px-4 sm:px-6 pt-10 sm:pt-14 pb-3">
-      <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-5 sm:gap-6">
+    <div ref={scrollRef} className="h-full overflow-x-hidden overflow-y-auto app-scrollbar px-4 sm:px-6 pt-7 sm:pt-12 pb-3">
+      <div className="max-w-2xl min-h-full mx-auto flex flex-col gap-7 sm:gap-9">
         {/* Compact header: greeting + moments in one breath */}
         <div className="text-center">
           <h1 className="font-display text-2xl sm:text-3xl app-text-primary">
-            {greeting()}{myName ? `, ${myName}` : ''} 💜
+            {greeting()}{myName ? `, ${myName}` : ''}
           </h1>
         </div>
 
@@ -214,6 +227,9 @@ export default function HomeSpace({ activeContact }) {
           myName={myName}
           myPhotoURL={profile?.photoURL}
           targetId={homeActivity?.section === 'nudges' ? homeActivity.id : null}
+          moments={moments}
+          now={now}
+          onOpen={navigateActivity}
         />
 
         {/* Incoming partner-link request */}
@@ -249,56 +265,29 @@ export default function HomeSpace({ activeContact }) {
           </div>
         )}
 
-        {/* Capsule teaser: the lock is the invitation */}
-        {(capsuleReady || capsuleSealed) && activePlay !== 'capsule' && (
-          <button
-            onClick={() => setActivePlay('capsule')}
-            className="text-center text-[12px] app-text-ai hover:opacity-80 transition-opacity press-scale -mt-3"
-          >
-            {capsuleReady
-              ? `✨ ${partner?.name}'s capsule is ready to open`
-              : `🔒 ${partner?.name} sealed something for you`}
-          </button>
-        )}
-
-        {/* Play together: one tidy grid, content opens below it */}
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
-            Play together
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            <PlayTile emoji="✨" label="Playful" active={activePlay === 'silly'} onClick={() => togglePlay('silly')} />
-            <PlayTile emoji="🤥" label="Two truths" active={activePlay === 'twoTruths'} onClick={() => togglePlay('twoTruths')} />
-            <PlayTile emoji="🌍" label="Teach me" active={activePlay === 'teachMe'} onClick={() => togglePlay('teachMe')} />
-            <PlayTile emoji="🏀" label="Pass ball" active={activePlay === 'passball'} onClick={() => togglePlay('passball')} />
-            <PlayTile emoji="❓" label="Question" active={activePlay === 'question'} onClick={() => togglePlay('question')} />
-            <PlayTile emoji="🎲" label="Prompt" active={activePlay === 'prompt'} onClick={() => togglePlay('prompt')} />
-            <PlayTile emoji="🔒" label="Capsule" active={activePlay === 'capsule'} onClick={() => togglePlay('capsule')} />
-            <PlayTile emoji="📅" label="Answers" active={activePlay === 'answers'} onClick={() => togglePlay('answers')} />
-          </div>
+        <div ref={activityRef}>
+          <HomeActivityPicker wheel={wheel} active={activePlay} onRotate={rotateActivity} onOpen={toggleActivity}>
+            {activePlay === 'question' && (
+              <div {...playSection('question', questionId)}>
+                <DailyQuestion questionId={questionId} />
+              </div>
+            )}
+            {activePlay === 'prompt' && <PromptDeck />}
+            {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
+            {activePlay === 'answers' && <AnswersCalendar />}
+            {activePlay === 'passball' && <div {...playSection('passball', passRoundId)}><PassBall roundId={passRoundId} /></div>}
+            {activePlay === 'silly' && <SillyDeck />}
+            {activePlay === 'twoTruths' && <div {...playSection('twoTruths', truthRoundId)}><TwoTruths roundId={truthRoundId} /></div>}
+            {activePlay === 'teachMe' && <div {...playSection('teachMe', play?.teachMe?.id)}><TeachMe /></div>}
+            {activePlay === 'exchange' && (
+              <div data-activity-section="exchange" data-activity-section-visible>
+                <ExchangeSection activityTarget={homeActivity?.section === 'exchange' ? homeActivity : null} />
+              </div>
+            )}
+          </HomeActivityPicker>
         </div>
 
-        {/* Now: the live thing between you, always on the table */}
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
-            Now
-          </div>
-          {activePlay === 'question' && (
-            <div {...playSection('question', questionId)}>
-              <DailyQuestion questionId={questionId} />
-            </div>
-          )}
-          {activePlay === 'prompt' && <PromptDeck />}
-          {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
-          {activePlay === 'answers' && <AnswersCalendar />}
-          {activePlay === 'passball' && <div {...playSection('passball', passRoundId)}><PassBall roundId={passRoundId} /></div>}
-          {activePlay === 'silly' && <SillyDeck />}
-          {activePlay === 'twoTruths' && <div {...playSection('twoTruths', truthRoundId)}><TwoTruths roundId={truthRoundId} /></div>}
-          {activePlay === 'teachMe' && <div {...playSection('teachMe', play?.teachMe?.id)}><TeachMe /></div>}
-        </div>
-
-        {/* This week: digest, quests, and exchange in one tabbed card */}
-        <ThisWeek target={homeActivity?.section === 'exchange' ? homeActivity : null} />
+        <ThisWeek />
 
         {/* Continue: one slim chip, not another card */}
         {continueThread && (
@@ -307,7 +296,7 @@ export default function HomeSpace({ activeContact }) {
               onClick={handleContinue}
               className="inline-flex items-center gap-2 max-w-full rounded-full glass-card px-4 py-2.5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale"
             >
-              <span className="text-lg leading-none">{continueSpace?.emoji}</span>
+              <ActivitySymbol name={continueSpace?.id} className="w-4 h-4 shrink-0 app-text-primary" />
               <span className="text-[12px] app-text-primary truncate">{continueThread.name}</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta flex-shrink-0"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
             </button>

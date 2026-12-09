@@ -13,6 +13,7 @@ import UsernameGate from './components/UsernameGate'
 import CallOverlay from './components/CallOverlay'
 import IncomingCallOverlay from './components/IncomingCallOverlay'
 import NotificationBell from './components/NotificationBell'
+import ActivitySymbol from './components/ActivitySymbol'
 import { unreadBySpace } from './lib/notifFeed'
 import RoomSwipe from './components/RoomSwipe'
 
@@ -293,7 +294,6 @@ function TopBar() {
   const roomStrip = useRef(null)
   const activeSpaceObj = spaces.find((s) => s.id === activeSpace)
   const activeLabel = activeSpace === 'home' ? 'Home' : (activeSpaceObj?.name || '')
-  const activeColor = activeSpace === 'home' ? '#4f46e5' : (activeSpaceObj?.color || '#4f46e5')
   const spaceUnread = unreadBySpace({ turns, threads, spaces, currentUserId, notifState })
 
   useLayoutEffect(() => {
@@ -323,8 +323,7 @@ function TopBar() {
             <RoomToggle
               active={activeSpace === 'home'}
               onClick={() => goHome()}
-              emoji="🌐"
-              color="#4f46e5"
+              icon="home"
               label="Home"
             />
             <div className="w-px h-4 bg-[var(--border)] mx-1 sm:mx-1.5 flex-shrink-0" />
@@ -333,8 +332,7 @@ function TopBar() {
                 key={space.id}
                 active={activeSpace === space.id}
                 onClick={() => setSpace(space.id)}
-                emoji={space.emoji}
-                color={space.color}
+                icon={space.id}
                 label={space.name}
                 badge={spaceUnread[space.id] || 0}
               />
@@ -342,8 +340,7 @@ function TopBar() {
           </div>
           {activeLabel && (
             <span
-              className="mt-1 text-[10px] sm:text-[11px] font-medium tracking-wide uppercase app-text-meta truncate max-w-[120px] sm:max-w-[160px] text-center"
-              style={{ color: activeColor }}
+              className="mt-1 text-[10px] sm:text-[11px] font-medium tracking-wide uppercase app-accent truncate max-w-[120px] sm:max-w-[160px] text-center"
             >
               {activeLabel}
             </span>
@@ -358,7 +355,7 @@ function TopBar() {
   )
 }
 
-function RoomToggle({ active, onClick, emoji, color, label, badge = 0 }) {
+function RoomToggle({ active, onClick, icon, label, badge = 0 }) {
   return (
     <button
       onClick={onClick}
@@ -366,11 +363,10 @@ function RoomToggle({ active, onClick, emoji, color, label, badge = 0 }) {
       aria-label={label}
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-full transition-all duration-200 press-scale flex-shrink-0 ${
-        active ? 'scale-110' : 'opacity-55 hover:opacity-90'
+        active ? 'app-accent-light app-accent' : 'app-text-primary hover:app-surface-secondary'
       }`}
-      style={active ? { backgroundColor: `${color}1a` } : {}}
     >
-      {emoji}
+      <ActivitySymbol name={icon} className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
       {badge > 0 && (
         <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 rounded-full app-accent-bg text-[9px] font-bold flex items-center justify-center app-shadow-sm">
           {badge > 99 ? '99' : badge}
@@ -378,8 +374,7 @@ function RoomToggle({ active, onClick, emoji, color, label, badge = 0 }) {
       )}
       {active && (
         <span
-          className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
-          style={{ backgroundColor: color }}
+          className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[var(--accent)]"
         />
       )}
     </button>

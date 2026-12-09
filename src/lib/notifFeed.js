@@ -1,5 +1,6 @@
 import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
 import { gestureOf } from '../../functions/gestures.mjs'
+import { capsuleUnlocked } from './capsules'
 
 // Derives the activity feed + unread counts from store data — no separate
 // event log to sync, everything recomputes from turns/exchanges/capsules.
@@ -13,11 +14,6 @@ function turnPreview(t) {
   if (t.mediaType === 'image') return 'Sent a photo'
   if (t.mediaType === 'audio') return 'Sent a voice message'
   return 'Sent you something'
-}
-
-function capsuleReady(capsule, exchanges) {
-  if (capsule.unlockType === 'time') return Date.now() >= new Date(capsule.unlockAt).getTime()
-  return exchanges.find((e) => e.id === capsule.exchangeId)?.status === 'completed'
 }
 
 // Messages, nudges, and completed asks older than this stop being "activity".
@@ -101,7 +97,7 @@ export function buildFeed({ turns, threads, exchanges, capsules, participants, c
 
   for (const c of capsules) {
     if (c.toId !== currentUserId || c.openedAt) continue
-    const ready = capsuleReady(c, exchanges)
+    const ready = capsuleUnlocked(c, exchanges)
     items.push({
       id: `cap-${c.id}`,
       kind: 'capsule',
