@@ -5,7 +5,8 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/fredoka'
 import './index.css'
 import { Capacitor } from '@capacitor/core'
-import { notifyReady, startAutomaticUpdates } from './lib/updater.js'
+import { androidUpdate, notifyReady, startAutomaticUpdates } from './lib/updater.js'
+import AndroidUpdateCard from './components/AndroidUpdateCard'
 import { prepareNativeStartup } from './lib/startup.js'
 import { setupCrashReporting } from './lib/crashReporting.js'
 
@@ -29,7 +30,10 @@ function Ready({ children }) {
   const { default: App } = await import('./App.jsx')
   ReactDOM.createRoot(document.getElementById('app')).render(
     <React.StrictMode>
-      <Ready><App /></Ready>
+      <Ready>
+        <App />
+        {androidUpdate && <AndroidUpdateCard store={androidUpdate} />}
+      </Ready>
     </React.StrictMode>,
   )
 })()
