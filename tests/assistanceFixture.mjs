@@ -50,5 +50,5 @@ export function fixture(lines = [['B', "It's been a really difficult day."]]) {
       mode: 'incoming', revision: 1, ...overrides },
     hasCurrentLink: access.hasCurrentLink, fail: code => new Error(code),
   })
-  return { context, records, reads }
+  return { context, records, reads, db }
 }

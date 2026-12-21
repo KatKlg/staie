@@ -2,10 +2,15 @@
   "name": "staie-functions",
   "description": "Push notification fan-out for staie",
   "main": "index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "private": true,
   "dependencies": {
     "firebase-admin": "^12.6.0",
-    "firebase-functions": "^6.1.0"
+    "firebase-functions": "^6.1.0",
+    "htmlparser2": "^10.1.0",
+    "ipaddr.js": "^2.5.0",
+    "linkify-it": "^5.0.4"
   }
 }

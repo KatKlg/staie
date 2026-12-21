@@ -13,6 +13,17 @@ const { issueReplyTicket, sendNotificationReply } = require('./notificationRepli
 const firebaseApp = initializeApp()
 const db = getFirestore()
 
+exports.chatLinkPreview = onCall(
+  { region: 'europe-west1', timeoutSeconds: 12, maxInstances: 5 },
+  async request => {
+    const { messagePreview } = await import('./links/preview.mjs')
+    return messagePreview({
+      db, uid: request.auth?.uid, input: request.data || {},
+      fail: code => new HttpsError(code, 'Preview unavailable.'),
+    })
+  }
+)
+
 // Contextual chat assistance has its own authorization boundary. Unlike a
 // legacy agent, it builds the conversation from scoped server reads.
 exports.communicationOpportunity = onCall(
