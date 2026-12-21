@@ -96,6 +96,17 @@ async function exercise(target) {
   page.setDefaultTimeout(18000)
   const history = []
   const previews = []
+  if (links) {
+    // Attribute third-party errors to the frame that raised them. The
+    // isolated preview deliberately blocks analytics and ad requests.
+    page.on('console', message => {
+      if (message.text().startsWith('Preview frame:')) console.log(message.text())
+    })
+    await page.addInitScript(() => {
+      window.addEventListener('unhandledrejection', event => console.warn('Preview frame:', location.host, event.reason?.name))
+      window.addEventListener('error', event => console.warn('Preview frame:', location.host, event.error?.name))
+    })
+  }
   page.on('requestfailed',req=>{const url=new URL(req.url()); if(Object.values(emulators).includes(url.host)) console.log('emulator',url.pathname,req.failure().errorText)})
   page.on('pageerror', e=>console.error('Page error',e.message,e.stack?.split('\n').slice(1,4).join('\n')))
   await page.addInitScript(emulatorHosts => { window.__FIREBASE_DEFAULTS__ = {emulatorHosts} }, emulators)
@@ -105,6 +116,7 @@ async function exercise(target) {
     if (Object.values(emulators).includes(url.host)) return route.continue()
     const identity = url.pathname.endsWith('/getContactAvatar')
     if (links && url.hostname === 'sample.example' && url.pathname === '/clip.wav') return route.fulfill(sampleAudio())
+    if (links && ['fonts.gstatic.com','www.gstatic.com'].includes(url.hostname)) return route.continue()
     if (links && /(^|\.)(?:youtube-nocookie\.com|youtube\.com|ytimg\.com|googlevideo\.com|ggpht\.com|youtubei\.googleapis\.com)$/.test(url.hostname)) return route.continue()
     const preview = url.pathname.endsWith('/chatLinkPreview')
     if (identity || preview || url.pathname.endsWith('/communicationOpportunity')) {
@@ -143,6 +155,7 @@ async function exercise(target) {
       const response = await route.fetch()
       return route.fulfill({response,body:demoConfig(await response.text())})
     }
+    if (links) console.log('Blocked external request',url.hostname,req.resourceType())
     return route.abort()
   })
   const button = name=>page.getByRole('button',{name,exact:true})
