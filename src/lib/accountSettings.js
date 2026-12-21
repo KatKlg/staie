@@ -104,9 +104,10 @@ export async function sendPasswordReset() {
 
 const functions = getFunctions(firebaseApp, 'europe-west1')
 
-export async function fetchContactIdentity(contactUid) {
-  const { data } = await httpsCallable(functions, 'getContactAvatar')({ contactUid })
-  return { name: profileDisplayName(data), username: data?.username, photoURL: data?.photoURL }
+export async function fetchContactIdentity(contactUid, gesturePanel = false) {
+  const { data } = await httpsCallable(functions, 'getContactAvatar')({ contactUid, gesturePanel })
+  return { name: profileDisplayName(data), username: data?.username, photoURL: data?.photoURL,
+    ...(gesturePanel && { gestureTicket:data?.gestureTicket }) }
 }
 
 export async function requestAccountDeletion() {

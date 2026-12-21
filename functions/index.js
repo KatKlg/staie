@@ -8,7 +8,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
 const { getAuth } = require('firebase-admin/auth')
 const { AGENT_PROMPTS, TRANSCRIBE_PROMPT } = require('./aiPrompts.cjs')
-const { issueReplyTicket, sendNotificationReply } = require('./notificationReplies.cjs')
+const { issueReplyTicket, sendNotificationReply, issueGestureTicket, linkVersion } = require('./notificationReplies.cjs')
 
 const firebaseApp = initializeApp()
 const db = getFirestore()
@@ -370,7 +370,8 @@ async function notifyNudgeActivity(roomId, previous, current) {
             title: `${gesture?.emoji || '👋'} ${nameOf(participants, nudge.from)} ${gesture?.received || 'sent you a gesture'}`,
             body: 'Tap to send one back',
           },
-          { kind: 'nudge', roomId, senderUid: nudge.from, activitySection: 'nudges', activityId: nudge.id, activityEventId: nudge.id }
+          { kind: 'nudge', roomId, senderUid: nudge.from, activitySection: 'nudges', activityId: nudge.id, activityEventId: nudge.id,
+            gestureType: gesture?.type || '', gestureAt: nudge.createdAt || '' }
         )
       )
     }
@@ -430,6 +431,9 @@ exports.getContactAvatar = onCall({ region: 'europe-west1' }, async (request) =>
 
   return {
     displayName: accountDisplayName(contact),
+    ...(request.data?.gesturePanel === true && {
+      gestureTicket: await issueGestureTicket(db, uid, contactUid, linkVersion(ownerSnap.data(), contactUid)),
+    }),
     username: typeof contact.username === 'string' ? contact.username : null,
     photoURL: avatarUrlOf(contact, contactUid),
   }

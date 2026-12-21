@@ -11,6 +11,20 @@ async function issueReplyTicket(db, recipient, message) {
   const { roomId, spaceId, threadId, turnId, senderUid } = message
   if (![roomId, threadId, turnId, senderUid].every(segment)) return null
   const slot = digest(JSON.stringify([recipient, roomId, spaceId]))
+  return issueTicket(db, slot, { recipient, roomId, threadId, turnId, senderUid })
+}
+
+function issueGestureTicket(db, recipient, senderUid, link) {
+  const roomId = [recipient, senderUid].sort().join('_')
+  const slot = digest(JSON.stringify(['gesture', recipient, roomId, senderUid]))
+  return issueTicket(db, slot, { kind:'gesture', recipient, senderUid, roomId, link })
+}
+
+function linkVersion(profile, uid) {
+  return profile?.links?.find(item => item.uid === uid)?.linkedAt || null
+}
+
+async function issueTicket(db, slot, fields) {
   const token = randomBytes(32).toString('base64url')
   const ref = db.doc(`notificationReplySlots/${slot}`)
   await db.runTransaction(async (transaction) => {
@@ -20,7 +34,7 @@ async function issueReplyTicket(db, recipient, message) {
       .filter(([, ticket]) => ticket.expiresAt > now)
       .sort(([, a], [, b]) => b.expiresAt - a.expiresAt)
       .slice(0, 7))
-    tickets[digest(token)] = { recipient, roomId, threadId, turnId, senderUid, expiresAt: now + lifetimeMs }
+    tickets[digest(token)] = { ...fields, expiresAt: now + lifetimeMs }
     transaction.set(ref, { tickets })
   })
   return `${slot}.${token}`
@@ -30,7 +44,10 @@ async function sendNotificationReply(db, input, canContact) {
   const match = typeof input?.ticket === 'string' && /^([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/.exec(input.ticket)
   const delivery = input?.action === 'delivered'
   const text = typeof input?.text === 'string' ? input.text.trim() : ''
-  if (!match || (!delivery && (!text || text.length > 10000))) return 400
+  const gesture = input?.action === 'gesture'
+  if (!match || (!gesture && !delivery && (!text || text.length > 10000))) return 400
+  if (gesture && (!(await import('./gestures.mjs')).gestureOf(input.type)
+    || typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))) return 400
   const [, slot, token] = match
   const tokenHash = digest(token)
   const ticketRef = db.doc(`notificationReplySlots/${slot}`)
@@ -40,6 +57,22 @@ async function sendNotificationReply(db, input, canContact) {
     if (!ticket || ticket.expiresAt < Date.now()) return 403
     const { recipient, senderUid, roomId, turnId, threadId } = ticket
     const roomRef = db.doc(`rooms/${roomId}`)
+    if (gesture !== (ticket.kind === 'gesture')) return 403
+    if (gesture) {
+      const play = roomRef.collection('meta').doc('play')
+      const [room, owner, partner, state] = (await transaction.getAll(roomRef,
+        db.doc(`users/${recipient}/meta/profile`), db.doc(`users/${senderUid}/meta/profile`), play)).map(s => s.data())
+      if (!room?.members?.includes(recipient) || !room.members.includes(senderUid)
+          || !canContact(owner, senderUid) || !canContact(partner, recipient)
+          || linkVersion(owner, senderUid) !== ticket.link) return 403
+      const nudges = state?.nudges || []
+      if (nudges.some(n => n.id === input.id)) return 200
+      if (Date.now() - (ticket.last || 0) < 1000) return 429
+      const next = { id:input.id, type:input.type, from:recipient, to:senderUid, createdAt:new Date().toISOString() }
+      transaction.set(play, { nudges:[next, ...nudges].slice(0,10) }, {merge:true})
+      transaction.update(ticketRef, { [`tickets.${tokenHash}.last`]: Date.now() })
+      return 200
+    }
     const turnRef = roomRef.collection('turns').doc(turnId)
     const threadRef = roomRef.collection('threads').doc(threadId)
     const refs = [
@@ -79,4 +112,4 @@ async function sendNotificationReply(db, input, canContact) {
   })
 }
 
-module.exports = { issueReplyTicket, sendNotificationReply }
+module.exports = { issueReplyTicket, sendNotificationReply, issueGestureTicket, linkVersion }

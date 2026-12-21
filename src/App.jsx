@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
+import { useNativeGesturePanel } from './hooks/useNativeGesturePanel'
 import { useBridgeStore } from './stores/useBridgeStore'
 import { linkedContacts } from './lib/usernames'
 import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
@@ -43,6 +44,7 @@ export default function App() {
   const activeContact = links.find((l) => l.uid === selectedUid) || null
   const partnerUid = activeContact?.uid || null
   const partnerName = activeContact?.name || null
+  useNativeGesturePanel(partnerUid)
   const needsWorkspacePick = authStatus === 'signed-in' && dataStatus === 'ready'
     && profile !== null && links.length > 0 && !partnerUid
 

@@ -79,6 +79,16 @@ public class StaieMessagingService extends FirebaseMessagingService {
     }
 
     private void showNotification(RemoteMessage remoteMessage, Map<String, String> data) {
+        JSONObject panel = null;
+        if ("nudge".equals(data.get("kind")) && "nudges".equals(data.get("activitySection"))
+                && data.containsKey("gestureType")) {
+            try {
+                panel = GesturePanelPlugin.event(this, data.get("roomId"), data.get("recipientUid"),
+                    data.get("senderUid"), data.get("gestureType"), data.get("activityId"),
+                    remoteMessage.getSentTime() > 0 ? remoteMessage.getSentTime() : System.currentTimeMillis(), true);
+                if (panel != null) GestureWidget.refresh(this);
+            } catch (Exception ignored) { /* The ordinary notification remains available. */ }
+        }
         // App open: Firestore listeners refresh the UI and play the in-app
         // chime — a system banner on top would double up.
         if (MainActivity.inForeground) return;
@@ -107,7 +117,7 @@ public class StaieMessagingService extends FirebaseMessagingService {
                 }
             }
         }
-        int notificationId = notificationKey.hashCode();
+        int notificationId = panel == null ? notificationKey.hashCode() : GesturePanelPlugin.notificationId(panel);
 
         String messageId = remoteMessage.getMessageId();
         Intent intent = launchIntent(data, messageId, null);
@@ -126,7 +136,14 @@ public class StaieMessagingService extends FirebaseMessagingService {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentIntent);
-        if (isMessage) {
+        if (panel != null) {
+            try {
+                builder.setCustomBigContentView(GestureViews.panel(this,panel))
+                    .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                    .setContentText("Expand to send one back")
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE);
+            } catch (RuntimeException ignored) { /* Keep the tap-through fallback. */ }
+        } else if (isMessage) {
             builder.getExtras().putString(EXTRA_MESSAGE_ID, intent.getStringExtra("google.message_id"));
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
             applyMessagingStyle(builder, data, notificationId);

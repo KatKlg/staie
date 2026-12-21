@@ -61,6 +61,8 @@ export const useAuthStore = create(
       },
 
       signOut: async () => {
+        const { clearGesturePanel } = await import('../hooks/useNativeGesturePanel')
+        await clearGesturePanel()
         const uid = get().user?.uid
         const { stopSync } = await import('../lib/firestoreSync')
         stopSync()
