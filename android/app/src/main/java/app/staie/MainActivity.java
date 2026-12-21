@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ApkInstallerPlugin.class);
         registerPlugin(SystemSettingsPlugin.class);
         registerPlugin(GalleryPlugin.class);
+        registerPlugin(IncomingSharePlugin.class);
         super.onCreate(savedInstanceState);
         WebView webView = getBridge().getWebView();
         View decor = getWindow().getDecorView();
