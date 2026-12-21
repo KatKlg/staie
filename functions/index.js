@@ -1,64 +1,44 @@
+const { hasCurrentLink } = require('./contactAccess.cjs')
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore')
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onSchedule } = require('firebase-functions/v2/scheduler')
-const { defineSecret } = require('firebase-functions/params')
+const { geminiApiKey, geminiGenerate, extractJson } = require('./gemini.cjs')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
 const { getAuth } = require('firebase-admin/auth')
-const { AGENT_PROMPTS, TRANSCRIBE_PROMPT, MODEL_FALLBACKS } = require('./aiPrompts.cjs')
+const { AGENT_PROMPTS, TRANSCRIBE_PROMPT } = require('./aiPrompts.cjs')
 const { issueReplyTicket, sendNotificationReply } = require('./notificationReplies.cjs')
 
 const firebaseApp = initializeApp()
 const db = getFirestore()
 
-// The Gemini key lives only here, server-side. Clients call the callable
-// functions below (signed-in users only) and never see the key or the prompts.
-const geminiApiKey = defineSecret('GEMINI_API_KEY')
-const apiUrlFor = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
-
-// Tries each model in the fallback chain; 429/503 means that model's quota is
-// out for the day and the next one has its own. A 503 sweep across every
-// model is usually a seconds-long capacity spike, so after one full pass we
-// wait briefly and run the chain once more before giving up.
-async function geminiGenerate(body) {
-  let result = await geminiGenerateOnce(body)
-  if (result.error && /429|503/.test(result.error.message)) {
-    await new Promise((resolve) => setTimeout(resolve, 2500))
-    result = await geminiGenerateOnce(body)
-  }
-  if (result.error) throw result.error
-  return result.data
-}
-
-async function geminiGenerateOnce(body) {
-  let lastError = null
-  for (const model of MODEL_FALLBACKS) {
-    let response
+// Contextual chat assistance has its own authorization boundary. Unlike a
+// legacy agent, it builds the conversation from scoped server reads.
+exports.communicationOpportunity = onCall(
+  { region: 'europe-west1', secrets: [geminiApiKey], timeoutSeconds: 60 },
+  async (request) => {
+    const { assistanceContext } = await import('./assistance/context.mjs')
+    const { generateOpportunity } = await import('./assistance/generate.mjs')
+    const context = await assistanceContext({
+      db, uid: request.auth?.uid, input: request.data || {}, hasCurrentLink,
+      fail: code => new HttpsError(code, 'This conversation is unavailable.'),
+    })
+    if (!context) return { available: false, stale: true }
     try {
-      response = await fetch(`${apiUrlFor(model)}?key=${geminiApiKey.value()}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      })
-    } catch (err) {
-      lastError = err
-      continue
+      const { evidence, ...result } = await generateOpportunity(context, geminiGenerate, extractJson)
+      if (!result.available || request.data.operation != null) return result
+      // Clients still on the previous bundle can display guidance safely.
+      return {
+        ...result, suggestion: result.wording || result.approach, insertable: Boolean(result.wording),
+        explanation: result.reflection,
+      }
+    } catch {
+      // A provider error can contain request data. Never relay it or log it.
+      throw new HttpsError('unavailable', 'Assistance is temporarily unavailable.')
     }
-    if (response.status === 429 || response.status === 503 || response.status === 404) {
-      // 429/503: quota or capacity, next model has its own. 404: that model
-      // id does not exist (or is not enabled for this key) — skip it too.
-      lastError = new Error(`Gemini API ${response.status} on ${model}`)
-      continue
-    }
-    if (!response.ok) {
-      const errBody = await response.text().catch(() => '')
-      return { error: new Error(`Gemini API ${response.status}: ${errBody}`) }
-    }
-    return { data: await response.json() }
   }
-  return { error: lastError || new Error('Gemini API: all models unavailable') }
-}
+)
 
 // Every staie agent (analyst, distiller, generators, validator) is a prompt +
 // JSON payload. The client names the agent; the prompt text never leaves the
@@ -91,16 +71,6 @@ exports.callAgent = onCall(
     }
   }
 )
-
-// Models sometimes wrap JSON in fences or add a preamble despite being told
-// not to. Take the outermost {...} block rather than trusting the whole text.
-function extractJson(text) {
-  const cleaned = text.replace(/```json|```/g, '').trim()
-  const start = cleaned.indexOf('{')
-  const end = cleaned.lastIndexOf('}')
-  if (start === -1 || end <= start) return cleaned
-  return cleaned.slice(start, end + 1)
-}
 
 // Voice-note transcription: audio arrives base64 (voice notes are a few
 // hundred KB, well under the callable request limit).
@@ -183,7 +153,7 @@ async function notify(uids, notification, data, knownSenderProfile) {
     if (sender && data.kind !== 'call' && data.kind !== 'missed_call'
         && Array.isArray(profile.restricted) && profile.restricted.includes(sender)) continue
     const tokens = pushSnap.exists ? pushSnap.data().tokens || [] : []
-    const canSeeSender = data?.kind === 'message' && validAvatarUid(sender) && canShareAvatar(profile, sender)
+    const canSeeSender = data?.kind === 'message' && validAvatarUid(sender) && hasCurrentLink(profile, sender)
     for (const token of tokens) pairs.push({ uid, token, canSeeSender })
   }
   if (pairs.length === 0) return
@@ -210,7 +180,7 @@ async function notify(uids, notification, data, knownSenderProfile) {
     if (senderPhotoURL) {
       const withPhoto = [], withoutPhoto = []
       for (const pair of pairs) {
-        const recipients = pair.canSeeSender && canShareAvatar(senderProfile, pair.uid) ? withPhoto : withoutPhoto
+        const recipients = pair.canSeeSender && hasCurrentLink(senderProfile, pair.uid) ? withPhoto : withoutPhoto
         recipients.push(pair)
       }
       await Promise.all([
@@ -298,7 +268,7 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
 exports.replyToNotification = onRequest({ region: 'europe-west1' }, async (request, response) => {
   if (request.method !== 'POST') return response.sendStatus(405)
   try {
-    return response.sendStatus(await sendNotificationReply(db, request.body, canShareAvatar))
+    return response.sendStatus(await sendNotificationReply(db, request.body, hasCurrentLink))
   } catch (error) {
     console.error('Notification reply could not be saved', error.code)
     return response.sendStatus(503)
@@ -416,14 +386,6 @@ exports.notifyNudgeCreated = onDocumentCreated(notifyNudgeDocument, (event) =>
 
 // ---- Linked contact avatar ----
 
-function canShareAvatar(profile, contactUid) {
-  if (!profile || profile.deletionAt) return false
-  if (Array.isArray(profile.blocked) && profile.blocked.includes(contactUid)) return false
-  return Array.isArray(profile.links)
-    ? profile.links.some((link) => link?.uid === contactUid)
-    : profile.partnerUid === contactUid
-}
-
 function validAvatarUid(uid) {
   return typeof uid === 'string' && uid.length > 0 && uid.length <= 128 && !uid.includes('/')
 }
@@ -451,7 +413,7 @@ exports.getContactAvatar = onCall({ region: 'europe-west1' }, async (request) =>
     db.doc(`users/${contactUid}/meta/profile`),
   )
   const contact = contactSnap.data()
-  if (!canShareAvatar(ownerSnap.data(), contactUid) || !canShareAvatar(contact, uid)) {
+  if (!hasCurrentLink(ownerSnap.data(), contactUid) || !hasCurrentLink(contact, uid)) {
     return { photoURL: null }
   }
 

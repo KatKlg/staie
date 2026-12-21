@@ -1,0 +1,47 @@
+/* Shadow styles for the supplied chat-scale canvas and a single button which
+   also includes Staie's existing opportunity label. */
+:host {
+  display: inline-flex;
+  height: 44px;
+  vertical-align: middle;
+  /* The supplied 260-unit scene has a 70-unit sphere. Only the light and
+     dust may extend outside Staie's original 32px symbol. */
+  --orb-diameter: 32px;
+  --orb-size: calc(var(--orb-diameter) * 260 / 70);
+}
+button {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0 11px;
+  /* The incoming dust reaches 107 scene units from the centre, beyond
+     the sphere's 35-unit radius. Keep it clear of the label as it settles. */
+  gap: calc(var(--orb-diameter) * 74 / 70);
+  cursor: pointer;
+  overflow: visible;
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 20px;
+}
+.symbol {
+  position: relative;
+  flex: none;
+  width: var(--orb-diameter);
+  height: var(--orb-diameter);
+}
+canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

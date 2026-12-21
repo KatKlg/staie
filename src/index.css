@@ -653,16 +653,19 @@
     .photos-room-layout > [data-photos-pane="chat"] { border-left: 1px solid var(--border); }
   }
 
-  @media (max-height: 440px) {
+  @media (max-height: 500px) {
     .photos-chat-content { min-height: 12rem; }
-    .photos-chat-content .space-enter { padding-block: 0.5rem; }
-    .photos-chat-content .chat-composer {
+    .chat-transcript { padding-block: .5rem; }
+    .chat-composer {
       display: flex;
       flex-direction: column-reverse;
-      max-height: 48%;
+      flex-shrink: 1;
+      min-height: 0;
+      padding-block: .375rem;
       overflow-y: auto;
     }
-    .photos-chat-content .chat-composer > div { flex-shrink: 0; }
+    .chat-composer > div { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
+    .chat-composer > div > .glass-card { flex-shrink: 0; }
   }
 
   @media (hover: hover) and (pointer: fine) {

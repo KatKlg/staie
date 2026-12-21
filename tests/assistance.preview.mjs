@@ -1,0 +1,270 @@
+// Exercise the real entry point, login, room hydration, callable and renderer.
+// Run through emulators:exec with --only auth,firestore on demo-staie-orb.
+// Only synthetic accounts and messages are used. --live enables Gemini.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve, extname } from 'node:path'
+import { chromium } from 'playwright-core'
+import { createServer } from 'node:http'
+
+const projectId = 'demo-staie-orb'
+const live = process.argv.includes('--live')
+const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
+for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
+process.env.GCLOUD_PROJECT = projectId
+process.env.GEMINI_API_KEY = live ? (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_KEY || '') : 'offline'
+assert.ok(process.env.GEMINI_API_KEY)
+const load = createRequire(new URL('../functions/index.js', import.meta.url))
+const { communicationOpportunity, getContactAvatar } = load('./index.js')
+const store = load('firebase-admin/firestore').getFirestore()
+const auth = load('firebase-admin/auth').getAuth()
+const email = 'preview@example.test'
+const password = 'staie-test-only-' + Date.now()
+const contactUid = 'previewContact'
+const uid = 'previewAuthor'
+const people = [{id:uid,name:'Rin', initial:'R'}, {id:contactUid,name:'Jstel',initial:'J'}]
+const room = 'rooms/' + [uid,contactUid].sort().join('_')
+const linkedAt = new Date(Date.now() - 86400000).toISOString()
+const threadId = crypto.randomUUID()
+const turnId = crypto.randomUUID()
+const incoming = "It's been such a tiring day. Finally on the couch at home."
+async function seed() {
+  await auth.createUser({uid,email,password})
+  const writes = store.batch()
+  const put = (path, fields) => writes.set(store.doc(path), fields)
+  for(const person of people) {
+    const other = people.find(p=>p.id!==person.id)
+    put('users/'+person.id+'/meta/profile', {username:person.name.toLowerCase(),displayName:person.name,
+      links:[{uid:other.id,linkedAt,username:other.name.toLowerCase(),name:other.name}]})
+  }
+  put('users/'+uid+'/communication/'+contactUid,{reviewed:true,proactive:true,drafts:false,linkVersion:linkedAt,language:'en'})
+  put('users/'+contactUid+'/communicationSharing/'+uid,{allowed:true,linkVersion:linkedAt,text:'After a hard day I like being asked about it and being listened to.'})
+  put(room,{members:[uid,contactUid]})
+  put(room+'/meta/config',{participants:people,conversationName:'staie'})
+  put(room+'/threads/'+threadId,{id:threadId,spaceId:'deep',name:'Little things',createdAt:linkedAt})
+  put(room+'/turns/'+turnId,{id:turnId,threadId,user:contactUid,text:incoming,kind:'text',spaceId:'deep',createdAt:new Date().toISOString(),
+    dateLabel:'Today',reactions:{},comments:[],versions:[{id:1,text:incoming}]})
+  await writes.commit()
+}
+
+const perform = globalThis.fetch
+let payload
+globalThis.fetch = async (url, opts) => {
+  if (new URL(url).hostname !== 'generativelanguage.googleapis.com' || live) return perform(url, opts)
+  const output = payload.operation === 'rewrite' ? {available:true,express:{
+    directTerm:'',angle:'Look for a moment that stuck with them',wording:'Which moment is still on your mind?'}} :
+    payload.operation === 'personalize' ? {available:true,express:{
+      directTerm:'',intent:'A short invitation to talk',angle:'Open offer to listen',wording:'Want to talk about it?'}} :
+    payload.operation === 'wording' ? {available:true,express:{choice:'what made today so tiring',wording:'Want to talk about what made today so tiring?'}} : payload.operation === 'different' ? {
+    available:true,recognise:{purpose:'Show affection',references:[turnId]},
+    personalise:{sources:['focus'],adaptation:'Mark the homecoming.'},
+    guide:{skill:'affection',semanticId:'small_welcome',approach:'Choose a warm gesture to welcome them home.',reflection:'What small gesture would feel personal to you both?',canWord:true},
+  } : {
+    available:true,recognise:{purpose:'Invite them to talk',references:[turnId]},
+    personalise:{sources:['focus','sharedPreference'],adaptation:'They enjoy talking things through.'},
+    guide:{skill:'listen',semanticId:'hear_about_their_day',approach:'Give them a chance to tell you what took the most energy today.',
+      reflection:'What part of their day might they want to talk through?',canWord:true,
+      actions:['Focus on getting home', 'Try offering a little warmth']},
+  }
+  output.connection = {contribution:output.recognise?.purpose || 'Invite them to talk',delivery:'text',senderFact:'none',recipient:'free'}
+  const result = output.express ? {available:true,candidates:[{
+    express:output.express, connection:output.connection,
+  }]} : output
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]})
+}
+
+const dev = 'http://localhost:5173'
+const assetHost = 'http://127.0.0.1:5174'
+const mime = { '.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.woff2':'font/woff2', '.png':'image/png', '.svg':'image/svg+xml' }
+const assets = createServer((req,res)=>{
+  const {pathname} = new URL(req.url,assetHost)
+  const root=resolve(pathname.startsWith('/app/')?'site/app':'dist')
+  const path = pathname.replace(/^\/app\//,'/')
+  const file=resolve(root,'.'+(path==='/'?'/index.html':path))
+  if (!file.startsWith(root+'/') || !existsSync(file)) return res.writeHead(404).end()
+  res.writeHead(200,{'content-type':mime[extname(file)] || 'application/octet-stream'})
+  res.end(readFileSync(file))
+})
+const mac = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+let browser
+async function exercise(target) {
+  const built = target !== 'dev'
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'})
+  page.setDefaultTimeout(18000)
+  const history = []
+  page.on('requestfailed',req=>{const url=new URL(req.url()); if(Object.values(emulators).includes(url.host)) console.log('emulator',url.pathname,req.failure().errorText)})
+  page.on('pageerror', e=>console.error('Page error',e.message,e.stack?.split('\n').slice(1,4).join('\n')))
+  await page.addInitScript(emulatorHosts => { window.__FIREBASE_DEFAULTS__ = {emulatorHosts} }, emulators)
+  await page.route('**/*',async route=>{
+    const req = route.request()
+    const url = new URL(req.url())
+    if (Object.values(emulators).includes(url.host)) return route.continue()
+    const identity = url.pathname.endsWith('/getContactAvatar')
+    if (identity || url.pathname.endsWith('/communicationOpportunity')) {
+      const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
+        'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
+      if(req.method()==='OPTIONS') return route.fulfill({status:204,headers})
+      const {data} = req.postDataJSON()
+      const token = await auth.verifyIdToken(req.headers().authorization.slice(7))
+      assert.equal(token.uid,uid)
+      try {
+        if (identity) {
+          const result = await getContactAvatar.run({auth:{uid:token.uid,token},data})
+          return route.fulfill({headers,json:{result}})
+        }
+        payload = data
+        const result = await communicationOpportunity.run({auth:{uid:token.uid,token},data})
+        history.push({operation:data.operation,mode:data.mode,skill:result.skill,colour:result.colour,canWord:result.canWord,
+          reflection:Boolean(result.reflection),actions:result.actions?.length,stale:result.stale,available:result.available})
+        console.log(target,history.at(-1))
+        return route.fulfill({headers,json:{result}})
+      } catch(e) {
+        console.log('Callable error',e.code)
+        return route.fulfill({headers,status:500,json:{error:{status:'INTERNAL'}}})
+      }
+    }
+    // Only the SDK project identifier changes. All app entry points, styles,
+    // component code and the real client transport run as built.
+    const demoConfig = source=>source.replace(/projectId:\s*['"]getstaie['"]/, 'projectId:"demo-staie-orb"')
+    if(url.origin===(built ? assetHost : dev)) {
+      if(url.pathname!=='/src/lib/firebase.js' && !url.pathname.includes('/firebase-')) return route.continue()
+      const response = await route.fetch()
+      return route.fulfill({response,body:demoConfig(await response.text())})
+    }
+    return route.abort()
+  })
+  const button = name=>page.getByRole('button',{name,exact:true})
+  const orb = page.locator('.living-orb')
+  const panel = page.locator('.assistance-panel')
+  const reflection = panel.locator('.assist-reflection')
+  const capture = async stage=>{
+    await page.evaluate(()=>document.fonts.ready)
+    if (stage==='guide' || stage==='blank') await page.waitForTimeout(1400)
+    await page.screenshot({path:'/private/tmp/staie-'+target+'-'+stage+'.png'})
+  }
+  try {
+    await page.goto(built?assetHost+(target==='web'?'/app/':'/'):dev)
+    await page.getByPlaceholder('Email').fill(email)
+    await page.getByPlaceholder('Password').fill(password)
+    await button('Sign in').click()
+    await page.getByText('Jstel',{exact:true}).first().click()
+    await button('Deep').click()
+    await orb.waitFor()
+    assert.equal(await orb.evaluate(el=>el.localName),'staie-orb')
+    assert.equal(await orb.locator('canvas').count(),1)
+    assert.equal(await orb.evaluate(el=>el.getBoundingClientRect().height),44)
+    assert.equal(history.length,0)
+    await orb.click()
+    await panel.getByLabel('What do you want to say?').waitFor()
+    assert.equal(history.length,0)
+    assert.equal(await button('Bring into chat').count(),0)
+    await capture('blank')
+    await button('Close assistance').click()
+    history.length = 0
+    await page.getByRole('main').getByRole('button',{name:'1',exact:true}).click()
+    await page.getByText('Little things',{exact:true}).first().click()
+    await page.getByText(incoming,{exact:true}).waitFor()
+    await page.locator('.orb-label').waitFor()
+    const colour = await orb.locator('.orb-label').evaluate(e=>getComputedStyle(e).color)
+    const label = await orb.locator('.orb-label').innerText()
+    assert.equal(await orb.evaluate(el=>el.shadowRoot.querySelector('.symbol').offsetWidth),32)
+    assert.ok(await orb.evaluate(el=>el.hasAttribute('active') && el.renderer.drift===1.2))
+    await orb.click()
+    await button('Help me find the words').waitFor()
+    assert.equal(await orb.locator('.orb-label').count(),0)
+    assert.equal(await panel.locator('.assist-heading span').innerText(),label)
+    await button('Close assistance').click()
+    assert.equal(await orb.locator('.orb-label').innerText(),label)
+    await orb.click()
+    await button('Help me find the words').waitFor()
+    assert.equal(await orb.locator('.orb-label').count(),0)
+    if(history[0].actions) {
+      assert.equal(await panel.locator('.assist-row').count(),0)
+      await button('More approaches').click()
+      assert.equal(await panel.locator('.assist-row button').count(),history[0].actions)
+      await button('More approaches').click()
+    }
+    await capture('guide')
+    assert.doesNotMatch(await panel.locator('.assist-approach').textContent(), /[?？;]/u)
+    const question = await reflection.textContent()
+    assert.match(question,/^[^?]+\?$/)
+    assert.equal(colour,await reflection.evaluate(e=>getComputedStyle(e).color))
+    assert.ok(await reflection.evaluate(e=>{
+      const {x,y,width,height} = e.getBoundingClientRect()
+      return e.contains(document.elementFromPoint(x+width/2,y+height/2))
+    }))
+    await button('Help me find the words').click()
+    await button("I'd like to say it differently").waitFor()
+    assert.equal(await reflection.textContent(),question)
+    await capture('wording')
+    await button("I'd like to say it differently").click()
+    await button('Use my own words').waitFor()
+    assert.equal(await reflection.textContent(),question)
+    await capture('own')
+    assert.deepEqual(history.map(entry=>entry.operation),['guide','wording'])
+    assert.equal(history[0].skill,history[1].skill)
+    assert.equal(await orb.getAttribute('data-colour'),history[0].colour)
+    assert.equal(await panel.locator('.assist-caption').count(),2)
+    assert.equal(colour,await panel.locator('.assist-heading').evaluate(e=>getComputedStyle(e).color))
+    assert.equal(colour,await panel.locator('.assist-caption-row .assist-link').evaluate(e=>getComputedStyle(e).color))
+    const previous = await panel.locator('.assist-example').innerText()
+    const instruction = 'Make this a short, informal question.'
+    await panel.getByLabel('What do you want to say?').fill(instruction)
+    assert.equal(history.length,2)
+    await button('Update wording').click()
+    await button('Bring into chat').waitFor()
+    assert.equal(history.at(-1).operation,'personalize')
+    assert.equal(payload.instruction,instruction)
+    assert.equal(payload.previous,previous)
+    assert.equal(payload.draft,undefined)
+    assert.equal(await panel.locator('textarea').count(),0)
+    assert.ok(await button('Use my own words').isEnabled())
+    assert.ok(await button("I'd like to say it differently").isEnabled())
+    assert.notEqual(await panel.locator('.assist-example').innerText(),previous)
+    assert.equal(await reflection.textContent(),question)
+    assert.equal(await orb.locator('.orb-label').count(),0)
+    await capture('updated')
+    const updated = await panel.locator('.assist-example').innerText()
+    await button('Another version').click()
+    await page.waitForFunction(old=>{
+      const text = document.querySelector('.assist-example')?.innerText
+      return text && text !== old
+    },updated)
+    assert.equal(history.at(-1).operation,'rewrite')
+    assert.equal(payload.previous,updated)
+    assert.equal(payload.trail.examples.at(-1).wording,updated)
+    assert.equal(payload.selected.trail,undefined)
+    assert.equal(payload.instruction,undefined)
+    assert.equal(await reflection.textContent(),question)
+    assert.ok(await button('Use my own words').isEnabled())
+    await button('Different approach').click()
+    await page.waitForFunction(old=>document.querySelector('.assist-reflection')?.textContent !== old,question)
+    const alternate = await reflection.textContent()
+    const nextColour = await reflection.evaluate(e=>getComputedStyle(e).color)
+    assert.doesNotMatch(await panel.locator('.assist-approach').textContent(), /[?？;]/u)
+    assert.match(alternate,/^[^?]+\?$/)
+    assert.notEqual(question,alternate)
+    assert.equal(await button('Use my own words').count(),0)
+    assert.equal(payload.trail,undefined)
+    assert.ok(!JSON.stringify(payload).includes(instruction))
+    if (!live) assert.notEqual(colour,nextColour)
+    console.log('PASS',target,'full app and linked room',colour,question,nextColour,alternate)
+    await capture('alternate')
+  } catch(e) {
+    console.error((await page.locator('body').innerText()).slice(-660))
+    await capture('failure')
+    throw e
+  } finally { await page.close() }
+}
+try {
+  await seed()
+  await new Promise(resolve=>assets.listen(5174,'127.0.0.1',resolve))
+  browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
+  for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) await exercise(target)
+} finally {
+  await browser?.close()
+  assets.close()
+  globalThis.fetch = perform
+  await store.terminate()
+}

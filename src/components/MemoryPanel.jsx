@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 export default function MemoryPanel() {
-  const { sharedNotes, learnings, addSharedNote, addLearning } = useBridgeStore()
+  const { sharedNotes, learnings, memoryFacts, addSharedNote, addLearning } = useBridgeStore()
   const [newNote, setNewNote] = useState('')
   const [newLearning, setNewLearning] = useState('')
   const [showAddNote, setShowAddNote] = useState(false)
@@ -46,7 +46,7 @@ export default function MemoryPanel() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-green-600 flex-shrink-0 mt-0.5">
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                 </svg>
-                <span className="text-[13px] app-text-primary leading-snug">{c.text}</span>
+                <MemoryEntry record={c} field="sharedNotes" />
               </div>
             ))}
           </div>
@@ -89,7 +89,7 @@ export default function MemoryPanel() {
           <div className="flex flex-col gap-1.5">
             {learnings.map((d, i) => (
               <div key={i} className="rounded-lg border border-[var(--border)] app-surface-secondary p-2.5 flex flex-col gap-0.5">
-                <span className="text-[13px] app-text-primary leading-snug">{d.text}</span>
+                <MemoryEntry record={d} field="learnings" />
                 <span className="text-[10px] app-text-meta">{d.date}</span>
               </div>
             ))}
@@ -115,6 +115,33 @@ export default function MemoryPanel() {
           </div>
         )}
       </section>
+      {memoryFacts.length > 0 && (
+        <details>
+          <summary>Earlier AI summaries</summary>
+          <div className="assist-stack">
+            {memoryFacts.map((fact, i) => <MemoryEntry key={fact.id || i} record={fact} field="memoryFacts" />)}
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}
+
+function MemoryEntry({ record, field }) {
+  const update = useBridgeStore(s => s.editSharedMemory)
+  const [text, setText] = useState(null)
+  return text === null ? (
+    <button className="text-left text-[13px] app-text-primary leading-snug" onClick={() => setText(record.text)}>
+      {record.text} <span className="app-text-secondary"> · Edit</span>
+    </button>
+  ) : (
+    <div className="assist-form assist-stack">
+      <textarea aria-label="Shared memory" value={text} onChange={event => setText(event.target.value)} />
+      <div className="assist-row">
+        <button className="assist-chip" disabled={!text.trim()} onClick={() => { update(field, record, text.trim()); setText(null) }}>Save</button>
+        <button className="assist-chip" onClick={() => { update(field, record, null); setText(null) }}>Remove for both</button>
+        <button className="assist-link" onClick={() => setText(null)}>Cancel</button>
+      </div>
     </div>
   )
 }

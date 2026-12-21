@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { useTurnAnalysis } from '../hooks/useTurnAnalysis'
 import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import { usePersonName } from '../hooks/usePersonName'
 import VoiceNotePlayer from './VoiceNotePlayer'
@@ -10,35 +9,19 @@ import EmojiGlyph from './EmojiGlyph'
 import ReactionPicker from './ReactionPicker'
 import ReplyQuote from './ReplyQuote'
 import { messageTimes, receiptTimeAgo } from '../lib/messageReceipts'
-import { ANALYSIS_VERSION } from '../lib/agentOrchestrator'
-
-const REPHRASE_OPTIONS = [
-  'Keep my tone',
-  'Make my need clearer',
-  'Make it softer',
-  'Make it shorter',
-  'Make it more direct',
-]
-
 const DOUBLE_TAP_MS = 250
 
-export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, showDetails, onToggleDetails, onReply, replyTarget, onJumpToReply }) {
+export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, showDetails, onToggleDetails, onReply, onAssist, replyTarget, onJumpToReply }) {
   const participants = useBridgeStore((s) => s.participants)
   const selectedTurnId = useBridgeStore((s) => s.selectedTurnId)
   const selectTurn = useBridgeStore((s) => s.selectTurn)
-  const setSpace = useBridgeStore((s) => s.setSpace)
-  const setView = useBridgeStore((s) => s.setView)
-  const setInput = useBridgeStore((s) => s.setInput)
   const surfaceEditTurn = useBridgeStore((s) => s.surfaceEditTurn)
-  const rephraseTurn = useBridgeStore((s) => s.rephraseTurn)
-  const sharedNotes = useBridgeStore((s) => s.sharedNotes)
   const toggleReaction = useBridgeStore((s) => s.toggleReaction)
   const currentUserId = useBridgeStore((s) => s.currentUserId)
   const selectionMode = useBridgeStore((s) => s.selectionMode)
   const selectedTurnIds = useBridgeStore((s) => s.selectedTurnIds)
   const toggleTurnSelection = useBridgeStore((s) => s.toggleTurnSelection)
   const enterSelectionMode = useBridgeStore((s) => s.enterSelectionMode)
-  const { analyze } = useTurnAnalysis()
   const deleteTurn = useBridgeStore((s) => s.deleteTurn)
   const removeMediaFromTurn = useBridgeStore((s) => s.removeMediaFromTurn)
   const isSelected = turn.id === selectedTurnId
@@ -50,7 +33,6 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
 
   const [editing, setEditing] = useState(false)
   const [editText, setEditText] = useState(turn.text)
-  const [rephraseOpen, setRephraseOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPos, setMenuPos] = useState({ x: 0, y: 0 })
   const [imageOpen, setImageOpen] = useState(false)
@@ -91,48 +73,18 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
     handleTap(() => setImageOpen(true))
   }
 
-  const buildContext = () => ({
-    sharedNotes: sharedNotes.filter((c) => c.agreed).map((c) => c.text),
-    learnings: useBridgeStore.getState().learnings.map((d) => d.text),
-  })
-
-  const saveSurfaceEdit = async () => {
-    if (!editText.trim() || editText.trim() === turn.text) {
-      setEditing(false)
-      return
-    }
-    surfaceEditTurn(turn.id, editText.trim())
-    const revisedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
-    if (revisedTurn) {
-      try {
-        await analyze(revisedTurn, buildContext())
-      } catch (err) {
-        console.error('Edit re-analysis failed:', err)
-      }
-    }
+  const saveSurfaceEdit = () => {
+    if (editText.trim() && editText.trim() !== turn.text) surfaceEditTurn(turn.id, editText.trim())
     setEditing(false)
   }
 
-  const saveMeaningEdit = async (optionLabel) => {
-    rephraseTurn(turn.id, optionLabel)
-    const revisedTurn = useBridgeStore.getState().turns.find((t) => t.id === turn.id)
-    if (revisedTurn) {
-      try {
-        await analyze(revisedTurn, buildContext())
-      } catch (err) {
-        console.error('Rephrase re-analysis failed:', err)
-      }
-    }
-    setRephraseOpen(false)
-  }
-
-  const openPerspective = () => {
+  const openAssistance = (rephrase = false) => {
     selectTurn(turn.id)
-    setView('perspective')
+    onAssist(turn, rephrase ? 'rephrase' : 'guide')
   }
 
   const touchHandlers = useHorizontalSwipe({
-    enabled: !isSelectionActive && !editing && !menuOpen && !rephraseOpen && !imageOpen && !reactionOpen,
+    enabled: !isSelectionActive && !editing && !menuOpen && !imageOpen && !reactionOpen,
     onDrag: (distance, starting) => {
       const row = swipeRef.current
       if (!row) return
@@ -146,7 +98,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
     },
     onSwipe: (direction) => {
       cancelTap()
-      if (direction === 'left') openPerspective()
+      if (direction === 'left') openAssistance()
       else onReply(turn)
     },
     onLongPress: (position) => {
@@ -155,12 +107,6 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
       setMenuOpen(true)
     },
   })
-
-  const useInReply = (text) => {
-    const separator = ''
-    setInput((prev) => `${prev.trim()}${separator}${text} `.trimStart())
-    setMenuOpen(false)
-  }
 
   const handleContextMenu = (e) => {
     e.preventDefault()
@@ -372,14 +318,14 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
               icon={<ContinueIcon />}
             />
             <ActionButton
-              onClick={(e) => { e.stopPropagation(); openPerspective() }}
-              label="Perspective"
-              icon={<PerspectiveIcon />}
+              onClick={(e) => { e.stopPropagation(); openAssistance() }}
+              label="Chat assistance"
+              icon={<AIIcon />}
             />
             {isOwn && (
               <>
                 <ActionButton
-                  onClick={(e) => { e.stopPropagation(); setRephraseOpen(true); selectTurn(turn.id) }}
+                  onClick={(e) => { e.stopPropagation(); openAssistance(true) }}
                   label="Rephrase"
                   icon={<RephraseIcon />}
                 />
@@ -406,23 +352,6 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
           </div>
         )}
 
-        {rephraseOpen && (
-          <div className="mt-1 max-w-[85%] sm:max-w-[78%] rounded-[var(--radius)] border border-[var(--border)] app-surface-elevated p-4 app-shadow-lg float-up">
-            <div className="text-[13px] font-medium app-text-primary mb-3">Rephrase · keep your meaning</div>
-            <div className="flex flex-wrap gap-2">
-              {REPHRASE_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  onClick={() => saveMeaningEdit(opt)}
-                  className="px-3 py-1.5 rounded-full text-[12px] font-medium border border-[var(--border)] app-surface-secondary hover:app-surface-tertiary app-text-primary transition-colors press-scale"
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-            <button onClick={() => setRephraseOpen(false)} className="mt-3 text-[12px] app-text-secondary hover:app-text-primary transition-colors press-scale">Cancel</button>
-          </div>
-        )}
       </div>
 
       {menuOpen && createPortal(
@@ -434,10 +363,9 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
           onClose={closeMenu}
           onEdit={() => { setEditing(true); setEditText(turn.text); selectTurn(turn.id); closeMenu() }}
           onReply={() => { onReply(turn); closeMenu() }}
-          onRephrase={() => { setRephraseOpen(true); selectTurn(turn.id); closeMenu() }}
-          onPerspective={() => { openPerspective(); closeMenu() }}
+          onRephrase={() => { openAssistance(true); closeMenu() }}
+          onAssist={() => { openAssistance(); closeMenu() }}
           onCopy={() => { navigator.clipboard.writeText(turn.text); closeMenu() }}
-          onUseInReply={useInReply}
           onDelete={() => { deleteTurn(turn.id); closeMenu() }}
           onRemoveMedia={() => { removeMediaFromTurn(turn.id); closeMenu() }}
           onEnterSelection={() => { enterSelectionMode(); toggleTurnSelection(turn.id); closeMenu() }}
@@ -495,23 +423,11 @@ function MediaLightbox({ kind, src, onClose }) {
   )
 }
 
-function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, onPerspective, onCopy, onUseInReply, onDelete, onRemoveMedia, onEnterSelection }) {
+function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, onAssist, onCopy, onDelete, onRemoveMedia, onEnterSelection }) {
   const menuRef = useRef(null)
-  const analysis = turn?.analysis
   // Phone: the menu becomes a bottom sheet. Anything else keeps the
   // floating popover anchored to the press point.
   const isPhone = typeof window !== 'undefined' && window.innerWidth < 640
-
-  const suggestions = []
-  if (analysis?.neutralTranslation) {
-    suggestions.push({ label: 'Possible reading', text: analysis.neutralTranslation })
-  }
-  if (analysis?.version === ANALYSIS_VERSION && analysis.suggestions?.length) {
-    suggestions.push({ label: 'Try this', text: analysis.suggestions[0] })
-  }
-  if (analysis?.version === ANALYSIS_VERSION && analysis.curiosityQuestions?.length) {
-    suggestions.push({ label: 'You could ask', text: analysis.curiosityQuestions[0] })
-  }
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -541,7 +457,7 @@ function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, 
     <>
       <div className="px-2 py-1.5">
         <MenuItem onClick={onReply} icon={<ContinueIcon />} label="Reply" />
-        <MenuItem onClick={onPerspective} icon={<AIIcon />} label="Get perspective" />
+        <MenuItem onClick={onAssist} icon={<AIIcon />} label="Chat assistance" />
         {isOwn && (
           <>
             <MenuItem onClick={onRephrase} icon={<RephraseIcon />} label="Rephrase" />
@@ -554,23 +470,6 @@ function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, 
         <MenuItem onClick={onEnterSelection} icon={<CheckIcon />} label="Select messages" />
       </div>
 
-      {suggestions.length > 0 && (
-        <div className="px-3 py-2 space-y-2 border-t border-[var(--border)]">
-          {suggestions.map((s, i) => (
-            <div key={i} className="rounded-xl border border-[var(--border-ai)] app-surface-ai p-2.5">
-              <div className="text-[10px] app-text-ai uppercase tracking-wide mb-1">{s.label}</div>
-              <div className="text-[12px] app-text-primary leading-snug line-clamp-3 mb-2">{s.text}</div>
-              <button
-                onClick={() => onUseInReply(s.text)}
-                className="text-[11px] font-medium app-text-ai hover:opacity-80 transition-opacity flex items-center gap-1"
-              >
-                Use in reply
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
     </>
   )
 
@@ -675,9 +574,6 @@ function AIIcon() {
 }
 function ContinueIcon() {
   return <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-}
-function PerspectiveIcon() {
-  return <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
 }
 function ReactIcon() {
   return (

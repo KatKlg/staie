@@ -133,6 +133,7 @@ export const useBridgeStore = create(
       selectedTurnId: 1,
       activeSubtab: 'meaning',
       draftInput: '',
+      chatDrafts: {},
       selectedVersionId: 1,
       selectedThreadId: 2,
       selectedSpaceId: 'deep',
@@ -496,6 +497,14 @@ export const useBridgeStore = create(
   })),
 
   // ---- Input & workspace ----
+  // Session drafts never enter room sync. Keep the existing unsent-input
+  // guard populated while any conversation has a draft.
+  setChatDraft: (key, text) => set(s => {
+    const drafts = { ...s.chatDrafts }
+    if (text) drafts[key] = text
+    else delete drafts[key]
+    return { chatDrafts: drafts, draftInput: text || Object.values(drafts)[0] || '' }
+  }),
   setInput: (text) => set((s) => ({ draftInput: typeof text === 'function' ? text(s.draftInput) : text })),
   clearInput: () => set({ draftInput: '', activeScaffold: null }),
   toggleWorkspace: () => set((s) => ({ workspaceOpen: !s.workspaceOpen })),
@@ -694,6 +703,16 @@ export const useBridgeStore = create(
   }),
 
   // ---- Shared memory ----
+  editSharedMemory: (field, record, text) => set(s => {
+    if (!['sharedNotes', 'learnings', 'memoryFacts'].includes(field)) return {}
+    const updated = { ...record, text, updatedAt: nowISO(), source: 'shared-correction', visibility: 'shared' }
+    return { [field]: s[field].flatMap(item => item !== record ? [item] : text ? [updated] : []) }
+  }),
+  removeProfileObservation: (participantId, lensId) => set(s => {
+    const next = { ...s.profiles[participantId] }
+    delete next[lensId]
+    return { profiles: { ...s.profiles, [participantId]: next } }
+  }),
   addSharedNote: (text) => set((s) => ({
     sharedNotes: [...s.sharedNotes, { text, agreed: true }],
   })),
@@ -1359,7 +1378,7 @@ export const useBridgeStore = create(
     return state
   },
   partialize: (state) => Object.fromEntries(
-    Object.entries(state).filter(([key]) => !['pendingMedia', 'turnReceipts', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
+    Object.entries(state).filter(([key]) => !['chatDrafts', 'pendingMedia', 'turnReceipts', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
   ),
 }))
 

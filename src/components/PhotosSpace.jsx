@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import PerspectiveSpace from './PerspectiveSpace'
 import PhotosGrid from './PhotosGrid'
 import TalkSpace from './TalkSpace'
 
 export default function PhotosSpace() {
   const [mobileTab, setMobileTab] = useState('grid')
-  const activeView = useBridgeStore((s) => s.activeView)
   const setView = useBridgeStore((s) => s.setView)
   const jumpToTurnId = useBridgeStore((s) => s.jumpToTurnId)
-  const isPerspective = activeView === 'perspective'
-  const showChat = mobileTab === 'chat' || isPerspective || jumpToTurnId != null
+  const showChat = mobileTab === 'chat' || jumpToTurnId != null
 
   useEffect(() => {
     if (jumpToTurnId != null) setMobileTab('chat')
@@ -40,14 +37,9 @@ export default function PhotosSpace() {
 
         {/* Chat */}
         <div data-photos-pane="chat" data-visible={showChat ? '' : undefined} className="min-h-0 min-w-0 overflow-y-auto">
-          <div className={isPerspective ? 'hidden' : 'photos-chat-content h-full min-w-0'}>
-            <TalkSpace hideComposer={isPerspective} />
+          <div className="photos-chat-content h-full min-w-0">
+            <TalkSpace />
           </div>
-          {isPerspective && (
-            <div className="h-full w-full overflow-hidden panel-slide">
-              <PerspectiveSpace />
-            </div>
-          )}
         </div>
       </div>
     </div>
