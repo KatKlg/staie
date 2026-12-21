@@ -60,11 +60,17 @@
             </intent-filter>
         </service>
 
-        <receiver android:name=".GestureWidget" android:exported="false" android:label="@string/app_name">
+        <receiver android:name=".GestureWidget" android:exported="false" android:label="@string/widget_wide">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/gesture_widget" />
+        </receiver>
+        <receiver android:name=".CompactGestureWidget" android:exported="false" android:label="@string/widget_compact">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/gesture_widget_compact" />
         </receiver>
         <receiver android:name=".GestureReceiver" android:exported="false" />
 

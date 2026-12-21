@@ -42,6 +42,22 @@ public class GesturePanelTest {
                 assertEquals(16, ((ViewFlipper)root.findViewById(R.id.panel_motion)).getChildCount());
                 assertTrue(((TextView)root.findViewById(R.id.panel_log)).getText().toString().contains("Jstel"));
                 assertTrue(root.findViewById(R.id.gesture_5).hasOnClickListeners());
+                for (int layout : new int[]{R.layout.gesture_widget, R.layout.gesture_widget_compact}) {
+                    boolean compact = layout == R.layout.gesture_widget_compact;
+                    View widget = GestureViews.panel(c,GesturePanelPlugin.read(c),layout).apply(c,new FrameLayout(c));
+                    float density = c.getResources().getDisplayMetrics().density;
+                    int w = Math.round(density * (compact ? 110 : 250));
+                    int h = Math.round(density * 110);
+                    widget.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                    widget.layout(0,0,w,h);
+                    assertTrue(widget.findViewById(R.id.panel_partner).getRight() <= w);
+                    assertTrue(widget.findViewById(R.id.panel_actions).getBottom() <= h);
+                    assertTrue(widget.findViewById(R.id.gesture_5).getHeight() > 0);
+                    assertTrue(widget.findViewById(R.id.gesture_5).hasOnClickListeners());
+                    assertEquals(compact, widget.findViewById(R.id.gesture_0).getParent()
+                        != widget.findViewById(R.id.gesture_5).getParent());
+                }
             });
         } finally { GesturePanelPlugin.save(c,previous); }
     }

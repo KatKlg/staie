@@ -27,8 +27,12 @@ final class GestureViews {
     }
 
     static RemoteViews panel(Context c, JSONObject p) {
+        return panel(c, p, R.layout.gesture_panel);
+    }
+
+    static RemoteViews panel(Context c, JSONObject p, int layout) {
         String pkg = c.getPackageName();
-        RemoteViews view = new RemoteViews(pkg,R.layout.gesture_panel);
+        RemoteViews view = new RemoteViews(pkg,layout);
         String room = p.optString("room");
         String uid = p.optString("uid");
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

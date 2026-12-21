@@ -4,4 +4,6 @@
     <string name="title_activity_main">staie</string>
     <string name="package_name">app.staie</string>
     <string name="custom_url_scheme">app.staie</string>
+    <string name="widget_wide">staie 4×2</string>
+    <string name="widget_compact">staie 2×2</string>
 </resources>
