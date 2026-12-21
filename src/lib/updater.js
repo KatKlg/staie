@@ -1,7 +1,8 @@
 import { LiveUpdate } from '@capawesome/capacitor-live-update'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { useCallStore } from '../stores/useCallStore'
+import { offerShareUpgrade } from './sharing/androidUpgrade'
 
 const UPDATE_URL = 'https://getstaie.web.app/updates/update.json'
 const CHECK_INTERVAL_MS = 15 * 60 * 1000
@@ -15,6 +16,22 @@ let ready = false
 let pendingBundleId = null
 let activationTimer = null
 let activating = false
+let offeringUpgrade = false
+const apkInstaller = registerPlugin('ApkInstaller')
+
+function checkShareUpgrade() {
+  if (!ready || offeringUpgrade || Capacitor.getPlatform() !== 'android'
+      || Capacitor.isPluginAvailable('IncomingShare') || !Capacitor.isPluginAvailable('ApkInstaller')) return
+  offeringUpgrade = true
+  offerShareUpgrade({
+    app: App, installer: apkInstaller, storage: localStorage, request: fetch,
+    canOffer: () => !activating && !document.hidden && useCallStore.getState().phase === 'idle',
+  }).catch(error => console.warn('[updater] Android sharing update unavailable', error))
+    .finally(() => {
+      offeringUpgrade = false
+      scheduleActivation()
+    })
+}
 
 export async function notifyReady() {
   if (!Capacitor.isNativePlatform()) return
@@ -23,6 +40,7 @@ export async function notifyReady() {
     localStorage.removeItem(ACTIVATION_KEY)
   }
   ready = true
+  checkShareUpgrade()
   scheduleActivation()
 }
 
@@ -35,7 +53,7 @@ function scheduleActivation() {
 }
 
 async function activateWhileIdle() {
-  if (!pendingBundleId || !document.hidden || activeCheck || activating) return
+  if (!pendingBundleId || !document.hidden || activeCheck || activating || offeringUpgrade) return
   activating = true
   const bundleId = pendingBundleId
   try {
@@ -82,6 +100,7 @@ async function stageLatestBundle() {
 
 function checkInBackground(minInterval = CHECK_INTERVAL_MS) {
   if (activeCheck || activating || Date.now() - lastSuccessfulCheck < minInterval) return
+  checkShareUpgrade()
   activeCheck = stageLatestBundle()
     .then(() => { lastSuccessfulCheck = Date.now() })
     .catch((error) => console.warn('[updater] background update failed', error))
@@ -99,7 +118,10 @@ export function startAutomaticUpdates() {
     if (isActive) checkInBackground(RESUME_CHECK_INTERVAL_MS)
     else scheduleActivation()
   }).catch((error) => console.warn('[updater] could not monitor app activity', error))
-  document.addEventListener('visibilitychange', scheduleActivation)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) scheduleActivation()
+    else checkShareUpgrade()
+  })
   window.addEventListener('online', () => checkInBackground(0))
   window.setInterval(() => {
     if (!document.hidden) checkInBackground()
