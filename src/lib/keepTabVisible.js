@@ -6,6 +6,6 @@ export function keepTabVisible(strip, tab) {
   const offset = tab.offsetLeft < left ? tab.offsetLeft - left : Math.max(0, tabRight - right)
   strip.scrollTo({
     left: left + offset,
-    behavior: offset && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
+    behavior: offset ? 'smooth' : 'auto',
   })
 }

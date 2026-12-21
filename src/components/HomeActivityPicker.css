@@ -100,7 +100,3 @@
 .home-activity-navigation svg { width: 1rem; height: 1rem; }
 .home-activity-label { text-align: center; font-size: 0.85rem; color: var(--text-primary); font-weight: 600; }
 .home-activity-panel { min-width: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .home-activity-tile, .home-activity-orb { transition: none; }
-}

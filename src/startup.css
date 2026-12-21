@@ -51,7 +51,3 @@ html {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .startup-screen[data-finished] ~ #app { animation: none; }
-}

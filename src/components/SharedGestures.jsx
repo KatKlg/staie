@@ -48,7 +48,9 @@ function GestureAvatar({ person, name, photoURL, side, recipient, badges, flying
   return (
     <div className={`gesture-avatar gesture-avatar--${side}`} data-recipient={recipient ? '' : undefined}>
       <SharedActivityBubbles items={badges} flyingId={flyingId} side={side} onOpen={onOpen} />
-      <PersonAvatar uid={person?.id} name={person?.name} initial={person?.initial} photoURL={photoURL} className="gesture-avatar-photo" />
+      <span className="gesture-avatar-frame">
+        <PersonAvatar uid={person?.id} name={person?.name} initial={person?.initial} photoURL={photoURL} className="gesture-avatar-photo" />
+      </span>
       <span className="gesture-avatar-name">{name}</span>
     </div>
   )
@@ -186,8 +188,7 @@ export default function SharedGestures({ myName, myPhotoURL, activeContact, targ
             </defs>
             <path className="gesture-connection-line" d={path} stroke={`url(#${gradientId})`} pathLength="1" />
             {gestureMotion.playing && (
-              <path className="gesture-connection-trace" key={latest.id} d={path} stroke={`url(#${gradientId})`} pathLength="1"
-                transform={incoming ? 'translate(360 0) scale(-1 1)' : undefined} />
+              <path className="gesture-connection-trace" key={latest.id} d={path} stroke={`url(#${gradientId})`} pathLength="1" />
             )}
           </svg>
           <GestureAvatar side="me" person={own || { id: currentUserId, name: myName }} name="You" photoURL={myPhotoURL}

@@ -534,12 +534,6 @@
     100% { transform: translate3d(56vw, 40vh, 0); }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .orb {
-      animation: none;
-      transform: var(--orb-start);
-    }
-  }
 
   .orb-one .orb-core {
     background:
@@ -803,10 +797,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .panel-slide { animation: none; }
-    .message-swipe, .perspective-pages, .room-swipe-stage { transition: none; }
-  }
 
   @keyframes node-bloom {
     0% {

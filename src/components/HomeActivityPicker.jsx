@@ -31,9 +31,8 @@ export default function HomeActivityPicker({ centerIndex, active, onRotate, onOp
   useEffect(() => {
     const distance = slotAt(centerIndex, wheel.index)
     if (!distance) return
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const step = reducedMotion ? distance : Math.sign(distance)
-    const delay = reducedMotion ? 0 : Math.max(0, stepDelay - (performance.now() - lastStep.current))
+    const step = Math.sign(distance)
+    const delay = Math.max(0, stepDelay - (performance.now() - lastStep.current))
     const timer = setTimeout(() => {
       lastStep.current = performance.now()
       setWheel({ index: (wheel.index + step + count) % count, previous: wheel.index })

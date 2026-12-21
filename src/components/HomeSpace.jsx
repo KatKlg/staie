@@ -190,8 +190,7 @@ export default function HomeSpace({ activeContact }) {
 
   useEffect(() => {
     if (!sentActivityId) return
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    sharedSpaceRef.current?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
+    sharedSpaceRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [sentActivityId])
 
   useEffect(() => {

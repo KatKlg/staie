@@ -49,7 +49,7 @@ export default function RoomSwipe({ header, children }) {
     const swipe = pending.current?.target === activeSpace ? pending.current : null
     pending.current = null
     element.toggleAttribute('data-room-swipe-entry', Boolean(swipe))
-    if (!swipe || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!swipe) return
 
     const offset = swipe.direction === 'left' ? 78 : -78
     const entry = element.animate(

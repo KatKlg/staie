@@ -29,15 +29,10 @@ export function useGesturePlayback({ stageRef, userId, partnerId, id, eligible, 
     const stage = stageRef.current
     if (!stage || !id || !eligible || covered || wasPlayed(key, id)) return
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let inView = false
     const update = () => {
       if (!inView || document.hidden || wasPlayed(key, id)) {
         setPlayingId(null)
-      } else if (reducedMotion.matches) {
-        rememberPlayback(key, id)
-        setPlayingId(null)
-        setSettledId(id)
       } else {
         setPlayingId(id)
       }
@@ -49,11 +44,9 @@ export function useGesturePlayback({ stageRef, userId, partnerId, id, eligible, 
 
     observer.observe(stage)
     document.addEventListener('visibilitychange', update)
-    reducedMotion.addEventListener('change', update)
     return () => {
       observer.disconnect()
       document.removeEventListener('visibilitychange', update)
-      reducedMotion.removeEventListener('change', update)
     }
   }, [stageRef, key, id, eligible, covered])
 
