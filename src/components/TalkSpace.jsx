@@ -1,6 +1,8 @@
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import MessageBubble from './MessageBubble'
+import { ComposerLink } from './links/MessageText'
+import { ChatPlayback, LinkPlayerSlot } from './links/LinkPlayback'
 import ReplyQuote from './ReplyQuote'
 import ChatAssistance from './assistance/ChatAssistance'
 import { linkVersion } from '../../functions/assistance/contract.mjs'
@@ -11,7 +13,7 @@ import { useVisibleMessageReceipts } from '../hooks/useVisibleMessageReceipts'
 import { usePersonName } from '../hooks/usePersonName'
 import MoveTargetDrawer from './MoveTargetDrawer'
 import ThreadManagerDrawer from './ThreadManagerDrawer'
-import { useRef, useState, useEffect, useMemo } from 'react'
+import { Fragment, useRef, useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { mediaLimitError, uploadChatMedia } from '../lib/mediaUpload'
@@ -444,7 +446,7 @@ export default function TalkSpace() {
             </div>
           </div>
         ) : (
-          grouped.map((group) => (
+          <ChatPlayback>{grouped.map((group) => (
             <div key={group.dateLabel} className="space-y-1">
               <DateDivider label={group.dateLabel} />
               {group.turns.map((turn, idx) => {
@@ -452,23 +454,25 @@ export default function TalkSpace() {
                 const prev = group.turns[idx - 1]
                 const isFirstInGroup = !prev || prev.user !== turn.user
                 return (
-                  <MessageBubble
-                    key={turn.id}
-                    turn={turn}
-                    isOwn={isOwn}
-                    isFirstInGroup={isFirstInGroup}
-                    receipt={messageReceipt(turn, turnReceipts, isOwn ? partner?.id : currentUserId)}
-                    showDetails={detailTurnId === turn.id}
-                    onToggleDetails={toggleMessageDetails}
-                    onReply={beginReply}
-                    onAssist={(turn, operation) => assistance.current?.forMessage(turn, operation)}
-                    replyTarget={turnsById.get(turn.replyToId)}
-                    onJumpToReply={jumpToTurn}
-                  />
+                  <Fragment key={turn.id}>
+                    <MessageBubble
+                      turn={turn}
+                      isOwn={isOwn}
+                      isFirstInGroup={isFirstInGroup}
+                      receipt={messageReceipt(turn, turnReceipts, isOwn ? partner?.id : currentUserId)}
+                      showDetails={detailTurnId === turn.id}
+                      onToggleDetails={toggleMessageDetails}
+                      onReply={beginReply}
+                      onAssist={(turn, operation) => assistance.current?.forMessage(turn, operation)}
+                      replyTarget={turnsById.get(turn.replyToId)}
+                      onJumpToReply={jumpToTurn}
+                    />
+                    <LinkPlayerSlot turnId={turn.id} isOwn={isOwn} />
+                  </Fragment>
                 )
               })}
             </div>
-          ))
+          ))}</ChatPlayback>
         )}
       </div>
 
@@ -502,6 +506,7 @@ export default function TalkSpace() {
           />
 
           <div className="glass-card rounded-[32px] p-1.5 sm:p-2 transition-all focus-within:ring-1 focus-within:ring-[var(--accent)]/40 focus-within:app-shadow-xl">
+            {recorderPhase === 'idle' && <ComposerLink text={draftInput} />}
             {replyTarget && (
               <div className="mx-2 mt-1 flex min-w-0 items-center gap-1.5">
                 <ReplyQuote target={replyTarget} onJump={jumpToTurn} inComposer />

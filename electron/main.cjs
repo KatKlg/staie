@@ -39,7 +39,7 @@ function createWindow() {
 
   // Open external links in the system browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
 
@@ -57,6 +57,18 @@ function setupAutoUpdater() {
 }
 
 app.whenReady().then(() => {
+  // The packaged renderer runs from file://, which has no web origin to
+  // identify this app to the embedded YouTube player.
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/embed/*'] },
+    ({ requestHeaders, resourceType }, done) => {
+      if (resourceType === 'subFrame' && !requestHeaders.Referer) {
+        requestHeaders.Referer = 'https://app.staie/'
+      }
+      done({ requestHeaders })
+    }
+  )
+
   // getDisplayMedia (call screenshare) needs a main-process handler: grant
   // the whole primary screen. A source picker UI can come later.
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {

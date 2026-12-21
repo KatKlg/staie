@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve, extname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'node:http'
+import { checkChatLinks, sampleAudio } from './chatLinks.preview.mjs'
 
 const projectId = 'demo-staie-orb'
 const live = process.argv.includes('--live')
@@ -16,7 +17,8 @@ process.env.GCLOUD_PROJECT = projectId
 process.env.GEMINI_API_KEY = live ? (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_KEY || '') : 'offline'
 assert.ok(process.env.GEMINI_API_KEY)
 const load = createRequire(new URL('../functions/index.js', import.meta.url))
-const { communicationOpportunity, getContactAvatar } = load('./index.js')
+const { communicationOpportunity, getContactAvatar, chatLinkPreview } = load('./index.js')
+const links = process.argv.includes('--links')
 const store = load('firebase-admin/firestore').getFirestore()
 const auth = load('firebase-admin/auth').getAuth()
 const email = 'preview@example.test'
@@ -93,6 +95,7 @@ async function exercise(target) {
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'})
   page.setDefaultTimeout(18000)
   const history = []
+  const previews = []
   page.on('requestfailed',req=>{const url=new URL(req.url()); if(Object.values(emulators).includes(url.host)) console.log('emulator',url.pathname,req.failure().errorText)})
   page.on('pageerror', e=>console.error('Page error',e.message,e.stack?.split('\n').slice(1,4).join('\n')))
   await page.addInitScript(emulatorHosts => { window.__FIREBASE_DEFAULTS__ = {emulatorHosts} }, emulators)
@@ -101,7 +104,10 @@ async function exercise(target) {
     const url = new URL(req.url())
     if (Object.values(emulators).includes(url.host)) return route.continue()
     const identity = url.pathname.endsWith('/getContactAvatar')
-    if (identity || url.pathname.endsWith('/communicationOpportunity')) {
+    if (links && url.hostname === 'sample.example' && url.pathname === '/clip.wav') return route.fulfill(sampleAudio())
+    if (links && /(^|\.)(?:youtube-nocookie\.com|youtube\.com|ytimg\.com|googlevideo\.com|ggpht\.com|youtubei\.googleapis\.com)$/.test(url.hostname)) return route.continue()
+    const preview = url.pathname.endsWith('/chatLinkPreview')
+    if (identity || preview || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
         'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
       if(req.method()==='OPTIONS') return route.fulfill({status:204,headers})
@@ -109,6 +115,11 @@ async function exercise(target) {
       const token = await auth.verifyIdToken(req.headers().authorization.slice(7))
       assert.equal(token.uid,uid)
       try {
+        if (preview) {
+          previews.push(data.href)
+          const result = await chatLinkPreview.run({auth:{uid:token.uid,token},data})
+          return route.fulfill({headers,json:{result}})
+        }
         if (identity) {
           const result = await getContactAvatar.run({auth:{uid:token.uid,token},data})
           return route.fulfill({headers,json:{result}})
@@ -165,6 +176,10 @@ async function exercise(target) {
     await page.getByRole('main').getByRole('button',{name:'1',exact:true}).click()
     await page.getByText('Little things',{exact:true}).first().click()
     await page.getByText(incoming,{exact:true}).waitFor()
+    if (links) {
+      await checkChatLinks({page, target, previews, capture})
+      return
+    }
     await page.locator('.orb-label').waitFor()
     const colour = await orb.locator('.orb-label').evaluate(e=>getComputedStyle(e).color)
     const label = await orb.locator('.orb-label').innerText()
@@ -261,7 +276,13 @@ try {
   await seed()
   await new Promise(resolve=>assets.listen(5174,'127.0.0.1',resolve))
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
-  for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) await exercise(target)
+  for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) {
+    await exercise(target)
+    if (links) {
+      const turns = await store.collection(room+'/turns').get()
+      for (const doc of turns.docs) if (doc.id !== turnId) await doc.ref.delete()
+    }
+  }
 } finally {
   await browser?.close()
   assets.close()

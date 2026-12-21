@@ -8,6 +8,7 @@ import PersonAvatar from './PersonAvatar'
 import EmojiGlyph from './EmojiGlyph'
 import ReactionPicker from './ReactionPicker'
 import ReplyQuote from './ReplyQuote'
+import MessageText from './links/MessageText'
 import { messageTimes, receiptTimeAgo } from '../lib/messageReceipts'
 const DOUBLE_TAP_MS = 250
 
@@ -176,7 +177,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
             />
           </button>
           {turn.text && turn.text !== '[Video]' && turn.text !== '[Video] ' && (
-            <div className="text-[14px] leading-snug">{turn.text.replace(/^\[Video\]\s?/, '')}</div>
+            <MessageText text={turn.text.replace(/^\[Video\]\s?/, '')} turnId={turn.id} selecting={isSelectionActive} caption />
           )}
         </div>
       )
@@ -197,12 +198,12 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
             />
           </button>
           {turn.text && turn.text !== '[Photo]' && turn.text !== '[Photo] ' && (
-            <div className="text-[14px] leading-snug">{turn.text.replace(/^\[Photo\]\s?/, '')}</div>
+            <MessageText text={turn.text.replace(/^\[Photo\]\s?/, '')} turnId={turn.id} selecting={isSelectionActive} caption />
           )}
         </div>
       )
     }
-    return <div className="whitespace-pre-wrap leading-snug text-[15px]">{turn.text}</div>
+    return <MessageText text={turn.text} turnId={turn.id} selecting={isSelectionActive} />
   }
 
   const showActions = !editing && !isSelectionActive

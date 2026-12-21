@@ -1,0 +1,50 @@
+/* Link content follows the bubble's colour and fits its available width. */
+.chat-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.chat-link-card {
+  width: 20rem;
+  max-width: 100%;
+  margin-block: 0.5rem;
+  border-radius: 15px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: default;
+  overflow-wrap: anywhere;
+}
+.chat-link-play {
+  display: grid;
+  position: relative;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: var(--surface-elevated);
+}
+.chat-link-play img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chat-link-play > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+.chat-player {
+  display: block;
+  width: 100%;
+  border: 0;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+}
+.chat-player-music { height: 154px; min-height: 0; }
+.chat-player-portrait { height: min(390px, 52dvh); }
