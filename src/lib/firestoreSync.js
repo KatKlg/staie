@@ -99,6 +99,13 @@ export function coupleIdFor(uidA, uidB) {
   return [uidA, uidB].sort().join('_')
 }
 
+// Authentication can become ready even when hydration failed. Don't accept
+// a share until the destination also has a live write subscription.
+export function isSyncedWorkspace(uid, contactUid) {
+  return Boolean(uid) && activeUid === uid && activePartnerUid === contactUid
+    && unsubscribers.length > 0 && !applyingRemote
+}
+
 export async function sendSharedGesture(type) {
   const { status, user } = useAuthStore.getState()
   if (status === 'demo') {

@@ -8,6 +8,7 @@ import { resolve, extname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'node:http'
 import { checkChatLinks, sampleAudio } from './chatLinks.preview.mjs'
+import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mjs'
 
 const projectId = 'demo-staie-orb'
 const live = process.argv.includes('--live')
@@ -19,6 +20,7 @@ assert.ok(process.env.GEMINI_API_KEY)
 const load = createRequire(new URL('../functions/index.js', import.meta.url))
 const { communicationOpportunity, getContactAvatar, chatLinkPreview } = load('./index.js')
 const links = process.argv.includes('--links')
+const shares = process.argv.includes('--shares')
 const store = load('firebase-admin/firestore').getFirestore()
 const auth = load('firebase-admin/auth').getAuth()
 const email = 'preview@example.test'
@@ -96,6 +98,7 @@ async function exercise(target) {
   page.setDefaultTimeout(18000)
   const history = []
   const previews = []
+  if (shares) await page.addInitScript(mockShareInbox)
   if (links) {
     // Attribute third-party errors to the frame that raised them. The
     // isolated preview deliberately blocks analytics and ad requests.
@@ -173,6 +176,10 @@ async function exercise(target) {
     await page.getByPlaceholder('Password').fill(password)
     await button('Sign in').click()
     await page.getByText('Jstel',{exact:true}).first().click()
+    if (shares) {
+      await checkIncomingShares({ page, target, room:store.doc(room), threadId, uid })
+      return
+    }
     await button('Deep').click()
     await orb.waitFor()
     assert.equal(await orb.evaluate(el=>el.localName),'staie-orb')
@@ -291,9 +298,13 @@ try {
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
   for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) {
     await exercise(target)
-    if (links) {
+    if (links || shares) {
       const turns = await store.collection(room+'/turns').get()
       for (const doc of turns.docs) if (doc.id !== turnId) await doc.ref.delete()
+      if (shares) {
+        const threads = await store.collection(room+'/threads').get()
+        for (const doc of threads.docs) if (doc.id !== threadId) await doc.ref.delete()
+      }
     }
   }
 } finally {

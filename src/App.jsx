@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { useBridgeStore } from './stores/useBridgeStore'
 import { linkedContacts } from './lib/usernames'
 import { getSelectedContactUid, selectWorkspace } from './lib/workspaceSelection'
@@ -21,6 +22,7 @@ const TalkSpace = lazy(() => import('./components/TalkSpace'))
 const PhotosSpace = lazy(() => import('./components/PhotosSpace'))
 const PeopleDrawer = lazy(() => import('./components/PeopleDrawer'))
 const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
+const IncomingShare = lazy(() => import('./components/sharing/IncomingShare'))
 
 export default function App() {
   const { activeSpace, peopleOpen, closePeople, settingsOpen, closeSettings, theme, setTheme, ensureWeeklyAllowance } = useBridgeStore()
@@ -198,6 +200,11 @@ export default function App() {
         {peopleOpen && <PeopleDrawer onClose={closePeople} />}
         {settingsOpen && <SettingsPanel onClose={closeSettings} />}
       </Suspense>
+      {Capacitor.isPluginAvailable('IncomingShare') && (
+        <Suspense fallback={null}>
+          <IncomingShare key={JSON.stringify([authUid, partnerUid])} contact={activeContact} demo={authStatus === 'demo'} />
+        </Suspense>
+      )}
       <CallOverlay />
       <IncomingCallOverlay />
     </div>
