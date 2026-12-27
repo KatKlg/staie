@@ -1,0 +1,14 @@
+{
+  "id": "/app/",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "name": "staie",
+  "short_name": "staie",
+  "display": "standalone",
+  "background_color": "#080910",
+  "theme_color": "#080910",
+  "icons": [
+    { "src": "/assets/staie-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/staie-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

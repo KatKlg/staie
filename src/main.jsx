@@ -7,10 +7,15 @@ import './index.css'
 import { Capacitor } from '@capacitor/core'
 import { androidUpdate, notifyReady, startAutomaticUpdates } from './lib/updater.js'
 import AndroidUpdateCard from './components/AndroidUpdateCard'
+import WebInstallGuide from './components/WebInstallGuide'
 import { prepareNativeStartup } from './lib/startup.js'
 import { setupCrashReporting } from './lib/crashReporting.js'
 
 setupCrashReporting()
+
+if (import.meta.env.BASE_URL === '/app/') {
+  import('./lib/webPush').then(({ startWebPush }) => startWebPush())
+}
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('native')
@@ -32,6 +37,7 @@ function Ready({ children }) {
     <React.StrictMode>
       <Ready>
         <App />
+        {import.meta.env.BASE_URL === '/app/' && <WebInstallGuide />}
         {androidUpdate && <AndroidUpdateCard store={androidUpdate} />}
       </Ready>
     </React.StrictMode>,

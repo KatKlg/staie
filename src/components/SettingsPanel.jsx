@@ -9,6 +9,7 @@ import {
 import { linkedContacts } from '../lib/usernames'
 import { PUSH_CHANNELS } from '../lib/pushNotifications'
 import SoundPrefs from './SoundPrefs'
+import WebPushSetting from './WebPushSetting'
 import LinkPartner from './LinkPartner'
 
 const SystemSettings = registerPlugin('SystemSettings')
@@ -299,8 +300,10 @@ const CHANNEL_ROWS = [
 
 function NotificationSettings() {
   const native = Capacitor.getPlatform() === 'android'
+  const uid = useAuthStore(state => state.user?.uid)
   return (
     <div className="flex flex-col gap-1">
+      {import.meta.env.BASE_URL === '/app/' && uid && <WebPushSetting uid={uid} />}
       <div className="mb-2">
         <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-2">Sounds in app</div>
         <SoundPrefs />

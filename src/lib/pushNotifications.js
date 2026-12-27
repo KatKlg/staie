@@ -3,12 +3,7 @@ import { PushNotifications } from '@capacitor/push-notifications'
 import { arrayRemove, arrayUnion, doc, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
 
-// Native push via FCM. Android only for now — iOS needs an Apple Developer
-// account for APNs. Device tokens live at users/{uid}/meta/push so the Cloud
-// Functions can fan notifications out to conversation partners.
-//
-// One channel per notification type so each gets its own sound/vibration
-// control in the phone's system settings.
+// Android and opted-in web installations share users/{uid}/meta/push.
 
 // One channel per notification type so each gets its own sound/vibration
 // control in the phone's system settings. IDs are stable once shipped:
@@ -50,6 +45,10 @@ export function listenToPushActions() {
 }
 
 export async function setupPushNotifications(uid) {
+  if (import.meta.env.BASE_URL === '/app/') {
+    return import('./webPush').then(web => web.refreshWebPush(uid))
+      .catch(error => console.warn('[push] web refresh failed', error.code))
+  }
   if (Capacitor.getPlatform() !== 'android') return
   try {
     await listenToPushActions()
@@ -97,6 +96,10 @@ export async function setupPushNotifications(uid) {
 }
 
 export async function teardownPushNotifications(uid) {
+  if (import.meta.env.BASE_URL === '/app/') {
+    return import('./webPush').then(web => web.disableWebPush(uid))
+      .catch(error => console.warn('[push] web cleanup failed', error.code))
+  }
   if (Capacitor.getPlatform() !== 'android') return
   try {
     await PushNotifications.removeAllDeliveredNotifications()

@@ -15,7 +15,7 @@ staie is a communication app for two-person relationships: couples, close friend
 
 ## Platforms
 
-Android, macOS, and web. iOS planned.
+Android, macOS, Windows, Linux, and web. On iPhone, add the web app to the Home Screen from Safari.
 
 ## Links
 
