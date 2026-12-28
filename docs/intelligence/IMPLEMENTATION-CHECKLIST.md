@@ -2,7 +2,7 @@
 
 **Development branch** `dev/intelligence-redesign` · **Baseline** [5209116](https://github.com/KatKlg/staie/tree/5209116ac61d2402294abfe8514cb52d328bea62) · **Opened** 2026-12-28
 
-**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. [M1 implementation and synthetic results](#m1-verification-record) are ready for review. M2–M9 await separate authorization. No production access, deployment, paid or live provider calls.
+**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. [M1 implementation and synthetic results](#m1-verification-record) were accepted within that scope. M2 is authorized for synthetic verification. M3–M9 await separate authorization. No production access, deployment, paid or live provider calls.
 
 **Review materials** · [Source audit](M0-AUDIT.md) · [Baseline checks, coverage gaps and cost estimates](M0-VALIDATION.md) · [Decisions, threat model, schema and M1 proposal](M0-DECISIONS.md)
 
@@ -54,7 +54,7 @@ Requires accepted M0 and resolved permission/data policy for this scope. Gate **
 | M1.5 | E | ✅ | Move sensitive context behind purpose adapters. Coordinate legacy route enforcement, provider boundary, fail-closed fallback and independent transcription. | **Intent:** constrain all active M1 processors. **Direct evidence (non-test):** service.mjs selects named contexts and typed responses. Separate transcription, chat and activity clients replace the generic payload. **Adversarial check:** seven activity calls and legacy denials, refusal, cancellation, fallback and fresh context checks. **Terminal check:** no known same-intent follow-up remains. |
 | M1.6 | D | ✅ | Prove stale, cross-contact, forged and replayed effects fail safely, including logs, queues and old clients. Verify rollback and no model wait on send. | **Intent:** prevent stale and unauthorized effects in the M1 slice. **Direct evidence (non-test):** only opaque references leave the outbox. auth/notice.mjs fences synthetic previews and opens. Human commits have no provider dependency. **Adversarial check:** wrong device, canceled plan, revoked access, expired lease, cross-contact, restored profile, diagnostic and rollback checks. **Terminal check:** no known same-intent follow-up remains. |
 | M1.7 | E | ✅ | RI01–RI04 trusted composition, approved source and synthetic path coverage. | **Intent:** RI01–RI04 instruction delivery. **Direct evidence (non-test):** pinned registry, complete source archive, production handler code and internal task entry point select the trusted channel. **Adversarial check:** 15 synthetic routes, independent viewers, sentinel changes, malformed evidence and exact fallback payload parity. **Terminal check:** no known same-intent follow-up remains. |
-| M1.8 | P | 🟡 | Publish M1 results, open semantic and release gates, and obtain separate M2 authorization. | **Intent:** milestone review. **Exists:** [M1 evidence](#m1-verification-record), implementation, CI entry and explicit remaining gates. **Remains:** owner review and separate authorization before M2. |
+| M1.8 | P | ✅ | Publish M1 results, open semantic and release gates, and obtain separate M2 authorization. | **Intent:** M1 review. **Direct evidence (non-test):** ADR-016 records the owner acceptance and authorization of M2. **Adversarial check:** production and live evaluation remain separate gates. **Terminal check:** no known same-intent follow-up remains. |
 
 ### M1 verification record
 
@@ -95,9 +95,9 @@ Requires M1 and qualified inference mode for test scope. Gate **T01–T05, T09, 
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
 |---|---|---|---|---|
-| M2.1 | E | ❌ | Connect all canonical send, edit, deletion and transcript routes to bounded A02 work with exact revision coverage. Keep optional ephemeral draft advisory separate. | |
+| M2.1 | E | 🟡 | Connect all canonical send, edit, deletion and transcript routes to bounded A02 work with exact revision coverage. Keep optional ephemeral draft advisory separate. | **Intent:** account for all independent authored revisions. **Exists:** A02 v2 contract, directional sequence and opt-in draft via the real provider adapter. **Remains:** connect Sync, dispatch and private arbitration. |
 | M2.2 | D | ❌ | Reconcile every rapid authored event with orb closed, no draft grant, ordinary cooldown, partial failures, bursts and delayed out-of-order results. Sending remains independent. | |
-| M2.3 | D | ❌ | Compare hostility, coercion, quotation, teasing, disagreement and adult context in both languages and directions. Check current private cues, restraint, safety and no contact disclosure. | |
+| M2.3 | D | 🟡 | Compare hostility, coercion, quotation, teasing, disagreement and adult context in both languages and directions. Check current private cues, restraint, safety and no contact disclosure. | **Intent:** contextual and proportionate support. **Exists:** approved role text, grounded observations, explicit boundaries, distinct audiences and a passing 16-task synthetic regression. **Remains:** paired scenarios, visible help and separately authorized model evaluation. |
 | M2.4 | D | ❌ | Test unavailable versus no concern, overload, expiry, retry limits, visible timing and staged accessible treatment. Verify no stale warning, duplicate interruption or forced rewrite. | |
 
 ## M3 · Knowledge and learning foundation

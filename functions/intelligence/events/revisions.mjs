@@ -23,7 +23,8 @@ export function recordRevision(db, tx, scope, turn, type, revision, now) {
     turnId: turn.id, room: room.id, occurredAt: now, voice: turn.kind === 'voice' }
   tx.update(scope.ref, { sequence })
   tx.create(db.doc('sourceRevisions/' + eventId), metadata)
-  return { generation: state.generation, revision, eventId, sequence }
+  return { generation: state.generation, revision, eventId, sequence,
+    ...(turn.kind === 'voice' && {transcribed:type === 'transcript' || type === 'edit'}) }
 }
 
 export function commitRevision(db, uid, input, now = Date.now(), transcriptJob = null) {

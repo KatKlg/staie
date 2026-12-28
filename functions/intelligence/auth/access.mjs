@@ -7,7 +7,7 @@ import { clean, preferencesFor } from '../../assistance/contract.mjs'
 import { check, fingerprint, id, only, version } from '../contracts.mjs'
 
 const mutual = ['conversation','automatic','risk','activities','transcripts','sharedLearning','initiative']
-const personal = ['own','drafts','transcribe','learning','history','notifications','receiveInitiative']
+const personal = ['own','drafts','draftRisk','transcribe','learning','history','notifications','receiveInitiative']
 const purposes = [...mutual, ...personal]
 export const viewPath = (uid, contact) => `aiViews/${uid}/links/${contact}`
 export const linkKey = (uid, contact) => fingerprint([uid, contact].sort())
@@ -41,14 +41,14 @@ export async function relationship(db, tx, uid, contact) {
   return { current, state, records, grants, ref, room, index: members.indexOf(uid), members }
 }
 
-function projection(scope, i) {
+export function projection(scope, i) {
   const { state, records } = scope
   const mine = records[i]
   const effective = { ...mine.permissions }
   for (const k of mutual) effective[k] &&= records[1-i].permissions[k]
   return { version, generation: state.generation, linkVersion: state.markers[i],
     revision: mine.revision,
-    scopeRevision: fingerprint([state.generation, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
+    scopeRevision: fingerprint([state.generation, records[1-i].boundaryRevision || 0, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
       ? records[1-i].revisions[k] || 0 : null)]),
     choices: mine.permissions, effective }
 }
@@ -63,7 +63,7 @@ function publish(db, tx, scope) {
 export function controls(db, uid, input) {
   check(only(input, ['contactUid','generation','revision','choices','preferences','linkVersion']))
   if (input.preferences != null) check(input.choices && only(input.preferences,
-    ['voice','receiving','language','partnerNotes','situation']))
+    ['voice','receiving','language','partnerNotes','situation','riskBoundary']))
   return db.runTransaction(async tx => {
     const s = await relationship(db, tx, uid, input.contactUid)
     const i = s.index
@@ -84,9 +84,16 @@ export function controls(db, uid, input) {
       record.revision++
       if (input.preferences) {
         const owner = db.doc('aiViews/' + uid)
+        const riskBoundary = clean(input.preferences.riskBoundary,400)
+        const boundaryDigest = riskBoundary ? fingerprint(riskBoundary) : null
+        if ((record.boundaryDigest || null) !== boundaryDigest) {
+          record.boundaryRevision = (record.boundaryRevision || 0) + 1
+          record.boundaryDigest = boundaryDigest
+          s.publishBoth = true
+        }
         const stamp = { generation: s.state.generation, linkVersion: input.linkVersion, reviewed: true, source: 'self', updatedAt: new Date().toISOString() }
         const prefs = preferencesFor({ ...input.preferences, ...stamp }, stamp.linkVersion)
-        tx.set(owner.collection('preferences').doc(input.contactUid), { ...prefs, ...stamp, visibility:'owner',
+        tx.set(owner.collection('preferences').doc(input.contactUid), { ...prefs, ...stamp, riskBoundary, visibility:'owner',
           drafts:record.permissions.drafts, proactive:record.permissions.automatic })
         const receiving = clean(input.preferences.receiving, 600)
         const shared = owner.collection('exports').doc(input.contactUid)

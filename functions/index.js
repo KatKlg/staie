@@ -40,6 +40,7 @@ function scopedCallable(operation) {
   })
 }
 exports.commitAuthoredRevision = scopedCallable('revision')
+exports.assessDraft = scopedCallable('draftRisk')
 exports.intelligenceControls = scopedCallable('controls')
 exports.communicationOpportunity = scopedCallable('chat')
 exports.callAgent = scopedCallable('activity')

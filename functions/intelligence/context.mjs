@@ -1,3 +1,4 @@
+import { riskContext } from './risk/context.mjs'
 import { assistanceContext } from '../assistance/context.mjs'
 import { clean, preferencesFor } from '../assistance/contract.mjs'
 import { check, Fault, fingerprint, id, text } from './contracts.mjs'
@@ -70,17 +71,11 @@ async function internal(db, tx, scope, view, uid, input, task, now) {
     return { id:input.planId, status:plan.status, terms:plan.terms, expiresAt:plan.expiresAt }
   }
   check(id(input.eventId))
-  const risk = task.purpose === 'risk'
-  const event = (await tx.get(db.doc((risk ? 'aiEvents/' : 'sourceRevisions/') + input.eventId))).data()
+  const event = (await tx.get(db.doc('sourceRevisions/' + input.eventId))).data()
   const grant = stamp(scope,task.purpose)
   check(event?.generation === view.generation && event.actor === uid && event.sequence > grant.watermark
     && (!event.voice || (view.effective.transcripts && event.type !== 'create'
       && event.sequence > stamp(scope,'transcripts').watermark)), 'stale')
-  if (risk) {
-    const job = (await tx.get(db.doc('aiWork/' + input.eventId))).data()
-    check(event.status === 'pending' && job?.status === 'leased' && job.lease === input.lease
-      && job.nextEligibleAt > now && fingerprint(event.grant) === fingerprint(grant), 'stale')
-  }
   const turn = (await sources(tx,scope,view).single(event.turnId))?.data()
   check(turn?.authority.eventId === input.eventId && turn.user === uid, 'stale')
   return { id:event.turnId, revision:event.revision, from:'author', text:turn.text, kind:turn.kind,
@@ -91,6 +86,7 @@ export function snapshot(db, task, uid, input, now) {
   return db.runTransaction(async tx => {
     const scope = await relationship(db,tx,uid,input.contactUid)
     const view = permit(scope,task.purpose,input)
+    if (task.view === 'risk') return riskContext(db,tx,scope,view,input,now)
     if (['chat','own'].includes(task.view)) return chatView(db,tx,scope,view,uid,input,task.view === 'own')
     if (['experience','week'].includes(task.view)) {
       const {query} = sources(tx,scope,view)

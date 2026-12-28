@@ -210,9 +210,19 @@ try {
   assert.deepEqual(ids,[{workId:source.eventId}])
   const lease = await transition(db,source.eventId)
   assert.equal(await transition(db,source.eventId),null)
-  answer = {assessment:'uncertain',references:['turn']}
-  assert.deepEqual(await server('risk',{...actor,eventId:source.eventId,lease:lease.lease}),answer)
-  assert.equal(inspect('risk').text,original.text)
+  answer = {id:'turn',revision:1,assessment:'indeterminate',severity:'none',uncertainty:'high',
+    boundary:'unknown',unknowns:['Who is speaking?'],observations:[{id:'turn',from:'author',quote:'Rehearsal'}],
+    concerns:[],support:[]}
+  assert.deepEqual((await server('risk',{...actor,eventId:source.eventId,lease:lease.lease})).assessment,answer)
+  assert.equal(inspect('risk').target.text,original.text)
+  policy.immediate = true
+  const draft = {draft:'Rehearsal',draftRevision:1}
+  await deny(call('assessDraft',a,{...await scope(),...draft}))
+  const opt = await authority(a,b,{drafts:true,draftRisk:true})
+  answer.id = answer.observations[0].id = 'draft'
+  assert.equal((await call('assessDraft',a,{...envelope(opt,b),...draft})).cue,null)
+  assert.equal(inspect('draftRisk').target.text,draft.draft)
+  await authority(a,b,{drafts:false,draftRisk:false})
   answer = {proposal:null,references:['wrong']}
   await assert.rejects(server('learn',{...actor,eventId:source.eventId}),rejected('invalid-result'))
   answer.references = ['turn']
@@ -262,6 +272,7 @@ try {
   const last = await transition(db,edited.eventId,null,retryAt+1500)
   assert.equal((await transition(db,edited.eventId,{lease:last.lease,status:'retry'},retryAt+1501)).status,'unavailable')
   answer = question
+  Object.assign(offer,await scope())
   await activity(offer)
   assert.ok(!JSON.stringify(inspect('duo')).includes(marker))
   assert.ok(JSON.stringify(inspect('duo')).includes('Corrected practice'))

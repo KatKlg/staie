@@ -1,6 +1,7 @@
 // MARK: - One server router
+import { candidate } from './risk/assessment.mjs'
 import { controls, permit, relationship } from './auth/access.mjs'
-import { check, Fault, only, reason, text, version } from './contracts.mjs'
+import { check, Fault, id, only, reason, text, version } from './contracts.mjs'
 import { commitRevision } from './events/revisions.mjs'
 import { snapshot, identity } from './context.mjs'
 import { route } from './runtime/registry.mjs'
@@ -69,11 +70,11 @@ async function execute(db, policy, uid, name, input) {
     } else {
       const response = await generate(JSON.stringify({
         contents:[{role:'user',parts:[{text:JSON.stringify(context)}]}],
-        generationConfig:{ responseMimeType:'application/json', maxOutputTokens:1200 },
+        generationConfig:{ responseMimeType:'application/json', maxOutputTokens:task.view === 'risk' ? 2400 : 1200 },
       }))
       output = result(task.schema,response,context)
     }
-    return output
+    return name === 'risk' ? { assessment:output, identity:fingerprint } : output
   } catch (error) {
     failure = error instanceof Fault ? reason(error) : 'invalid-result'
     throw new Fault(failure)
@@ -113,6 +114,13 @@ export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(policy.enabled,'unavailable')
   check(input?.version === version)
+  if (operation === 'draftRisk') {
+    check(policy.immediate && only(input,[...envelope,'draft','draftRevision','threadId','replyToId'])
+      && text(input.draft,10000) && Number.isSafeInteger(input.draftRevision)
+      && (input.threadId == null || id(input.threadId)) && (input.replyToId == null || id(input.replyToId)))
+    const result = await execute(db,policy,uid,'draftRisk',input)
+    return {revision:input.draftRevision, cue:candidate(result,'author')}
+  }
   if (operation === 'revision') {
     check(policy.writer && input.type !== 'transcript','permission-denied')
     const { version: schema, ...change } = input

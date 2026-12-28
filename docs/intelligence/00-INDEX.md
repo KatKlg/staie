@@ -27,6 +27,6 @@ Updated 2026-12-28. Documents 01–12 and recorded owner decisions govern implem
 
 ## Current gate
 
-The owner approved [M0](M0-AUDIT.md), its [foundational decisions](M0-DECISIONS.md) and M1 development on `dev/intelligence-redesign`. The [M1 evidence](IMPLEMENTATION-CHECKLIST.md#m1-verification-record) is ready for review. [ADR-013 through ADR-015](11-DECISION-LOG.md#adr-013--m0-accepted-and-m1-authorized) record the scope, runtime baseline and implemented bindings. The [M0 results](M0-VALIDATION.md) at `5209116` remain historical evidence.
+The owner approved [M0](M0-AUDIT.md), its [foundational decisions](M0-DECISIONS.md) and M1 development on `dev/intelligence-redesign`. The [M1 evidence](IMPLEMENTATION-CHECKLIST.md#m1-verification-record) was accepted within its synthetic scope. [ADR-013 through ADR-015](11-DECISION-LOG.md#adr-013--m0-accepted-and-m1-authorized) record the scope, runtime baseline and implemented bindings. The [M0 results](M0-VALIDATION.md) at `5209116` remain historical evidence.
 
-Work stops at the M1 synthetic boundary. M2 needs separate authorization. Real model evaluation, production data, spending and deployment remain outside this approval. Use the same checklist for RI01–RI10 and independent D01–D07 outcomes.
+The owner authorized [M2](11-DECISION-LOG.md#adr-016--m1-accepted-and-m2-authorized) on the same branch with synthetic verification only. M3 needs a separate review. Real model evaluation, production data, spending and deployment remain outside this approval. Use the same checklist for RI01–RI10 and independent D01–D07 outcomes.
