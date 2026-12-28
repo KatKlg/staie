@@ -2,7 +2,7 @@
 
 **Development branch** `dev/intelligence-redesign` · **Baseline** [5209116](https://github.com/KatKlg/staie/tree/5209116ac61d2402294abfe8514cb52d328bea62) · **Opened** 2026-12-28
 
-**Current gate** M0 report ready for owner review on 2026-12-28. The owner authorized local synthetic checks only. M1–M9 await separate authorization. No application changes, production access, deployment or live provider calls.
+**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. Development and synthetic checks only. M2–M9 await separate authorization. No production access, deployment, paid or live provider calls.
 
 **Review materials** · [Source audit](M0-AUDIT.md) · [Baseline checks, coverage gaps and cost estimates](M0-VALIDATION.md) · [Decisions, threat model, schema and M1 proposal](M0-DECISIONS.md)
 
@@ -33,9 +33,15 @@ Depends on the approved documents. Exit with a source-backed audit, explicit unk
 | M0.7 | D | ✅ | Compare observable behavior with the architecture, trace tests and record conflicts and proposed controls including threat, schema and access plans. | **Intent:** reconcile design and implementation before making changes. **Direct evidence (non-test):** [engine mapping](M0-AUDIT.md#8-architectural-reconciliation) and [proposals](M0-DECISIONS.md) map controls, threat model and storage. **Adversarial check:** documented the EX17/EX18 conflict, motion conflict, denied paths and unsupported scenarios. **Terminal check:** no known same-intent follow-up remains. |
 | M0.8 | E | 🟡 | Record provider, retention, capacity and cost evidence, estimate scenarios and identify blocked measurements. | **Intent:** expose cost and policy limits before spending. **Exists:** [C1 and three workload estimates](M0-VALIDATION.md#5-capacity-and-cost-envelope) and [lifecycle plan](M0-DECISIONS.md#3-proposed-schema-access-and-lifecycle-plan). **Remains:** contractual eligibility, live capacity, measured usage, retention/deletion proof and approved budget. |
 | M0.9 | P | ✅ | Propose bounded M1 changes, review gates, rollback and publication evidence. | **Intent:** define the next reviewable scope. **Direct evidence (non-test):** [M1 proposal and rollback](M0-DECISIONS.md#5-bounded-m1-diff-proposal) accompanies the approved files and checklist on dev/intelligence-redesign. **Adversarial check:** scope excludes application changes in M0 and preserves consent and ordinary actions on rollback. **Terminal check:** no known same-intent follow-up remains. |
-| M0.10 | P | ⚠️ | Owner reviews M0, resolves in-scope decisions and authorizes M1 separately. | Awaiting [owner review](M0-DECISIONS.md#1-decisions-for-the-owner) of the baseline, trust protocol, consent and in-scope data policy, and separate authorization for M1. No deviations approved. |
+| M0.10 | P | ✅ | Owner reviews M0, resolves in-scope decisions and authorizes M1 separately. | **Intent:** obtain owner review. **Direct evidence (non-test):** approved M0 and M1 scope in ADR-013. **Adversarial check:** no approval for deployment or M2. **Terminal check:** no known same-intent follow-up remains. |
+
+## Runtime gates across milestones
+
+[12 §§5–8](12-RUNTIME-INSTRUCTIONS.md) applies alongside 09. Each milestone below inherits RI01–RI04 on newly selected paths and RI09–RI10 before capability completion. Record the actual route, instruction version, digest, candidate or quiet, delivery, failure and measured costs separately. Synthetic execution cannot close model-dependent outcomes.
 
 ## M1 · Foundation and authorization
+
+D01–D07 foundations. RI01–RI04, representative routes only.
 
 Requires accepted M0 and resolved permission/data policy for this scope. Gate **T25–T26, T28–T32, T35–T36**, including forged authorship, denied access and unchanged ordinary operations. Roadmap §§3, 6, 9. [08 §§2–3, 7–10](08-PRIVACY-AND-BOUNDARIES.md).
 
@@ -47,8 +53,12 @@ Requires accepted M0 and resolved permission/data policy for this scope. Gate **
 | M1.4 | E | ❌ | Normalize trusted source/revision, consent watermark, transactionally coupled receipt and outbox, lease, retry and dedupe contracts. No historical replay. | |
 | M1.5 | E | ❌ | Move sensitive context behind purpose adapters. Coordinate legacy route enforcement, provider boundary, fail-closed fallback and independent transcription. | |
 | M1.6 | D | ❌ | Prove stale, cross-contact, forged and replayed effects fail safely, including logs, queues and old clients. Verify rollback and no model wait on send. | |
+| M1.7 | E | 🟡 | RI01–RI04 trusted composition, approved source and synthetic path coverage. | **Intent:** integrate 12. **Exists:** ADR-014 and all supplied digests verified. **Remains:** resolver, selected route checks and failure evidence. |
+| M1.8 | P | ❌ | Publish M1 results, open semantic and release gates, and obtain separate M2 authorization. | |
 
 ## M2 · Independent risk vertical slice
+
+D01. RI02–RI05, RI10. Independent A02 with no gate on everyday or creative requests.
 
 Requires M1 and qualified inference mode for test scope. Gate **T01–T05, T09, T24–T26, T28–T29, T33, T36**. No production expansion without proven author identity and mutual consent. [05 §§2–4, 7](05-ORCHESTRATION.md).
 
@@ -61,6 +71,8 @@ Requires M1 and qualified inference mode for test scope. Gate **T01–T05, T09, 
 
 ## M3 · Knowledge and learning foundation
 
+D03/D05. A12, RI02–RI04, RI08, RI10. Learning must leave room for novelty.
+
 Requires M1. Can proceed independently of ongoing M2 UI work while preserving M2 context. Gate **T10–T15, T17–T18, T25, T28–T29, T31–T32**. [03 §§2–10](03-KNOWLEDGE-MODEL.md).
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
@@ -72,6 +84,8 @@ Requires M1. Can proceed independently of ongoing M2 UI work while preserving M2
 
 ## M4 · Everyday intelligence and orb integration
 
+D01/D02. RI06–RI07. Ordinary humor, curiosity, meaningful guidance and quiet.
+
 Requires M2 and M3. Gate **T03, T06–T15, T22, T24, T26, T34–T35**. [04 §§4–6](04-AGENT-REGISTRY.md), [05 §§5–8](05-ORCHESTRATION.md), [07 §3](07-EXPERIENCE-ARCHITECTURE.md).
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
@@ -81,6 +95,8 @@ Requires M2 and M3. Gate **T03, T06–T15, T22, T24, T26, T34–T35**. [04 §§4
 | M4.3 | D | ❌ | Verify helpful action, endings, quiet/defer, contact switch, failure and foreground contention. Retire local timing authority only after parity. No toolbar revival. | |
 
 ## M5 · Discovery and experiences
+
+D03/D04/D05. RI07. Shared experiences beyond questions, collaboration and differences.
 
 Requires M3 and M4. Gate **T10–T18, T22, T28, T34–T35** plus transaction and refund tests. [07 §§4–6](07-EXPERIENCE-ARCHITECTURE.md), roadmap §6.3.
 
@@ -93,6 +109,8 @@ Requires M3 and M4. Gate **T10–T18, T22, T28, T34–T35** plus transaction and
 
 ## M6 · Durable initiative
 
+D06/D07. RI08. Personal initiative beyond reminders and private voluntary reciprocity.
+
 Requires M1, M3, M4 and M5 for shared experience follow-up. Gate **T19–T24, T29–T30, T34–T36**. [06 §§2–8](06-PROACTIVE-INTELLIGENCE.md).
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
@@ -102,6 +120,8 @@ Requires M1, M3, M4 and M5 for shared experience follow-up. Gate **T19–T24, T2
 | M6.3 | D | ❌ | Preserve Home and gestures. Verify private voluntary initiative without comparisons, quiet hours, roles, space, opted-in generic push, stale taps and no duplicate reminders. | |
 
 ## M7 · Dedicated Perspective
+
+D01/D05. RI04, RI06, RI10. Dedicated private Perspective.
 
 Requires M1, M3 and M4. May overlap M5/M6 once boundaries are stable. Gate **T06–T09, T13, T25, T27–T29, T32–T35**. [ADR-009](11-DECISION-LOG.md#adr-009--dedicated-perspective-experience), [08 §4](08-PRIVACY-AND-BOUNDARIES.md).
 
@@ -113,6 +133,8 @@ Requires M1, M3 and M4. May overlap M5/M6 once boundaries are stable. Gate **T06
 
 ## M8 · Integration, migration and cutover rehearsal
 
+D01–D07. RI01–RI10. Separate selected-route and qualified quality evidence per dimension, including cold-start, cross-feature and long histories.
+
 Requires M1–M7. Gate **all T01–T36**, all 183 upstream assertions, 02 §10 and zero known hard invariant failures. Roadmap §§4, 6–10 and 09 §§5–9.
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
@@ -123,6 +145,8 @@ Requires M1–M7. Gate **all T01–T36**, all 183 upstream assertions, 02 §10 a
 | M8.4 | P | ❌ | Publish per-case evidence, failures, reviewer adjudication, release blockers and sign-offs. Obtain separate staging authorization before any staging operation. | |
 
 ## M9 · Controlled release
+
+D01–D07. RI01–RI10. Repeat dimension-specific gates on release versions. No aggregate substitution.
 
 Requires M8, legal, provider, security, retention and budget sign-off. Separate approvals for staging, pilot and production. Roadmap §9.
 

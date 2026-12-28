@@ -95,3 +95,11 @@
 - Alternatives: Full rewrite; one broad Codex implementation prompt; prompt patches on the orb; uncoordinated feature-specific services; or staged integration with traceable release gates.
 - Rationale: Preserve existing working experiences while resolving latest-build failures, privacy gaps, legacy bypasses and fragmentation. Separate design approval from implementation and production authorization.
 - Consequence: The roadmap sets proposed initial engineering targets, retention and rollback procedures. Actual provider/billing/terms, schema, latency and budget measurements, legal review, age assurance, platform tests, UI choices and deployed identity remain open. No repository changes or production access. First Codex task is source audit, not implementation.
+
+## ADR-013 — M0 accepted and M1 authorized
+
+The owner approved the technical audit and foundational implementation decisions on 2026-12-28. The [M0 proposals](M0-DECISIONS.md) now guide M1 within the defined scope. Ordinary engineering details are delegated. Existing historical approval limits describe their original handoffs. The new authorization covers branch implementation, isolated synthetic verification and GitHub publication through M1 only. Outstanding deployment, provider, legal, pricing, experience and release decisions remain open.
+
+## ADR-014 — Runtime instructions and product outcomes
+
+The owner's 2026-12-28 instruction to integrate and implement [12 v1.1](12-RUNTIME-INSTRUCTIONS.md) including §8 accepts that addendum and its [supplied baseline](../../functions/intelligence/instructions/manifest.json). Preserve the source version string `1.0-proposed` and digests for reproducibility. This decision records acceptance independently of asset labels. Server-owned task contracts resolve complete trusted instruction text and separate authorized data. Missing mappings and unqualified providers fail closed. M1 adds RI01–RI04 synthetic integration. RI05–RI10 remain tied to the applicable milestones. Confirm D01–D07 independently through actual outcomes, including ordinary joy and quiet. [The existing tracker](IMPLEMENTATION-CHECKLIST.md) governs progress. No parallel product plan, new agent or release permission.

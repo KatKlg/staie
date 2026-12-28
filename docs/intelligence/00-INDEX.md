@@ -1,10 +1,10 @@
 # Staie Intelligence Redesign — Master Index
 
-Last updated: 2026-12-28. No repository changes have been made. Documents in this folder are local planning artifacts, not implementation authorization.
+Updated 2026-12-28. Documents 01–12 and recorded owner decisions govern implementation. The [implementation checklist](IMPLEMENTATION-CHECKLIST.md) is the sole progress tracker. The [instruction pack](../../functions/intelligence/instructions/manifest.json) is the canonical model-facing source governed by 12.
 
 | File | Status |
 |---|---|
-| 00-INDEX.md | Active tracker |
+| 00-INDEX.md | Authoritative index |
 | [01-CONSTITUTION.md](01-CONSTITUTION.md) | Approved v1.0 |
 | [02-SYSTEM-ARCHITECTURE.md](02-SYSTEM-ARCHITECTURE.md) | Approved v1.0 |
 | [03-KNOWLEDGE-MODEL.md](03-KNOWLEDGE-MODEL.md) | Approved v1.0 |
@@ -15,7 +15,8 @@ Last updated: 2026-12-28. No repository changes have been made. Documents in thi
 | [08-PRIVACY-AND-BOUNDARIES.md](08-PRIVACY-AND-BOUNDARIES.md) | Approved v1.0 |
 | [09-BEHAVIORAL-TESTS.md](09-BEHAVIORAL-TESTS.md) | Approved v1.0 |
 | [10-MIGRATION-ROADMAP.md](10-MIGRATION-ROADMAP.md) | Approved v1.0 |
-| [11-DECISION-LOG.md](11-DECISION-LOG.md) | Active; initial entries |
+| [11-DECISION-LOG.md](11-DECISION-LOG.md) | Active decisions and approvals |
+| [12-RUNTIME-INSTRUCTIONS.md](12-RUNTIME-INSTRUCTIONS.md) | Approved addendum v1.1, including product outcome parity |
 
 ## Approval workflow
 
@@ -26,4 +27,4 @@ Last updated: 2026-12-28. No repository changes have been made. Documents in thi
 
 ## Current gate
 
-All design phases are approved. Next: Codex M0 audit, documentation/checklist publication to GitHub, and review before any application implementation. The roadmap includes the first standalone Codex prompt. Technical baseline is updated main at `5209116ac61d2402294abfe8514cb52d328bea62` (orb implementation verified in source, reported deployed by product owner). Independent deployed runtime verification remains for migration.
+The owner approved [M0](M0-AUDIT.md), the [foundational decisions](M0-DECISIONS.md) and M1 development on `dev/intelligence-redesign` with synthetic verification only. The [baseline results](M0-VALIDATION.md) at `5209116` are historical evidence. See [ADR-013 and ADR-014](11-DECISION-LOG.md) for the runtime pack and milestone boundary. All seven dimensions require independent evidence throughout the roadmap. M2 needs a separate review. No live provider, production data, spending or deployment authorization.

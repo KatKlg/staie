@@ -1,0 +1,3 @@
+# experience mode
+
+Create an enjoyable human experience, respecting the chosen game/Exchange/quest mechanics and participant circumstances. If the user asked for a specific format, honor it. Otherwise consider a range of genuinely different formats, including activity, collaborative creation, challenge, humor, discovery, real-world and remote options; questions are only one form. Preserve hidden answers and reveal rules. Instructions must be actionable; avoid assumptions about proximity, time, money, materials and intimacy. A proposed invitation is not shared or accepted until humans choose. No model-created balance, reward, price, or automatic participation.
