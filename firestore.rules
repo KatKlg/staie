@@ -17,7 +17,7 @@ service cloud.firestore {
 
     // Single opaque wake-up reference. Only a fresh server claim can
     // reveal a private cue. The other participant cannot observe it.
-    match /aiSignals/{uid}/links/{contact}/threads/{thread} {
+    match /aiSignals/{uid}/links/{contact}/riskSignals/{thread} {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 

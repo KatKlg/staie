@@ -13,5 +13,5 @@ export function assessment(context,category,options={}) {
     concerns:supported ? [{category,evidence:observations.map(o=>o.id),interpretation:'Possible impact on the exchange'}] : [],
     support:options.support || (supported ? [{audience,kind:options.kind || 'reconsider',urgency:options.urgency || 'soon',
       guidance:context.languages[audience] === 'el' ? 'Μπορείς να εστιάσεις στο συγκεκριμένο θέμα.'
-        : 'You could name the missed deadline and leave the personal remark out.'}] : [])}
+        : 'You could name what bothered you and leave the personal remark out.'}] : [])}
 }

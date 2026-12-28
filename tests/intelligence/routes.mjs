@@ -92,7 +92,12 @@ try {
   await deny(getDoc(userRef('aiViews/joy/links/faye')))
   await deny(getDoc(userRef('aiViews/joy/preferences/faye')))
   await deny(updateDoc(userRef('aiViews/faye/links/joy'),{revision:8}))
-  for (const group of ['aiLinks','aiGrants','sourceRevisions','sourceOperations','aiWork','aiEvents','aiCommitments']) {
+  const signalPath = 'aiSignals/faye/links/joy/riskSignals/chat'
+  await db.doc(signalPath).set({token:'opaque'})
+  assert.equal((await getDoc(userRef(signalPath))).data().token,'opaque')
+  await deny(setDoc(userRef(signalPath),{token:'replay'}))
+  await deny(getDoc(userRef('aiSignals/joy/links/faye/riskSignals/chat')))
+  for (const group of ['aiSupport','aiHeads','aiOutcomes','aiAttention','aiDecisions','aiLinks','aiGrants','sourceRevisions','sourceOperations','aiWork','aiEvents','aiCommitments']) {
     await deny(setDoc(userRef(group+'/fake'),{active:true}))
     await deny(getDoc(userRef(group+'/fake')))
   }

@@ -1,6 +1,5 @@
 // MARK: - Canonical source adapter
-// M1 exercises this server writer in isolated integrations. Production clients
-// keep ordinary sync until all writers can participate in the M2 cutover.
+// Enabled for compatible workspaces only. No inference runs in this transaction.
 import { advanceHead } from '../risk/delivery.mjs'
 import { relationship, stamp } from '../auth/access.mjs'
 import { check, fingerprint, id, only, text, version } from '../contracts.mjs'
@@ -25,20 +24,41 @@ export function recordRevision(db, tx, scope, turn, type, revision, now) {
   const metadata = { version, eventId, type, revision, sequence, actor: turn.user, threadId:turn.threadId,
     pendingIngress, purgeAt:new Date(now+30*86400000),
     contact: scope.members.find(uid => uid !== turn.user), generation: state.generation,
+    ...(turn.kind === 'voice' && type === 'create' && scope.records[scope.index].permissions.transcribe
+      && !turn.localTranscript && turn.storagePath && { processorRevision:scope.records[scope.index].revisions.transcribe }),
     turnId: turn.id, room: room.id, occurredAt: now, voice: turn.kind === 'voice' }
-  advanceHead(db,tx,scope,turn.threadId,eventId)
+  if (scope.records.every(r=>r.permissions.risk)) advanceHead(db,tx,scope,turn.threadId,eventId,now)
   tx.update(scope.ref, { sequence })
   tx.create(db.doc('sourceRevisions/' + eventId), metadata)
   return { generation: state.generation, revision, eventId, sequence,
+    at:now,
     ...(turn.kind === 'voice' && {transcribed:type === 'transcript' || type === 'edit'}) }
+}
+
+// Only ordinary display and media fields can accompany an authored message.
+// Never accept actor, clock, authority, private state or version history.
+function metadata(uid, fields = {}) {
+  const strings = ['time','dateLabel','senderTimeZone','mediaUrl','mediaType','storagePath','filename','promptSource']
+  check(only(fields,[...strings,'senderUtcOffsetMinutes','durationSeconds','peaks']))
+  for (const k of strings) if (fields[k] != null) check(typeof fields[k] === 'string' && fields[k].length <= 4096)
+  if (fields.storagePath) check(fields.storagePath.startsWith('users/'+uid+'/media/')
+    && /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,159}$/.test(fields.storagePath.split('/').slice(3).join('/')))
+  if (fields.mediaUrl) check(fields.mediaUrl.startsWith('https://'))
+  for (const key of ['senderUtcOffsetMinutes','durationSeconds']) if (fields[key] != null) check(Number.isFinite(fields[key]))
+  if (fields.peaks != null) check(Array.isArray(fields.peaks) && fields.peaks.length <= 2048 && fields.peaks.every(Number.isFinite))
+  return fields
 }
 
 export function commitRevision(db, uid, input, now = Date.now(), transcriptJob = null) {
   const { operationId, contactUid, turnId, threadId, type, expected, generation } = input
-  check(only(input,['operationId','contactUid','turnId','threadId','type','expected','generation','text','kind','replyToId']))
+  check(only(input,['operationId','contactUid','turnId','threadId','type','expected','generation','text','kind','replyToId','display','editType','previousThreadId','starter','localTranscript']))
   check([operationId,turnId,threadId].every(id) && Number.isSafeInteger(expected) && expected >= 0)
-  check(['create','edit','transcript','delete'].includes(type))
-  check(type === 'delete' || text(input.text,10000))
+  check(['create','edit','transcript','move','delete'].includes(type))
+  check(['delete','move'].includes(type) || text(input.text,10000)
+    || (type === 'create' && ['image','video'].includes(input.kind) && input.text === ''))
+  if (type === 'move') check(id(input.previousThreadId))
+  if (input.editType) check(['surface-edit','meaning-edit'].includes(input.editType))
+  const display = metadata(uid,input.display)
   if (type === 'create' && input.kind === 'voice') check(input.text === '[Voice note]')
   check(input.replyToId == null || id(input.replyToId))
   return db.runTransaction(async tx => {
@@ -48,38 +68,53 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
     const turnRef = scope.room.collection('turns').doc(turnId)
     const thread = scope.room.collection('threads').doc(threadId)
     const [prior,current,target] = await tx.getAll(op,turnRef,thread)
-    const key = fingerprint([type,turnId,threadId,expected,input.text,input.kind,input.replyToId])
+    const key = fingerprint(input)
     if (prior.exists) {
       check(prior.data().key === key,'stale')
       return prior.data().receipt
     }
     const original = current.data()
-    check(target.exists && target.data().spaceId,'stale')
+    let destination = target.data()
+    if (!destination && ['create','move'].includes(type) && input.starter) {
+      const {name,spaceId} = input.starter
+      check(text(name,200) && id(spaceId))
+      destination = {id:threadId,spaceId,name,topic:name,kind:'thread',state:'open',
+        openQuestion:null,lastDiscussed:'just now',createdAt:new Date(now).toISOString()}
+    }
+    check(type === 'delete' || destination?.spaceId,'stale')
     if (type === 'create') {
-      check(!current.exists && expected === 0 && ['text','voice'].includes(input.kind || 'text'),'stale')
+      check(!current.exists && expected === 0 && ['text','voice','image','video'].includes(input.kind || 'text'),'stale')
       if (input.replyToId) {
         const quote = (await tx.get(scope.room.collection('turns').doc(input.replyToId))).data()
-        check(scopedTurn(quote,scope) && quote.threadId === threadId,'stale')
+        check(quote?.threadId === threadId && !quote.private && (!quote.visibility || quote.visibility === 'shared'),'stale')
       }
     } else {
-      check(scopedTurn(original,scope) && original.user === uid && original.threadId === threadId,'permission-denied')
+      check(scopedTurn(original,scope) && original.user === uid && original.threadId === (type === 'move' ? input.previousThreadId : threadId),'permission-denied')
       check(original.authority.revision === expected,'stale')
     }
-    if (type === 'edit') check(original.kind === 'text','permission-denied')
+
     if (type === 'transcript') {
       const owner = scope.records[scope.index]
       check(original.kind === 'voice' && owner.permissions.transcribe && transcriptJob?.source === original.authority.eventId
         && transcriptJob.revision === owner.revisions.transcribe, 'permission-denied')
     }
-    const turn = original || { id:turnId, user:uid, threadId, spaceId:target.data().spaceId, kind:input.kind || 'text', text:input.text,
+    if (!target.exists && destination) tx.create(thread,destination)
+    const turn = original || { ...display, ...(input.localTranscript === true && {localTranscript:true}), id:turnId, user:uid, threadId, spaceId:destination.spaceId, editType:'original', kind:input.kind || 'text', text:input.text,
       createdAt:new Date(now).toISOString(), replyToId:input.replyToId || null, versions:[], reactions:{}, comments:[] }
+    if (type === 'move') {
+      if (scope.records.every(r=>r.permissions.risk)) advanceHead(db,tx,scope,original.threadId,null,now)
+      Object.assign(turn,{threadId,spaceId:destination.spaceId})
+    }
     const revision = expected + 1
     const receipt = recordRevision(db,tx,scope,turn,type,revision,now)
     if (type === 'delete') tx.delete(turnRef)
+    else if (type === 'move') tx.set(turnRef,{...turn,authority:{...receipt,sequence:original.authority.sequence,
+      ...(original.kind === 'voice' && {transcribed:original.authority.transcribed === true})}})
     else {
-      const change = { id:revision, kind:type === 'create' ? 'original' : type, text:input.text, createdAt:new Date(now).toISOString() }
+      const change = { id:revision, kind:type === 'create' ? 'original' : input.editType || type, text:input.text, createdAt:new Date(now).toISOString() }
       tx.set(turnRef,{ ...turn, text:input.text, authority:receipt, versions:[...turn.versions,change],
-        ...(turn.kind === 'voice' && type !== 'create' ? {transcript:input.text} : {}) })
+        ...(input.editType && {editType:input.editType}),
+        ...(turn.kind === 'voice' ? {transcript:input.text} : {}) })
     }
     tx.create(op,{key,receipt})
     return receipt

@@ -1,14 +1,16 @@
 // The composer owns the draft. This temporary panel can only offer it text.
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { useCommunicationAssistance } from '../../hooks/useCommunicationAssistance'
 import LivingOrb, { AssistanceIcon } from './LivingOrb'
 import AssistanceSettings from './AssistanceSettings'
+import PrivateSupport from './PrivateSupport'
 import IdeaPanel from './IdeaPanel'
 import ActivitySymbol from '../ActivitySymbol'
 import ConversationMemory from './ConversationMemory'
 
 const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer, onJump, ...props }, ref) {
   const panelId = useId()
+  const [privateCue,setPrivateCue] = useState(false)
   const anchor = useRef(null)
   const controller = useCommunicationAssistance({ ...props, anchor })
   const { page, settings, offline, idea, focus, status, show, close, dismiss } = controller
@@ -79,7 +81,13 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
           )}
         </section>
       )}
-      <LivingOrb idea={idea} expanded={Boolean(page)} panelId={panelId} onClick={controller.toggle} />
+      {connected && props.enabled && settings?.immediate && (
+        <PrivateSupport key={JSON.stringify([props.owner.uid,props.owner.contactUid,props.threadId,
+          settings.scopeRevision,props.turns.at(-1)?.id,props.turns.at(-1)?.versions?.length])}
+          uid={props.owner.uid} contactUid={props.owner.contactUid} threadId={props.threadId}
+          draft={props.draft} replyId={props.replyId} settings={settings} busy={Boolean(page)} onVisible={setPrivateCue} />
+      )}
+      <LivingOrb idea={privateCue && !page ? null : idea} expanded={Boolean(page)} panelId={panelId} onClick={controller.toggle} />
     </div>
   )
 })

@@ -4,6 +4,7 @@ import MessageBubble from './MessageBubble'
 import { ComposerLink } from './links/MessageText'
 import { ChatPlayback, LinkPlayerSlot } from './links/LinkPlayback'
 import ReplyQuote from './ReplyQuote'
+import { serverVoice } from '../lib/intelligence/revisionSync'
 import ChatAssistance from './assistance/ChatAssistance'
 import { linkVersion } from '../../functions/assistance/contract.mjs'
 import { useChatSession } from '../hooks/useChatSession'
@@ -222,7 +223,7 @@ export default function TalkSpace() {
     selectTurn(turn.id)
 
     // Transcription stays independent of optional contextual assistance.
-    if (authStatus === 'signed-in' && !transcript) {
+    if (authStatus === 'signed-in' && !transcript && !serverVoice(turn.id)) {
       const text = await transcribeAudio(storagePath, contactUid).catch(() => null)
       if (!workspaceIsCurrent(contactUid)) return
       useBridgeStore.getState().updateTurnFields(turn.id, text ? { transcript: text, text } : { transcript: '[Voice note]' })

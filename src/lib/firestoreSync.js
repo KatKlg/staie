@@ -10,6 +10,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { startRevisions } from './intelligence/revisionSync'
 import { useAuthStore } from '../stores/useAuthStore'
 import { linkedContacts, profileDisplayName } from './usernames'
 import { getSelectedContactUid } from './workspaceSelection'
@@ -45,6 +46,7 @@ import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
 
 let unsubscribers = []
 let debounceTimer = null
+let revisions = null
 // Bumped on every stop/retarget: a write queued for the previous server
 // must never commit into the next one.
 let syncGeneration = 0
@@ -336,7 +338,7 @@ export async function startSync(uid, email, partnerUid = null) {
     }
   }
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap, writerSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
@@ -347,6 +349,7 @@ export async function startSync(uid, email, partnerUid = null) {
     getDoc(r.quests),
     getDoc(r.digest),
     getDoc(r.notif),
+    partnerUid && getDoc(doc(db,'aiViews',uid,'links',partnerUid)).catch(()=>null),
   ])
   if (generation !== syncGeneration) return
 
@@ -405,14 +408,28 @@ export async function startSync(uid, email, partnerUid = null) {
   lastSynced.capsules = capsulesSnap.exists() ? JSON.stringify(capsulesSnap.data()) : null
   lastSynced.notif = notifSnap.exists() ? JSON.stringify(notifSnap.data()) : null
 
+  if (partnerUid) {
+    revisions = startRevisions(uid,partnerUid,writerSnap?.data(),async id=>{
+      const current = await getDoc(doc(r.turns,id)).catch(()=>null)
+      if (!current || generation !== syncGeneration) return
+      applyingRemote = true
+      try {
+        if (current.exists()) lastSynced.turns.set(id,JSON.stringify(current.data()))
+        else lastSynced.turns.delete(id)
+        useBridgeStore.getState().applyRemoteTurns(current.exists() ? [current.data()] : [], current.exists() ? [] : [id])
+      } finally { applyingRemote = false }
+    })
+    unsubscribers.push(revisions.stop)
+  }
   startPushSubscription(uid)
   startRemoteListeners(uid)
 }
 
 function startPushSubscription(uid) {
   unsubscribers.push(
-    useBridgeStore.subscribe(() => {
+    useBridgeStore.subscribe((state,previous) => {
       if (applyingRemote) return
+      revisions?.capture(state,previous)
       const gen = syncGeneration
       clearTimeout(debounceTimer)
       debounceTimer = setTimeout(() => {
@@ -438,13 +455,22 @@ async function pushLocalChanges(uid, gen) {
       const clean = cleanForWrite(sanitize(item))
       const json = JSON.stringify(clean)
       if (registry.get(item.id) !== json) {
-        batch.set(refFor(item.id), clean)
+        if (registry === lastSynced.turns && (clean.authority || revisions?.managed(item.id))) {
+          const prior = JSON.parse(registry.get(item.id) || '{}')
+          const patch = {}
+          for (const field of ['reactions','comments']) {
+            if (prior[field] != null && JSON.stringify(clean[field]) !== JSON.stringify(prior[field])) patch[field] = clean[field]
+          }
+          if (!Object.keys(patch).length) continue
+          batch.update(refFor(item.id),patch)
+        } else batch.set(refFor(item.id), clean)
         registry.set(item.id, json)
         writes += 1
       }
     }
     for (const id of [...registry.keys()]) {
       if (!currentIds.has(id)) {
+        if (registry === lastSynced.turns && (revisions?.managed(id) || JSON.parse(registry.get(id)).authority)) continue
         batch.delete(refFor(id))
         registry.delete(id)
         writes += 1
@@ -557,6 +583,7 @@ function startRemoteListeners(uid) {
               }
             } else {
               const data = change.doc.data()
+              if (registry === lastSynced.turns && revisions?.obsolete(data)) continue
               const json = JSON.stringify(data)
               if (registry.get(id) !== json) {
                 registry.set(id, json)
@@ -657,6 +684,7 @@ export function stopSync() {
   debounceTimer = null
   for (const unsub of unsubscribers) unsub()
   unsubscribers = []
+  revisions = null
   applyingRemote = false
   activeUid = null
   activePartnerUid = null

@@ -28,7 +28,8 @@ export async function processRisk(db,policy,workId) {
     check(targets.length,'unavailable')
     const target = targets[Math.min(claim.attempt-1,targets.length-1)]
     const input = {version,generation:event.generation,eventId:workId,lease,contactUid:event.contact}
-    const result = await runTask(db,{...policy,targets:[target]},event.actor,'risk',input)
+    const attempt = Object.create(policy,{targets:{get:()=>policy.immediate && policy.targets.includes(target) ? [target] : []}})
+    const result = await runTask(db,attempt,event.actor,'risk',input)
     return await finish(terminal[result.assessment.assessment],{
       async commit(tx,source) {
         check(policy.enabled && policy.immediate && target.approved && policy.targets.includes(target),'cancelled')

@@ -47,6 +47,12 @@ exports.intelligenceControls = scopedCallable('controls')
 exports.communicationOpportunity = scopedCallable('chat')
 exports.callAgent = scopedCallable('activity')
 exports.transcribeAudio = scopedCallable('transcription')
+exports.voiceCommitted = onDocumentCreated({document:'sourceRevisions/{eventId}',region:'europe-west1'},async event=>{
+  const source = event.data?.data()
+  if (!source?.processorRevision) return
+  const {completeVoice} = await import('./intelligence/service.mjs')
+  return completeVoice(db,policy.getPolicy(),source)
+})
 exports.invalidateIntelligence = onDocumentWritten({
   document: 'users/{uid}/meta/profile', region: 'europe-west1', retry: true,
 }, async event => {

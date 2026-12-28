@@ -8,16 +8,16 @@ import { candidate } from './assessment.mjs'
 import { riskStamp } from './context.mjs'
 
 const slot = (db,gen,uid,thread) => db.doc('aiSupport/'+fingerprint([gen,uid,thread]))
-const signal = (db,uid,peer,thread) => db.doc(`aiSignals/${uid}/links/${peer}/threads/${thread}`)
+const signal = (db,uid,peer,thread) => db.doc(`aiSignals/${uid}/links/${peer}/riskSignals/${thread}`)
 const head = (db,gen,thread) => db.doc('aiHeads/'+fingerprint([gen,thread]))
 const windowMs = 30000
 const regroupMs = 15000
 const audience = (event,role) => role === 'author' ? [event.actor,event.contact] : [event.contact,event.actor]
 
 // This is only an invalidation fence. Sending never waits for a decision.
-export function advanceHead(db,tx,scope,threadId,eventId) {
+export function advanceHead(db,tx,scope,threadId,eventId,now) {
   const {generation} = scope.state
-  tx.set(head(db,generation,threadId),{eventId})
+  tx.set(head(db,generation,threadId),{eventId,purgeAt:new Date(now+windowMs)})
   for (const [i,uid] of scope.members.entries()) {
     tx.delete(signal(db,uid,scope.members[1-i],threadId))
     tx.delete(slot(db,generation,uid,threadId))

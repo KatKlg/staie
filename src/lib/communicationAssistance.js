@@ -33,6 +33,7 @@ export function watchAssistance(owner, onChange, onError) {
     onChange({
       ...preferencesFor(mine.generation === view.generation ? mine : null,owner.version),
       ...view,reviewed:view.revision > 0,proactive:view.choices.automatic,drafts:view.choices.drafts,
+      riskBoundary:mine.generation === view.generation ? clean(mine.riskBoundary,400) : '',
       receiving:shared.allowed === true && shared.generation === view.generation ? clean(shared.text,600) : '',
     })
   },onError))
@@ -43,7 +44,7 @@ export function watchAssistance(owner, onChange, onError) {
 export async function saveAssistance(owner, settings) {
   const { generation, revision, choices, proactive, drafts, receiving, language, voice, partnerNotes, situation } = settings
   await controls({ ...identify(owner),generation,revision,choices:{...choices,automatic:proactive,drafts},
-    preferences:{receiving,language,voice,partnerNotes,situation} })
+    preferences:{receiving,language,voice,partnerNotes,situation,riskBoundary:settings.riskBoundary || ''} })
 }
 
 export async function requestOpportunity(input) {

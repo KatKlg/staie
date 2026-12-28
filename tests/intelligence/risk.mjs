@@ -22,7 +22,7 @@ const get = async path=>(await db.doc(path).get()).data()
 const settings = (uid,choices,preferences)=>activate(runtime,uid,peer(uid),'v2',choices,preferences)
 const opts = async uid=>envelope(await settings(uid),peer(uid))
 const source = eventId=>db.doc('sourceRevisions/'+eventId).get()
-const signal = uid=>get(`aiSignals/${uid}/links/${peer(uid)}/threads/${threadId}`)
+const signal = uid=>get(`aiSignals/${uid}/links/${peer(uid)}/riskSignals/${threadId}`)
 const status = async id=>(await get('aiEvents/'+id)).status
 const wake = async id=>functions.revisionCommitted.run({data:await source(id),params:{eventId:id}})
 const decide = async id=>functions.immediateAssessment.run({data:{workId:id}})
@@ -67,7 +67,7 @@ try {
   assert.equal(await action(a,token,'claim','otherTab'),null)
   await action(a,token,'presented')
   const opened = await action(a,token,'open')
-  assert.match(opened.cue.guidance,/deadline/)
+  assert.match(opened.cue.guidance,/personal remark/)
   assert.doesNotMatch(JSON.stringify(opened),/concerns|assessment|observations|severity/)
   await action(a,token,'dismiss')
   await wake(burst[2])
@@ -153,6 +153,65 @@ try {
   now+=31000
   assert.equal((await processRisk(db,policy,missed)).status,'expired')
   now+=100
+  // The trusted processor, and only that processor, can complete this
+  // revision. An owner's correction while it is running wins.
+  await settings(a,{transcribe:true,transcripts:true},{language:'en'})
+  await settings(b,{transcripts:true},{language:'en'})
+  const audio = {kind:'voice',display:{storagePath:'users/liam/media/sample.webm',peaks:[0.2,0.5]}}
+  const voice = await commit(a,'[Voice note]',audio)
+  const capture = await source(voice)
+  assert.equal(capture.data().pendingIngress,false)
+  let calls = 0
+  policy.transcription = {approved:true,readAndTranscribe:async path=>{
+    calls++
+    assert.equal(path,audio.display.storagePath)
+    return 'Recorded words'
+  }}
+  const transcript = await functions.voiceCommitted.run({data:capture})
+  await functions.voiceCommitted.run({data:capture})
+  assert.equal(calls,1)
+  await wake(transcript.eventId)
+  answer = ctx=>assessment(ctx,null)
+  await decide(transcript.eventId)
+  assert.equal(await status(transcript.eventId),'evaluated-no-concern')
+  assert.equal(requests.at(-1).context.target.text,'Recorded words')
+  assert.doesNotMatch(JSON.stringify(requests.at(-1)),/sample.webm/)
+  const pendingVoice = await commit(a,'[Voice note]',audio)
+  let finish
+  policy.transcription.readAndTranscribe = ()=>new Promise(resolve=>{finish=resolve})
+  const delayed = functions.voiceCommitted.run({data:await source(pendingVoice)})
+  await waitFor(()=>finish)
+  const correctedId = 'm'+serial
+  const corrected = await commit(a,'My correction',{turnId:correctedId,type:'edit',expected:1})
+  finish('Outdated')
+  await assert.rejects(delayed)
+  await wake(corrected)
+  await decide(corrected)
+  assert.equal(requests.at(-1).context.target.text,'My correction')
+  assert.equal((await get(room+'/turns/'+correctedId)).authority.revision,2)
+  const removal = await commit(a,undefined,{turnId:correctedId,type:'delete',expected:2})
+  assert.equal((await source(removal)).data().pendingIngress,false)
+  assert.equal(await get(room+'/turns/'+correctedId),undefined)
+  const media = await commit(a,'Photo caption',{kind:'image',display:{filename:'private.jpg'}})
+  await wake(media)
+  await decide(media)
+  assert.equal(requests.at(-1).context.target.text,'Photo caption')
+  assert.doesNotMatch(JSON.stringify(requests.at(-1)),/private.jpg/)
+  const move = await commit(a,undefined,{turnId:'m'+serial,type:'move',expected:1,previousThreadId:threadId,
+    threadId:'other',starter:{spaceId:'general',name:'Another thread'}})
+  assert.equal((await source(move)).data().pendingIngress,false)
+  console.log('PASS T36 voice authority, duplicate trigger, late correction, delete, caption and movement')
+
+  // Exercise an actual disabled intelligence policy with the writer on.
+  const base = await opts(a)
+  policy.enabled = false
+  const outage = await call('commitAuthoredRevision',a,{generation:base.generation,contactUid:b,threadId,
+    turnId:'duringOutage',operationId:'offline',type:'create',expected:0,text:'Still delivered'})
+  await wake(outage.eventId)
+  await decide(outage.eventId)
+  assert.equal((await get(room+'/turns/duringOutage')).text,'Still delivered')
+  assert.equal(await status(outage.eventId),'unavailable')
+  policy.enabled=true
   const revoked = await commit(a,'Do not deliver')
   await wake(revoked)
   await settings(b,{risk:false})

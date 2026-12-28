@@ -36,7 +36,7 @@ export async function riskContext(db,tx,s,view,input,now) {
   function describe(doc,exact=false) {
     const t = doc.data()
     return { id:doc.id, revision:t.authority.revision, from:t.user === author ? 'author' : 'recipient',
-      text:exact ? t.text : t.text.slice(0,800), at:t.createdAt, kind:t.kind,
+      text:exact ? t.text : t.text.slice(0,800), at:t.authority.at ? new Date(t.authority.at).toISOString() : t.createdAt, kind:t.kind,
       replyToId:t.replyToId || null, origin:t.promptSource ? 'shared-prompt' : 'message' }
   }
   async function single(turnId) {

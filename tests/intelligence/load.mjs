@@ -1,0 +1,121 @@
+// T24. Fake ten-minute clock and bounded in-process dispatch, real transactions
+// and handler contracts. No deployed scheduling, paid inference or M3 writes.
+import assert from 'node:assert/strict'
+import { install, activate, envelope, response } from './fixtures.mjs'
+import { assessment } from './riskFixture.mjs'
+import { runTask } from '../../functions/intelligence/service.mjs'
+import { processRisk } from '../../functions/intelligence/risk/worker.mjs'
+import { ingest } from '../../functions/intelligence/events/revisions.mjs'
+import { Fault } from '../../functions/intelligence/contracts.mjs'
+
+const delayed = new Set(), commits = [], elapsed = [], explicit = [], observed = []
+const ids = new Set()
+const runtime = install(async body=>{
+  const ctx = JSON.parse(JSON.parse(body).contents[0].parts[0].text)
+  if (ctx.target) {
+    if (ctx.target.id.endsWith('_0') && !delayed.has(ctx.target.id)) {
+      delayed.add(ctx.target.id)
+      throw new Fault('timeout')
+    }
+    const prefix = ctx.target.id.split('_')[0]+'_'
+    assert.ok(ctx.sequence.every(line=>line.id.startsWith(prefix)))
+    return response(assessment(ctx,null))
+  }
+  if (ctx.privateSession) return response({reflection:'What do you want to explore?'})
+  if (ctx.terms) return response({followup:null,references:[ctx.id]})
+  return response({proposal:null,references:[ctx.id]})
+})
+const {db,policy,call} = runtime
+let now = Date.now()
+Object.assign(policy,{immediate:true,writer:true,now:()=>now,observe:x=>observed.push(x)})
+const limited = async (rows,limit,run)=>{
+  const pending = rows.slice()
+  await Promise.all(Array.from({length:limit},async ()=>{
+    while (pending.length) await run(pending.shift())
+  }))
+}
+const stats = values=>{
+  const sorted = [...values].sort((a,b)=>a-b)
+  return [sorted.length,...[.5,.95].map(n=>Math.ceil(sorted[Math.ceil(sorted.length*n)-1]))]
+}
+const grant = {risk:true,own:true,initiative:true,receiveInitiative:true,sharedLearning:true}
+async function pair(i) {
+  const author = 'unit'+i, peer = 'view'+i
+  const room = db.doc('rooms/'+author+'_'+peer)
+  await Promise.all([room.set({members:[author,peer]}),room.collection('threads').doc('chat').set({spaceId:'general'}),
+    ...[author,peer].map(uid=>db.doc('users/'+uid+'/meta/profile').set({links:[{uid:uid===author?peer:author,linkedAt:'load'}]}))])
+  await activate(runtime,author,peer,'load',grant)
+  await activate(runtime,peer,author,'load',grant)
+  const scope = envelope(await activate(runtime,author,peer,'load'),peer)
+  const session = {owner:author,generation:scope.generation,expiresAt:now+700000,messages:['Private']}
+  return {i,author,peer,scope,session}
+}
+
+try {
+  const people = await Promise.all(Array.from({length:20},(_,i)=>pair(i)))
+  const plans = await Promise.all(Array.from({length:30},async (_,i)=>{
+    const row = people[i%20], planId = 'due_'+i
+    await db.doc('aiCommitments/'+planId).set({generation:row.scope.generation,recipient:row.author,revision:1,
+      assent:{[row.author]:1,[row.peer]:1},terms:'Draw together',expiresAt:now+700000,status:'active'})
+    return {...row,planId}
+  }))
+  const queue = []
+  async function send(person,n) {
+    const {author,peer,scope} = person
+    const turnId = author+'_'+n
+    const start = performance.now()
+    const {eventId} = await call('commitAuthoredRevision',author,{contactUid:peer,generation:scope.generation,
+      threadId:'chat',turnId,expected:0,type:'create',operationId:turnId,text:'Here is another idea.'})
+    commits.push(performance.now()-start)
+    assert.ok(!ids.has(eventId))
+    ids.add(eventId)
+    const at = performance.now()
+    assert.equal(await ingest(db,eventId,now),'pending')
+    queue.push({...person,eventId,at,n})
+  }
+  let due = 0, learned = 0
+  for (let minute=0;minute<10;minute++) {
+    await Promise.all(people.map(async person=>{
+      if (minute===0) for (let n=0;n<3;n++) await send(person,n)
+      else await send(person,minute+2)
+    }))
+    const retry = []
+    const assess = async row=>{
+      const result = await processRisk(db,policy,row.eventId)
+      if (result?.status==='ready') retry.push(row)
+      else {
+        assert.equal(result?.status,minute===9 && row.i===0 ? 'revoked' : 'evaluated-no-concern')
+        elapsed.push(performance.now()-row.at)
+      }
+    }
+    if (minute===9) await activate(runtime,people[0].peer,people[0].author,'load',{risk:false})
+    await Promise.all([
+      limited(queue,8,assess),
+      limited(people.slice(minute*2,minute*2+2),2,async ({author,scope,session})=>{
+        const start = performance.now()
+        await runTask(db,policy,author,'perspective',{...scope,session,request:'Help me reflect'})
+        explicit.push(performance.now()-start)
+      }),
+      limited(plans.splice(0,3),2,async ({author,scope,planId})=>{
+        await runTask(db,policy,author,'continuity',{...scope,planId,revision:1})
+        due++
+      }),
+      limited(queue.slice(-4),2,async ({author,scope,eventId})=>{
+        await runTask(db,policy,author,'learn',{...scope,eventId})
+        learned++
+      }),
+    ])
+    now += 1000
+    await limited(retry,8,assess)
+    queue.length = 0
+    now += 59000
+  }
+  const receipts = await db.getAll(...Array.from(ids,id=>db.doc('aiEvents/'+id)))
+  assert.equal(receipts.filter(x=>x.data().status==='evaluated-no-concern').length,239)
+  assert.equal(receipts.filter(x=>x.data().status==='revoked').length,1)
+  assert.deepEqual([elapsed.length,delayed.size,explicit.length,learned,due],[240,20,20,40,30])
+  console.log('PASS T24 20 pairs, 240/240 accounted, 20 injected timeouts, 1 revoked, 30 due, 40 learning')
+  console.log('Local [n,p50,p95] ms',{commit:stats(commits),commitToOutcome:stats(elapsed),explicit:stats(explicit),
+    simulatedQueue:stats(observed.filter(x=>x.queueMs!=null).map(x=>x.queueMs))})
+} catch (error) { console.error(error); process.exitCode = 1; await new Promise(resolve=>setTimeout(resolve,2000)) }
+finally { await db.terminate() }

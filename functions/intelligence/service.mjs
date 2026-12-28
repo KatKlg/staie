@@ -1,7 +1,7 @@
 // MARK: - One server router
 import { privateSupport } from './risk/delivery.mjs'
 import { candidate } from './risk/assessment.mjs'
-import { controls, permit, relationship } from './auth/access.mjs'
+import { controls, permit, projection, relationship } from './auth/access.mjs'
 import { check, Fault, id, only, reason, text, version } from './contracts.mjs'
 import { commitRevision } from './events/revisions.mjs'
 import { snapshot, identity } from './context.mjs'
@@ -111,9 +111,31 @@ async function transcribe(db, policy, uid, input) {
   return { text:transcript }
 }
 
+// The source service, never a public caller, can turn an authorized audio
+// result into a new revision. Both reads and the final write fence edits.
+export async function completeVoice(db,policy,event) {
+  if (!event?.processorRevision || !policy.enabled || !policy.writer || !policy.transcription?.approved) return
+  const {actor,contact,threadId,turnId,generation,eventId,revision} = event
+  const input = await db.runTransaction(async tx => {
+    const scope = await relationship(db,tx,actor,contact)
+    const view = projection(scope,scope.index)
+    if (!scope.current || generation !== view.generation || !view.effective.transcribe
+      || scope.records[scope.index].revisions.transcribe !== event.processorRevision) return
+    const turn = (await tx.get(scope.room.collection('turns').doc(turnId))).data()
+    if (turn?.authority?.eventId !== eventId || !turn.storagePath?.startsWith('users/'+actor+'/media/')) return
+    return {version,generation,controlRevision:view.scopeRevision,contactUid:contact,file:turn.storagePath.split('/').at(-1)}
+  })
+  if (!input) return
+  const result = await transcribe(db,policy,actor,input)
+  if (result.text && policy.enabled && policy.writer) return commitRevision(db,actor,{
+    generation,threadId,turnId,type:'transcript',expected:revision,contactUid:contact,
+    operationId:'audio_'+eventId,text:result.text,
+  },(policy.now || Date.now)(),{source:eventId,revision:event.processorRevision})
+}
+
 export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
-  check(policy.enabled,'unavailable')
+  check(policy.enabled || operation === 'revision','unavailable')
   check(input?.version === version)
   if (operation === 'support') {
     check(policy.immediate,'unavailable')
@@ -133,7 +155,7 @@ export async function handle(db, policy, operation, uid, input) {
   }
   if (operation === 'controls') {
     const { version: schema, ...change } = input
-    return controls(db,uid,change)
+    return controls(db,uid,change,policy)
   }
   if (operation === 'transcription') return transcribe(db,policy,uid,input)
   const name = select(operation,input)

@@ -1,7 +1,8 @@
 // Exercise the real entry point, login, room hydration, callable and renderer.
 // Run through emulators:exec with --only auth,firestore on demo-staie-orb.
 // Only synthetic accounts and messages are used. No live mode.
-import { install, seedLinked } from './intelligence/fixtures.mjs'
+import { assessment } from './intelligence/riskFixture.mjs'
+import { install, seedLinked, activate, response } from './intelligence/fixtures.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
@@ -14,7 +15,17 @@ import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mj
 const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
-const runtime = install(async () => syntheticResponse())
+const risk = process.argv.includes('--risk')
+const commits = new Set(), waiting = [], evaluated = []
+let attempts = 0, releaseDraft, holdDraft = false, offset = 0
+const runtime = install(async body => {
+  if (!risk) return syntheticResponse()
+  const ctx = JSON.parse(JSON.parse(body).contents[0].parts[0].text)
+  evaluated.push(ctx)
+  if (holdDraft && ctx.mode==='draft') await new Promise(resolve=>{ releaseDraft = resolve })
+  return response(assessment(ctx,'attack'))
+})
+if (risk) Object.assign(runtime.policy,{writer:true,immediate:true,now:()=>Date.now()+offset,enqueue:async data=>waiting.push(data)})
 const load = createRequire(new URL('../functions/index.js', import.meta.url))
 const { communicationOpportunity, intelligenceControls, getContactAvatar, chatLinkPreview } = runtime.functions
 const links = process.argv.includes('--links')
@@ -49,6 +60,8 @@ async function seed() {
   await seedLinked(runtime,[{uid,linkVersion:linkedAt,preferences:{language:'en'}},
     {uid:contactUid,linkVersion:linkedAt,preferences:{receiving:'After a hard day I like being asked about it and being listened to.'}}],
     [{id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
+  if (risk) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
+    await activate(runtime,actor,peer,linkedAt,{risk:true,automatic:false,conversation:false})
 }
 
 let payload
@@ -120,7 +133,9 @@ async function exercise(target) {
     if (links && /(^|\.)(?:youtube-nocookie\.com|youtube\.com|ytimg\.com|googlevideo\.com|ggpht\.com|youtubei\.googleapis\.com)$/.test(url.hostname)) return route.continue()
     const preview = url.pathname.endsWith('/chatLinkPreview')
     const controls = url.pathname.endsWith('/intelligenceControls')
-    if (identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
+    const endpoint = url.pathname.split('/').at(-1)
+    const immediate = risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
+    if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
         'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
       if(req.method()==='OPTIONS') return route.fulfill({status:204,headers})
@@ -128,6 +143,18 @@ async function exercise(target) {
       const token = await auth.verifyIdToken(req.headers().authorization.slice(7))
       assert.equal(token.uid,uid)
       try {
+        if (immediate) {
+          const result = await runtime.call(endpoint,uid,data)
+          if (endpoint==='commitAuthoredRevision') {
+            const {eventId} = result
+            if (!commits.has(eventId)) {
+              commits.add(eventId)
+              await runtime.functions.revisionCommitted.run({data:await store.doc('sourceRevisions/'+eventId).get(),params:{eventId}})
+            }
+            if (++attempts===1) return route.abort() // lost acknowledgment after commit
+          }
+          return route.fulfill({headers,json:{result}})
+        }
         if (controls) {
           const result = await intelligenceControls.run({auth:{uid:token.uid,token},data})
           return route.fulfill({headers,json:{result}})
@@ -188,6 +215,68 @@ async function exercise(target) {
     assert.equal(await orb.locator('canvas').count(),1)
     assert.equal(await orb.evaluate(el=>el.getBoundingClientRect().height),44)
     assert.equal(history.length,0)
+    if (risk) {
+      await page.getByRole('main').getByRole('button',{name:'1',exact:true}).click()
+      await page.getByText('Little things',{exact:true}).first().click()
+      await page.getByText(incoming,{exact:true}).waitFor()
+      const input = page.getByPlaceholder('Message as Rin...')
+      const start = Date.now()
+      for (const line of ['You fool.', 'Idiot.', 'You are an idiot.']) {
+        await input.fill(line)
+        await input.press('Enter')
+        assert.equal(await input.inputValue(),'')
+      }
+      console.log(target,'optimistic burst ms',Date.now()-start)
+      for (let n=0;n<150 && waiting.length<3;n++) await page.waitForTimeout(100)
+      assert.equal(waiting.length,3)
+      assert.equal(attempts,4)
+      assert.equal(evaluated.length,0)
+      const released = Date.now()
+      for (const data of waiting.splice(0).reverse()) await runtime.functions.immediateAssessment.run({data})
+      assert.equal(evaluated.length,3)
+      assert.equal(history.length,0)
+      const cue = button('Private support')
+      await cue.waitFor({timeout:6000})
+      console.log(target,'worker release to visible cue ms',Date.now()-released)
+      if (target==='mobile') await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'})
+      await capture('private')
+      await cue.click()
+      await page.getByText(/leave the personal remark out/).waitFor()
+      await capture('support')
+      await button('Dismiss').focus()
+      await page.keyboard.press('Enter')
+      await cue.waitFor({state:'hidden'})
+      const shared = await store.collection(room+'/turns').get()
+      assert.equal(shared.size,4)
+      assert.doesNotMatch(JSON.stringify(shared.docs.map(d=>d.data())),/private support|personal remark|urgency|assessment/i)
+      assert.equal((await store.doc('aiSignals/'+contactUid+'/links/'+uid+'/riskSignals/'+threadId).get()).exists,false)
+      await activate(runtime,uid,contactUid,linkedAt,{drafts:true,draftRisk:true})
+      await input.fill('You idiot.')
+      await button('Before sending').waitFor({timeout:5000})
+      await button('Before sending').click()
+      await input.fill('I disagree.')
+      assert.equal(await input.inputValue(),'I disagree.')
+      await button('Before sending').waitFor({state:'hidden'})
+      assert.equal(evaluated.at(-1).mode,'draft')
+      assert.equal(commits.size,3)
+      holdDraft = true
+      await input.fill('Idiot.')
+      for (let n=0;n<40 && !releaseDraft;n++) await page.waitForTimeout(100)
+      assert.ok(releaseDraft)
+      await input.press('Enter')
+      assert.equal(await input.inputValue(),'')
+      releaseDraft()
+      holdDraft = false
+      releaseDraft = null
+      for (let n=0;n<40 && !waiting.length;n++) await page.waitForTimeout(100)
+      assert.equal(waiting.length,1)
+      await runtime.functions.immediateAssessment.run({data:waiting.shift()})
+      assert.equal(await button('Before sending').count(),0)
+      assert.equal(evaluated.at(-1).mode,'committed')
+      assert.equal(evaluated.at(-1).target.text,'Idiot.')
+      console.log('PASS',target,'optimistic burst, lost acknowledgement, private cue, keyboard dismissal, stale draft and independent send')
+      return
+    }
     await orb.click()
     await panel.getByLabel('What do you want to say?').waitFor()
     assert.equal(history.length,0)
@@ -317,7 +406,14 @@ try {
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
   for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) {
     await exercise(target)
-    if (links || shares) {
+    if (risk) {
+      offset += 40000
+      attempts = 0
+      commits.clear()
+      evaluated.length = 0
+      await activate(runtime,uid,contactUid,linkedAt,{drafts:false,draftRisk:false})
+    }
+    if (links || shares || risk) {
       const turns = await store.collection(room+'/turns').get()
       for (const doc of turns.docs) if (doc.id !== turnId) await doc.ref.delete()
       if (shares) {

@@ -44,7 +44,7 @@ export default function AssistanceSettings({ settings, partner, focus, save }) {
         Look for ideas automatically as we chat
       </label>
       <label className="assist-option">
-        <input type="checkbox" checked={values.drafts} onChange={e => change({ drafts: e.target.checked })} />
+        <input type="checkbox" checked={values.drafts} onChange={e => change({ drafts: e.target.checked, ...(!e.target.checked && values.choices && {choices:{...values.choices,draftRisk:false}}) })} />
         Include my unsent draft
       </label>
       <p className="assist-secondary">
@@ -52,6 +52,29 @@ export default function AssistanceSettings({ settings, partner, focus, save }) {
           ? 'Your assistant receives your draft when you ask for help' + (values.proactive ? ' and after a pause in typing.' : '.')
           : 'Your unsent draft stays on your device.'}
       </p>
+      {values.immediate && <fieldset className="assist-stack">
+        <legend className="font-display">Private support</legend>
+        <label className="assist-option">
+          <input type="checkbox" checked={values.choices.risk}
+            onChange={event=>change({choices:{...values.choices,risk:event.target.checked}})} />
+          Check new messages for hurtful language or pressure
+        </label>
+        <p className="assist-secondary">
+          When you both agree, AI can check new messages, edits and nearby conversation even with automatic ideas off.
+          Voice transcripts require separate permission. Each person’s help stays private. Sending always stays available.
+        </p>
+        <label>A boundary to consider in these checks for both people
+          <textarea rows={2} maxLength={400} value={values.riskBoundary || ''}
+            onChange={event=>change({riskBoundary:event.target.value})} />
+        </label>
+        <p className="assist-secondary">Optional. This can shape help for either person. Clear and save to remove it.</p>
+        <label className="assist-option">
+          <input type="checkbox" disabled={!values.drafts} checked={values.drafts && values.choices.draftRisk}
+            onChange={event=>change({choices:{...values.choices,draftRisk:event.target.checked}})} />
+          Also check my unsent words privately after I pause typing
+        </label>
+        <p className="assist-secondary">Requires draft access. AI receives your draft for this check only while you type. The check is temporary and can miss things.</p>
+      </fieldset>}
       <label className="assist-option">
         Assistance language
         <select className="assist-chip app-surface-secondary" value={values.language || 'en'} onChange={e => change({ language: e.target.value })}>
