@@ -40,6 +40,8 @@ function scopedCallable(operation) {
   })
 }
 exports.commitAuthoredRevision = scopedCallable('revision')
+Object.assign(exports, require('./intelligence/risk/functions.cjs')(db,policy))
+exports.privateSupport = scopedCallable('support')
 exports.assessDraft = scopedCallable('draftRisk')
 exports.intelligenceControls = scopedCallable('controls')
 exports.communicationOpportunity = scopedCallable('chat')

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { relationship, stamp } from '../auth/access.mjs'
 import { id, check, Fault, fingerprint } from '../contracts.mjs'
 
-const finalStates = ['evaluated-concern','evaluated-no-concern','uncertain','unavailable','invalid','expired','superseded','revoked']
+const finalStates = ['evaluated-concern','evaluated-possible','evaluated-no-concern','uncertain','unavailable','invalid','expired','superseded','revoked']
 async function invalidation(db,tx,event) {
   try {
     const s = await relationship(db,tx,event.actor,event.contact)
@@ -36,8 +36,9 @@ export function transition(db, workId, completion = null, now = Date.now()) {
     }
     if (!status && job.attempts >= 3) status = 'unavailable'
     if (status) {
+      if (completion?.commit && status === completion.status) await completion.commit(tx,source)
       tx.update(work,{status,lease:null,finishedAt:now})
-      tx.update(receipt,{status,finishedAt:now})
+      tx.update(receipt,{status,finishedAt:now,...(completion?.reason && {reason:completion.reason})})
       return {status}
     }
     if (completion) {
@@ -46,7 +47,7 @@ export function transition(db, workId, completion = null, now = Date.now()) {
     }
     const lease = randomUUID()
     tx.update(work,{status:'leased',lease,attempts:job.attempts+1,nextEligibleAt:Math.min(job.expiresAt,now+6000)})
-    return {status:'leased',lease,workId}
+    return {status:'leased',lease,workId,attempt:job.attempts+1,occurredAt:source.occurredAt}
   })
 }
 

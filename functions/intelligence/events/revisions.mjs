@@ -1,6 +1,7 @@
 // MARK: - Canonical source adapter
 // M1 exercises this server writer in isolated integrations. Production clients
 // keep ordinary sync until all writers can participate in the M2 cutover.
+import { advanceHead } from '../risk/delivery.mjs'
 import { relationship, stamp } from '../auth/access.mjs'
 import { check, fingerprint, id, only, text, version } from '../contracts.mjs'
 
@@ -18,9 +19,14 @@ export function recordRevision(db, tx, scope, turn, type, revision, now) {
   const source = sourceKey(scope, turn.id)
   const eventId = identity(source, type, revision)
   const sequence = state.sequence + 1
-  const metadata = { version, eventId, type, revision, sequence, actor: turn.user,
+  const pendingIngress = !['delete','move'].includes(type) && scope.records.every(r=>r.permissions.risk)
+    && (turn.kind !== 'voice' || (type !== 'create' && scope.records.every(r=>r.permissions.transcripts)))
+    && (!!turn.text?.trim() || type === 'edit' || type === 'transcript')
+  const metadata = { version, eventId, type, revision, sequence, actor: turn.user, threadId:turn.threadId,
+    pendingIngress, purgeAt:new Date(now+30*86400000),
     contact: scope.members.find(uid => uid !== turn.user), generation: state.generation,
     turnId: turn.id, room: room.id, occurredAt: now, voice: turn.kind === 'voice' }
+  advanceHead(db,tx,scope,turn.threadId,eventId)
   tx.update(scope.ref, { sequence })
   tx.create(db.doc('sourceRevisions/' + eventId), metadata)
   return { generation: state.generation, revision, eventId, sequence,
@@ -65,7 +71,7 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
       check(original.kind === 'voice' && owner.permissions.transcribe && transcriptJob?.source === original.authority.eventId
         && transcriptJob.revision === owner.revisions.transcribe, 'permission-denied')
     }
-    const turn = original || { id:turnId, user:uid, threadId, spaceId:target.data().spaceId, kind:input.kind || 'text',
+    const turn = original || { id:turnId, user:uid, threadId, spaceId:target.data().spaceId, kind:input.kind || 'text', text:input.text,
       createdAt:new Date(now).toISOString(), replyToId:input.replyToId || null, versions:[], reactions:{}, comments:[] }
     const revision = expected + 1
     const receipt = recordRevision(db,tx,scope,turn,type,revision,now)
@@ -89,18 +95,32 @@ export function ingest(db, eventId, now = Date.now()) {
     if (existing.exists) return existing.data().status
     const event = source.data()
     check(event?.eventId === eventId,'stale')
-    if (event.type === 'delete') return 'invalidated'
-    const s = await relationship(db,tx,event.actor,event.contact)
+    if (event.type === 'delete' || event.type === 'move') return 'invalidated'
+    if (!event.pendingIngress) return 'ineligible'
+    const acknowledge = () => tx.update(source.ref,{pendingIngress:false})
+    let s
+    try { s = await relationship(db,tx,event.actor,event.contact) }
+    catch (error) {
+      if (error.code !== 'permission-denied') throw error
+      acknowledge()
+      tx.create(ref,{...event,status:'revoked',finishedAt:now})
+      return 'revoked'
+    }
     const grant = stamp(s,'risk')
     if (!s.current || grant.generation !== event.generation || grant.watermark >= event.sequence
       || !s.records.every(r => r.permissions.risk) || (event.voice && (event.type === 'create'
-        || !s.records.every(r => r.permissions.transcripts && r.watermarks.transcripts < event.sequence)))) return 'ineligible'
+        || !s.records.every(r => r.permissions.transcripts && r.watermarks.transcripts < event.sequence)))) {
+      acknowledge()
+      tx.create(ref,{...event,status:'revoked',finishedAt:now})
+      return 'revoked'
+    }
     const current = (await tx.get(s.room.collection('turns').doc(event.turnId))).data()
     const status = current?.authority?.eventId !== eventId ? 'superseded'
       : now >= event.occurredAt + 30000 ? 'expired' : 'pending'
-    tx.create(ref,{ ...event, status, grant, ...(event.voice ? {voiceGrant:stamp(s,'transcripts')} : {}) })
+    acknowledge()
+    tx.create(ref,{ ...event, pendingIngress:false, status, grant, ...(event.voice ? {voiceGrant:stamp(s,'transcripts')} : {}) })
     if (status === 'pending') tx.create(db.doc('aiWork/' + eventId),{
-      version, lane:'immediate', status:'ready', nextEligibleAt:now, expiresAt:event.occurredAt + 30000, attempts:0 })
+      version, purgeAt:event.purgeAt, lane:'immediate', status:'ready', nextEligibleAt:now, expiresAt:event.occurredAt + 30000, attempts:0 })
     return status
   })
 }

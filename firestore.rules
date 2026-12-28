@@ -15,6 +15,12 @@ service cloud.firestore {
         && section in ['links', 'preferences', 'exports'];
     }
 
+    // Single opaque wake-up reference. Only a fresh server claim can
+    // reveal a private cue. The other participant cannot observe it.
+    match /aiSignals/{uid}/links/{contact}/threads/{thread} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
     // Shared couple room: both linked accounts read/write the whole tree.
     // The room doc holds an immutable two-member list; membership gates
     // everything below it.

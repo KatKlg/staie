@@ -71,6 +71,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pendingIngress",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
@@ -102,6 +116,73 @@
     {
       "collectionGroup": "sourceRevisions",
       "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSupport",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiAttention",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDecisions",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiOutcomes",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiHeads",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSupport",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiAttention",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDecisions",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiOutcomes",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEvents",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWork",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "fieldPath": "purgeAt",
+      "ttl": true,
       "indexes": []
     }
   ]

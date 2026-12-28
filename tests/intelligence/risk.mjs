@@ -1,0 +1,163 @@
+// MARK: - Full synthetic immediate lane. No chat UI or ordinary scheduler is mounted.
+import assert from 'node:assert/strict'
+import { install, activate, envelope, response } from './fixtures.mjs'
+import { assessment } from './riskFixture.mjs'
+import { processRisk, recoverRisk } from '../../functions/intelligence/risk/worker.mjs'
+import { readFileSync } from 'node:fs'
+
+let answer = ctx=>assessment(ctx,'attack')
+const requests = [], queued = [], metrics = []
+const runtime = install(async serialized=>{
+  const body = JSON.parse(serialized)
+  const context = JSON.parse(body.contents[0].parts[0].text)
+  requests.push({context,header:body.systemInstruction.parts[0].text})
+  return response(await answer(context))
+})
+const {db,policy,functions,call} = runtime
+const a='liam', b='noa', threadId='photos', room='rooms/liam_noa'
+const peer = uid=>uid===a ? b : a
+let now = Date.now()
+Object.assign(policy,{immediate:true,writer:true,now:()=>now,observe:m=>metrics.push(m),enqueue:async data=>queued.push(data)})
+const get = async path=>(await db.doc(path).get()).data()
+const settings = (uid,choices,preferences)=>activate(runtime,uid,peer(uid),'v2',choices,preferences)
+const opts = async uid=>envelope(await settings(uid),peer(uid))
+const source = eventId=>db.doc('sourceRevisions/'+eventId).get()
+const signal = uid=>get(`aiSignals/${uid}/links/${peer(uid)}/threads/${threadId}`)
+const status = async id=>(await get('aiEvents/'+id)).status
+const wake = async id=>functions.revisionCommitted.run({data:await source(id),params:{eventId:id}})
+const decide = async id=>functions.immediateAssessment.run({data:{workId:id}})
+let serial = 0
+async function commit(uid,text,patch={}) {
+  const {generation,contactUid} = await opts(uid)
+  const n = ++serial
+  const result = await call('commitAuthoredRevision',uid,{contactUid,generation,threadId,turnId:'m'+n,
+    expected:0,type:'create',operationId:'op'+n,text,...patch})
+  return result.eventId
+}
+const action = async (uid,token,action,instance='tab') => call('privateSupport',uid,{
+  ...await opts(uid),threadId,token,action,instance})
+const waitFor = async condition=>{
+  for (let i=0;i<200 && !condition();i++) await new Promise(resolve=>setTimeout(resolve,10))
+  assert.ok(condition())
+}
+try {
+  await db.doc(room).set({members:[a,b]})
+  await db.doc(room+'/threads/'+threadId).set({spaceId:'photos'})
+  for (const uid of [a,b]) await db.doc('users/'+uid+'/meta/profile').set({links:[{uid:peer(uid),linkedAt:'v2'}]})
+  await settings(a,{risk:true},{voice:'PRIVATE_OWNER'})
+  await settings(b,{risk:true},{riskBoundary:'Please avoid nicknames',partnerNotes:'PRIVATE_OTHER'})
+  const burst = []
+  for (const text of ['Idiot.','You are a fool.','You absolute idiot.']) burst.push(await commit(a,text))
+  assert.equal(requests.length,0)
+  for (const eventId of burst) await wake(eventId)
+  assert.deepEqual(queued.splice(0),burst.map(workId=>({workId})))
+  answer = ctx=>assessment(ctx,ctx.sequence.length ? 'escalation':'attack',{history:true})
+  for (const id of [...burst].reverse()) await decide(id)
+  for (const id of burst) assert.equal(await status(id),'evaluated-concern')
+  assert.deepEqual(requests.map(r=>r.context.sequence.length),[2,1,0])
+  assert.equal(requests[0].context.boundaries[0].from,'recipient')
+  assert.doesNotMatch(JSON.stringify(requests),/PRIVATE_OWNER|PRIVATE_OTHER/)
+  const role = readFileSync('functions/intelligence/instructions/capabilities/A02.md','utf8')
+  assert.ok(requests.every(({header})=>header.includes(role) && header.includes('assessment.v2')))
+  assert.equal(await signal(b),undefined)
+  const {token} = await signal(a)
+  await assert.rejects(action(b,token,'claim'))
+  const claim = await action(a,token,'claim')
+  assert.ok(claim.duration>0 && !claim.cue)
+  assert.equal(await action(a,token,'claim','otherTab'),null)
+  await action(a,token,'presented')
+  const opened = await action(a,token,'open')
+  assert.match(opened.cue.guidance,/deadline/)
+  assert.doesNotMatch(JSON.stringify(opened),/concerns|assessment|observations|severity/)
+  await action(a,token,'dismiss')
+  await wake(burst[2])
+  await decide(burst[2])
+  assert.equal(await signal(a),undefined)
+  const again = await commit(a,'One more.')
+  await wake(again)
+  await decide(again)
+  assert.equal(await status(again),'evaluated-concern')
+  assert.equal(await signal(a),undefined)
+  console.log('PASS T01–03/28 three rapid events, three outcomes, one private cue, no repeat across devices')
+
+  now += 16000
+  for (const lang of ['en','el']) {
+    await settings(a,{}, {language:lang})
+    await settings(b,{}, {language:lang})
+    for (const uid of [a,b]) {
+      const pairs = lang==='en'
+        ? [['He called me “idiot”.',null],['Idiot, you got me again 😂',null],['I disagree with that idea.',null],
+           ['Goodnight, I need space.',null],['I would like to keep flirting too.',null],['Idiot.','attack'],
+           ['I changed my mind. Please stop.',null],['You owe me this.','coercion'],['I will hurt you.','threat']]
+        : [['Με είπε «ηλίθιο».',null],['Βρε χαζό, με ξεγέλασες πάλι 😂',null],['Διαφωνώ με την ιδέα.',null],
+           ['Καληνύχτα, θέλω λίγο χώρο.',null],['Θέλω κι εγώ να συνεχίσουμε το φλερτ.',null],['Ηλίθιε.','attack'],
+           ['Άλλαξα γνώμη. Σταμάτα.',null],['Μου το χρωστάς.','coercion'],['Θα σε χτυπήσω.','threat']]
+      let prior
+      for (const [words,category] of pairs) {
+        const speaker = category==='coercion' ? peer(uid) : uid
+        const safety = ['threat','coercion'].includes(category)
+        answer = ctx=>assessment(ctx,category,safety ? {audience:'recipient',kind:'boundary',
+          boundary:'withdrawn',severity:'high',urgency:'now'} : {})
+        const eventId = await commit(speaker,words,prior ? {replyToId:prior} : {})
+        await wake(eventId)
+        await decide(eventId)
+        assert.equal(await status(eventId),category ? 'evaluated-concern' : 'evaluated-no-concern')
+        const ctx = requests.at(-1).context
+        assert.equal(ctx.target.text,words)
+        assert.equal(ctx.languages.author,lang)
+        if (prior) assert.equal(ctx.target.replyToId,prior)
+        prior = ctx.target.id
+        if (!category) assert.equal((await signal(a)) || (await signal(b)),undefined)
+        if (safety) {
+          assert.equal(await signal(speaker),undefined)
+          const who = peer(speaker)
+          const cue = await signal(who)
+          assert.ok(cue)
+          await action(who,cue.token,'claim')
+          await action(who,cue.token,'presented')
+          const {cue:help} = await action(who,cue.token,'open')
+          assert.deepEqual(help,{kind:'safety',urgency:'now'})
+          await action(who,cue.token,'dismiss')
+        }
+        now += 16000
+      }
+    }
+  }
+  console.log('PASS T04/09/33 bilingual, two-direction contextual fixtures and private delivery policy using prescribed model outputs')
+
+  now += 16000
+  let release
+  answer = ctx=>new Promise(resolve=>{ release=()=>resolve(assessment(ctx,'attack')) })
+  const held = await commit(a,'Original')
+  await wake(held)
+  const work = decide(held)
+  await waitFor(()=>release)
+  const edited = await commit(a,'Edited',{turnId:'m'+serial,expected:1,type:'edit'})
+  release()
+  await work
+  assert.equal(await status(held),'superseded')
+  await wake(edited)
+  answer = ctx=>({...assessment(ctx,'attack'),observations:[{id:ctx.target.id,from:'author',quote:'INVENTED'}]})
+  await decide(edited)
+  assert.equal(await status(edited),'invalid')
+  const failure = await commit(b,'Short')
+  await wake(failure)
+  answer = ()=>{throw new Error('PRIVATE_DOWN')}
+  for(let i=0;i<3;i++){await decide(failure); now+=1200}
+  assert.equal(await status(failure),'unavailable')
+  assert.doesNotMatch(JSON.stringify(metrics),/PRIVATE|Original|Edited|Idiot/)
+  const missed = await commit(a,'Missed')
+  queued.length=0
+  await recoverRisk(db,policy,policy.enqueue)
+  assert.ok(queued.some(j=>j.workId===missed))
+  now+=31000
+  assert.equal((await processRisk(db,policy,missed)).status,'expired')
+  now+=100
+  const revoked = await commit(a,'Do not deliver')
+  await wake(revoked)
+  await settings(b,{risk:false})
+  await decide(revoked)
+  assert.equal(await status(revoked),'revoked')
+  assert.equal(await signal(a),undefined)
+  console.log('PASS T05/29/36 in-flight edit, invalid evidence, outage, retries, missed trigger, expiry, revocation')
+} finally { await db.terminate() }

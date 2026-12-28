@@ -2,7 +2,7 @@ import { riskContext } from './risk/context.mjs'
 import { assistanceContext } from '../assistance/context.mjs'
 import { clean, preferencesFor } from '../assistance/contract.mjs'
 import { check, Fault, fingerprint, id, text } from './contracts.mjs'
-import { relationship, permit, stamp } from './auth/access.mjs'
+import { relationship, permit, projection, stamp } from './auth/access.mjs'
 import { scopedTurn } from './events/revisions.mjs'
 
 // A query can select only current, authenticated source records. No shared meta,
@@ -85,7 +85,11 @@ async function internal(db, tx, scope, view, uid, input, task, now) {
 export function snapshot(db, task, uid, input, now) {
   return db.runTransaction(async tx => {
     const scope = await relationship(db,tx,uid,input.contactUid)
-    const view = permit(scope,task.purpose,input)
+    // Internal committed tasks use the exact lease and risk stamp. Changing
+    // an unrelated preference cannot cancel an eligible sent assessment.
+    const view = task.purpose === 'risk' ? projection(scope,scope.index) : permit(scope,task.purpose,input)
+    if (task.purpose === 'risk') check(scope.current && view.effective.risk && input.draft == null
+      && view.generation === input.generation,'permission-denied')
     if (task.view === 'risk') return riskContext(db,tx,scope,view,input,now)
     if (['chat','own'].includes(task.view)) return chatView(db,tx,scope,view,uid,input,task.view === 'own')
     if (['experience','week'].includes(task.view)) {

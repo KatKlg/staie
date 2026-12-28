@@ -1,4 +1,5 @@
 // MARK: - One server router
+import { privateSupport } from './risk/delivery.mjs'
 import { candidate } from './risk/assessment.mjs'
 import { controls, permit, relationship } from './auth/access.mjs'
 import { check, Fault, id, only, reason, text, version } from './contracts.mjs'
@@ -114,6 +115,10 @@ export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(policy.enabled,'unavailable')
   check(input?.version === version)
+  if (operation === 'support') {
+    check(policy.immediate,'unavailable')
+    return privateSupport(db,uid,input,(policy.now || Date.now)())
+  }
   if (operation === 'draftRisk') {
     check(policy.immediate && only(input,[...envelope,'draft','draftRevision','threadId','replyToId'])
       && text(input.draft,10000) && Number.isSafeInteger(input.draftRevision)
@@ -124,7 +129,7 @@ export async function handle(db, policy, operation, uid, input) {
   if (operation === 'revision') {
     check(policy.writer && input.type !== 'transcript','permission-denied')
     const { version: schema, ...change } = input
-    return commitRevision(db,uid,change)
+    return commitRevision(db,uid,change,(policy.now || Date.now)())
   }
   if (operation === 'controls') {
     const { version: schema, ...change } = input
