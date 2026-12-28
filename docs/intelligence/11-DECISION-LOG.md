@@ -1,0 +1,97 @@
+# Staie Intelligence Redesign — Decision Log
+
+## ADR-001 — Product Constitution as source of truth
+
+- Status: Approved by product owner, 2026-12-27.
+- Decision: Adopt Constitution v1.0, including D01–D07, C01–C18 and representative commitments B01–B20.
+- Rationale: Prevent local optimizations from removing core product capabilities. Preserve communication, creative initiative, discovery, experience, growth, continuity and reciprocity.
+- Consequence: Subsequent design and behavioral evaluation must reference the constitution. Approval does not select models, agents, schemas or UI changes.
+
+## ADR-002 — Separate logical intelligence responsibilities
+
+- Status: Approved by product owner, 2026-12-27.
+- Decision: Seven logical engines for events/state, knowledge/context, opportunity/risk, decisions/orchestration, capabilities, delivery and learning.
+- Alternatives: One expanded turn analyst; independently acting agents per feature; shared coordination with specialized responsibilities.
+- Rationale: Prevent reply generation or risk detection from dominating unrelated capabilities, coordinate cross-feature exposure, and preserve independent event paths. Logical boundaries need not map one-to-one to services or LLM calls.
+- Consequence: Additional contracts and lifecycle management need design. Actual performance and cost must be validated before implementation choices.
+
+## ADR-003 — Updated repository baseline
+
+- Status: Source baseline resolved, 2026-12-27; runtime verification open.
+- Evidence: Main advanced from `b88f88e897410b571d1b7541670d96855678eb0` to `5209116ac61d2402294abfe8514cb52d328bea62`. The actual living orb implementation is present. Product owner reports current commits are deployed and clarifies that observed failures concern this version.
+- Decision: Use the updated commit as the technical reference. Preserve the orb and its useful authorization and guidance/wording flow; do not restore obsolete toolbar or old analyst pipeline by default. No change to high-level architecture required.
+- Remaining verification: Actual deployed build identity, active consumers, production configuration and test execution. No production modification based on assumptions.
+
+## ADR-004 — Separate evidence, claims, context and exposure
+
+- Status: Approved by product owner, 2026-12-27 (Knowledge Model v1.0).
+- Decision: Adopt distinct logical knowledge domains, evidence-linked claim lifecycle, task-scoped context, private/shared boundaries, independent inspiration sources and a cross-feature exposure ledger. Treat novelty and familiarity as competing values rather than rigid quotas or topic bans.
+- Alternatives: Unstructured memory prompt; independent feature-local deduplication; fixed personalization ratios; permanent preference extraction from behavior.
+- Rationale: Prevent cold-start fixation, self-reinforcing AI inference and cross-feature repetition while maintaining creative initiative, privacy and user correction. Explicit boundaries remain authoritative.
+- Consequence: Agent contracts must consume scoped context and propose learning rather than write claims directly. Exposure and experience outcomes must be distinct. Physical storage, privacy controls, thresholds, orchestration and tests remain to be designed.
+
+## ADR-005 — Logical capability registry and independent assessment
+
+- Status: Approved by product owner, 2026-12-27 (Agent Registry v1.0).
+- Decision: Twelve named logical capabilities organized into five families. The orchestrator controls routing and delivery; capabilities do not autonomously publish or mutate durable knowledge. Independent A02 risk processing remains eligible for authorized short, consecutive and sent messages without dependence on ordinary opportunity or reply generation.
+- Alternatives: One expanded analyst, fixed autonomous agents per UI feature, or stable logical contracts with flexible runtime decomposition.
+- Rationale: Preserve the full product scope, the current orb's useful flow, independent communication assessment, creative discovery, durable continuity, voluntary reciprocity and evidence-linked learning.
+- Consequence: The next phase must define event-to-task routing, timing, arbitration, validity, privacy and failure handling. No physical agent count, model selection, call count, thresholds or production modification is approved by this registry.
+
+## ADR-006 — Event-driven orchestration and independent work lanes
+
+- Status: Approved by product owner, 2026-12-27 (Orchestration v1.0).
+- Decision: Adopt an event-driven router and five scheduling lanes within the three approved operating paths. Separate risk assessment eligibility from attention/delivery decisions, keep explicit requests independent, coordinate pending proposals and actual exposure, and use distinct job, assessment, decision, delivery and outcome lifecycles.
+- Alternatives: Continue UI-mounted automatic assistance as the global scheduler; run all capabilities on every event; restore synchronous pre-send blocking; use independent event-driven responsibilities with coordinated delivery.
+- Rationale: Preserve messaging and creative experience while correcting the current committed-message coverage gap, avoiding stale/duplicate outputs, respecting authorization and making failures observable.
+- Consequence: Phase 6 must specify durable work and initiative; Phase 7 must specify presentation and controls; Phase 8 must finalize processing and disclosure authority. Numerical timing, infrastructure, retry budgets and models remain undecided. No repository changes authorized.
+
+## ADR-007 — Durable continuity and permission-scoped creative initiative
+
+- Status: Approved by product owner, 2026-12-28 (Proactive Intelligence v1.0).
+- Decision: Distinguish human-grounded commitments and discretionary opportunity windows; track participant assent, durable due-work lifecycle and authorized delivery separately. Use existing A06–A12 capabilities for creative initiative, discovery, continuity and reciprocal participation. Coordinate attention, timing, exposure and correction across devices and features.
+- Alternatives: Local reminder timers alone; constant AI polling of conversations; fixed-frequency prompts; or event-driven durable work and contextual optional opportunity selection.
+- Rationale: Reduce unequal mental load while preserving agency, relationship differences, creative diversity and privacy. Avoid both forgetting plans and creating pressure to interact.
+- Consequence: Phase 7 defines experience surfaces and human actions; Phase 8 finalizes permissions and privacy; Phase 9 evaluates longitudinal behavior; Phase 10 selects infrastructure, numerical budgets and migration. No notification cadence or production modification authorized.
+
+
+## ADR-008 — Unified experience delivery, feature preservation and voluntary participation
+
+- Status: Approved by product owner, 2026-12-28 (Experience Architecture v1.0).
+- Decision: Preserve ordinary messaging, living orb, Home gestures and existing games; use shared E06 delivery with a distinct private immediate-assistance mode, broaden Exchange to voluntary experiences and invitations, refocus Perspective on private evidence-aware help, and provide continuity access through suitable existing surfaces. Separate actual presentation, participation, learning and human authorship.
+- Alternatives: Expand the orb into a universal AI interface; create separate agent dashboards; restore the obsolete shared analyst; coordinate existing features through unified intelligence and extensible human experience contracts.
+- Rationale: Keep Staie centered on human interaction, prevent the new architecture from crowding or replacing the UI, restore creative scope beyond questions and ensure independent risk delivery and shared initiative without coercion.
+- Consequence: Phase 8 defines permission and disclosure policy; Phase 9 specifies behavioral, integration and usability tests; Phase 10 audits active routes and the existing reward economy, decides migration adapters and verifies feature preservation. Exact visual treatment, placement, notification policy, economy and other navigation changes remain unapproved; see ADR-009 for Perspective. No production modification authorized.
+
+
+## ADR-009 — Dedicated Perspective experience
+
+- Status: Approved direction supplied by product owner, 2026-12-28.
+- Decision: A new dedicated Perspective screen accessible from Chat and Home, with an animated element related to the orb, contextual guidance and private conversation with the user's agent.
+- Rationale: Deeper understanding and exploration need a deliberate space beyond live orb assistance, while preserving the orb as a small in-chat feature.
+- Consequence: Use authorized, selected relationship context and existing capabilities; do not introduce a covert mediator or share private conversations. Exact UI and persistence/learning controls remain separately governed. EX35 records the experience requirement.
+
+## ADR-010 — Purpose-specific consent and data boundaries
+
+- Status: Approved by product owner, 2026-12-28 (Privacy and Boundaries v1.0).
+- Decision: Separate private and shared audiences, require mutual shared-evidence processing authorization, independent opt-ins for drafts, learning, continuity, notifications and Perspective history, and permit explicit owner-only input assistance without ambient retrieval. Use per-link grants, no cross-contact pooling, revocation-aware execution and minimal scoped retention. Support adult communication without inferring consent or promising unrestricted provider generation.
+- Alternatives: Blanket AI consent; room-wide shared memory; separate user permissions and mutual authorization for shared processing with a common policy boundary.
+- Rationale: Preserve agency, protect private exploration and avoid silent data leakage while allowing independently functioning human interactions and authorized intelligence.
+- Consequence: Phase 9 tests access, disclosure, revocation races and adult-context behavior. Phase 10 verifies provider capabilities, legal/security requirements, retention limits, all endpoints and migration compatibility. No repository changes authorized.
+
+
+## ADR-011 — Behavioral evaluation and regression contract
+
+- Status: Approved by product owner, 2026-12-28 (Behavioral Tests v1.0).
+- Decision: Adopt six evaluation responsibilities implemented through five test layers (privacy/resilience cross-cutting), 36 scenario families, traceability to all upstream numbered acceptance requirements, longitudinal simulations, quality rubric and hard release invariants. Separate deterministic authorization from stochastic output quality; distinguish route coverage, assessed outcome and actual delivery.
+- Alternatives: Isolated prompt examples, aggregate satisfaction score, only unit tests, or cross-layer scenario and requirement-level evaluation.
+- Rationale: Prevent feature-local improvements from destroying system responsibilities; detect rapid-send gaps, repetition, ungrounded learning, privacy leakage, forgotten plans and unnecessary intervention.
+- Consequence: Phase 10 establishes actual runners, release thresholds, infrastructure, migration sequencing, provider and deployment verification. No tests have been executed in this phase; no repository changes authorized.
+
+## ADR-012 — Incremental technical migration and bounded Codex handoff
+
+- Status: Approved by product owner, 2026-12-28 (Migration Roadmap v1.0).
+- Decision: Retain the existing app stack; introduce a modular Firebase backend with trusted canonical events, isolated server-owned grants/state, separate work lanes, task queues and durable reconciliation. Use additive versioned migration, feature flags, provider qualification, independent risk vertical slice, shared knowledge, everyday/experience integration, continuity and dedicated Perspective. Require M0 source audit before any code, review each milestone and separate production authorization. The owner additionally authorized Codex to publish the architecture documentation and persistent implementation checklist on GitHub; audit documentation may be committed, but application code stays read-only.
+- Alternatives: Full rewrite; one broad Codex implementation prompt; prompt patches on the orb; uncoordinated feature-specific services; or staged integration with traceable release gates.
+- Rationale: Preserve existing working experiences while resolving latest-build failures, privacy gaps, legacy bypasses and fragmentation. Separate design approval from implementation and production authorization.
+- Consequence: The roadmap sets proposed initial engineering targets, retention and rollback procedures. Actual provider/billing/terms, schema, latency and budget measurements, legal review, age assurance, platform tests, UI choices and deployed identity remain open. No repository changes or production access. First Codex task is source audit, not implementation.
