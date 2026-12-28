@@ -1,0 +1,86 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "aiWork",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "lane",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextEligibleAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "turns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "authority.generation",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "generation",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sequence",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "aiLinks",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiGrants",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEvents",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sourceOperations",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWork",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "fieldPath": "*",
+      "indexes": []
+    }
+  ]
+}

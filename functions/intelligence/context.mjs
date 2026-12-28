@@ -1,0 +1,113 @@
+import { assistanceContext } from '../assistance/context.mjs'
+import { clean, preferencesFor } from '../assistance/contract.mjs'
+import { check, Fault, fingerprint, id, text } from './contracts.mjs'
+import { relationship, permit, stamp } from './auth/access.mjs'
+import { scopedTurn } from './events/revisions.mjs'
+
+// A query can select only current, authenticated source records. No shared meta,
+// historical turn, nested comment, answer, media URL or private archive lookup.
+function sources(tx, scope, view) {
+  const turns = scope.room.collection('turns')
+  const kinds = view.effective.transcripts ? ['text','voice'] : ['text']
+  const query = turns.where('authority.generation','==',view.generation).where('kind','in',kinds)
+    .select('user','text','threadId','createdAt','kind','transcript','replyToId','authority','senderUtcOffsetMinutes')
+  async function single(turnId) {
+    check(id(turnId))
+    const ref = turns.doc(turnId)
+    const [meta] = await tx.getAll(ref,{ fieldMask:['authority','kind'] })
+    if (meta.data()?.authority?.generation !== view.generation || !kinds.includes(meta.data().kind)) return null
+    const [doc] = await tx.getAll(ref,{ fieldMask:['user','text','threadId','createdAt','kind','transcript',
+      'replyToId','authority','senderUtcOffsetMinutes'] })
+    return scopedTurn(doc.data(),scope) ? doc : null
+  }
+  return { query, read:q => tx.get(q), single }
+}
+
+async function chatView(db, tx, scope, view, uid, input, own) {
+  const { contactUid } = input
+  const settings = { reviewed:true, proactive:view.effective.automatic, drafts:!own && view.effective.drafts, language:'en' }
+  let receiving = ''
+  if (own) {
+    check(['manual','refine'].includes(input.mode) && (text(input.instruction) || text(input.original))
+      && !input.threadId && !input.headId && !input.focusId && !input.earlierIds?.length && input.draft == null)
+    settings.language = input.language === 'el' ? 'el' : 'en'
+  } else {
+    check(id(input.threadId) && id(input.headId))
+    const record = (await tx.get(db.doc(`users/${uid}/communication/${contactUid}`))).data()
+    if (record?.generation === view.generation) {
+      const prefs = preferencesFor(record,view.linkVersion)
+      Object.assign(settings,{ language:prefs.language, voice:prefs.voice, partnerNotes:prefs.partnerNotes, situation:prefs.situation })
+    }
+    const peer = scope.records[1-scope.index]
+    if (peer.exportDigest) {
+      const grant = (await tx.get(db.doc(`users/${contactUid}/communicationSharing/${uid}`))).data()
+      if (grant?.generation === view.generation && grant.allowed && fingerprint(grant.text) === peer.exportDigest)
+        receiving = clean(grant.text,600)
+    }
+  }
+  const context = await assistanceContext({ db,uid,input,fail:code => new Fault(code),
+    view:{ own, settings, receiving, ...(!own && sources(tx,scope,view)) } })
+  check(context,'stale')
+  return context
+}
+
+// Server-only task contracts for M1 verification. No storage of a session,
+// automatic plan creation, risk worker deployment or learning writes here.
+async function internal(db, tx, scope, view, uid, input, task, now) {
+  if (task.view === 'session') {
+    check(input.session?.owner === uid && input.session.generation === view.generation
+      && input.session.expiresAt > now && text(input.request) && Array.isArray(input.session.messages)
+      && input.session.messages.length <= 8 && input.session.messages.every(m => text(m)), 'permission-denied')
+    return { request:input.request, privateSession:input.session.messages }
+  }
+  if (task.view === 'commitment') {
+    check(id(input.planId))
+    const plan = (await tx.get(db.doc('aiCommitments/' + input.planId))).data()
+    check(plan?.generation === view.generation && plan.recipient === uid && plan.status === 'active'
+      && text(plan.terms) && plan.revision === input.revision && plan.expiresAt > now
+      && scope.members.every(m => plan.assent?.[m] === input.revision), 'stale')
+    return { id:input.planId, status:plan.status, terms:plan.terms, expiresAt:plan.expiresAt }
+  }
+  check(id(input.eventId))
+  const risk = task.purpose === 'risk'
+  const event = (await tx.get(db.doc((risk ? 'aiEvents/' : 'sourceRevisions/') + input.eventId))).data()
+  const grant = stamp(scope,task.purpose)
+  check(event?.generation === view.generation && event.actor === uid && event.sequence > grant.watermark
+    && (!event.voice || (view.effective.transcripts && event.type !== 'create'
+      && event.sequence > stamp(scope,'transcripts').watermark)), 'stale')
+  if (risk) {
+    const job = (await tx.get(db.doc('aiWork/' + input.eventId))).data()
+    check(event.status === 'pending' && job?.status === 'leased' && job.lease === input.lease
+      && job.nextEligibleAt > now && fingerprint(event.grant) === fingerprint(grant), 'stale')
+  }
+  const turn = (await sources(tx,scope,view).single(event.turnId))?.data()
+  check(turn?.authority.eventId === input.eventId && turn.user === uid, 'stale')
+  return { id:event.turnId, revision:event.revision, from:'author', text:turn.text, kind:turn.kind,
+    replyToId:turn.replyToId || null, priorKnowledge:'unknown' }
+}
+
+export function snapshot(db, task, uid, input, now) {
+  return db.runTransaction(async tx => {
+    const scope = await relationship(db,tx,uid,input.contactUid)
+    const view = permit(scope,task.purpose,input)
+    if (['chat','own'].includes(task.view)) return chatView(db,tx,scope,view,uid,input,task.view === 'own')
+    if (['experience','week'].includes(task.view)) {
+      const {query} = sources(tx,scope,view)
+      const recent = query.orderBy('createdAt','desc')
+      const week = task.view === 'week'
+      const docs = (await tx.get((week ? recent.where('createdAt','>=',new Date(now-7*86400000).toISOString()) : recent).limit(16))).docs
+      const messages = docs.reverse().map(doc => {
+        const turn = doc.data()
+        return { id:doc.id, from:turn.user === uid ? 'me' : 'partner', at:turn.createdAt, text:clean(turn.text,480) }
+      })
+      check(!week || messages.length,'unavailable')
+      return { messages, earlierKnowledge:'unknown', ...(input.topic ? {request:input.topic} : {}) }
+    }
+    return internal(db,tx,scope,view,uid,input,task,now)
+  })
+}
+
+// Changing relative-time display strings does not change content identity.
+export function identity(context) {
+  return fingerprint(JSON.parse(JSON.stringify(context,(key,v) => ['now','age'].includes(key) ? undefined : v)))
+}

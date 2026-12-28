@@ -9,7 +9,7 @@ function exchanging(turns, now) {
 }
 
 export function triggerFor({ head, turns = [], uid, draft, settings, evaluated, paused, now = Date.now() }) {
-  if (!settings?.proactive) return null
+  if (!settings?.proactive || (settings.effective && !settings.effective.automatic)) return null
   if (draft.trim()) return settings.drafts && !evaluated ? 'draft' : null
   if (!head || head.user === uid || now - Date.parse(head.createdAt) > 86400000) return null
   if (!evaluated) return 'incoming'
@@ -34,9 +34,15 @@ export function dismissal(scope, head, write = false) {
 // turn, settings record or disabled draft, including during explicit refinement.
 export function assistanceInput({ contactUid, threadId, head, focusId, draft, settings, mode, operation = 'guide', idea, instruction, previous, original }) {
   const { wording, trail, ...selected } = idea || {}
+  const authority = settings.generation ? { version:1,generation:settings.generation,controlRevision:settings.scopeRevision } : {}
+  if (settings.effective && ['manual','refine'].includes(mode) && (!settings.effective.conversation || !head)) {
+    if (!settings.effective.own || (!instruction && !original) || !['wording','personalize','rewrite'].includes(operation)) return null
+    return { ...authority,contactUid,own:true,mode,operation,language:settings.language,instruction,
+      ...(mode === 'refine' ? { original,selected,previous:previous || wording } : {}) }
+  }
   const another = mode === 'refine' && operation === 'rewrite'
   return {
-    contactUid,
+    ...authority,contactUid,
     threadId: head ? String(threadId) : null,
     headId: head ? String(head.id) : null,
     revision: head?.versions?.length || 0,

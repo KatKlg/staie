@@ -223,7 +223,7 @@ export default function TalkSpace() {
 
     // Transcription stays independent of optional contextual assistance.
     if (authStatus === 'signed-in' && !transcript) {
-      const text = await transcribeAudio(blob).catch(() => null)
+      const text = await transcribeAudio(storagePath, contactUid).catch(() => null)
       if (!workspaceIsCurrent(contactUid)) return
       useBridgeStore.getState().updateTurnFields(turn.id, text ? { transcript: text, text } : { transcript: '[Voice note]' })
     }

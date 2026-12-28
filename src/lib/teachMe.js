@@ -1,4 +1,4 @@
-import { callGemini } from './gemini'
+import { callActivity } from './gemini'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { discoveryContext, discoveryScope, freshDiscoveryText } from './discovery'
 
@@ -21,11 +21,7 @@ export async function startTeachMe(topic) {
   const subject = topic.trim()
   let prompts = []
   try {
-    const result = await callGemini('teachMe', {
-      ...context,
-      askingAs: s.participants.find((person) => person.id === partner)?.name,
-      topic: subject,
-    })
+    const result = await callActivity('teachMe',s,subject)
     const used = [...context.previousPrompts]
     for (const item of Array.isArray(result.prompts) ? result.prompts : []) {
       const text = freshDiscoveryText(item, s, used)

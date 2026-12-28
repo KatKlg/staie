@@ -1,0 +1,134 @@
+// MARK: - Relationship authority
+// Public member lists are a prerequisite. Only authenticated, matching opt-ins
+// on this server-issued generation can enable shared processing.
+import { randomUUID } from 'node:crypto'
+import access from '../../contactAccess.cjs'
+import { clean, preferencesFor } from '../../assistance/contract.mjs'
+import { check, fingerprint, id, only, version } from '../contracts.mjs'
+
+const mutual = ['conversation','automatic','risk','activities','transcripts','sharedLearning','initiative']
+const personal = ['own','drafts','transcribe','learning','history','notifications','receiveInitiative']
+const purposes = [...mutual, ...personal]
+export const viewPath = (uid, contact) => `aiViews/${uid}/links/${contact}`
+export const linkKey = (uid, contact) => fingerprint([uid, contact].sort())
+const empty = () => Object.fromEntries(purposes.map(k => [k, false]))
+const marker = (profile, peer) => profile?.links?.find(l => l.uid === peer)?.linkedAt
+const allowed = (profile, peer) => access.hasCurrentLink(profile, peer) && typeof marker(profile, peer) === 'string' && marker(profile, peer).length > 0
+
+export async function relationship(db, tx, uid, contact) {
+  check(id(uid) && id(contact) && uid !== contact)
+  const members = [uid, contact].sort()
+  const key = linkKey(uid, contact)
+  const room = db.doc('rooms/' + members.join('_'))
+  const ref = db.doc('aiLinks/' + key)
+  const grants = members.map(actor => db.doc('aiGrants/' + fingerprint([key, actor])))
+  const [roomDoc, link, a, b, first, second] = await tx.getAll(room, ref,
+    ...members.map(actor => db.doc(`users/${actor}/meta/profile`)), ...grants)
+  const stored = roomDoc.data()?.members
+  const profiles = [a.data(), b.data()]
+  check(Array.isArray(stored) && stored.length === 2 && members.every(m => stored.includes(m))
+    && profiles.every((p,i) => allowed(p, members[1-i])), 'permission-denied')
+  const markers = profiles.map((p,i) => marker(p, members[1-i]))
+  const prior = link.data()
+  const current = prior?.active && prior.version === version && prior.markers?.length === 2 && prior.markers.every((v,i) => v === markers[i])
+  const state = current ? prior : { key, version, members, markers, generation: randomUUID(), active: true, sequence: 0 }
+  const records = [first, second].map((snap, i) => {
+    const data = snap.data()
+    return data?.generation === state.generation ? data : { generation: state.generation,
+      owner: members[i], revision: 0, permissions: empty(), watermarks: {}, revisions: {} }
+  })
+  return { current, state, records, grants, ref, room, index: members.indexOf(uid), members }
+}
+
+function projection(scope, i) {
+  const { state, records } = scope
+  const mine = records[i]
+  const effective = { ...mine.permissions }
+  for (const k of mutual) effective[k] &&= records[1-i].permissions[k]
+  return { version, generation: state.generation, linkVersion: state.markers[i],
+    revision: mine.revision,
+    scopeRevision: fingerprint([state.generation, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
+      ? records[1-i].revisions[k] || 0 : null)]),
+    choices: mine.permissions, effective }
+}
+function publish(db, tx, scope) {
+  scope.members.forEach((uid,i) => {
+    if (!scope.current || i === scope.index || scope.publishBoth)
+      tx.set(db.doc(viewPath(uid,scope.members[1-i])), projection(scope,i))
+  })
+}
+
+// MARK: - Compare-and-set control mutation
+export function controls(db, uid, input) {
+  check(only(input, ['contactUid','generation','revision','choices','preferences','linkVersion']))
+  return db.runTransaction(async tx => {
+    const s = await relationship(db, tx, uid, input.contactUid)
+    const i = s.index
+    const record = s.records[i]
+    check(input.linkVersion === s.state.markers[i], 'stale')
+    if (input.choices !== undefined) {
+      check(s.current && input.generation === s.state.generation && record.revision === input.revision, 'stale')
+      check(only(input.choices, purposes) && Object.values(input.choices).every(x => typeof x === 'boolean'))
+      for (const [k,v] of Object.entries(input.choices)) {
+        if (record.permissions[k] === v) continue
+        if (mutual.includes(k) && s.records[1-i].permissions[k]) s.publishBoth = true
+        record.revisions[k] = (record.revisions[k] || 0) + 1
+        record.permissions[k] = v
+        record.watermarks[k] = s.state.sequence
+      }
+      record.revision++
+      if (input.preferences) {
+        const owner = db.doc('users/' + uid)
+        const stamp = { generation: s.state.generation, linkVersion: input.linkVersion, reviewed: true, source: 'self', updatedAt: new Date().toISOString() }
+        const prefs = preferencesFor({ ...input.preferences, ...stamp }, stamp.linkVersion)
+        tx.set(owner.collection('communication').doc(input.contactUid), { ...prefs, ...stamp, visibility:'owner',
+          drafts:record.permissions.drafts, proactive:record.permissions.automatic })
+        const receiving = clean(input.preferences.receiving, 600)
+        const shared = owner.collection('communicationSharing').doc(input.contactUid)
+        const digest = receiving ? fingerprint(receiving) : null
+        if ((record.exportDigest || null) !== digest) {
+          record.exportRevision = (record.exportRevision || 0) + 1
+          s.publishBoth = true
+        }
+        record.exportDigest = digest
+        if (receiving) tx.set(shared, { ...stamp, visibility:'linked-assistant', allowed:true, text:receiving })
+        else tx.delete(shared)
+      }
+      tx.set(s.grants[i], { ...record, version })
+    } else if (!s.current) tx.set(s.ref, s.state)
+    if (!s.current || input.choices !== undefined) publish(db,tx,s)
+    return projection(s,i)
+  })
+}
+
+export function permit(scope, purpose, input) {
+  const v = projection(scope,scope.index)
+  check(scope.current && input.generation === v.generation && input.controlRevision === v.scopeRevision, 'stale')
+  check(v.effective[purpose], 'permission-denied')
+  if (input.draft != null || input.mode === 'draft') check(v.effective.drafts, 'permission-denied')
+  if (purpose === 'initiative') check(v.effective.receiveInitiative, 'permission-denied')
+  return v
+}
+
+export function stamp(scope, purpose) {
+  const { state, records } = scope
+  const revisions = records.map(record => record.revisions[purpose] || 0)
+  return { generation: state.generation, purpose, revisions,
+    watermark: Math.max(...records.map(r => r.watermarks[purpose] || 0)) }
+}
+
+// Even an old profile update retried later may fence its own generation only.
+export async function invalidateProfile(db, uid, before, after) {
+  for (const link of before?.links || []) {
+    const peer = link.uid
+    if (!id(peer) || !allowed(before,peer) || (allowed(after,peer) && marker(after,peer) === link.linkedAt)) continue
+    const ref = db.doc('aiLinks/' + linkKey(uid,peer))
+    await db.runTransaction(async tx => {
+      const current = (await tx.get(ref)).data()
+      if (!current?.active || current.markers[current.members.indexOf(uid)] !== link.linkedAt) return
+      tx.update(ref,{active:false})
+      tx.delete(db.doc(viewPath(uid,peer)))
+      tx.delete(db.doc(viewPath(peer,uid)))
+    })
+  }
+}

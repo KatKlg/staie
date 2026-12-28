@@ -47,13 +47,13 @@ Requires accepted M0 and resolved permission/data policy for this scope. Gate **
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
 |---|---|---|---|---|
-| M1.1 | E | ❌ | Pin approved storage, indexes, trust protocol and consent ADR. Add versioned contracts, disabled flags, synthetic runner and redacted reason codes. | |
-| M1.2 | E | ❌ | Implement server-owned identity, link generation, grants, mutual authority, scope checks, invalidation and isolated rules. Bound legacy and Admin access. | |
-| M1.3 | D | ❌ | Exercise new link, disabled and asymmetric grants, own-input help, relink, block and deletion on actual routes. Chat, media, calls and manual activities still work. | |
-| M1.4 | E | ❌ | Normalize trusted source/revision, consent watermark, transactionally coupled receipt and outbox, lease, retry and dedupe contracts. No historical replay. | |
-| M1.5 | E | ❌ | Move sensitive context behind purpose adapters. Coordinate legacy route enforcement, provider boundary, fail-closed fallback and independent transcription. | |
-| M1.6 | D | ❌ | Prove stale, cross-contact, forged and replayed effects fail safely, including logs, queues and old clients. Verify rollback and no model wait on send. | |
-| M1.7 | E | 🟡 | RI01–RI04 trusted composition, approved source and synthetic path coverage. | **Intent:** integrate 12. **Exists:** ADR-014 and all supplied digests verified. **Remains:** resolver, selected route checks and failure evidence. |
+| M1.1 | E | 🟡 | Pin approved storage, indexes, trust protocol and consent ADR. Add versioned contracts, disabled flags, synthetic runner and redacted reason codes. | **Intent:** M1 contracts. **Exists:** version 1 records, fail-closed policy, reason codes, emulator fixtures and indexes. **Remains:** check runner, package and isolation. |
+| M1.2 | E | 🟡 | Implement server-owned identity, link generation, grants, mutual authority, scope checks, invalidation and isolated rules. Bound legacy and Admin access. | **Intent:** trusted controls. **Exists:** server transactions, owner view, rules and profile invalidation. **Remains:** exercise revocation, conflict and relink. |
+| M1.3 | D | 🟡 | Exercise new link, disabled and asymmetric grants, own-input help, relink, block and deletion on actual routes. Chat, media, calls and manual activities still work. | **Intent:** preserve voluntary use. **Exists:** permission UI and explicit own input. **Remains:** cross-participant tests and ordinary writes. |
+| M1.4 | E | 🟡 | Normalize trusted source/revision, consent watermark, transactionally coupled receipt and outbox, lease, retry and dedupe contracts. No historical replay. | **Intent:** recoverable work. **Exists:** canonical writer, quick reply, receipt, lease and dispatch contracts. **Remains:** fault injection and race checks. |
+| M1.5 | E | 🟡 | Move sensitive context behind purpose adapters. Coordinate legacy route enforcement, provider boundary, fail-closed fallback and independent transcription. | **Intent:** constrain optional inference. **Exists:** named activities, chat and separate transcription, registry and qualified transport contract. **Remains:** test all callers and failure modes. |
+| M1.6 | D | 🟡 | Prove stale, cross-contact, forged and replayed effects fail safely, including logs, queues and old clients. Verify rollback and no model wait on send. | **Intent:** preservation and denial. **Exists:** 54 baseline tests, browser suite, emulator owner and blocked contact checks passed locally. **Remains:** verify rollback, stale and mixed-bundle paths. |
+| M1.7 | E | 🟡 | RI01–RI04 trusted composition, approved source and synthetic path coverage. | **Intent:** RI01–04. **Exists:** selected chat calls run through pinned composition on Node 22. **Remains:** inspect serialized requests across roles and retries. |
 | M1.8 | P | ❌ | Publish M1 results, open semantic and release gates, and obtain separate M2 authorization. | |
 
 ## M2 · Independent risk vertical slice

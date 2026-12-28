@@ -1,4 +1,4 @@
-import { callGemini } from './gemini'
+import { callActivity } from './gemini'
 import { discoveryContext, freshDiscoveryText } from './discovery'
 
 export const TIERS = ['light', 'medium', 'deep']
@@ -48,22 +48,11 @@ export function normalizeSuggestions(raw) {
 }
 
 export async function fetchExchangeSuggestions(state, recipientUid, previousSuggestions) {
-  const { spaces, threads, exchanges } = state
-  const context = discoveryContext(state, recipientUid)
-  const openQuestions = threads
-    .filter((thread) => thread.analysis?.feelsResolved === false)
-    .map((thread) => thread.openQuestion || thread.analysis.openPoint)
-    .filter(Boolean)
-    .slice(0, 6)
-  const recentAsks = exchanges.slice(-10).flatMap((exchange) =>
-    [exchange.content, ...Object.values(exchange.options || {})]).filter(Boolean)
+  const context = discoveryContext(state)
+  const recentAsks = state.exchanges.slice(-10).map(exchange => exchange.content).filter(Boolean)
   const recentSuggestions = TIERS.flatMap((tier) => previousSuggestions?.[tier] || [])
   const used = [...context.previousPrompts, ...recentAsks, ...recentSuggestions]
-  const raw = await callGemini('exchangeGenerator', {
-    ...context, now: new Date().toISOString(),
-    spaces: spaces.map(({ name, emoji, description }) => ({ name, emoji, description })),
-    openQuestions, recentAsks, recentSuggestions,
-  })
+  const raw = await callActivity('exchangeGenerator',state)
   const normalized = normalizeSuggestions(raw)
   for (const tier of TIERS) {
     normalized[tier] = normalized[tier].flatMap((suggestion) => {

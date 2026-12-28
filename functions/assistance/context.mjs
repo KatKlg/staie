@@ -79,14 +79,14 @@ function message(doc, members) {
     createdAt: clean(data.createdAt, 40), kind: ['image', 'video', 'voice'].includes(data.kind) ? data.kind : 'text',
     text: clean(data.text, 1600), transcript: clean(data.transcript, 1600),
     replyToId: validId(String(data.replyToId ?? '')) ? String(data.replyToId) : null,
-    revision: items(data.versions).length,
+    revision: data.authority?.revision ?? items(data.versions).length,
     offset: Number.isInteger(data.senderUtcOffsetMinutes) && Math.abs(data.senderUtcOffsetMinutes) <= 840 ? data.senderUtcOffsetMinutes : 0,
   }
 }
 
-async function conversation(room, members, input) {
+async function conversation(room, members, input, view) {
   const turns = room.collection('turns')
-  const recent = turns.orderBy('createdAt', 'desc')
+  const recent = (view?.query || turns).orderBy('createdAt', 'desc')
   const known = new Map()
   const add = doc => {
     if (known.has(doc.id)) return known.get(doc.id)
@@ -94,8 +94,8 @@ async function conversation(room, members, input) {
     if (turn) known.set(turn.id, turn)
     return turn
   }
-  const read = async id => id ? known.get(id) || add(await turns.doc(id).get()) : null
-  const page = await recent.limit(36).get()
+  const read = async id => id ? known.get(id) || (view ? view.single(id).then(doc => doc && add(doc)) : add(await turns.doc(id).get())) : null
+  const page = await (view ? view.read(recent.limit(36)) : recent.limit(36).get())
   page.docs.forEach(add)
   const head = await read(input.headId)
   const focus = await read(input.focusId || input.headId)
@@ -108,7 +108,7 @@ async function conversation(room, members, input) {
   // Old messages selected by swipe may be well outside the recent room window.
   for (const anchor of new Set([head, focus])) {
     if (anchor?.createdAt && !page.docs.some(doc => doc.id === anchor.id)) {
-      const nearby = await recent.startAt(anchor.createdAt).limit(12).get()
+      const nearby = await (view ? view.read(recent.startAt(anchor.createdAt).limit(12)) : recent.startAt(anchor.createdAt).limit(12).get())
       nearby.docs.forEach(add)
     }
   }
@@ -121,7 +121,7 @@ async function conversation(room, members, input) {
   return { thread, focus, known: [...known.values()], earlierIds }
 }
 
-export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }) {
+export async function assistanceContext({ db, uid, input, hasCurrentLink, fail, view }) {
   if (!uid) throw fail('unauthenticated')
   const { contactUid, threadId, headId, focusId, mode } = input
   if (!validId(contactUid) || contactUid === uid || !['incoming', 'pause', 'draft', 'manual', 'refine'].includes(mode)
@@ -131,13 +131,18 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
 
   const members = [uid, contactUid].sort()
   const room = db.doc('rooms/' + members.join('_'))
-  const [roomDoc, mine, theirs] = await db.getAll(room, ...membersForProfiles(db, uid, contactUid))
-  const stored = roomDoc.data()?.members
-  if (!Array.isArray(stored) || stored.length !== 2 || !members.every(id => stored.includes(id))
-    || !hasCurrentLink(mine.data(), contactUid) || !hasCurrentLink(theirs.data(), uid)) throw fail('permission-denied')
-
-  const owner = db.doc('users/' + uid + '/communication/' + contactUid)
-  const settings = preferencesFor((await owner.get()).data(), linkVersion(mine.data(), contactUid))
+  let settings = view?.settings
+  let theirs
+  if (!view) {
+    // Pre-migration context fixtures. Registered callables always supply a scoped view.
+    const [roomDoc, mine, peer] = await db.getAll(room, ...membersForProfiles(db, uid, contactUid))
+    theirs = peer
+    const stored = roomDoc.data()?.members
+    if (!Array.isArray(stored) || stored.length !== 2 || !members.every(id => stored.includes(id))
+      || !hasCurrentLink(mine.data(), contactUid) || !hasCurrentLink(theirs.data(), uid)) throw fail('permission-denied')
+    const owner = db.doc('users/' + uid + '/communication/' + contactUid)
+    settings = preferencesFor((await owner.get()).data(), linkVersion(mine.data(), contactUid))
+  }
   const automatic = ['incoming', 'pause', 'draft'].includes(mode)
   if (!settings.reviewed || (automatic && !settings.proactive)
     || (!settings.drafts && (input.draft != null || mode === 'draft'))) throw fail('permission-denied')
@@ -160,7 +165,9 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
     || (!threadId && !draft && !request && !originalRequest)) throw fail('invalid-argument')
   // Only an explicit, per-contact export can enter the partner's context.
   // Never read their private assistance settings, reflections or corrections.
-  const [current, [exported, memory, play]] = await Promise.all([
+  const [current, [exported, memory, play]] = view ? [
+    view.own ? { thread:[], focus:null, known:[], earlierIds:[] } : await conversation(room, members, input, view), [],
+  ] : await Promise.all([
     conversation(room, members, input),
     db.getAll(
       db.doc('users/' + contactUid + '/communicationSharing/' + uid),
@@ -168,8 +175,8 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
     ),
   ])
   if (!current) return null
-  const grant = exported.data()
-  const receiving = grant?.allowed === true && grant.linkVersion === linkVersion(theirs.data(), uid)
+  const grant = exported?.data()
+  const receiving = view ? view.receiving : grant?.allowed === true && grant.linkVersion === linkVersion(theirs.data(), uid)
     ? clean(grant.text, 600) : ''
   const people = [{ id: uid, name: 'me' }, { id: contactUid, name: 'partner' }]
   const { thread, focus, known, earlierIds } = current
@@ -220,8 +227,8 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
     me: { confirmedVoiceAndHelp: settings.voice || null },
     partner: { confirmedByPartner: receiving || null, reportedByMe: settings.partnerNotes || null },
     messages, focus: focus ? contextTurn(focus, people) : null, replyContext, earlier,
-    sharedMemory: observations(memory.data() || {}, subject),
-    sharedActivities: completedAnswers(play.data() || {}, people),
+    sharedMemory: observations(memory?.data() || {}, subject),
+    sharedActivities: completedAnswers(play?.data() || {}, people),
     ...(settings.situation?.id === focus?.id && settings.situation ? { situationCorrection: settings.situation.text } : {}),
     ...(draft ? { draft } : {}),
     ...(request ? { request } : {}),

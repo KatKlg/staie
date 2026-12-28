@@ -1,0 +1,109 @@
+// MARK: - One server router
+import { controls, permit, relationship } from './auth/access.mjs'
+import { check, Fault, id, only, reason, text, version } from './contracts.mjs'
+import { snapshot, identity } from './context.mjs'
+import { route } from './runtime/registry.mjs'
+import { inference, bounded } from './runtime/provider.mjs'
+import { result } from './runtime/results.mjs'
+import { generateOpportunity } from '../assistance/generate.mjs'
+import { operations, requestsWording } from '../assistance/contract.mjs'
+
+const envelope = ['version','generation','controlRevision','contactUid']
+function select(operation,input) {
+  if (operation === 'activity') {
+    check(only(input,[...envelope,'task',...(input.task === 'teachMe' ? ['topic'] : [])]))
+    check(typeof input.task === 'string' && route(input.task).purpose === 'activities')
+    if (input.task === 'teachMe') check(text(input.topic,280))
+    return input.task
+  }
+  check(operation === 'chat' && only(input,[...envelope,'mode','operation','headId','focusId','threadId',
+    'focusRevision','revision','draft','earlierIds','recentSkills','instruction','original','selected','previous','trail','own','language']))
+  check(operations.includes(input.operation))
+  if (input.own === true) {
+    check(requestsWording(input.operation) && input.operation !== 'rephrase')
+    return 'own'
+  }
+  if (['incoming','pause','draft'].includes(input.mode)) {
+    check(input.operation === 'guide')
+    return 'incoming'
+  }
+  return requestsWording(input.operation) ? 'express' : 'guide'
+}
+
+async function execute(db, policy, uid, name, input) {
+  const task = route(name)
+  const now = policy.now || Date.now
+  check(policy.enabled && input.version === version, 'unavailable')
+  const load = () => snapshot(db,task,uid,input,now())
+  let fingerprint
+  const validate = async () => {
+    check(policy.enabled && identity(await load()) === fingerprint, 'stale')
+  }
+  const generate = inference({ policy, name, validate, now })
+  const context = await load()
+  fingerprint = identity(context)
+  let output
+  try {
+    if (['chat','own'].includes(task.view)) {
+      const { evidence, ...idea } = await generateOpportunity(context,generate,json => json)
+      output = idea
+    } else {
+      const response = await generate(JSON.stringify({
+        contents:[{role:'user',parts:[{text:JSON.stringify(context)}]}],
+        generationConfig:{ responseMimeType:'application/json', maxOutputTokens:1200 },
+      }))
+      output = result(task.schema,response,context)
+    }
+    return output
+  } catch (error) {
+    if (error instanceof Fault) throw error
+    throw new Fault('invalid-result')
+  } finally {
+    policy.observe?.({ task:name, schema:task.schema, outcome:output?.available === false ? 'quiet'
+      : output ? 'validated' : 'failed' })
+  }
+}
+
+// Future workers enter here with trusted event/session references. A client
+// cannot name any of these lanes via the generic callable.
+export function runTask(db, policy, uid, name, input) {
+  check(['risk','learn','perspective','continuity'].includes(name),'invalid-route')
+  return execute(db,policy,uid,name,input)
+}
+
+// Separate processor. Only a file in the authenticated uploader's private
+// storage tree can be requested. No chat, inference pack or transcript grant.
+async function transcribe(db, policy, uid, input) {
+  check(only(input,[...envelope,'file']) && typeof input.file === 'string'
+    && /^[A-Za-z0-9_-]{1,160}\.[a-zA-Z0-9]{1,8}$/.test(input.file))
+  const processor = policy.transcription
+  check(processor?.approved === true,'unavailable')
+  const validate = () => db.runTransaction(async tx => {
+    check(policy.enabled && processor.approved,'unavailable')
+    permit(await relationship(db,tx,uid,input.contactUid),'transcribe',input)
+  })
+  await validate()
+  const transcript = await bounded(signal => processor.readAndTranscribe(
+    `users/${uid}/media/${input.file}`,signal),11500)
+  await validate()
+  check(transcript === null || text(transcript,10000),'invalid-result')
+  return { text:transcript }
+}
+
+export async function handle(db, policy, operation, uid, input) {
+  check(uid,'unauthenticated')
+  check(policy.enabled,'unavailable')
+  check(input?.version === version)
+  if (operation === 'controls') {
+    const { version: schema, ...change } = input
+    return controls(db,uid,change)
+  }
+  if (operation === 'transcription') return transcribe(db,policy,uid,input)
+  const name = select(operation,input)
+  try {
+    return await execute(db,policy,uid,name,input)
+  } catch (error) {
+    if (reason(error) === 'stale' && operation === 'chat') return { available:false, stale:true }
+    throw error
+  }
+}

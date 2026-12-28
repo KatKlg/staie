@@ -1,4 +1,4 @@
-import { callGemini } from './gemini'
+import { callActivity } from './gemini'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { discoveryContext, freshDiscoveryText, discoveryScope } from './discovery'
 
@@ -23,7 +23,7 @@ export async function drawDuoQuestion() {
   const scope = discoveryScope(state)
   const context = discoveryContext(state)
   try {
-    const result = await callGemini('playGenerator', { ...context, mode: 'question', now: new Date().toISOString() })
+    const result = await callActivity('duo',state)
     const text = freshDiscoveryText(result.question, state, context.previousPrompts)
     const current = useBridgeStore.getState()
     if (!text || discoveryScope(current) !== scope || current.play?.question?.text !== state.play?.question?.text) return false
@@ -49,7 +49,7 @@ export async function ensureDailyPlay() {
 
   try {
     const context = discoveryContext(state)
-    const result = await callGemini('playGenerator', { ...context, now: new Date().toISOString() })
+    const result = await callActivity('playGenerator',state)
     const current = useBridgeStore.getState()
     if (discoveryScope(current) !== scope) return false
     const questionText = freshDiscoveryText(result.question, state, context.previousPrompts)

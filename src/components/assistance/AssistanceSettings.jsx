@@ -18,9 +18,22 @@ export default function AssistanceSettings({ settings, partner, focus, save }) {
   return (
     <form className="assist-form assist-stack" onSubmit={submit}>
       <p className="assist-secondary">
-        Gemini uses recent messages, relevant earlier messages and voice transcripts, shared notes, memories,
-        completed activities and permitted preferences in this chat. Only you see your ideas and refinements.
+        Shared chat assistance uses recent and relevant earlier messages and permitted preferences.
+        Both people must allow each shared use. Only you see your ideas and refinements.
       </p>
+      {values.choices && [
+        ['own','Help with just the words I enter when shared assistance is off'],
+        ['conversation','Use our messages when either of us asks for help'],
+        ['activities','Use our messages for shared activities and weekly highlights'],
+        ['transcribe','Transcribe voice notes I send'],
+        ['transcripts','Include voice transcripts in shared assistance'],
+      ].map(([key,label]) => (
+        <label className="assist-option" key={key}>
+          <input type="checkbox" checked={values.choices[key]}
+            onChange={event => change({choices:{...values.choices,[key]:event.target.checked}})} />
+          {label}
+        </label>
+      ))}
       <label className="assist-option">
         <input type="checkbox" checked={values.proactive} onChange={e => change({ proactive: e.target.checked })} />
         Look for ideas automatically as we chat
@@ -31,7 +44,7 @@ export default function AssistanceSettings({ settings, partner, focus, save }) {
       </label>
       <p className="assist-secondary">
         {values.drafts
-          ? 'Gemini receives your draft when you ask for help' + (values.proactive ? ' and after a pause in typing.' : '.')
+          ? 'Your assistant receives your draft when you ask for help' + (values.proactive ? ' and after a pause in typing.' : '.')
           : 'Your unsent draft stays on your device.'}
       </p>
       <label className="assist-option">

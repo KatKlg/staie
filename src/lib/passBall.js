@@ -1,4 +1,4 @@
-import { callGemini } from './gemini'
+import { callActivity } from './gemini'
 import { discoveryContext, discoveryScope, freshDiscoveryText } from './discovery'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
@@ -20,7 +20,7 @@ export async function suggestPassBallQuestion(previousQuestion) {
   if (!partner) return null
   const context = discoveryContext(state, partner)
   if (previousQuestion) context.previousPrompts.push(previousQuestion)
-  const result = await callGemini('passTheBall', context)
+  const result = await callActivity('passTheBall',state)
   if (discoveryScope(useBridgeStore.getState()) !== discoveryScope(state)) return null
   return freshDiscoveryText(result.question, state, context.previousPrompts)
 }

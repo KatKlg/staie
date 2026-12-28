@@ -8,6 +8,12 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Intelligence authority, receipts and work live outside user and room trees.
+    // Only the narrow projection is readable. There is no client write path.
+    match /aiViews/{uid}/links/{contact} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
     // Shared couple room: both linked accounts read/write the whole tree.
     // The room doc holds an immutable two-member list; membership gates
     // everything below it.
@@ -28,7 +34,20 @@ service cloud.firestore {
       }
 
       match /{collection}/{document=**} {
-        allow read, write: if collection != 'turnReceipts' && isMember();
+        allow read, write: if !(collection in ['turnReceipts', 'turns']) && isMember();
+      }
+
+      match /turns/{turnId} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.user == request.auth.uid
+          && !('authority' in request.resource.data);
+        allow update: if isMember()
+          && request.resource.data.user == resource.data.user
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authority'])
+          && ((resource.data.user == request.auth.uid && !('authority' in resource.data))
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'reactions']));
+        allow delete: if isMember() && resource.data.user == request.auth.uid
+          && !('authority' in resource.data);
       }
 
       match /turnReceipts/{turnId} {

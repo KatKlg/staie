@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
-import { callGemini } from '../lib/gemini'
+import { callActivity } from '../lib/gemini'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { discoveryContext, discoveryScope, freshDiscoveryText } from '../lib/discovery'
 
@@ -25,7 +25,7 @@ export default function SillyDeck() {
     setLoading(true)
     setFailed(false)
     try {
-      const result = await callGemini('sillyPrompts', { ...context, previousPrompts: used })
+      const result = await callActivity('sillyPrompts',state)
       if (discoveryScope(useBridgeStore.getState()) !== scope) return
       const next = []
       for (const candidate of Array.isArray(result.cards) ? result.cards : []) {

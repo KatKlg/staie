@@ -1,6 +1,7 @@
 // Exercise the real entry point, login, room hydration, callable and renderer.
 // Run through emulators:exec with --only auth,firestore on demo-staie-orb.
-// Only synthetic accounts and messages are used. --live enables Gemini.
+// Only synthetic accounts and messages are used. No live mode.
+import { install, seedLinked } from './intelligence/fixtures.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
@@ -14,11 +15,9 @@ const projectId = 'demo-staie-orb'
 const live = process.argv.includes('--live')
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
-process.env.GCLOUD_PROJECT = projectId
-process.env.GEMINI_API_KEY = live ? (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_KEY || '') : 'offline'
-assert.ok(process.env.GEMINI_API_KEY)
+const runtime = install(async () => syntheticResponse())
 const load = createRequire(new URL('../functions/index.js', import.meta.url))
-const { communicationOpportunity, getContactAvatar, chatLinkPreview } = load('./index.js')
+const { communicationOpportunity, intelligenceControls, getContactAvatar, chatLinkPreview } = runtime.functions
 const links = process.argv.includes('--links')
 const shares = process.argv.includes('--shares')
 const store = load('firebase-admin/firestore').getFirestore()
@@ -47,15 +46,14 @@ async function seed() {
   put(room,{members:[uid,contactUid]})
   put(room+'/meta/config',{participants:people,conversationName:'staie'})
   put(room+'/threads/'+threadId,{id:threadId,spaceId:'deep',name:'Little things',createdAt:linkedAt})
-  put(room+'/turns/'+turnId,{id:turnId,threadId,user:contactUid,text:incoming,kind:'text',spaceId:'deep',createdAt:new Date().toISOString(),
-    dateLabel:'Today',reactions:{},comments:[],versions:[{id:1,text:incoming}]})
   await writes.commit()
+  await seedLinked(runtime,[{uid,linkVersion:linkedAt,preferences:{language:'en'}},
+    {uid:contactUid,linkVersion:linkedAt,preferences:{receiving:'After a hard day I like being asked about it and being listened to.'}}],
+    [{id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
 }
 
-const perform = globalThis.fetch
 let payload
-globalThis.fetch = async (url, opts) => {
-  if (new URL(url).hostname !== 'generativelanguage.googleapis.com' || live) return perform(url, opts)
+function syntheticResponse() {
   const output = payload.operation === 'rewrite' ? {available:true,express:{
     directTerm:'',angle:'Look for a moment that stuck with them',wording:'Which moment is still on your mind?'}} :
     payload.operation === 'personalize' ? {available:true,express:{
@@ -75,10 +73,10 @@ globalThis.fetch = async (url, opts) => {
   const result = output.express ? {available:true,candidates:[{
     express:output.express, connection:output.connection,
   }]} : output
-  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]})
+  return {candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]}
 }
 
-const dev = 'http://localhost:5173'
+const dev = 'http://localhost:' + (process.env.PREVIEW_PORT || 5173)
 const assetHost = 'http://127.0.0.1:5174'
 const mime = { '.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.woff2':'font/woff2', '.png':'image/png', '.svg':'image/svg+xml' }
 const assets = createServer((req,res)=>{
@@ -122,7 +120,8 @@ async function exercise(target) {
     if (links && ['fonts.gstatic.com','www.gstatic.com'].includes(url.hostname)) return route.continue()
     if (links && /(^|\.)(?:youtube-nocookie\.com|youtube\.com|ytimg\.com|googlevideo\.com|ggpht\.com|youtubei\.googleapis\.com)$/.test(url.hostname)) return route.continue()
     const preview = url.pathname.endsWith('/chatLinkPreview')
-    if (identity || preview || url.pathname.endsWith('/communicationOpportunity')) {
+    const controls = url.pathname.endsWith('/intelligenceControls')
+    if (identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
         'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
       if(req.method()==='OPTIONS') return route.fulfill({status:204,headers})
@@ -130,6 +129,10 @@ async function exercise(target) {
       const token = await auth.verifyIdToken(req.headers().authorization.slice(7))
       assert.equal(token.uid,uid)
       try {
+        if (controls) {
+          const result = await intelligenceControls.run({auth:{uid:token.uid,token},data})
+          return route.fulfill({headers,json:{result}})
+        }
         if (preview) {
           previews.push(data.href)
           const result = await chatLinkPreview.run({auth:{uid:token.uid,token},data})
@@ -168,7 +171,7 @@ async function exercise(target) {
   const capture = async stage=>{
     await page.evaluate(()=>document.fonts.ready)
     if (stage==='guide' || stage==='blank') await page.waitForTimeout(1400)
-    await page.screenshot({path:'/private/tmp/staie-'+target+'-'+stage+'.png'})
+    await page.screenshot({path:resolve(process.env.TMPDIR || '/tmp','staie-')+target+'-'+stage+'.png'})
   }
   try {
     await page.goto(built?assetHost+(target==='web'?'/app/':'/'):dev)
@@ -310,6 +313,5 @@ try {
 } finally {
   await browser?.close()
   assets.close()
-  globalThis.fetch = perform
   await store.terminate()
 }

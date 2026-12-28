@@ -40,7 +40,10 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
 
   useEffect(() => {
     if (!uid || !contactUid) return
-    return watchAssistance({ uid, contactUid, version }, setSettings, () => {
+    return watchAssistance({ uid, contactUid, version }, values => {
+      setOffline(!values)
+      setSettings(values)
+    }, () => {
       setOffline(true)
       setSettings(null)
     })
@@ -92,13 +95,17 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
       contactUid, threadId, head, focusId: selected?.id ?? replyId ?? head?.id, draft, settings: prefs,
       mode, operation, idea, instruction, previous, original: selected?.instruction || '',
     })
+    if (!input) {
+      if (!prefs.effective?.own || instruction) setStatus('error')
+      return
+    }
     const selectedTurn = turns.find(turn => String(turn.id) === input.focusId)
     const prior = automatic ? recentIdeas(scope) : null
     if (prior) input.recentSkills = prior.skills
     if (selectedTurn) input.focusRevision = selectedTurn.versions?.length || 0
     const sources = mode === 'refine' ? idea?.references?.filter(id => id !== input.focusId) : []
-    input.earlierIds = [...new Set([...(sources || []), ...earlierReferences(history, turns, selectedTurn, input, prior?.references)])].slice(0, 4)
-    const sourceIds = new Set([input.focusId, ...input.earlierIds, String(selectedTurn?.replyToId ?? '')])
+    if (!input.own) input.earlierIds = [...new Set([...(sources || []), ...earlierReferences(history, turns, selectedTurn, input, prior?.references)])].slice(0, 4)
+    const sourceIds = new Set([input.focusId, ...(input.earlierIds || []), String(selectedTurn?.replyToId ?? '')])
     evidence.current = history.filter(turn => sourceIds.has(String(turn.id)))
     lastRun.current = Date.now()
     evaluated.current = true
