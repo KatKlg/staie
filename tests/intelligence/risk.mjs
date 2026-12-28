@@ -16,7 +16,8 @@ const runtime = install(async serialized=>{
 const {db,policy,functions,call} = runtime
 const a='liam', b='noa', threadId='photos', room='rooms/liam_noa'
 const peer = uid=>uid===a ? b : a
-let now = Date.now()
+// Keep the simulated timeline behind the real-time deadline used by chat.
+let now = Date.now()-15*60000
 Object.assign(policy,{immediate:true,writer:true,now:()=>now,observe:m=>metrics.push(m),enqueue:async data=>queued.push(data)})
 const get = async path=>(await db.doc(path).get()).data()
 const settings = (uid,choices,preferences)=>activate(runtime,uid,peer(uid),'v2',choices,preferences)
@@ -212,6 +213,42 @@ try {
   assert.equal((await get(room+'/turns/duringOutage')).text,'Still delivered')
   assert.equal(await status(outage.eventId),'unavailable')
   policy.enabled=true
+  const disabled = await commit(a,'Writer still available')
+  policy.immediate=false
+  await wake(disabled)
+  assert.equal(await status(disabled),'unavailable')
+  policy.immediate=true
+
+  // Two real concurrent provider contracts. Neither reads the result or
+  // eligibility of the other. The ordinary viewer is the recipient.
+  for (const actor of [a,b]) await settings(actor,{conversation:true,automatic:true})
+  for (const creative of ['quiet','invalid','valid']) {
+    now += 16000
+    const id = await commit(a,'Rehearsal finished.')
+    await wake(id)
+    const headId = 'm'+serial
+    answer = ctx=>{
+      if (ctx.target) return creative==='valid' ? {} : assessment(ctx,'attack')
+      if (creative==='quiet') return {available:false}
+      if (creative==='invalid') return {available:true,untrusted:true}
+      return {available:true,recognise:{purpose:'Invite a story',references:[headId]},
+        personalise:{sources:['focus'],adaptation:'Refer to the way the rehearsal went.'},
+        guide:{skill:'curiosity',semanticId:'revisit_rehearsal',approach:'Ask about one moment that made rehearsal different.',
+          reflection:'Which part of practice might be worth revisiting?',canWord:true},
+        connection:{contribution:'Listen to a story',delivery:'text',senderFact:'none',recipient:'free'}}
+    }
+    const input = {...await opts(b),threadId,headId,mode:'incoming',operation:'guide',revision:1}
+    const [guide,immediate] = await Promise.allSettled([call('communicationOpportunity',b,input),decide(id)])
+    assert.equal(immediate.status,'fulfilled')
+    assert.equal(await status(id),creative==='valid' ? 'invalid' : 'evaluated-concern')
+    if (creative==='invalid') assert.equal(guide.status,'rejected')
+    else {
+      if (guide.status==='rejected') throw guide.reason
+      assert.equal(guide.value?.available,creative==='valid')
+    }
+    assert.equal(Boolean(await signal(a)),creative!=='valid')
+  }
+  console.log('PASS T03 valid everyday guidance with invalid risk, valid risk with quiet or invalid everyday guidance')
   const revoked = await commit(a,'Do not deliver')
   await wake(revoked)
   await settings(b,{risk:false})

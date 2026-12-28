@@ -42,8 +42,9 @@ export async function riskContext(db,tx,s,view,input,now) {
   async function single(turnId) {
     if (!id(turnId)) return
     const ref = turns.doc(turnId)
-    const [meta] = await tx.getAll(ref,{fieldMask:['authority','kind']})
-    if (!allowed(meta.data())) return
+    const [meta] = await tx.getAll(ref,{fieldMask:['authority','kind','threadId','user']})
+    if (!allowed(meta.data()) || !s.members.includes(meta.data().user)
+      || (thread && meta.data().threadId !== thread) || meta.data().authority.sequence > upper) return
     const [doc] = await tx.getAll(ref,{fieldMask:fields})
     return doc
   }
@@ -57,11 +58,11 @@ export async function riskContext(db,tx,s,view,input,now) {
       && work?.status === 'leased' && work.lease === input.lease && work.nextEligibleAt > now && work.expiresAt > now
       && fingerprint(source.grant) === fingerprint(grant)
       && (!source.voice || fingerprint(source.voiceGrant) === fingerprint(voice)), 'stale')
+    thread = source.threadId
+    upper = source.sequence
     const doc = await single(source.turnId)
     check(doc?.data().authority.eventId === input.eventId && doc.data().user === author,'stale')
     target = describe(doc,true)
-    upper = source.sequence
-    thread = doc.data().threadId
   }
   if (shared && thread) {
     const kinds = ['text','image','video']
@@ -81,7 +82,7 @@ export async function riskContext(db,tx,s,view,input,now) {
     if (doc && doc.data().threadId === thread && doc.data().authority.sequence <= upper) quote = describe(doc)
   }
   const visible = new Set([...sequence,quote].filter(Boolean).map(m=>m.id))
-  for (const row of [...sequence,target]) if (!visible.has(row.replyToId)) row.replyToId = null
+  for (const row of [...sequence,quote,target].filter(Boolean)) if (!visible.has(row.replyToId)) row.replyToId = null
   return { target, sequence, ...(quote && {quote}), boundaries, languages, mode:draft ? 'draft' : 'committed',
     relationship:'unknown' }
 }

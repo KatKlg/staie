@@ -53,9 +53,11 @@ export async function processRisk(db,policy,workId) {
 }
 
 export async function receiveRevision(db,policy,eventId,enqueue) {
-  if (!policy.immediate) return
   const state = await ingest(db,eventId,clock(policy))
-  if (state === 'pending') await enqueue({workId:eventId})
+  if (state === 'pending') {
+    if (!policy.immediate || !policy.enabled) return processRisk(db,policy,eventId)
+    await enqueue({workId:eventId})
+  }
   return state
 }
 

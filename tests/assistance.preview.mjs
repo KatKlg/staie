@@ -17,7 +17,7 @@ const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: pr
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
 const risk = process.argv.includes('--risk')
 const commits = new Set(), waiting = [], evaluated = []
-let attempts = 0, releaseDraft, holdDraft = false, offset = 0
+let disconnected = false, interrupted, attempts = 0, releaseDraft, holdDraft = false, offset = 0
 const runtime = install(async body => {
   if (!risk) return syntheticResponse()
   const ctx = JSON.parse(JSON.parse(body).contents[0].parts[0].text)
@@ -144,6 +144,11 @@ async function exercise(target) {
       assert.equal(token.uid,uid)
       try {
         if (immediate) {
+          if (endpoint==='commitAuthoredRevision' && disconnected) {
+            interrupted = data.operationId
+            return route.abort()
+          }
+          if (interrupted && endpoint==='commitAuthoredRevision') assert.equal(data.operationId,interrupted)
           const result = await runtime.call(endpoint,uid,data)
           if (endpoint==='commitAuthoredRevision') {
             const {eventId} = result
@@ -274,6 +279,30 @@ async function exercise(target) {
       assert.equal(await button('Before sending').count(),0)
       assert.equal(evaluated.at(-1).mode,'committed')
       assert.equal(evaluated.at(-1).target.text,'Idiot.')
+      if (target==='dev') {
+        disconnected = true
+        await input.fill('Test connection recovery.')
+        await input.press('Enter')
+        for (let n=0;n<40 && !interrupted;n++) await page.waitForTimeout(100)
+        assert.ok(interrupted)
+        assert.equal(commits.size,4)
+        await page.evaluate(async () => {
+          const sync = await import('/src/lib/firestoreSync.js')
+          sync.stopSync()
+        })
+        disconnected = false
+        await page.evaluate(async ({uid,email,contactUid})=>{
+          const sync = await import('/src/lib/firestoreSync.js')
+          await sync.startSync(uid,email,contactUid)
+        },{uid,email,contactUid})
+        for (let n=0;n<60 && !waiting.length;n++) await page.waitForTimeout(100)
+        assert.equal(waiting.length,1)
+        await runtime.functions.immediateAssessment.run({data:waiting.shift()})
+        assert.equal(commits.size,5)
+        assert.equal(evaluated.at(-1).target.text,'Test connection recovery.')
+        interrupted = null
+        console.log('PASS T36 operation survived offline Sync restart with same identifier')
+      }
       console.log('PASS',target,'optimistic burst, lost acknowledgement, private cue, keyboard dismissal, stale draft and independent send')
       return
     }

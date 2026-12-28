@@ -13,7 +13,7 @@ const ids = new Set()
 const runtime = install(async body=>{
   const ctx = JSON.parse(JSON.parse(body).contents[0].parts[0].text)
   if (ctx.target) {
-    if (ctx.target.id.endsWith('_0') && !delayed.has(ctx.target.id)) {
+    if (!ctx.target.id.includes('_comparison_') && ctx.target.id.endsWith('_0') && !delayed.has(ctx.target.id)) {
       delayed.add(ctx.target.id)
       throw new Fault('timeout')
     }
@@ -117,5 +117,28 @@ try {
   console.log('PASS T24 20 pairs, 240/240 accounted, 20 injected timeouts, 1 revoked, 30 due, 40 learning')
   console.log('Local [n,p50,p95] ms',{commit:stats(commits),commitToOutcome:stats(elapsed),explicit:stats(explicit),
     simulatedQueue:stats(observed.filter(x=>x.queueMs!=null).map(x=>x.queueMs))})
+
+  // Paired writer-only timings. Alternate order and exclude inference,
+  // dispatch and cold starts from both sides of the comparison.
+  const baseline = await pair(20)
+  const enabled = await pair(21)
+  await activate(runtime,baseline.peer,baseline.author,'load',{risk:false})
+  const timings = [[],[]], controls = []
+  for (let n=0;n<65;n++) {
+    for (const index of n%2 ? [0,1] : [1,0]) {
+      const {author,peer,scope} = index ? enabled : baseline
+      const turnId = author+'_comparison_'+n
+      const start = performance.now()
+      const {eventId} = await call('commitAuthoredRevision',author,{contactUid:peer,generation:scope.generation,
+        threadId:'chat',turnId,expected:0,type:'create',operationId:turnId,text:'Another message.'})
+      if (n>=5) timings[index].push(performance.now()-start)
+      controls.push({eventId,index})
+    }
+  }
+  console.log('Warm handler commit [n,p50,p95] ms',{off:stats(timings[0]),on:stats(timings[1])})
+  await limited(controls,8,async ({eventId,index})=>{
+    assert.equal(await ingest(db,eventId,now),index ? 'pending' : 'ineligible')
+    if (index) assert.equal((await processRisk(db,policy,eventId)).status,'evaluated-no-concern')
+  })
 } catch (error) { console.error(error); process.exitCode = 1; await new Promise(resolve=>setTimeout(resolve,2000)) }
 finally { await db.terminate() }

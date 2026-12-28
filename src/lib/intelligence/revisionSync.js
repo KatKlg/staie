@@ -24,9 +24,11 @@ export function startRevisions(uid,contactUid,initial,refresh) {
   const pair = JSON.stringify([uid,contactUid])
   const revisions = new Map()
   const queue = []
+  const deadlines = new Map()
   let closed = false, draining = false, timer, generation, prepared
   const valid = () => !closed && auth.currentUser?.uid === uid
-  function remember(op) {
+  function remember(op,until) {
+    deadlines.set(op.operationId,until)
     queue.push(op)
     revisions.set(op.turnId,op.expected+1)
   }
@@ -38,8 +40,11 @@ export function startRevisions(uid,contactUid,initial,refresh) {
     for (const row of entries.sort((a,b)=>a.order-b.order)) {
       if (!valid()) break
       if (row.operation.generation !== generation || row.until <= Date.now()) await store.delete('operations',row.operationId)
-      else remember(row.operation)
+      else remember(row.operation,row.until)
     }
+    // New changes may arrive while the journal opens after a reload.
+    queue.sort((a,b)=>(deadlines.get(a.operationId)-deadlines.get(b.operationId)))
+    for (const op of queue) revisions.set(op.turnId,op.expected+1)
     return store
   }
 
@@ -70,11 +75,13 @@ export function startRevisions(uid,contactUid,initial,refresh) {
         await prepared
         if (!valid()) break
         const op = queue[0]
+        const expired = deadlines.get(op.operationId) <= Date.now()
         try {
+          if (expired) throw new Error('Operation expired')
           const {data} = await commit(op)
           if (data?.revision !== op.expected+1) throw new Error('Unconfirmed operation')
         } catch (error) {
-          if (!['functions/permission-denied','functions/failed-precondition','functions/invalid-argument'].includes(error.code)) {
+          if (!expired && !['functions/permission-denied','functions/failed-precondition','functions/invalid-argument'].includes(error.code)) {
             if (valid()) timer = setTimeout(drain,3000)
             return
           }
@@ -83,6 +90,7 @@ export function startRevisions(uid,contactUid,initial,refresh) {
           if (valid()) refresh(op.turnId)
         }
         queue.shift()
+        deadlines.delete(op.operationId)
         pendingVoice.delete(op.turnId)
         await store?.delete('operations',op.operationId).catch(()=>{})
       }
@@ -92,8 +100,8 @@ export function startRevisions(uid,contactUid,initial,refresh) {
   let order = Date.now()*1000
   function append(change) {
     const op = {version:1,operationId:crypto.randomUUID(),generation,contactUid,...change}
-    remember(op)
     const row = {pair,operationId:op.operationId,operation:op,order:++order,until:Date.now()+lifetime}
+    remember(op,row.until)
     prepared = prepared.then(async store=>{
       await store?.put('operations',row).catch(()=>{})
       return store
@@ -158,6 +166,7 @@ export function startRevisions(uid,contactUid,initial,refresh) {
       revisions.delete(turn.id)
       return false
     },
+    removed:id=>revisions.delete(id),
     stop() {
       closed = true
       stop()

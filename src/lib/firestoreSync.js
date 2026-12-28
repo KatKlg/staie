@@ -577,6 +577,7 @@ function startRemoteListeners(uid) {
           for (const change of snap.docChanges()) {
             const id = change.doc.id
             if (change.type === 'removed') {
+              if (registry === lastSynced.turns) revisions?.removed(id)
               if (registry.has(id)) {
                 registry.delete(id)
                 deleted.push(id)

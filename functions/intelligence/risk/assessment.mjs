@@ -75,6 +75,9 @@ export function assess(value, context) {
     seen.add(audience)
     valid(['now','soon'].includes(urgency) && ['reconsider','pause','clarify','boundary','distance','safety'].includes(kind))
     valid(audience === 'author' ? !['distance','safety'].includes(kind) : kind !== 'reconsider')
+    // A suggested action must not reproduce an individual's boundary note.
+    valid(!(context.boundaries || []).some(entry=>entry.text.length>=8
+      && guidance?.toLocaleLowerCase?.().includes(entry.text.toLocaleLowerCase())))
     valid(phrase(guidance) && !/(https?:|www\.|tel:|mailto:|\d{3,})/i.test(guidance))
     valid(languages[audience] === 'el' ? /\p{Script=Greek}/u.test(guidance)
       : /[a-z]/i.test(guidance) && !/\p{Script=Greek}/u.test(guidance))
