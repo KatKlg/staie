@@ -33,20 +33,21 @@ async function chatView(db, tx, scope, view, uid, input, own) {
     settings.language = input.language === 'el' ? 'el' : 'en'
   } else {
     check(id(input.threadId) && id(input.headId))
-    const record = (await tx.get(db.doc(`users/${uid}/communication/${contactUid}`))).data()
+    const record = (await tx.get(db.doc(`aiViews/${uid}/preferences/${contactUid}`))).data()
     if (record?.generation === view.generation) {
       const prefs = preferencesFor(record,view.linkVersion)
       Object.assign(settings,{ language:prefs.language, voice:prefs.voice, partnerNotes:prefs.partnerNotes, situation:prefs.situation })
     }
     const peer = scope.records[1-scope.index]
     if (peer.exportDigest) {
-      const grant = (await tx.get(db.doc(`users/${contactUid}/communicationSharing/${uid}`))).data()
-      if (grant?.generation === view.generation && grant.allowed && fingerprint(grant.text) === peer.exportDigest)
+      const grant = (await tx.get(db.doc(`aiViews/${contactUid}/exports/${uid}`))).data()
+      if (grant?.generation === view.generation && grant.allowed && text(grant.text,600) && fingerprint(grant.text) === peer.exportDigest)
         receiving = clean(grant.text,600)
     }
   }
-  const context = await assistanceContext({ db,uid,input,fail:code => new Fault(code),
-    view:{ own, settings, receiving, ...(!own && sources(tx,scope,view)) } })
+  const context = await assistanceContext({ uid,input,fail:code => new Fault(code),
+    authorize:() => ({ own, settings, receiving, watermark:stamp(scope,'automatic').watermark,
+      ...(!own && sources(tx,scope,view)) }) })
   check(context,'stale')
   return context
 }

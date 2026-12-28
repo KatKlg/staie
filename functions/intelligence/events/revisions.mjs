@@ -32,6 +32,7 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
   check([operationId,turnId,threadId].every(id) && Number.isSafeInteger(expected) && expected >= 0)
   check(['create','edit','transcript','delete'].includes(type))
   check(type === 'delete' || text(input.text,10000))
+  if (type === 'create' && input.kind === 'voice') check(input.text === '[Voice note]')
   check(input.replyToId == null || id(input.replyToId))
   return db.runTransaction(async tx => {
     const scope = await relationship(db,tx,uid,contactUid)
@@ -57,6 +58,7 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
       check(scopedTurn(original,scope) && original.user === uid && original.threadId === threadId,'permission-denied')
       check(original.authority.revision === expected,'stale')
     }
+    if (type === 'edit') check(original.kind === 'text','permission-denied')
     if (type === 'transcript') {
       const owner = scope.records[scope.index]
       check(original.kind === 'voice' && owner.permissions.transcribe && transcriptJob?.source === original.authority.eventId

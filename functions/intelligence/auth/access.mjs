@@ -22,8 +22,9 @@ export async function relationship(db, tx, uid, contact) {
   const room = db.doc('rooms/' + members.join('_'))
   const ref = db.doc('aiLinks/' + key)
   const grants = members.map(actor => db.doc('aiGrants/' + fingerprint([key, actor])))
-  const [roomDoc, link, a, b, first, second] = await tx.getAll(room, ref,
-    ...members.map(actor => db.doc(`users/${actor}/meta/profile`)), ...grants)
+  const [roomDoc, link, first, second] = await tx.getAll(room, ref, ...grants)
+  const [a,b] = await tx.getAll(...members.map(actor => db.doc(`users/${actor}/meta/profile`)),
+    {fieldMask:['links','partnerUid','blocked','deletionAt']})
   const stored = roomDoc.data()?.members
   const profiles = [a.data(), b.data()]
   check(Array.isArray(stored) && stored.length === 2 && members.every(m => stored.includes(m))
@@ -34,7 +35,7 @@ export async function relationship(db, tx, uid, contact) {
   const state = current ? prior : { key, version, members, markers, generation: randomUUID(), active: true, sequence: 0 }
   const records = [first, second].map((snap, i) => {
     const data = snap.data()
-    return data?.generation === state.generation ? data : { generation: state.generation,
+    return data?.version === version && data.generation === state.generation && data.owner === members[i] ? data : { generation: state.generation,
       owner: members[i], revision: 0, permissions: empty(), watermarks: {}, revisions: {} }
   })
   return { current, state, records, grants, ref, room, index: members.indexOf(uid), members }
@@ -61,6 +62,8 @@ function publish(db, tx, scope) {
 // MARK: - Compare-and-set control mutation
 export function controls(db, uid, input) {
   check(only(input, ['contactUid','generation','revision','choices','preferences','linkVersion']))
+  if (input.preferences != null) check(input.choices && only(input.preferences,
+    ['voice','receiving','language','partnerNotes','situation']))
   return db.runTransaction(async tx => {
     const s = await relationship(db, tx, uid, input.contactUid)
     const i = s.index
@@ -73,18 +76,20 @@ export function controls(db, uid, input) {
         if (record.permissions[k] === v) continue
         if (mutual.includes(k) && s.records[1-i].permissions[k]) s.publishBoth = true
         record.revisions[k] = (record.revisions[k] || 0) + 1
+        record.changedAt ||= {}
+        record.changedAt[k] = Date.now()
         record.permissions[k] = v
         record.watermarks[k] = s.state.sequence
       }
       record.revision++
       if (input.preferences) {
-        const owner = db.doc('users/' + uid)
+        const owner = db.doc('aiViews/' + uid)
         const stamp = { generation: s.state.generation, linkVersion: input.linkVersion, reviewed: true, source: 'self', updatedAt: new Date().toISOString() }
         const prefs = preferencesFor({ ...input.preferences, ...stamp }, stamp.linkVersion)
-        tx.set(owner.collection('communication').doc(input.contactUid), { ...prefs, ...stamp, visibility:'owner',
+        tx.set(owner.collection('preferences').doc(input.contactUid), { ...prefs, ...stamp, visibility:'owner',
           drafts:record.permissions.drafts, proactive:record.permissions.automatic })
         const receiving = clean(input.preferences.receiving, 600)
-        const shared = owner.collection('communicationSharing').doc(input.contactUid)
+        const shared = owner.collection('exports').doc(input.contactUid)
         const digest = receiving ? fingerprint(receiving) : null
         if ((record.exportDigest || null) !== digest) {
           record.exportRevision = (record.exportRevision || 0) + 1
@@ -95,7 +100,16 @@ export function controls(db, uid, input) {
         else tx.delete(shared)
       }
       tx.set(s.grants[i], { ...record, version })
-    } else if (!s.current) tx.set(s.ref, s.state)
+    } else if (!s.current) {
+      tx.set(s.ref, s.state)
+      // A marker may change before the profile trigger runs. Retire only
+      // previous-generation AI projections, preserving ordinary account data.
+      s.members.forEach((owner,index) => {
+        tx.delete(s.grants[index])
+        for (const section of ['preferences','exports'])
+          tx.delete(db.doc(`aiViews/${owner}/${section}/${s.members[1-index]}`))
+      })
+    }
     if (!s.current || input.choices !== undefined) publish(db,tx,s)
     return projection(s,i)
   })
@@ -126,9 +140,12 @@ export async function invalidateProfile(db, uid, before, after) {
     await db.runTransaction(async tx => {
       const current = (await tx.get(ref)).data()
       if (!current?.active || current.markers[current.members.indexOf(uid)] !== link.linkedAt) return
-      tx.update(ref,{active:false})
-      tx.delete(db.doc(viewPath(uid,peer)))
-      tx.delete(db.doc(viewPath(peer,uid)))
+      tx.update(ref,{active:false,invalidatedAt:Date.now()})
+      for (const actor of current.members) tx.delete(db.doc('aiGrants/' + fingerprint([current.key,actor])))
+      for (const [owner,contact] of [[uid,peer],[peer,uid]]) {
+        for (const collection of ['links','preferences','exports'])
+          tx.delete(db.doc(`aiViews/${owner}/${collection}/${contact}`))
+      }
     })
   }
 }

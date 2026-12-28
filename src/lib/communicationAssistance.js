@@ -1,7 +1,7 @@
 // Assistance lives outside the shared bridge store and its Firestore room sync.
-import { doc, onSnapshot } from 'firebase/firestore'
+import { doc, getDocFromServer, onSnapshot } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import { db, firebaseApp } from './firebase'
+import { auth, db, firebaseApp } from './firebase'
 import { clean, opportunity, preferencesFor, requestsWording } from '../../functions/assistance/contract.mjs'
 
 const evaluate = httpsCallable(getFunctions(firebaseApp, 'europe-west1'), 'communicationOpportunity', { timeout: 17500 })
@@ -15,7 +15,7 @@ function identify(owner) {
 export function watchAssistance(owner, onChange, onError) {
   const {uid,contactUid} = owner
   let open = true
-  const refs = ['communication','communicationSharing'].map(path => doc(db,'users',uid,path,contactUid))
+  const refs = ['preferences','exports'].map(path => doc(db,'aiViews',uid,path,contactUid))
   refs.push(doc(db,'aiViews',uid,'links',contactUid))
   const values = []
   const stops = refs.map((ref,i) => onSnapshot(ref,{includeMetadataChanges:true}, snapshot => {
@@ -47,7 +47,16 @@ export async function saveAssistance(owner, settings) {
 }
 
 export async function requestOpportunity(input) {
+  const uid = auth.currentUser?.uid
+  const verify = async () => {
+    if (!uid || auth.currentUser?.uid !== uid) return false
+    const view = (await getDocFromServer(doc(db,'aiViews',uid,'links',input.contactUid))).data()
+    return view?.scopeRevision === input.controlRevision && view.generation === input.generation
+      && (input.draft == null || view.effective.drafts)
+  }
+  if (input.draft != null && !await verify()) return { stale:true }
   const { data } = await evaluate(input)
+  if (!await verify()) return { stale:true }
   if (data?.stale) return { stale: true }
   const idea = opportunity(data, undefined, requestsWording(input.operation))
   if (!idea) throw new Error('Invalid assistance response')

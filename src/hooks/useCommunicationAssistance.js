@@ -9,8 +9,8 @@ import { assistanceInput, dismissal, timing, triggerFor } from '../lib/assistanc
 export function useCommunicationAssistance({ owner, threadId, spaceId, turns, history = turns, draft, replyId, partnerTyping, enabled, anchor }) {
   const { uid, contactUid, version } = owner
   const head = turns.at(-1)
-  const scope = [uid, contactUid, version, spaceId, threadId]
   const [settings, setSettings] = useState(null)
+  const scope = [uid,contactUid,settings?.scopeRevision || version,spaceId,threadId]
   const [offline, setOffline] = useState(false)
   const [page, setPage] = useState(null)
   const [target, setTarget] = useState(null)
@@ -104,7 +104,13 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
     if (prior) input.recentSkills = prior.skills
     if (selectedTurn) input.focusRevision = selectedTurn.versions?.length || 0
     const sources = mode === 'refine' ? idea?.references?.filter(id => id !== input.focusId) : []
-    if (!input.own) input.earlierIds = [...new Set([...(sources || []), ...earlierReferences(history, turns, selectedTurn, input, prior?.references)])].slice(0, 4)
+    if (!input.own) {
+      const eligible = turn => !prefs.generation || (turn?.authority?.generation === prefs.generation
+        && (turn.kind !== 'voice' || prefs.effective.transcripts))
+      const earlier = earlierReferences(history.filter(eligible),turns.filter(eligible),
+        eligible(selectedTurn) ? selectedTurn : null,input,prior?.references)
+      input.earlierIds = [...new Set([...(sources || []), ...earlier])].slice(0,4)
+    }
     const sourceIds = new Set([input.focusId, ...(input.earlierIds || []), String(selectedTurn?.replyToId ?? '')])
     evidence.current = history.filter(turn => sourceIds.has(String(turn.id)))
     lastRun.current = Date.now()

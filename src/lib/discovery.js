@@ -12,7 +12,7 @@ export function discoveryContext({turns,play}) {
     play?.question?.text, play?.passBall?.question, ...(play?.teachMe?.prompts || []),
     ...(play?.archive || []).slice(-20).map((round) => round.text),
     ...(play?.deck || []).map((card) => card.text),
-    ...ordered.filter((turn) => turn.promptSource).slice(0, 16).map((turn) => turn.text),
+    ...ordered.filter(turn => turn.promptSource && !turn.private && (!turn.visibility || turn.visibility === 'shared')).slice(0, 16).map((turn) => turn.text),
   ].filter(Boolean)
   return { previousPrompts }
 }

@@ -50,8 +50,25 @@ export function transition(db, workId, completion = null, now = Date.now()) {
   })
 }
 
+// The dispatcher also fences stale jobs. A worker still has to claim the
+// lease itself, so a revocation between this check and dispatch is safe.
+function dispatchable(db,work,now) {
+  return db.runTransaction(async tx => {
+    const receipt = db.doc('aiEvents/' + work.id)
+    const [job,event] = (await tx.getAll(work,receipt)).map(s=>s.data())
+    if (event?.status !== 'pending' || !job || job.nextEligibleAt > now) return false
+    const status = await invalidation(db,tx,event) || (job.expiresAt <= now && 'expired')
+    if (!status) return true
+    tx.update(receipt,{status,finishedAt:now})
+    tx.update(work,{status,lease:null,finishedAt:now})
+    return false
+  })
+}
+
 export async function reconcile(db, enqueue, now = Date.now()) {
   const due = await db.collection('aiWork').where('lane','==','immediate')
     .where('status','in',['ready','leased']).where('nextEligibleAt','<=',now).orderBy('nextEligibleAt').limit(50).get()
-  return Promise.allSettled(due.docs.map(doc => Promise.resolve().then(() => enqueue({workId:doc.id}))))
+  return Promise.allSettled(due.docs.map(async doc => {
+    if (await dispatchable(db,doc.ref,now)) return enqueue({workId:doc.id})
+  }))
 }

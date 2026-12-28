@@ -17,5 +17,7 @@ export class Fault extends Error {
 export function check(value, code = 'invalid-argument') {
   if (!value) throw new Fault(code)
 }
-export const reason = error => error instanceof Fault ? error.code : 'unavailable'
+const safeCodes = new Set(['invalid-argument','invalid-route','invalid-instructions','invalid-result',
+  'unauthenticated','permission-denied','unavailable','stale','capacity','timeout','refused','cancelled','context-limit'])
+export const reason = error => error instanceof Fault && safeCodes.has(error.code) ? error.code : 'unavailable'
 export const transient = new Set(['unavailable', 'timeout', 'capacity'])

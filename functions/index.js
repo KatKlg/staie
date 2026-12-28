@@ -39,6 +39,7 @@ function scopedCallable(operation) {
     }
   })
 }
+exports.commitAuthoredRevision = scopedCallable('revision')
 exports.intelligenceControls = scopedCallable('controls')
 exports.communicationOpportunity = scopedCallable('chat')
 exports.callAgent = scopedCallable('activity')
@@ -89,7 +90,7 @@ async function readAccountProfile(uid) {
   return db.doc(`users/${uid}/meta/profile`).get().then((snap) => snap.data()).catch(() => null)
 }
 
-async function notify(uids, notification, data, knownSenderProfile) {
+async function notify(uids, notification, data, knownSenderProfile, sourceEventId) {
   const pairs = []
   const sender = data?.senderUid
   for (const uid of uids) {
@@ -117,7 +118,7 @@ async function notify(uids, notification, data, knownSenderProfile) {
     stringData.recipientUid = recipient
     if (data.kind === 'message') {
       try {
-        const ticket = await issueReplyTicket(db, recipient, data)
+        const ticket = await issueReplyTicket(db, recipient, data, sourceEventId)
         if (ticket) stringData.replyTicket = ticket
       } catch (error) {
         console.warn('Could not attach a notification reply ticket', error.code)
@@ -210,7 +211,7 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
       // conversation title) — title/body stay for the collapsed one-liner.
       sender, room: room || '',
     },
-    senderProfile,
+    senderProfile, turn.authority?.eventId,
   )
 })
 

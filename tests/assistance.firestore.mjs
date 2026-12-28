@@ -44,13 +44,13 @@ try {
   assert.equal(captured[0].focus.text, 'The dress rehearsal is done!')
   assert.match(captured[0].partner.confirmedByPartner, /Quiet/)
   assert.doesNotMatch(JSON.stringify(captured), /PRIVATE|SOLO|HIDDEN|CACHED|INFERENCE/)
-  await admin.doc('users/B/communicationSharing/A').delete()
+  await admin.doc('aiViews/B/exports/A').delete()
   await run({})
   assert.equal(captured[1].partner.confirmedByPartner, null)
   output = {
     connection:{ contribution:'Recognise the practice', delivery:'text',senderFact:'none', recipient:'free' },
     available:true, recognise:{ purpose:'Recognise effort', references:['m1'] },
-    personalise:{ sources:['history','sharedPreference'], adaptation:'Use the upcoming recital.' },
+    personalise:{ sources:['history'], adaptation:'Use the upcoming recital.' },
     guide:{ semanticId:'mark_effort', skill:'celebrate', approach:'Acknowledge the practice behind their performance.',
       reflection:'Which part of their rehearsal took the most practice?', canWord:true },
   }

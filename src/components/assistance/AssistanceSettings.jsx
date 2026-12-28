@@ -21,6 +21,11 @@ export default function AssistanceSettings({ settings, partner, focus, save }) {
         Shared chat assistance uses recent and relevant earlier messages and permitted preferences.
         Both people must allow each shared use. Only you see your ideas and refinements.
       </p>
+      {values.effective && (
+        <p className="assist-secondary" role="status">
+          {values.effective.conversation ? 'Shared chat assistance is available.' : 'Shared chat assistance is off. You can still ask for help with words you enter yourself.'}
+        </p>
+      )}
       {values.choices && [
         ['own','Help with just the words I enter when shared assistance is off'],
         ['conversation','Use our messages when either of us asks for help'],

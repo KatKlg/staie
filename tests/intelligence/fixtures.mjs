@@ -44,7 +44,6 @@ export async function activate(runtime,uid,contactUid,linkVersion,choices,prefer
 
 export async function seedLinked(runtime, users, lines) {
   const {db} = runtime
-  const room = db.doc('rooms/'+users.map(p=>p.uid).sort().join('_'))
   const choices = {conversation:true,automatic:true}
   for (const [i,user] of users.entries()) {
     await activate(runtime,user.uid,users[1-i].uid,user.linkVersion,choices,user.preferences)

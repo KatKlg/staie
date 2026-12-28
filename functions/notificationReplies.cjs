@@ -7,13 +7,11 @@ const lifetimeMs = 7 * 86400000
 
 // Bound storage per notification slot and keep recent tickets available for
 // replies in flight or to notifications still showing on another device.
-async function issueReplyTicket(db, recipient, message) {
+async function issueReplyTicket(db, recipient, message, eventId = null) {
   const { roomId, spaceId, threadId, turnId, senderUid } = message
   if (![roomId, threadId, turnId, senderUid].every(segment)) return null
   const slot = digest(JSON.stringify([recipient, roomId, spaceId]))
-  const source = (await db.doc(`rooms/${roomId}/turns/${turnId}`).get()).data()
-  return issueTicket(db, slot, { recipient, roomId, threadId, turnId, senderUid,
-    eventId: source?.authority?.eventId || null })
+  return issueTicket(db, slot, { recipient, roomId, threadId, turnId, senderUid, eventId })
 }
 
 function issueGestureTicket(db, recipient, senderUid, link) {

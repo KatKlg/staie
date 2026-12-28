@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:intelligence": "node tests/intelligence/run.mjs",
     "build": "vite build",
     "build:site": "BUILD_BASE=/app/ BUILD_OUT=site/app vite build",
     "preview": "vite preview",

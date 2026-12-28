@@ -10,8 +10,9 @@ service cloud.firestore {
 
     // Intelligence authority, receipts and work live outside user and room trees.
     // Only the narrow projection is readable. There is no client write path.
-    match /aiViews/{uid}/links/{contact} {
-      allow get: if request.auth != null && request.auth.uid == uid;
+    match /aiViews/{uid}/{section}/{contact} {
+      allow get: if request.auth != null && request.auth.uid == uid
+        && section in ['links', 'preferences', 'exports'];
     }
 
     // Shared couple room: both linked accounts read/write the whole tree.

@@ -1,10 +1,12 @@
 // MARK: - One server router
 import { controls, permit, relationship } from './auth/access.mjs'
-import { check, Fault, id, only, reason, text, version } from './contracts.mjs'
+import { check, Fault, only, reason, text, version } from './contracts.mjs'
+import { commitRevision } from './events/revisions.mjs'
 import { snapshot, identity } from './context.mjs'
 import { route } from './runtime/registry.mjs'
 import { inference, bounded } from './runtime/provider.mjs'
 import { result } from './runtime/results.mjs'
+import { authorizedSources } from '../assistance/pipeline.mjs'
 import { generateOpportunity } from '../assistance/generate.mjs'
 import { operations, requestsWording } from '../assistance/contract.mjs'
 
@@ -30,6 +32,23 @@ function select(operation,input) {
   return requestsWording(input.operation) ? 'express' : 'guide'
 }
 
+// Validate evidence before handing a model response to the existing chat
+// renderer. Its older compatibility parser strips unsupported references.
+function checkedChat(context) {
+  const sources = authorizedSources(context)
+  const ids = new Set([...context.messages,...context.earlier,context.focus,context.replyContext?.target]
+    .filter(Boolean).map(turn => turn.id))
+  return json => {
+    const raw = JSON.parse(json)
+    check(only(raw,['available','recognise','personalise','guide','express','connection','candidates']),'invalid-result')
+    if (raw.recognise) check(Array.isArray(raw.recognise.references)
+      && raw.recognise.references.every(id => ids.has(id)),'invalid-result')
+    if (raw.personalise) check(Array.isArray(raw.personalise.sources)
+      && raw.personalise.sources.every(key => sources.includes(key)),'invalid-result')
+    return json
+  }
+}
+
 async function execute(db, policy, uid, name, input) {
   const task = route(name)
   const now = policy.now || Date.now
@@ -42,10 +61,10 @@ async function execute(db, policy, uid, name, input) {
   const generate = inference({ policy, name, validate, now })
   const context = await load()
   fingerprint = identity(context)
-  let output
+  let output, failure
   try {
     if (['chat','own'].includes(task.view)) {
-      const { evidence, ...idea } = await generateOpportunity(context,generate,json => json)
+      const { evidence, ...idea } = await generateOpportunity(context,generate,checkedChat(context))
       output = idea
     } else {
       const response = await generate(JSON.stringify({
@@ -56,11 +75,11 @@ async function execute(db, policy, uid, name, input) {
     }
     return output
   } catch (error) {
-    if (error instanceof Fault) throw error
-    throw new Fault('invalid-result')
+    failure = error instanceof Fault ? reason(error) : 'invalid-result'
+    throw new Fault(failure)
   } finally {
     policy.observe?.({ task:name, schema:task.schema, outcome:output?.available === false ? 'quiet'
-      : output ? 'validated' : 'failed' })
+      : output ? 'validated' : failure })
   }
 }
 
@@ -94,6 +113,11 @@ export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(policy.enabled,'unavailable')
   check(input?.version === version)
+  if (operation === 'revision') {
+    check(policy.writer && input.type !== 'transcript','permission-denied')
+    const { version: schema, ...change } = input
+    return commitRevision(db,uid,change)
+  }
   if (operation === 'controls') {
     const { version: schema, ...change } = input
     return controls(db,uid,change)

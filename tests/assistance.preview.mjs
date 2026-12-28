@@ -12,7 +12,6 @@ import { checkChatLinks, sampleAudio } from './chatLinks.preview.mjs'
 import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mjs'
 
 const projectId = 'demo-staie-orb'
-const live = process.argv.includes('--live')
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
 const runtime = install(async () => syntheticResponse())
@@ -286,9 +285,26 @@ async function exercise(target) {
     assert.equal(await button('Use my own words').count(),0)
     assert.equal(payload.trail,undefined)
     assert.ok(!JSON.stringify(payload).includes(instruction))
-    if (!live) assert.notEqual(colour,nextColour)
+    assert.notEqual(colour,nextColour)
     console.log('PASS',target,'full app and linked room',colour,question,nextColour,alternate)
     await capture('alternate')
+    if (target === 'mobile') {
+      await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'})
+      await button('Preferences').focus()
+      await page.keyboard.press('Enter')
+      const auto = page.getByRole('checkbox',{name:'Look for ideas automatically as we chat'})
+      await auto.focus()
+      await page.keyboard.press('Space')
+      assert.equal(await auto.isChecked(),false)
+      assert.equal(await page.getByRole('checkbox',{name:'Transcribe voice notes I send'}).isChecked(),false)
+      await button('Save preferences').focus()
+      await page.keyboard.press('Enter')
+      await panel.waitFor({state:'hidden'})
+      const view = (await store.doc('aiViews/'+uid+'/links/'+contactUid).get()).data()
+      assert.equal(view.choices.automatic,false)
+      assert.equal(view.choices.conversation,true)
+      console.log('PASS T35 keyboard discovery and independent revocation under forced colors and reduced motion')
+    }
   } catch(e) {
     console.error((await page.locator('body').innerText()).slice(-660))
     await capture('failure')

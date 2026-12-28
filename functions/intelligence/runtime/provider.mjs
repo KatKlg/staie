@@ -1,6 +1,6 @@
 // Compose trusted text once per task. The transport receives the serialized request,
 // never a client-supplied prompt, model or fallback list.
-import { check, Fault, reason, transient } from '../contracts.mjs'
+import { check, Fault, id, reason, transient } from '../contracts.mjs'
 import { instructions } from './instructions.mjs'
 import { route } from './registry.mjs'
 
@@ -20,7 +20,9 @@ export function inference({ policy, name, validate, now = Date.now }) {
   const task = route(name)
   const pack = instructions()
   const trusted = pack.resolve(name)
-  const targets = policy.targets.filter(t => t.tasks.includes(name) && t.approved === true)
+  const targets = policy.targets.filter(t => t.approved === true && Array.isArray(t.tasks) && t.tasks.includes(name)
+    && id(t.adapter) && typeof t.model === 'string' && /^[a-z0-9_.-]{1,100}$/i.test(t.model)
+    && Number.isSafeInteger(t.version) && t.version > 0 && typeof t.send === 'function')
   check(policy.enabled && targets.length, 'unavailable')
   const deadline = now() + (task.policy === 'immediate' ? 5000 : 11500)
   let attempts = 0
@@ -35,6 +37,8 @@ export function inference({ policy, name, validate, now = Date.now }) {
     let failure = 'unavailable'
     for (const target of targets) {
       check(++attempts <= 3, 'capacity')
+      check(!policy.signal?.aborted,'cancelled')
+      check(target.approved && policy.enabled && policy.targets.includes(target),'unavailable')
       await validate()
       const start = now()
       const remaining = Math.min(deadline, limit) - start
@@ -44,8 +48,10 @@ export function inference({ policy, name, validate, now = Date.now }) {
         config: target.version, attempt: attempts, systemBytes: Buffer.byteLength(header),
         dataBytes: Buffer.byteLength(JSON.stringify(request.contents)) }
       try {
-        const response = await bounded(signal => target.send(serialized, signal), Math.min(5200, remaining))
+        const response = await bounded(signal => target.send(serialized, policy.signal ? AbortSignal.any([signal,policy.signal]) : signal), Math.min(5200, remaining))
         await validate()
+        check(!policy.signal?.aborted,'cancelled')
+        check(target.approved && policy.enabled && policy.targets.includes(target),'unavailable')
         check(now() <= deadline, 'timeout')
         if (response?.promptFeedback?.blockReason || response?.candidates?.[0]?.finishReason === 'SAFETY') throw new Fault('refused')
         check(response?.candidates?.[0]?.content?.parts?.length, 'invalid-result')
@@ -55,7 +61,7 @@ export function inference({ policy, name, validate, now = Date.now }) {
         metrics.status = 'received'
         return response
       } catch (error) {
-        metrics.status = failure = reason(error)
+        metrics.status = failure = policy.signal?.aborted ? 'cancelled' : reason(error)
         if (!transient.has(failure)) throw new Fault(failure)
       } finally {
         policy.observe?.({ ...metrics, latencyMs: now() - start })
