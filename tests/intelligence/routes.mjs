@@ -230,7 +230,7 @@ try {
   await authority(a,b,{drafts:false,draftRisk:false})
   answer = {proposal:null,references:['wrong']}
   await assert.rejects(server('learn',{...actor,eventId:source.eventId}),rejected('invalid-result'))
-  answer.references = ['turn']
+  answer = {id:'turn',revision:1,proposals:[]}
   assert.deepEqual(await server('learn',{...actor,eventId:source.eventId}),answer)
   assert.equal(inspect('learn').revision,1)
   const plan = db.doc('aiCommitments/plan')

@@ -5,7 +5,7 @@ const {onSchedule} = require('firebase-functions/v2/scheduler')
 const {getFunctions} = require('firebase-admin/functions')
 const region = 'europe-west1'
 
-module.exports = (db,config) => {
+module.exports = (db,config,recoverLearning) => {
   const enqueue = data => config.getPolicy().enqueue
     ? config.getPolicy().enqueue(data)
     : getFunctions().taskQueue('locations/'+region+'/functions/immediateAssessment').enqueue(data)
@@ -27,7 +27,7 @@ module.exports = (db,config) => {
     }),
     recoverImmediate:onSchedule({region,schedule:'every 1 minutes'},async ()=>{
       const {recoverRisk} = await import('./worker.mjs')
-      return recoverRisk(db,config.getPolicy(),enqueue)
+      await Promise.all([recoverRisk(db,config.getPolicy(),enqueue),recoverLearning()])
     }),
   }
 }

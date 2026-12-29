@@ -201,6 +201,123 @@
       "fieldPath": "purgeAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "aiPrivateEvidence",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPrivateEvidence",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSharedEvidence",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSharedEvidence",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiReservations",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiReservations",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiExposures",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiExposures",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEffects",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEffects",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSlots",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSlots",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiInvalidations",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiKnowledge",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "observedAt",
+      "indexes": [
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "source.turnId",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiExposures",
+      "fieldPath": "presentedAt",
+      "indexes": [
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
     }
   ]
 }

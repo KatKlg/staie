@@ -1,3 +1,4 @@
+import { recordLearning } from '../knowledge/ingress.mjs'
 // MARK: - Canonical source adapter
 // Enabled for compatible workspaces only. No inference runs in this transaction.
 import { advanceHead } from '../risk/delivery.mjs'
@@ -13,7 +14,7 @@ export function scopedTurn(turn, scope) {
 
 // The change record contains no text. Its sequence fences revisions that
 // predate authorization, even when dispatch is delayed until after opt-in.
-export function recordRevision(db, tx, scope, turn, type, revision, now) {
+export function recordRevision(db, tx, scope, turn, type, revision, now, assisted=false) {
   const { state, room } = scope
   const source = sourceKey(scope, turn.id)
   const eventId = identity(source, type, revision)
@@ -30,6 +31,7 @@ export function recordRevision(db, tx, scope, turn, type, revision, now) {
   if (pendingIngress || (type !== 'create' && scope.records.every(r=>r.permissions.risk)))
     advanceHead(db,tx,scope,turn.threadId,eventId,now)
   tx.update(scope.ref, { sequence })
+  recordLearning(db,tx,scope,metadata,turn,assisted)
   tx.create(db.doc('sourceRevisions/' + eventId), metadata)
   return { generation: state.generation, revision, eventId, sequence,
     at:now,
@@ -52,7 +54,7 @@ function metadata(uid, fields = {}) {
 
 export function commitRevision(db, uid, input, now = Date.now(), transcriptJob = null) {
   const { operationId, contactUid, turnId, threadId, type, expected, generation } = input
-  check(only(input,['operationId','contactUid','turnId','threadId','type','expected','generation','text','kind','replyToId','display','editType','previousThreadId','starter','localTranscript']))
+  check(only(input,['operationId','contactUid','turnId','threadId','type','expected','generation','text','kind','replyToId','display','editType','previousThreadId','starter','localTranscript','assisted']))
   check([operationId,turnId,threadId].every(id) && Number.isSafeInteger(expected) && expected >= 0)
   check(['create','edit','transcript','move','delete'].includes(type))
   check(['delete','move'].includes(type) || text(input.text,10000)
@@ -107,7 +109,7 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
       Object.assign(turn,{threadId,spaceId:destination.spaceId})
     }
     const revision = expected + 1
-    const receipt = recordRevision(db,tx,scope,turn,type,revision,now)
+    const receipt = recordRevision(db,tx,scope,turn,type,revision,now,input.assisted===true)
     if (type === 'delete') tx.delete(turnRef)
     else if (type === 'move') tx.set(turnRef,{...turn,authority:{...receipt,sequence:original.authority.sequence,
       ...(original.kind === 'voice' && {transcribed:original.authority.transcribed === true})}})

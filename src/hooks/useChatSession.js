@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 const positions = new Map()
+const assisted = new Set()
 
 export function useChatSession(key, scrollRef, turns, currentUserId) {
   const draftInput = useBridgeStore(s => s.chatDrafts[key] ?? '')
@@ -48,5 +49,10 @@ export function useChatSession(key, scrollRef, turns, currentUserId) {
     }
   }, [key, head?.id, currentUserId, scrollRef])
 
-  return { draftInput, setInput: text => update(key, text), clearInput: () => update(key, '') }
+  function setInput(text,fromAssistant=false) {
+    if (fromAssistant) assisted.add(key)
+    if (!text) assisted.delete(key)
+    update(key,text)
+  }
+  return { draftInput, setInput, assisted:assisted.has(key), clearInput: () => setInput('') }
 }

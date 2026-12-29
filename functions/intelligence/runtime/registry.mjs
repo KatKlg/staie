@@ -1,5 +1,6 @@
 // The server chooses purpose, evidence view, instructions and validation together.
 // Preview tasks are server-internal contracts, never actions accepted by a public callable.
+import { objective as learning } from '../knowledge/proposal.mjs'
 import { objective as assessment } from '../risk/assessment.mjs'
 import { check } from '../contracts.mjs'
 const chat = ['chat-guidance']
@@ -18,7 +19,7 @@ const routes = Object.freeze({
   express: task('A04', explicit, 'chat', 'conversation', 'expression.v1', 'Express the selected intent only.'),
   own: task('A04', explicit, 'own', 'own', 'expression.v1', 'Help the writer with only the words they supplied.'),
   perspective: task('A03', ['perspective','explicit'], 'session', 'own', 'reflection.v1', 'Explore the private question. Return {reflection:string}.'),
-  learn: task('A12', [], 'revision', 'sharedLearning', 'proposal.v1', 'Return {proposal:string|null, references:string[]} for human evidence only.', false, 'learning'),
+  learn: task('A12', [], 'revision', 'sharedLearning', 'proposal.v2', learning, false, 'learning'),
   continuity: task('A10', plan, 'commitment', 'initiative', 'followup.v1', 'Return {followup:string|null, references:string[]} for the current plan status.', false, 'continuity'),
   exchangeGenerator: task('A08', experience, 'experience', 'activities', 'tiers.v1', 'For the existing three-question invitation, return {light:string[], medium:string[], deep:string[]}, one to four choices per tier.', true),
   playGenerator: task('A08', ['experience'], 'experience', 'activities', 'deck.v1', 'Return {question:string,deck:[{emoji:string,type:"question"|"thisOrThat"|"song"|"photo"|"dare",text:string}]}, up to seven cards.', true, 'everyday'),

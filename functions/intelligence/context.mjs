@@ -1,3 +1,5 @@
+import { knowledgeView } from './knowledge/view.mjs'
+import { learnContext } from './knowledge/claims.mjs'
 import { riskContext } from './risk/context.mjs'
 import { assistanceContext } from '../assistance/context.mjs'
 import { clean, preferencesFor } from '../assistance/contract.mjs'
@@ -53,8 +55,7 @@ async function chatView(db, tx, scope, view, uid, input, own) {
   return context
 }
 
-// Server-only task contracts for M1 verification. No storage of a session,
-// automatic plan creation, risk worker deployment or learning writes here.
+// Each internal task gets only its authorized evidence and dependencies.
 async function internal(db, tx, scope, view, uid, input, task, now) {
   if (task.view === 'session') {
     check(input.session?.owner === uid && input.session.generation === view.generation
@@ -76,10 +77,12 @@ async function internal(db, tx, scope, view, uid, input, task, now) {
   check(event?.generation === view.generation && event.actor === uid && event.sequence > grant.watermark
     && (!event.voice || (view.effective.transcripts && event.type !== 'create'
       && event.sequence > stamp(scope,'transcripts').watermark)), 'stale')
+  check(!event.excluded && ['create','edit','transcript','reveal'].includes(event.type),'permission-denied')
   const turn = (await sources(tx,scope,view).single(event.turnId))?.data()
   check(turn?.authority.eventId === input.eventId && turn.user === uid, 'stale')
   return { id:event.turnId, revision:event.revision, from:'author', text:turn.text, kind:turn.kind,
-    replyToId:turn.replyToId || null, priorKnowledge:'unknown' }
+    provenance:event.voice?'transcript':event.type,occurredAt:event.occurredAt,
+    ...await learnContext(db,tx,scope,event,now) }
 }
 
 export function snapshot(db, task, uid, input, now) {
@@ -91,7 +94,12 @@ export function snapshot(db, task, uid, input, now) {
     if (task.purpose === 'risk') check(scope.current && view.effective.risk && input.draft == null
       && view.generation === input.generation,'permission-denied')
     if (task.view === 'risk') return riskContext(db,tx,scope,view,input,now)
-    if (['chat','own'].includes(task.view)) return chatView(db,tx,scope,view,uid,input,task.view === 'own')
+    if (['chat','own'].includes(task.view)) {
+      const current=await chatView(db,tx,scope,view,uid,input,task.view==='own')
+      if (task.view==='chat' && scope.state.knowledge)
+        Object.assign(current,await knowledgeView(db,tx,scope,uid,now,{privateHelp:true,focus:current.focus?.text}))
+      return current
+    }
     if (['experience','week'].includes(task.view)) {
       const {query} = sources(tx,scope,view)
       const recent = query.orderBy('createdAt','desc')
@@ -102,7 +110,7 @@ export function snapshot(db, task, uid, input, now) {
         return { id:doc.id, from:turn.user === uid ? 'me' : 'partner', at:turn.createdAt, text:clean(turn.text,480) }
       })
       check(!week || messages.length,'unavailable')
-      return { messages, earlierKnowledge:'unknown', ...(input.topic ? {request:input.topic} : {}) }
+      return { messages, ...await knowledgeView(db,tx,scope,uid,now,{focus:input.topic}), ...(input.topic ? {request:input.topic} : {}) }
     }
     return internal(db,tx,scope,view,uid,input,task,now)
   })

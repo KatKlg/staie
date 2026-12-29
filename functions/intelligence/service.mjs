@@ -1,3 +1,4 @@
+import { manage } from './knowledge/claims.mjs'
 // MARK: - One server router
 import { privateSupport } from './risk/delivery.mjs'
 import { candidate } from './risk/assessment.mjs'
@@ -75,6 +76,7 @@ async function execute(db, policy, uid, name, input) {
       }))
       output = result(task.schema,response,context)
     }
+    if (name==='learn' && policy.knowledge) return {source:context,answer:output,dependency:context.knowledgeRevision}
     return name === 'risk' ? { assessment:output, identity:fingerprint } : output
   } catch (error) {
     failure = error instanceof Fault ? reason(error) : 'invalid-result'
@@ -137,6 +139,10 @@ export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(policy.enabled || operation === 'revision','unavailable')
   check(input?.version === version)
+  if (operation === 'knowledge') {
+    check(policy.knowledge,'unavailable')
+    return manage(db,uid,input,(policy.now || Date.now)())
+  }
   if (operation === 'support') {
     check(policy.immediate,'unavailable')
     return privateSupport(db,uid,input,(policy.now || Date.now)())

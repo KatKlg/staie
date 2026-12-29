@@ -1,0 +1,31 @@
+// MARK: - Bounded role-aware projections for existing consumers
+import { partition, revision } from './scope.mjs'
+import { readClaims, projectClaim } from './claims.mjs'
+import { history } from './ledger.mjs'
+
+export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,focus=''}={}) {
+  const shared=partition(db,s)
+  const personal=privateHelp && partition(db,s,'private')
+  if (!shared && !personal) return {}
+  const roots=[shared,personal].filter(Boolean)
+  const rows=[], exposures=[], versions=[]
+  for (const root of roots) {
+    rows.push(...await readClaims(tx,s,root,now))
+    exposures.push(...await history(tx,root,now,16))
+    versions.push(await revision(tx,root))
+  }
+  const normalized=(focus || '').toLowerCase()
+  const relevant=row=>normalized.includes(row.topic.replaceAll('_',' '))
+  const claims=rows.filter(c=>!rows.some(d=>d!==c && c.subject===d.subject && c.topic===d.topic
+    && c.predicate===d.predicate && c.kind!=='temporary' && d.kind==='temporary'))
+    .sort((a,b)=>Number(relevant(b))-Number(relevant(a)) || b.observedAt-a.observedAt)
+  const domain=key=>claims.filter(c=>c.domain===key).slice(0,4).map(c=>projectClaim(c,uid))
+  const recent=exposures.sort((a,b)=>b.presentedAt-a.presentedAt).slice(0,16)
+  return {knowledge:{version:1,versions,K01:domain('K01'),K02:domain('K02'),K03:domain('K03'),K04:domain('K04'),
+    K05:recent.filter(e=>['accepted','completed','enjoyed','cancelled','deferred'].includes(e.stage))
+      .map(e=>({state:e.stage,topic:e.topic,at:e.updatedAt,participant:e.actor===uid?'author':'contact'})),
+    K06:recent.map(e=>({topic:e.topic,format:e.format,source:e.source,feature:e.feature,
+      requested:e.requested,stage:e.stage,at:e.presentedAt})),
+    K07:{unexplored:'unknown',allowIndependentNovelty:true,allowUnanchoredDiscovery:true},
+    ...(personal && {K08:domain('K08')})}}
+}

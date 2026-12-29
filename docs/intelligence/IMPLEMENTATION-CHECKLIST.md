@@ -136,10 +136,10 @@ Requires M1. Can proceed independently of ongoing M2 UI work while preserving M2
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
 |---|---|---|---|---|
-| M3.1 | E | ❌ | Build scoped K01–K08 projections and evidence/claim lifecycle with provenance, uncertainty, time and tentative legacy classification. Validate A12 proposals through E07/E02. | |
-| M3.2 | D | ❌ | Verify no trait from one acceptance, duplicate, decline or generated premise. Corrections, contested evidence, deletion and revoked exports change actual retrieval and pending work. | |
-| M3.3 | E | ❌ | Add authorized semantic reservations, separate confirmed presentation and outcome records, expiry and atomic deduplication. | |
-| M3.4 | D | ❌ | Replay empty, sparse, rich and feedback-loop histories. Twin-world private sentinels must leave shared inputs, selection and dedupe unaffected. | |
+| M3.1 | E | 🟡 | Build scoped K01–K08 projections and evidence/claim lifecycle with provenance, uncertainty, time and tentative legacy classification. Validate A12 proposals through E07/E02. | **Intent:** learn only from permitted sources. **Exists:** scoped partitions, A12 v2 through the real serialized adapter and independent queue, evidence references, control operations, projections and legacy exclusion. **Remains:** user-facing review, deeper lifecycle coverage and regression. |
+| M3.2 | D | 🟡 | Verify no trait from one acceptance, duplicate, decline or generated premise. Corrections, contested evidence, deletion and revoked exports change actual retrieval and pending work. | **Intent:** corrections and withdrawal prevail. **Exists:** emulator confirmed temporary exceptions, contest, deletion, mid-call revocation and no resurrection. **Remains:** review path and regression on additional evidence sources. |
+| M3.3 | E | 🟡 | Add authorized semantic reservations, separate confirmed presentation and outcome records, expiry and atomic deduplication. | **Intent:** coordinate delivery without learning from generation. **Exists:** atomic cross-feature contention, expired unseen dispatch, confirmed display and idempotent subsequent effects verified locally. **Remains:** longitudinal context and pending invalidation checks. |
+| M3.4 | D | 🟡 | Replay empty, sparse, rich and feedback-loop histories. Twin-world private sentinels must leave shared inputs, selection and dedupe unaffected. | **Intent:** preserve choice and privacy across histories. **Exists:** cold start and an actual shared request identical across changed private records and a private presentation. **Remains:** long histories, richer feasibility and model-dependent review. |
 
 ## M4 · Everyday intelligence and orb integration
 

@@ -40,10 +40,12 @@ function scopedCallable(operation) {
   })
 }
 exports.commitAuthoredRevision = scopedCallable('revision')
-Object.assign(exports, require('./intelligence/risk/functions.cjs')(db,policy))
+const learning = require('./intelligence/knowledge/functions.cjs')(db,policy)
+Object.assign(exports, learning.handlers, require('./intelligence/risk/functions.cjs')(db,policy,learning.recover))
 exports.privateSupport = scopedCallable('support')
 exports.assessDraft = scopedCallable('draftRisk')
 exports.intelligenceControls = scopedCallable('controls')
+exports.manageKnowledge = scopedCallable('knowledge')
 exports.communicationOpportunity = scopedCallable('chat')
 exports.callAgent = scopedCallable('activity')
 exports.transcribeAudio = scopedCallable('transcription')

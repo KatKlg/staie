@@ -4,7 +4,7 @@ import MessageBubble from './MessageBubble'
 import { ComposerLink } from './links/MessageText'
 import { ChatPlayback, LinkPlayerSlot } from './links/LinkPlayback'
 import ReplyQuote from './ReplyQuote'
-import { serverVoice } from '../lib/intelligence/revisionSync'
+import { serverVoice, assistedSend } from '../lib/intelligence/revisionSync'
 import ChatAssistance from './assistance/ChatAssistance'
 import { linkVersion } from '../../functions/assistance/contract.mjs'
 import { useChatSession } from '../hooks/useChatSession'
@@ -91,7 +91,7 @@ export default function TalkSpace() {
   const contactUid = getSelectedContactUid(authUser?.uid)
   const owner = { uid: authUser?.uid, contactUid, version: linkVersion(profile, contactUid) }
   const sessionKey = JSON.stringify([currentUserId, contactUid, owner.version, selectedSpaceId, selectedThread?.id])
-  const { draftInput, setInput, clearInput } = useChatSession(sessionKey, scrollRef, visibleTurns, currentUserId)
+  const { draftInput, setInput, clearInput, assisted } = useChatSession(sessionKey, scrollRef, visibleTurns, currentUserId)
   useVisibleMessageReceipts(scrollRef, visibleTurns)
   const { partnerTyping, noteTyping, stopTyping } = useTypingIndicator({
     userId: authUser?.uid,
@@ -331,7 +331,7 @@ export default function TalkSpace() {
 
     if (!text) return
 
-    const turn = addTurn(createTurnBase({ text }, replyTarget?.id))
+    const turn = assistedSend(assisted,()=>addTurn(createTurnBase({ text }, replyTarget?.id)))
     if (!turn) return
     clearInput()
     clearSentReply()
@@ -501,7 +501,7 @@ export default function TalkSpace() {
               && currentUserId === owner.uid && contactUid === partner?.id && recorderPhase === 'idle'}
             onJump={jumpToTurn}
             onTransfer={(text, append) => {
-              setInput(append ? draftInput + '\n\n' + text : text)
+              setInput(append ? draftInput + '\n\n' + text : text, true)
               inputRef.current?.focus({ preventScroll: true })
             }}
           />

@@ -23,7 +23,7 @@ const runtime = install(async body=>{
   }
   if (ctx.privateSession) return response({reflection:'What do you want to explore?'})
   if (ctx.terms) return response({followup:null,references:[ctx.id]})
-  return response({proposal:null,references:[ctx.id]})
+  return response({id:ctx.id,revision:ctx.revision,proposals:[]})
 })
 const {db,policy,call} = runtime
 let now = Date.now()

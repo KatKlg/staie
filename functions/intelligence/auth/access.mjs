@@ -1,6 +1,7 @@
 // MARK: - Relationship authority
 // Public member lists are a prerequisite. Only authenticated, matching opt-ins
 // on this server-issued generation can enable shared processing.
+import { partition, retire } from '../knowledge/scope.mjs'
 import { randomUUID } from 'node:crypto'
 import access from '../../contactAccess.cjs'
 import { clean, preferencesFor } from '../../assistance/contract.mjs'
@@ -47,7 +48,7 @@ export function projection(scope, i) {
   const effective = { ...mine.permissions }
   for (const k of mutual) effective[k] &&= records[1-i].permissions[k]
   return { version, generation: state.generation, linkVersion: state.markers[i],
-    revision: mine.revision, writer: state.writer === true, immediate: state.immediate === true,
+    revision: mine.revision, writer: state.writer === true, knowledge: state.knowledge === true, immediate: state.immediate === true,
     scopeRevision: fingerprint([state.generation, records[1-i].boundaryRevision || 0, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
       ? records[1-i].revisions[k] || 0 : null)]),
     choices: mine.permissions, effective }
@@ -70,14 +71,17 @@ export function controls(db, uid, input, policy = {}) {
     const record = s.records[i]
     check(input.linkVersion === s.state.markers[i], 'stale')
     const writer = policy.writer === true
+    const knowledge = writer && policy.knowledge === true
     const immediate = writer && policy.immediate === true
-    if ((s.state.writer === true) !== writer || (s.state.immediate === true) !== immediate) {
-      Object.assign(s.state,{writer,immediate})
+    if ((s.state.knowledge === true) !== knowledge || (s.state.writer === true) !== writer || (s.state.immediate === true) !== immediate) {
+      Object.assign(s.state,{writer,immediate,knowledge})
       s.publishBoth = true
     }
     if (input.choices !== undefined) {
       check(s.current && input.generation === s.state.generation && record.revision === input.revision, 'stale')
       check(only(input.choices, purposes) && Object.values(input.choices).every(x => typeof x === 'boolean'))
+      if (input.choices.sharedLearning===false) retire(db,tx,partition(db,s))
+      if (input.choices.learning===false) retire(db,tx,partition(db,s,'private'))
       for (const [k,v] of Object.entries(input.choices)) {
         if (record.permissions[k] === v) continue
         if (mutual.includes(k) && s.records[1-i].permissions[k]) s.publishBoth = true
@@ -123,7 +127,7 @@ export function controls(db, uid, input, policy = {}) {
           tx.delete(db.doc(`aiViews/${owner}/${section}/${s.members[1-index]}`))
       })
     }
-    if (s.current && s.publishBoth) tx.update(s.ref,{writer,immediate})
+    if (s.current && s.publishBoth) tx.update(s.ref,{writer,immediate,knowledge})
     if (!s.current || s.publishBoth || input.choices !== undefined) publish(db,tx,s)
     return projection(s,i)
   })
@@ -154,6 +158,11 @@ export async function invalidateProfile(db, uid, before, after) {
     await db.runTransaction(async tx => {
       const current = (await tx.get(ref)).data()
       if (!current?.active || current.markers[current.members.indexOf(uid)] !== link.linkedAt) return
+      const grants=current.members.map(actor=>db.doc('aiGrants/'+fingerprint([current.key,actor])))
+      const records=(await tx.getAll(...grants)).map(row=>row.data() || {permissions:{}})
+      const s={state:current,records,members:current.members}
+      retire(db,tx,partition(db,s))
+      for (const i of [0,1]) retire(db,tx,partition(db,s,'private',i))
       tx.update(ref,{active:false,invalidatedAt:Date.now()})
       for (const actor of current.members) tx.delete(db.doc('aiGrants/' + fingerprint([current.key,actor])))
       for (const [owner,contact] of [[uid,peer],[peer,uid]]) {

@@ -10,6 +10,13 @@ const commit = httpsCallable(getFunctions(firebaseApp,'europe-west1'),'commitAut
 const displayFields = ['time','dateLabel','senderTimeZone','senderUtcOffsetMinutes','mediaUrl','mediaType',
   'storagePath','filename','durationSeconds','peaks','promptSource']
 const lifetime = 86400000
+// Synchronous store notification only. This flag is never persisted in the
+// shared turn or exposed to the contact.
+let assistedInput=false
+export function assistedSend(value,send) {
+  assistedInput=value
+  try { return send() } finally { assistedInput=false }
+}
 const pendingVoice = new Set()
 export const serverVoice = id => pendingVoice.has(id)
 
@@ -131,6 +138,7 @@ export function startRevisions(uid,contactUid,initial,refresh) {
       else op.text = turn.text
       if (type === 'edit' && ['surface-edit','meaning-edit'].includes(turn.editType)) op.editType = turn.editType
       if (type === 'create') {
+        if (assistedInput) op.assisted=true
         op.kind = turn.kind || 'text'
         op.replyToId = turn.replyToId ?? null
         op.display = Object.fromEntries(displayFields.filter(k=>turn[k]!=null).map(k=>[k,turn[k]]))
