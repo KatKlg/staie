@@ -52,7 +52,7 @@ function MemoryList({owner,settings,visibility,partner}) {
         const canRemove=mine || claim.speaker==='author'
         const canConfirm=mine || (claim.domain==='K02' && claim.confirmedBy.includes('contact'))
         return <div key={claim.id} className="assist-stack">
-          <span className="assist-secondary">{claim.speaker==='author'?'You':partner} · {claim.authority.replaceAll('-',' ')} · {claim.status}
+          <span className="assist-secondary">{claim.speaker==='author'?'You':partner} · {claim.activity && claim.activity+' · '}{claim.authority.replaceAll('-',' ')} · {claim.status}
             {claim.confirmedBy.length>0 && ' · confirmed by '+claim.confirmedBy.map(w=>w==='author'?'you':partner).join(' and ')}</span>
           <p>{claim.value}</p>
           {editing===claim.id ? editor(claim) : <div className="flex flex-wrap gap-1">
@@ -84,7 +84,7 @@ export default function KnowledgeSettings({owner,settings,partner,values,change}
       </label>
       <p className="assist-secondary">{visibility==='private'
         ? 'Only preferences you save here are added to private memory. Drafts stay out of memory.'
-        : 'When you both agree, AI can remember what you share and which ideas appeared. Shared entries can guide suggestions for either person.'}</p>
+        : 'When you both agree, AI can remember what you share and which ideas appeared. With activities enabled this includes revealed game answers and shared contributions, subject to your confirmation. Shared entries can guide suggestions for either person.'}</p>
       {settings.effective[key] && values.choices[key] &&
         <MemoryList key={settings.memoryRevision} {...{owner,settings,partner,visibility}} />}
     </div>)}

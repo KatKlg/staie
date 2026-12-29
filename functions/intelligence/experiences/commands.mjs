@@ -1,6 +1,7 @@
 // E01 ordinary human actions. Never depend on inference, an offer, or a
 // learning grant. Keep account, round and receipt changes in one transaction.
 import { check, fingerprint, id, only, object, text } from '../contracts.mjs'
+import { activityWriter } from '../knowledge/activity.mjs'
 import { day, partition } from '../knowledge/scope.mjs'
 import { relationship } from '../auth/access.mjs'
 import { changeExchange, refreshAccount, ongoing } from './exchange.mjs'
@@ -95,6 +96,7 @@ export async function command(db,uid,input,now,policy) {
     const original=ledger.data() || {}
     const adopting=original.protocol!==1
     check(!adopting || action==='sync','stale')
+    const evidence=activityWriter(db,tx,s,policy,operationId,now)
     const record=await outcomeWriter(db,tx,s,policy,now,action)
     let state=refreshAccount(original,s.members,now)
     state.protocol=1
@@ -124,7 +126,7 @@ export async function command(db,uid,input,now,policy) {
       await capsules(db,tx,s.room,cache,state,uid,contactUid,input,at)
     } else if (action==='refreshQuests') await payQuests(tx,s,state,quests,play,now)
     else if (!moves.includes(action) && action!=='sync')
-      await playAction(db,tx,s.room,play,uid,contactUid,input,at)
+      await playAction(db,tx,s.room,play,uid,contactUid,input,at,evidence)
     for (const [snap,data] of [[ledger,state],[weekly,quests],[games,play],[sealed,cache]])
       if (changed(snap,data)) tx.set(snap.ref,data)
     for (const ex of state.exchanges) {
@@ -133,6 +135,8 @@ export async function command(db,uid,input,now,policy) {
     }
     if (moves.includes(action)) {
       const ex=state.exchanges.find(e=>e.id===payload.id)
+      if (ex.generation===generation && ['contribute','complete'].includes(action) && payload.text)
+        evidence.add('exchange',ex.id,uid,{text:payload.text,createdAt:at},ex.content || ex.options?.[ex.tier] || '')
       if (ex.generation===generation) record?.({kind:'exchange',state:ex.status,effort:ex.tier||null})
       const ref=db.doc('experienceInvitations/'+fingerprint([generation,ex.id]))
       if (ongoing(ex) && ex.generation===generation) tx.set(ref,{

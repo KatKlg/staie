@@ -2,6 +2,7 @@
 import { check, fingerprint, id, only, text } from '../contracts.mjs'
 import { relationship, permit, stamp } from '../auth/access.mjs'
 import { change, day, notifyChange, partition, evidenceRef, revision } from './scope.mjs'
+import { activityEpoch } from './activity.mjs'
 import { predicates, topicId, validateProposals } from './proposal.mjs'
 
 const domain = predicate => ({exclude:'K02',circumstance:'K02',experience:'K03',openPoint:'K04'}[predicate] || 'K01')
@@ -11,6 +12,7 @@ const serialize = (c,uid)=>({
   id:c.id,version:c.version,subject:role(c.subject,uid),speaker:role(c.author,uid),domain:c.domain,
   topic:c.topic,predicate:c.predicate,value:c.value,kind:c.kind,authority:c.authority,
   status:c.status,uncertainty:c.uncertainty,observedAt:c.observedAt,validUntil:c.validUntil,
+  ...(c.source?.activity && {activity:c.source.activity.kind}),
   confirmedBy:c.confirmedBy.map(person=>role(person,uid)),visibility:c.visibility,
 })
 
@@ -51,6 +53,7 @@ export async function readClaims(tx,s,root,now,{review=false,cursor,source}={}) 
     current.set(doc.id,doc.data()?.authority?.eventId)
   const eligible = rows.filter(doc=>{
     const src = doc.data().source
+    if (src?.activity) return src.activity.epoch===activityEpoch(s,root)
     return !src || !src.turnId || current.get(src.turnId)===src.eventId
   })
   const claims = eligible.length ? (await tx.getAll(...eligible.map(d=>d.ref))).map(d=>d.data()) : []
@@ -91,16 +94,16 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
     const previous=relevant.find(c=>c.id===p.prior)
     if (p.prior) check(previous && previous.author===author && ['candidate','active'].includes(previous.status),'stale')
     const protectedClaim = relevant.some(c=>c.author===subject && c.authority==='owner-control' && c.status==='active')
-    const tentative = ['hypothesis','report'].includes(p.kind) ||
+    const tentative = !!event.activity || ['hypothesis','report'].includes(p.kind) ||
       (p.kind==='observation' && domain(p.predicate)==='K01')
     const authority = p.kind==='report'?'other-report':tentative?'inference':
       ['statement','correction'].includes(p.kind)?'self-report':'contextual'
     const status = protectedClaim || p.kind==='contradiction' || tentative ? 'candidate':'active'
     const validUntil= p.kind==='temporary' || p.predicate==='circumstance' ? event.occurredAt+day :
       tentative || ['experience','openPoint'].includes(p.predicate) ? event.occurredAt+90*day : null
-    const source={eventId:event.eventId,turnId:event.turnId,revision:event.revision,sequence:event.sequence}
+    const source={eventId:event.eventId,...(event.activity?{activity:event.activity}:{turnId:event.turnId}),revision:event.revision,sequence:event.sequence}
     const claim={id:key,version:1,subject,author,visibility:'shared',topic:p.topic,domain:domain(p.predicate),
-      predicate:p.predicate,value:p.value,kind:p.kind,authority,uncertainty:p.uncertainty,
+      predicate:p.predicate,value:p.value,kind:event.activity?'hypothesis':p.kind,authority,uncertainty:event.activity?'high':p.uncertainty,
       confirmedBy:[],status,source,observedAt:event.occurredAt,recordedAt:now,validUntil,
       evidenceId:key,prior:p.prior,voice:event.voice?fingerprint(stamp(s,'transcripts')):null,
       ...(validUntil && {purgeAt:new Date(validUntil)})}
@@ -155,6 +158,7 @@ export async function manage(db,uid,input,now) {
       check(old.subject===uid || old.author===uid || (action==='confirm' && old.domain==='K02'),'permission-denied')
       if (old.voice) check(s.records.every(r=>r.permissions.transcripts) &&
         old.voice===fingerprint(stamp(s,'transcripts')),'stale')
+      if (old.source?.activity) check(old.source.activity.epoch===activityEpoch(s,root),'stale')
       if (old.source?.turnId) {
         const [turn]=await tx.getAll(s.room.collection('turns').doc(old.source.turnId),{fieldMask:['authority']})
         check(turn.data()?.authority?.eventId===old.source.eventId,'stale')

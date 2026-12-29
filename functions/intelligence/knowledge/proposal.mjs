@@ -11,7 +11,10 @@ Otherwise propose at most three objects with exactly these fields:
 Use prior claim id for a contradiction or an explicit correction of one's own prior statement.
 Use report for claims about the contact. No clinical or sensitive profiling, fictional, quoted,
 generated or role-play inferences. Silence, outcomes, skips and one-off enjoyment are not enduring
-preferences. Preserve conditions and relative dates verbatim. Never supply permissions or actions.`
+preferences. For revealed-contribution use only the author's text. The frame may be generated or fictional
+and is only context. Return no proposals for fiction, guessed facts, bare participation or ambiguous roles.
+Propose only evidence about the author, never a correction or a claim about their partner.
+Preserve conditions and relative dates verbatim. Never supply permissions or actions.`
 
 export const predicates = ['interest','taste','skill','goal','communication','circumstance','experience','openPoint']
 export const topicId = value=>id(value) && /^[a-z][a-z0-9_-]{0,47}$/.test(value)
@@ -28,6 +31,7 @@ export function validateProposals(value,ctx) {
     valid(['low','medium','high'].includes(p.uncertainty))
     valid(['observation','hypothesis','statement','report','temporary','correction','contradiction'].includes(p.kind))
     valid(p.subject===(p.kind==='report'?'contact':'author'))
+    if (ctx.activity) valid(p.subject==='author' && p.prior===null)
     if (['correction','contradiction'].includes(p.kind)) {
       const prior = ctx.priorKnowledge?.find?.(c=>c.id===p.prior)
       valid(prior?.subject==='author' && prior.topic===p.topic && prior.predicate===p.predicate)

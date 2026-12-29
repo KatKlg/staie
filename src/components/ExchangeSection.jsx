@@ -200,7 +200,7 @@ function Invitation({ex,partner}) {
     {[...(ex.negotiation||[]),...(ex.progress||[])].sort((a,b)=>a.at.localeCompare(b.at)).map((item,i)=>
       <p className="whitespace-pre-wrap" key={i}><strong>{who(item.by)}</strong> · {item.text}</p>)}
     {ex.reply && <p className="whitespace-pre-wrap app-text-primary">{ex.reply}</p>}
-    {ongoing(ex) && (!pending || recipient) && <Response ex={ex} busy={busy} act={act} />}
+    {ongoing(ex) && (!pending || recipient) && <Response key={JSON.stringify([me,partner.id,ex.generation,ex.id,ex.revision,experienceSession?.assistanceKey])} ex={ex} busy={busy} act={act} />}
     {negotiating && <div className="space-y-2">
       {ex.assent?.[me] ? <p>Waiting for {partner.name} to agree to the new terms.</p> :
         <div className="flex flex-wrap gap-2 items-center">
@@ -238,39 +238,61 @@ function Invitation({ex,partner}) {
 
 function Response({ex,act,busy}) {
   const [text,setText] = useState('')
-  const [help,setHelp] = useState()
+  const [history,setHistory] = useState([])
+  const [original,setOriginal] = useState(null)
+  const [failed,setFailed] = useState(false)
+  const privateMode=original!==null
+  function leave(draft) {
+    setText(draft)
+    setHistory([])
+    setOriginal(null)
+    setFailed(false)
+  }
   const [waiting,setWaiting] = useState(false)
   const request = async () => {
+    if (!privateMode) setOriginal(text)
     setWaiting(true)
+    const question=text.trim() || null
     const result = await callActivity('negotiation',useBridgeStore.getState(),{
-      exchangeId:ex.id,expected:ex.revision,...(text.trim() && {instruction:text.trim()}),
+      exchangeId:ex.id,expected:ex.revision,...(question && {instruction:question}),
+      ...(history.length && {history}),
     }).catch(()=>null)
-    setHelp({result,revision:ex.revision,original:text})
+    setFailed(!result)
+    if (result) {
+      setHistory([...history,{question,...result}].slice(-6))
+      if (history.length) setText('')
+    }
     setWaiting(false)
   }
-  const visible = help && help.revision===ex.revision && help.original===text
+  const help=history.at(-1)
   return <div className="space-y-1.5">
     <div className="relative">
       <textarea className={field+' pr-12'} rows={2} maxLength={1600} value={text}
-        aria-label="Your response" placeholder="How would you like to respond?" onChange={e=>setText(e.target.value)} />
+        aria-label="Your response" readOnly={waiting} onFocus={e=>{if (privateMode) e.target.select()}}
+        placeholder={privateMode?'Ask a private follow-up or refine your draft…':'How would you like to respond?'} onChange={e=>setText(e.target.value)} />
       {ex.generation && <button type="button" className="absolute right-1 top-1 w-9 h-9 app-accent text-xl press-scale"
-        aria-label="Get private AI help with this invitation and my text" disabled={waiting || busy} onClick={request}>
+        aria-label="Get private AI help with this invitation and my text" disabled={waiting || busy || (!!history.length && !text.trim())} onClick={request}>
         {waiting?'…':'✧'}
       </button>}
     </div>
-    {ex.generation && <p className="text-[11px] app-text-meta">✧ uses this invitation and your text for private AI help.</p>}
-    {visible && <div className="space-y-2">
-      <p>{help.result?.guidance || 'Help is unavailable right now.'}</p>
-      {help.result?.wording && <>
-        <p className="app-text-primary">{help.result.wording}</p>
-        <button className={secondary} onClick={()=>setText(help.result.wording)}>Use as draft</button>
-      </>}
-      <button className={secondary} onClick={()=>setHelp(undefined)}>Dismiss</button>
-    </div>}
-    <button className={primary} disabled={!text.trim() || busy}
-      onClick={async()=>{if (await act('negotiate',{text:text.trim()})) {setText(''); setHelp(undefined)}}}>
+    {ex.generation && <p className="text-[11px] app-text-meta">{privateMode
+      ? 'Private · Ask a follow-up here with ✧. Dismiss to return to your original draft.'
+      : '✧ uses this invitation and your text for private AI help.'}</p>}
+    {privateMode ? <div className="space-y-2">
+      <div role="log" className="max-h-48 overflow-y-auto space-y-2">
+        {history.map((turn,i)=><div key={i} ref={node=>{if (node && i===history.length-1) node.parentElement.scrollTop=node.offsetTop-node.parentElement.offsetTop}}>
+          {turn.question && <p className="app-text-meta">{turn.question}</p>}
+          <p>{turn.guidance}</p>
+          {turn.wording && <p className="app-text-primary">{turn.wording}</p>}
+        </div>)}
+      </div>
+      {failed && <p role="status">Help is unavailable right now.</p>}
+      {help?.wording && <button className={secondary} disabled={waiting} onClick={()=>leave(help.wording)}>Use as draft</button>}
+      <button className={secondary} onClick={()=>leave(original)} disabled={waiting}>Dismiss</button>
+    </div> : <button className={primary} disabled={!text.trim() || busy}
+      onClick={async()=>{if (await act('negotiate',{text:text.trim()})) setText('')}}>
       Send response · Free
-    </button>
+    </button>}
     <p className="text-[11px] app-text-meta">A response leaves participation open. Either of you can stop.</p>
   </div>
 }

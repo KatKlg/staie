@@ -35,7 +35,7 @@ const card=value=>only(value,['id','type','emoji','text','ticket']) && id(value.
 const ticket=value=>value && id(value.reservationId) && ['duo','teachMe','playGenerator'].includes(value.task)
   ? {ticket:{reservationId:value.reservationId,task:value.task}} : {}
 
-export async function playAction(db,tx,room,play,actor,other,input,at) {
+export async function playAction(db,tx,room,play,actor,other,input,at,evidence) {
   const {action,payload:p,operationId}=input
   const q=play.question, ball=play.passBall, round=play.twoTruths
   const answers=q?.answers || {}
@@ -57,25 +57,33 @@ export async function playAction(db,tx,room,play,actor,other,input,at) {
     const ref=secret(db,room,['duo',p.id])
     const answer={text:p.text,createdAt:at}
     if (!answers[other]) {
-      tx.create(ref,{actor,answer})
+      tx.create(ref,{actor,answer,epoch:evidence.epoch})
       q.answers={[actor]:{createdAt:at,sealed:true}}
     } else {
       const sealed=answers[other].sealed && (await tx.get(ref)).data()
       check(!answers[other].sealed || sealed?.actor===other,'stale')
       q.answers={[other]:sealed?.answer || answers[other],[actor]:answer}
+      if (sealed?.epoch && sealed.epoch===evidence.epoch)
+        evidence.add('duo',p.id,other,sealed.answer,q.text)
+      evidence.add('duo',p.id,actor,answer,q.text)
       if (sealed) tx.delete(ref)
     }
   } else if (action==='truths') {
     check(!round && Array.isArray(p.statements) && p.statements.length===3 &&
       p.statements.every(v=>text(v,800)) && index(p.lieIndex))
-    tx.create(secret(db,room,['truths',operationId]),{lieIndex:p.lieIndex})
+    tx.create(secret(db,room,['truths',operationId]),{lieIndex:p.lieIndex,epoch:evidence.epoch})
     play.twoTruths={id:operationId,statements:p.statements,fromUid:actor,toUid:other,
       state:'guessing',guess:null,createdAt:at}
   } else if (action==='guess') {
     check(round?.state==='guessing' && round.id===p.id && actor===round.toUid && index(p.index),'stale')
     const ref=secret(db,room,['truths',round.id])
-    const lie=round.lieIndex ?? (await tx.get(ref)).data()?.lieIndex
+    const sealed=(await tx.get(ref)).data()
+    const lie=round.lieIndex ?? sealed?.lieIndex
     check(index(lie),'stale')
+    if (sealed?.epoch && sealed.epoch===evidence.epoch && round.fromUid===other)
+      round.statements.forEach((text,i)=>{
+        if (i!==lie) evidence.add('twoTruths',round.id,other,{text,createdAt:round.createdAt},'',i)
+      })
     tx.delete(ref)
     Object.assign(round,{state:'revealed',lieIndex:lie,guess:p.index,guessedAt:at})
     append(play,{id:round.id,kind:'twoTruths',round,closedAt:at,
@@ -91,15 +99,18 @@ export async function playAction(db,tx,room,play,actor,other,input,at) {
     play.passBall={id:operationId,fromUid:actor,toUid:other,question:p.text,state:'asked',createdAt:at}
   } else if (action==='return') {
     check(ball?.state==='asked' && ball.id===p.id && actor===ball.toUid && text(p.text,1600),'stale')
+    evidence.add('passBall',ball.id,actor,{text:p.text,createdAt:at},ball.question)
     Object.assign(ball,{answer:p.text,answeredAt:at,state:'answered'})
   } else if (action==='reflect') {
     check(ball?.state==='answered' && ball.id===p.id && actor===ball.fromUid && text(p.text,1600),'stale')
+    evidence.add('reflection',ball.id,actor,{text:p.text,createdAt:at},ball.question)
     append(play,{id:ball.id,kind:'passBall',fromUid:actor,toUid:other,text:ball.question,closedAt:at,
       answers:{[actor]:{text:p.text,createdAt:at},[other]:{text:ball.answer,createdAt:ball.answeredAt}}})
     play.passBall=null
   } else if (action==='teach') {
     check(!play.teachMe && text(p.topic,280) && Array.isArray(p.prompts) &&
       p.prompts.length<=3 && p.prompts.every(t=>text(t,280)))
+    evidence.add('teachMe',operationId,actor,{text:p.topic,createdAt:at})
     play.teachMe={id:operationId,expertUid:actor,topic:p.topic,prompts:p.prompts,createdAt:at,
       tickets:p.prompts.map((_,i)=>ticket(p.tickets?.[i]).ticket || null)}
     play.teachMeLog=[...(play.teachMeLog||[]),at].slice(-30)

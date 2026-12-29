@@ -1,6 +1,7 @@
 import { QUESTS } from './experiences/quests.mjs'
 import { currentWeekKey } from './experiences/exchange.mjs'
 import { knowledgeView } from './knowledge/view.mjs'
+import { requireContribution } from './knowledge/activity.mjs'
 import { learnContext } from './knowledge/claims.mjs'
 import { riskContext } from './risk/context.mjs'
 import { assistanceContext } from '../assistance/context.mjs'
@@ -78,6 +79,15 @@ async function internal(db, tx, scope, view, uid, input, task, now) {
     return { id:input.planId, status:plan.status, terms:plan.terms, expiresAt:plan.expiresAt }
   }
   check(id(input.eventId))
+  if (task.view==='revision' && input.contribution) {
+    const event=input.contribution
+    check(event.eventId===input.eventId && event.generation===view.generation,'stale')
+    const row=(await tx.get(requireContribution(db,scope,event))).data()
+    check(row && row.purgeAt.toMillis()>now,'stale')
+    return {id:event.eventId,revision:event.revision,from:'author',text:row.text,
+      provenance:'revealed-contribution',activity:event.activity.kind,frame:row.frame,
+      occurredAt:event.occurredAt,revealedAt:event.revealedAt,...await learnContext(db,tx,scope,event,now)}
+  }
   const event = (await tx.get(db.doc('sourceRevisions/' + input.eventId))).data()
   const grant = stamp(scope,task.purpose)
   check(event?.generation === view.generation && event.actor === uid && event.sequence > grant.watermark
@@ -125,6 +135,7 @@ export function snapshot(db, task, uid, input, now, knowledgeEnabled=false) {
       return {task:input.task,invitation:{from:role(ex.sender),status:ex.status,options:ex.options,
         content:ex.content,discussion:ex.discussion.map(m=>({from:role(m.by),text:m.text}))},
         ...(input.instruction && {instruction:input.instruction}),
+        ...(input.history && {privateHistory:input.history}),
         ...(knowledgeEnabled && await knowledgeView(db,tx,scope,uid,now,{privateHelp:true,focus:ex.content}))}
     }
     if (['experience','week'].includes(task.view)) {

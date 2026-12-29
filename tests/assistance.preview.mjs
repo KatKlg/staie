@@ -25,6 +25,8 @@ let disconnected = false, interrupted, attempts = 0, releaseDraft, holdDraft = f
 const runtime = install(async body => {
   if (experiences) {
     const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
+    if (data.task==='negotiation' && data.privateHistory?.[0]?.question==='Something different' && data.instruction==='Shorter please')
+      return response({guidance:'Keep your boundary clear.',wording:'Thanks, I’ll pass.'})
     if (data.task==='negotiation') return response({guidance:'Consider what you want to share.',wording:'I appreciate you asking.'})
     if (data.task) return response(experiencePack(data.task))
     return response({text:'Together',highlights:['Practice'],moment:'Music',question:'Next time?'})
@@ -257,8 +259,12 @@ async function exercise(target) {
       await article.getByRole('button',{name:/Get private AI help/}).click()
       await article.getByText('Consider what you want to share.').waitFor()
       assert.equal(await input.inputValue(),'Something different')
+      assert.equal(await article.getByText('Send response · Free').count(),0)
+      await input.fill('Shorter please')
+      await article.getByRole('button',{name:/Get private AI help/}).click()
+      await article.getByText('Keep your boundary clear.').waitFor()
       await article.getByText('Use as draft').click()
-      assert.equal(await input.inputValue(),'I appreciate you asking.')
+      assert.equal(await input.inputValue(),'Thanks, I’ll pass.')
       assert.equal((await find()).status,'pending')
       await input.fill('Thanks for inviting me. I’d prefer something else.')
       await article.getByText('Send response · Free').click()

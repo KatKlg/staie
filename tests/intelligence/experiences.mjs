@@ -1,4 +1,5 @@
 // M5. Real callable, Firestore and client rule paths. No provider or production project.
+import { processLearning } from '../../functions/intelligence/knowledge/worker.mjs'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase/app'
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, updateDoc, deleteDoc, terminate, setLogLevel } from 'firebase/firestore'
@@ -17,6 +18,12 @@ const runtime=install(async raw=>{
   const body=JSON.parse(raw),ctx=JSON.parse(body.contents[0].parts[0].text)
   const system=body.systemInstruction.parts[0].text
   requests.push(ctx)
+  if (ctx.activity) {
+    assert.match(system,/# A12/)
+    const p={source:ctx.id,kind:'statement',subject:'author',predicate:'taste',
+      topic:'prints',value:ctx.text,uncertainty:'low',prior:null}
+    return response({id:ctx.id,revision:1,proposals:ctx.text.startsWith('I like')?[p]:[]})
+  }
   if (ctx.task!=='negotiation') for (const role of ['A07','A08','A09']) assert.ok(system.includes('# '+role))
   else assert.match(system,/A04/)
   if (during) { const action=during; during=null; await action() }
@@ -111,6 +118,12 @@ try {
   assert.equal(requests.at(-1).instruction,ask.instruction)
   assert.doesNotMatch(JSON.stringify(requests.at(-1)),/CAPSULE|SECRET|ARCHIVE|UNSHARED/)
   assert.equal((await ex('change')).status,'pending')
+  const history=[{question:ask.instruction,...script}]
+  script={guidance:'Consider a boundary.',wording:'No thanks.'}
+  await ai(b,'negotiation',{...ask,instruction:'Can we refine that?',history})
+  assert.deepEqual(requests.at(-1).privateHistory,history)
+  assert.doesNotMatch(JSON.stringify(await account()),/PRIVATE_GOAL|refine/)
+  await assert.rejects(ai(b,'negotiation',{...ask,history:[{...history[0],send:true}]}),rejection('invalid-argument'))
   script={...script,send:true}
   await assert.rejects(ai(b,'negotiation',ask),rejection('invalid-result'))
   script=null
@@ -217,6 +230,51 @@ try {
   assert.deepEqual(requests.at(-1).knowledge.K05.map(e=>e.state),['completed','accepted','pending'])
   assert.doesNotMatch(JSON.stringify(requests.at(-1)),/SHARED_RESULT|NEW_SECRET/)
   assert.equal(requests.at(-1).knowledge.K01.length,0)
+  const work=async()=> (await db.collection('aiWork').where('lane','==','learning').get()).docs
+    .filter(d=>d.data().contribution && d.data().status==='ready')
+  const manage=async(uid,action,claim,extra={})=>call('manageKnowledge',uid,{...await scope(uid),
+    visibility:'shared',action,...(claim && {operationId:'mem'+ ++seq,claimId:claim.id,expected:claim.version}),...extra})
+  const drain=async n=>{
+    const jobs=await work()
+    assert.equal(jobs.length,n)
+    for (const job of jobs) {
+      assert.equal(await processLearning(db,policy,job.id),'completed')
+      assert.equal(await processLearning(db,policy,job.id),undefined)
+    }
+  }
+  await drain(1)
+  assert.equal(requests.at(-1).text,'SHARED_RESULT')
+  const next=(await ai(a,'duo')).offers[0]
+  await action(a,'draw',{previous:'redraw',date:today.slice(0,10),question:next.steps,ticket:next.ticket},'learnable')
+  await action(a,'answer',{id:'learnable',text:'I like linocuts'})
+  await action(b,'truths',{statements:['I like prints','FICTION_SENTINEL','I like paper'],lieIndex:1},'reveal')
+  await drain(0)
+  await action(b,'answer',{id:'learnable',text:'I like sketching'})
+  await action(a,'guess',{id:'reveal',index:0})
+  await drain(4)
+  assert.doesNotMatch(JSON.stringify(requests.slice(-4)),/FICTION_SENTINEL|PRIVATE_GOAL|SHARED_RESULT/)
+  const claims=(await manage(a,'review')).claims
+  assert.equal(claims.length,4)
+  assert.ok(claims.every(c=>c.status==='candidate' && c.uncertainty==='high' &&
+    c.speaker===(c.value==='I like linocuts'?'author':'contact')))
+  const mine=claims.find(c=>c.speaker==='author')
+  await deny(manage(b,'correct',mine,{value:'Fake'}))
+  await manage(a,'confirm',mine)
+  await ai(a,'truthsTheme')
+  assert.deepEqual(requests.at(-1).knowledge.K01.map(c=>c.value),[mine.value])
+  await manage(a,'correct',{...mine,version:2},{value:'Only sometimes'})
+  const edited=(await manage(a,'review')).claims.find(c=>c.value==='Only sometimes')
+  await manage(a,'delete',edited)
+  await action(a,'serve',{text:'How was it?'},'stop')
+  await action(b,'return',{id:'stop',text:'I like stones'})
+  await settings(b,{activities:false})
+  const before=requests.length
+  assert.equal(await processLearning(db,policy,(await work())[0].id),'revoked')
+  assert.equal(requests.length,before)
+  await settings(b,{activities:true})
+  assert.deepEqual((await manage(a,'review')).claims,[])
+  assert.equal((await db.collectionGroup('aiContributions').get()).size,0)
+  console.log('PASS M5 corrections private follow-up, revealed attribution, fiction exclusion, confirmation, correction, deletion and revocation')
   const base=offer('light','contrast','Compare different kinds of illustration.')
   const [_,medium,deep]=pack('exchangeGenerator').offers
   const request=()=>ai(a,'exchangeGenerator')

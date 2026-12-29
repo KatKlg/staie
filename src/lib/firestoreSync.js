@@ -414,8 +414,13 @@ export async function startSync(uid, email, partnerUid = null) {
       if (generation !== syncGeneration) return
       const prior = useBridgeStore.getState().experienceSession
       if (!view?.experiences && !prior && exchangeSnap.data()?.protocol !== 1) return
-      if (prior && prior.generation === view?.generation) return
-      const session = {uid,contactUid:partnerUid,generation:view?.generation}
+      const assistanceKey = JSON.stringify([view?.scopeRevision,view?.memoryRevision])
+      if (prior && prior.generation === view?.generation) {
+        if (prior.assistanceKey !== assistanceKey)
+          useBridgeStore.setState({experienceSession:{...prior,assistanceKey}})
+        return
+      }
+      const session = {uid,contactUid:partnerUid,generation:view?.generation,assistanceKey}
       useBridgeStore.setState({experienceSession:session})
       void sendCommand(session,'sync')
     }
