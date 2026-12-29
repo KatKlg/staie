@@ -284,6 +284,10 @@ async function exercise(target) {
     }
     await button('Deep').click()
     await orb.waitFor()
+    // A freshly seeded turn can raise the normal foreground banner directly
+    // above the mobile thread picker. Use its visible dismissal control.
+    const dismiss=button('Dismiss notification')
+    if (await dismiss.isVisible()) await dismiss.click()
     assert.equal(await orb.evaluate(el=>el.localName),'staie-orb')
     assert.equal(await orb.locator('canvas').count(),1)
     assert.equal(await orb.evaluate(el=>el.getBoundingClientRect().height),44)
