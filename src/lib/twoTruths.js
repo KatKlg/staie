@@ -1,3 +1,4 @@
+import { sendCommand } from './experienceActions'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 // Two truths & a lie: one writes three statements and marks the lie, the
@@ -14,6 +15,7 @@ export function startTwoTruths(statements, lieIndex) {
   const me = s.currentUserId
   const partner = s.participants.find((p) => p.id !== me)?.id
   if (!partner) return false
+  if (s.experienceSession) return sendCommand(s.experienceSession,'truths',{statements,lieIndex})
   updatePlay({
     twoTruths: {
       id: crypto.randomUUID(),
@@ -33,6 +35,7 @@ export function guessTwoTruths(index) {
   const s = useBridgeStore.getState()
   const tt = s.play?.twoTruths
   if (!tt || tt.state !== 'guessing' || tt.toUid !== s.currentUserId) return
+  if (s.experienceSession) return sendCommand(s.experienceSession,'guess',{id:tt.id,index})
   const correct = index === tt.lieIndex
   const now = new Date().toISOString()
   const round = { ...tt, guess: index, guessedAt: now, state: 'revealed' }

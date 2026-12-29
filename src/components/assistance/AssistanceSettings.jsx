@@ -30,7 +30,7 @@ export default function AssistanceSettings({ owner, settings, partner, focus, sa
       {values.choices && [
         ['own','Help with just the words I enter when shared assistance is off'],
         ['conversation','Use our messages when either of us asks for help'],
-        ['activities','Use our messages for shared activities and weekly highlights'],
+        ['activities','Use shared messages for activities and weekly highlights, and invitations for requested Exchange help'],
         ['transcribe','Transcribe voice notes I send'],
         ['transcripts','Include voice transcripts in shared assistance'],
       ].map(([key,label]) => (

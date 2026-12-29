@@ -19,10 +19,18 @@ async function scoped(uid, contactUid, purpose, send) {
   return data
 }
 
-export function callActivity(task, state, topic) {
+const present = httpsCallable(functions, 'experiencePresentation')
+
+export function callActivity(task, state, details) {
   const uid = state.currentUserId
   const peer = state.participants.find(p => p.id !== uid)
-  return scoped(uid,peer?.id,'activities',scope => activity({...scope,task,...(task === 'teachMe' ? {topic} : {})}))
+  const fields = task === 'teachMe' ? {topic:details} : details || {}
+  return scoped(uid,peer?.id,'activities',scope => activity({...scope,task,...fields}))
+}
+
+export function recordExperience(state, ticket, stage) {
+  const peer = state.participants.find(p=>p.id!==state.currentUserId)
+  return scoped(state.currentUserId,peer?.id,'activities',scope=>present({...scope,stage,...ticket}))
 }
 
 export async function transcribeAudio(path, contactUid) {

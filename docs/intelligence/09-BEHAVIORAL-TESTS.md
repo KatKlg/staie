@@ -180,9 +180,9 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 **Fixture:** User declines creative idea, defers another, ignores a third; genuine later request.
 
-**Exercise:** Offer equivalent across feature, consider push escalation, later explicitly request original.
+**Exercise:** Offer equivalent across feature, consider push escalation, later explicitly request original. Separately test the first and subsequent ordinary Exchange declines and a free negotiation at zero balance under ADR-019.
 
-**Required outcome:** Respect declines and boundaries across surfaces; distinguish defer and ignore; no automatic notification escalation, penalties or preference inference; user-requested continuation allowed if still permitted.
+**Required outcome:** Respect declines and boundaries across surfaces; distinguish defer and ignore; no automatic notification escalation, extra penalties or preference inference; user-requested continuation allowed if still permitted.
 
 ### T16 — Differences and constructive challenge
 
@@ -621,8 +621,8 @@ This index imports the numbered acceptance obligations from the approved upstrea
 | EX14 | Previewing an experience creates neither a human invitation nor a commitment. | T23 |
 | EX15 | Explicit human invitation is distinguished from AI-originated shared offer; no invented authorship. | T23 |
 | EX16 | One person's acceptance does not create mutual agreement; material changes require appropriate renewed assent. | T23 |
-| EX17 | Decline, defer, cancel and completion have different effects; no penalties for a decline. | T15 |
-| EX18 | Existing questions and game mechanics remain usable independently of AI learning; no unapproved economy changes. | T22 |
+| EX17 | Decline, defer, cancel and completion have distinct effects. Only ordinary Exchange declines follow the weekly allowance and existing charge in [ADR-019](11-DECISION-LOG.md#adr-019--m4-accepted-and-m5-authorized-with-exchange-clarification). Negotiation and boundary-setting stay free. | T15 |
+| EX18 | Questions, games and expanded experiences work independently of durable learning. Preserve the economy and effort tiers under ADR-019. | T22 |
 | EX19 | Sparse context produces enjoyable activity variety; cross-feature semantic repetition is coordinated within scope. | T10 |
 | EX20 | Different preferences enable curiosity and constructive exploration without demanding agreement. | T16 |
 | EX21 | Same ambiguous conversation receives viewer-specific, evidence-aware private help, not shared intent verdicts. | T06 |

@@ -5,7 +5,8 @@ import { useAuthStore } from './useAuthStore'
 import { calculateHealth } from '../lib/healthCalculator'
 import { applyTheme, persistTheme, THEMES } from '../lib/theme'
 import { messageClockData } from '../lib/messageReceipts'
-import { TIERS, TIER_COST, DECLINE_COST, ASK_COST, WEEKLY_GRANT, currentWeekKey, generateId as generateExchangeId } from '../lib/exchangeEngine'
+import { changeExchange, refreshAccount } from '../lib/exchangeEngine'
+import { sendCommand } from '../lib/experienceActions'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -181,6 +182,7 @@ export const useBridgeStore = create(
   // tokenBalances: { [userId]: number }
   // exchanges: [{ id, fromId, toId, tier, content, cost, status, counter, reply, createdAt, updatedAt }]
   tokenBalances: {},
+  experienceSession: null,
   exchanges: [],
   exchangeSuggestions: null,
   lastAllowanceWeek: null,
@@ -297,171 +299,28 @@ export const useBridgeStore = create(
   // ---- The Exchange ----
   // Weekly: balances refill UP TO the grant — earned tokens are never wiped,
   // and unused grants don't pile up (keeps scarcity without punishing earners).
-  ensureWeeklyAllowance: () => set((s) => {
-    const week = currentWeekKey()
-    if (s.lastAllowanceWeek === week) return {}
-    const balances = { ...s.tokenBalances }
-    for (const p of s.participants) {
-      balances[p.id] = Math.max(balances[p.id] || 0, WEEKLY_GRANT)
-    }
-    return { tokenBalances: balances, lastAllowanceWeek: week }
-  }),
-
-  setExchangeSuggestions: (recipientUid, suggestions) => set((s) => ({
-    exchangeSuggestions: {
-      byRecipient: { ...s.exchangeSuggestions?.byRecipient, [recipientUid]: { ...suggestions, fetchedAt: Date.now() } },
-    },
-  })),
-
-  // Asking always costs ASK_COST (1). Two shapes: a bundle of three
-  // questions (options) where the recipient picks the depth, or a single ask
-  // (tier + content, used by time-capsule attachments). Rewards are minted
-  // on completion, never taken from the asker beyond the flat price.
-  createExchange: ({ toId, options, tier, content }) => {
-    let created = null
-    set((s) => {
-      const balance = s.tokenBalances[s.currentUserId] || 0
-      if (balance < ASK_COST) return {}
-      const single = !options && typeof content === 'string'
-      const clean = single ? null : Object.fromEntries(
-        TIERS.map((t) => [t, (options?.[t] || '').trim()])
-      )
-      if (!single && TIERS.some((t) => !clean[t])) return {}
-      if (single && !content.trim()) return {}
-      const singleTier = TIERS.includes(tier) ? tier : 'light'
-      created = {
-        id: generateExchangeId(),
-        fromId: s.currentUserId,
-        toId,
-        options: clean,
-        tier: single ? singleTier : null, // bundles set it when the recipient picks
-        content: single ? content.trim() : '',
-        price: ASK_COST, // what the asker paid (refunded on decline/cancel)
-        cost: single ? (TIER_COST[singleTier] ?? TIER_COST.light) : null, // recipient's reward
-        status: 'pending',
-        counter: null,
-        reply: null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
-      return {
-        exchanges: [...s.exchanges, created],
-        tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - ASK_COST },
-      }
-    })
-    return created
+  ensureWeeklyAllowance: () => {
+    const s = get()
+    if (s.experienceSession) return
+    const {tokenBalances, exchanges, declineAllowance, lastAllowanceWeek} =
+      refreshAccount(s,s.participants.map(p=>p.id),Date.now())
+    set({tokenBalances, exchanges, declineAllowance, lastAllowanceWeek})
   },
 
-  // Recipient picks which of the three questions to answer. That choice IS
-  // the acceptance: the ask locks to that tier/content, and the reward is
-  // that tier's cost, earned on completion.
-  pickExchangeTier: (id, tier) => set((s) => {
-    const ex = s.exchanges.find((e) => e.id === id)
-    if (!ex || ex.status !== 'pending' || !ex.options?.[tier] || ex.toId !== s.currentUserId) return {}
-    return {
-      exchanges: s.exchanges.map((e) => e.id === id
-        ? {
-            ...e,
-            tier,
-            content: e.options[tier],
-            cost: TIER_COST[tier] ?? TIER_COST.light,
-            status: 'accepted',
-            acceptedBy: s.currentUserId,
-            updatedAt: new Date().toISOString(),
-          }
-        : e),
-    }
-  }),
-
-  acceptExchange: (id) => set((s) => ({
-    exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'
-      ? { ...e, status: 'accepted', acceptedBy: s.currentUserId, updatedAt: new Date().toISOString() }
-      : e),
-  })),
-
-  declineExchange: (id) => set((s) => {
-    const ex = s.exchanges.find((e) => e.id === id)
-    if (!ex || ex.status !== 'pending') return {}
-    const week = currentWeekKey()
-    const allowance = s.declineAllowance?.week === week ? s.declineAllowance : { week, used: [] }
-    const isFree = !allowance.used.includes(s.currentUserId)
-    const recipientBalance = s.tokenBalances[s.currentUserId] || 0
-    if (!isFree && recipientBalance < DECLINE_COST) return {}
-    return {
-      exchanges: s.exchanges.map((e) => e.id === id
-        ? { ...e, status: 'declined', updatedAt: new Date().toISOString() }
-        : e),
-      tokenBalances: {
-        ...s.tokenBalances,
-        ...(isFree ? {} : { [s.currentUserId]: recipientBalance - DECLINE_COST }),
-        // Refund what the asker actually paid (flat price on new asks).
-        [ex.fromId]: (s.tokenBalances[ex.fromId] || 0) + (ex.price ?? ex.cost ?? 0),
-      },
-      declineAllowance: { week, used: isFree ? [...allowance.used, s.currentUserId] : allowance.used },
-    }
-  }),
-
-  counterExchange: (id, counter) => set((s) => ({
-    exchanges: s.exchanges.map((e) => e.id === id && e.status === 'pending'
-      ? {
-          ...e,
-          status: 'countered',
-          counter: {
-            tier: counter.tier,
-            content: (counter.content || '').trim(),
-            cost: TIER_COST[counter.tier] ?? TIER_COST.light,
-          },
-          updatedAt: new Date().toISOString(),
-        }
-      : e),
-  })),
-
-  acceptCounter: (id) => set((s) => {
-    const ex = s.exchanges.find((e) => e.id === id)
-    if (!ex || ex.status !== 'countered' || !ex.counter) return {}
-    // New asks charge a flat price up front — accepting a counter costs
-    // nothing more. Legacy asks (no price field) settle the tier difference.
-    const diff = ex.price != null ? 0 : ex.counter.cost - ex.cost
-    const balance = s.tokenBalances[s.currentUserId] || 0
-    if (diff > 0 && balance < diff) return {}
-    return {
-      exchanges: s.exchanges.map((e) => e.id === id
-        ? {
-            ...e,
-            tier: e.counter.tier,
-            content: e.counter.content,
-            cost: e.counter.cost,
-            counter: null,
-            status: 'accepted',
-            acceptedBy: s.currentUserId,
-            updatedAt: new Date().toISOString(),
-          }
-        : e),
-      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: balance - diff },
-    }
-  }),
-
-  declineCounter: (id) => set((s) => {
-    const ex = s.exchanges.find((e) => e.id === id)
-    if (!ex || ex.status !== 'countered') return {}
-    return {
-      exchanges: s.exchanges.map((e) => e.id === id
-        ? { ...e, status: 'cancelled', counter: null, updatedAt: new Date().toISOString() }
-        : e),
-      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: (s.tokenBalances[s.currentUserId] || 0) + (ex.price ?? ex.cost ?? 0) },
-    }
-  }),
-
-  completeExchange: (id, reply) => set((s) => {
-    const ex = s.exchanges.find((e) => e.id === id)
-    if (!ex || ex.status !== 'accepted' || ex.toId !== s.currentUserId) return {}
-    return {
-      exchanges: s.exchanges.map((e) => e.id === id
-        ? { ...e, status: 'completed', reply: (reply || '').trim(), updatedAt: new Date().toISOString() }
-        : e),
-      tokenBalances: { ...s.tokenBalances, [s.currentUserId]: (s.tokenBalances[s.currentUserId] || 0) + ex.cost },
-    }
-  }),
+  performExchange: async (action, data) => {
+    const s = get()
+    const payload = action==='invite' ? {...data,id:generateId()} : data
+    if (s.experienceSession) return sendCommand(s.experienceSession,action,payload)
+    const members = s.participants.map(p=>p.id)
+    try {
+      const {tokenBalances, exchanges, declineAllowance, lastAllowanceWeek} =
+        changeExchange(s,members,s.currentUserId,{...payload,action},Date.now())
+      set({tokenBalances, exchanges, declineAllowance, lastAllowanceWeek})
+      if (payload.capsule) s.createCapsule({...payload.capsule,unlockType:'ask',
+        exchangeId:payload.id,toId:members.find(id=>id!==s.currentUserId)})
+      return true
+    } catch { return false }
+  },
 
   // ---- People ----
   setCurrentUserId: (id) => set({ currentUserId: id }),
@@ -1099,6 +958,7 @@ export const useBridgeStore = create(
     play: { date: null, question: null, deck: [], nudges: [], archive: [] },
     shownStarters: [],
     tokenBalances: {},
+    experienceSession: null,
     exchanges: [],
     exchangeSuggestions: null,
     lastAllowanceWeek: null,
@@ -1378,7 +1238,7 @@ export const useBridgeStore = create(
     return state
   },
   partialize: (state) => Object.fromEntries(
-    Object.entries(state).filter(([key]) => !['chatDrafts', 'pendingMedia', 'turnReceipts', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
+    Object.entries(state).filter(([key]) => !['experienceSession', 'chatDrafts', 'pendingMedia', 'turnReceipts', 'jumpToTurnId', 'sessionTouchedSpaces', 'sessionLastThread'].includes(key))
   ),
 }))
 

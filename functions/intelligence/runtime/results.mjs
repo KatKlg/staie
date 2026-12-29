@@ -3,14 +3,7 @@ import { assess } from '../risk/assessment.mjs'
 import { check, only, text } from '../contracts.mjs'
 const list = (items, max, test = v => text(v, 280)) =>
   Array.isArray(items) && items.length > 0 && items.length <= max && items.every(test)
-const card = c => text(c?.emoji,24) && text(c?.text,280)
 const validators = {
-  'tiers.v1': v => only(v,['light','medium','deep']) && [v.light,v.medium,v.deep].every(t => list(t,4)),
-  'question.v1': v => only(v,['question']) && text(v.question,280),
-  'deck.v1': v => only(v,['question','deck']) && text(v.question,280) && list(v.deck,7,c =>
-    only(c,['emoji','type','text']) && card(c) && ['question','thisOrThat','song','photo','dare'].includes(c.type)),
-  'play.v1': v => only(v,['cards']) && list(v.cards,5,c => only(c,['text','emoji']) && card(c)),
-  'teach.v1': v => only(v,['prompts']) && list(v.prompts,3),
   'week.v1': v => only(v,['text','highlights','moment','question']) && text(v.text)
     && list(v.highlights,3) && text(v.moment,280) && text(v.question,280),
   'reflection.v1': v => only(v,['reflection']) && text(v.reflection,1600),

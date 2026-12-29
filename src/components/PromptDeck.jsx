@@ -1,3 +1,5 @@
+import { useExperience, acknowledge } from '../hooks/useExperience'
+import { sendCommand } from '../lib/experienceActions'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
@@ -24,6 +26,8 @@ export default function PromptDeck() {
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
 
+  const session=useBridgeStore(s=>s.experienceSession)
+  const ref=useExperience(deck?.[Math.min(index,deck.length-1)]?.ticket)
   if (!deck || deck.length === 0) {
     return (
       <div className="text-center text-[13px] app-text-meta py-2 space-y-3">
@@ -43,13 +47,14 @@ export default function PromptDeck() {
   const meta = TYPE_META[card.type] || TYPE_META.question
   const space = spaces.find((sp) => sp.id === meta.space)
 
-  const handleUse = () => {
+  const handleUse = async () => {
     const targetSpace = spaces.some((sp) => sp.id === meta.space) ? meta.space : spaces[0]?.id
     const latestThread = sortByCreatedAt(
       threads.filter((t) => t.spaceId === targetSpace),
       'desc'
     )[0]
 
+    if (session && !await sendCommand(session,'useCard',{id:card.id})) return
     addTurn({
       user: currentUserId,
       threadId: latestThread?.id ?? null,
@@ -60,10 +65,12 @@ export default function PromptDeck() {
       dateLabel: 'Today',
       editType: 'original',
     })
-    useDeckCard(card.id)
+    if (!session) useDeckCard(card.id)
+    acknowledge(card.ticket,'accepted')
   }
 
   const drawAnother = () => {
+    acknowledge(card.ticket,'skipped')
     setIndex((i) => (deck.length > 1 ? (i + 1) % deck.length : 0))
   }
 
@@ -72,7 +79,7 @@ export default function PromptDeck() {
       <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
         {meta.label}
       </div>
-      <div className="text-center mb-5">
+      <div ref={ref} className="text-center mb-5">
         <div className="text-3xl mb-2.5">{card.emoji}</div>
         <div className="font-display text-[17px] sm:text-[19px] app-text-primary leading-snug">
           {card.text}

@@ -41,7 +41,23 @@ service cloud.firestore {
       }
 
       match /{collection}/{document=**} {
-        allow read, write: if !(collection in ['turnReceipts', 'turns']) && isMember();
+        allow read: if !(collection in ['turnReceipts', 'turns']) && isMember();
+        allow write: if !(collection in ['turnReceipts', 'turns', 'meta']) && isMember();
+      }
+
+      match /meta/{name} {
+        function managed() {
+          let path = /databases/$(database)/documents/rooms/$(roomId)/meta/exchange;
+          return exists(path) && get(path).data.get('protocol', 0) == 1;
+        }
+        function legacy() {
+          return !(name in ['exchange', 'play', 'capsules', 'quests']) || !managed();
+        }
+        allow create, update: if isMember() && legacy()
+          && (name != 'exchange' || !('protocol' in request.resource.data));
+        allow delete: if isMember() && legacy();
+        allow update: if name == 'play' && isMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nudges']);
       }
 
       match /turns/{turnId} {

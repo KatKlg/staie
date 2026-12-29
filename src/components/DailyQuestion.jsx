@@ -1,3 +1,5 @@
+import { useExperience, acknowledge } from '../hooks/useExperience'
+import { sendCommand } from '../lib/experienceActions'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { drawDuoQuestion } from '../lib/playGenerator'
@@ -22,10 +24,16 @@ export default function DailyQuestion({ questionId }) {
   const partnerAnswer = partner ? answers[partner.id] : null
   const bothAnswered = Boolean(myAnswer) && (!partner || Boolean(partnerAnswer))
 
-  const submit = () => {
+  const session=useBridgeStore(s=>s.experienceSession)
+  const ref=useExperience(question?.ticket)
+  const submit = async () => {
     const text = draft.trim()
     if (!text) return
-    answerDailyQuestion(currentUserId, text)
+    if (session) {
+      if (!await sendCommand(session,'answer',{id:question.id||question.date||question.text,text})) return
+    } else answerDailyQuestion(currentUserId, text)
+    acknowledge(question.ticket,'accepted')
+    if (partnerAnswer) acknowledge(question.ticket,'completed')
     setDraft('')
   }
 
@@ -33,6 +41,7 @@ export default function DailyQuestion({ questionId }) {
     if (drawing) return
     setDrawing(true)
     const generated = await drawDuoQuestion()
+    if (generated && question && !myAnswer) acknowledge(question.ticket,'skipped')
     setDrawFailed(!generated)
     setDrawing(false)
   }
@@ -51,7 +60,7 @@ export default function DailyQuestion({ questionId }) {
   if (archived && !bothAnswered) return null
 
   return (
-    <div className={`rounded-[var(--radius-lg)] glass-card ${bothAnswered ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}`}>
+    <div ref={ref} className={`rounded-[var(--radius-lg)] glass-card ${bothAnswered ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}`}>
       <div className="flex items-center justify-center gap-2 mb-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider app-text-meta">
           Question for both

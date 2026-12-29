@@ -1,3 +1,4 @@
+import { pack } from './experienceFixture.mjs'
 import { quiet } from './everydayFixture.mjs'
 // T10–15, T17–18, T25, T28–29, T31–32. Fictional people only.
 import assert from 'node:assert/strict'
@@ -21,7 +22,7 @@ const runtime=install(async raw=>{
   if (ctx.target) return response(assessment(ctx,null))
   if (during) {const hook=during; during=null; await hook()}
   if (ctx.focus) return response(quiet())
-  if (ctx.messages) return response({question:'What is worth exploring?'})
+  if (ctx.messages) return response(pack('duo'))
   return response({id:ctx.id,revision:ctx.revision,proposals:produce(ctx)})
 })
 const {db,policy,call,functions}=runtime

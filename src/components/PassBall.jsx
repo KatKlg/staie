@@ -1,3 +1,4 @@
+import { useExperience, acknowledge } from '../hooks/useExperience'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { startPassBall, suggestPassBallQuestion, answerPassBall, reflectPassBall } from '../lib/passBall'
@@ -19,28 +20,36 @@ export default function PassBall({ roundId }) {
   const pastRounds = (archive || []).filter((entry) => entry.kind === 'passBall')
   const pastRound = roundId ? pastRounds.find((entry) => entry.id === roundId) : !pb && pastRounds.at(-1)
 
+  const [ticket,setTicket] = useState()
+  const ref = useExperience(ticket)
   const suggest = async () => {
     if (busy) return
     setBusy(true)
     setMessage('')
     const suggested = await suggestPassBallQuestion(question).catch(() => null)
-    if (suggested) setQuestion(suggested)
+    if (suggested) {
+      acknowledge(ticket,'skipped')
+      setQuestion(suggested.text)
+      setTicket(suggested.ticket)
+    }
     else setMessage('Couldn’t find a fresh question. Try again or write your own.')
     setBusy(false)
   }
 
-  const serve = () => {
-    if (startPassBall(question)) {
+  const serve = async () => {
+    if (await startPassBall(question)) {
+      acknowledge(ticket,'accepted')
+      setTicket(undefined)
       setQuestion('')
       useBridgeStore.setState({ homeActivity: null })
     }
   }
 
-  const submit = () => {
+  const submit = async () => {
     const text = draft.trim()
     if (!text || !pb) return
-    if (pb.state === 'asked' && pb.toUid === currentUserId) answerPassBall(text)
-    else if (pb.state === 'answered' && pb.fromUid === currentUserId) reflectPassBall(text)
+    if (pb.state === 'asked' && pb.toUid === currentUserId) { if (await answerPassBall(text)===false) return }
+    else if (pb.state === 'answered' && pb.fromUid === currentUserId) { if (await reflectPassBall(text)===false) return }
     setDraft('')
   }
 
@@ -54,7 +63,7 @@ export default function PassBall({ roundId }) {
 
   const questionForm = (
     <div className="space-y-2">
-      <textarea aria-label="Question to pass" value={question} onChange={(event) => setQuestion(event.target.value)} rows={2}
+      <textarea ref={ref} aria-label="Question to pass" value={question} onChange={(event) => setQuestion(event.target.value)} rows={2}
         placeholder={`What would you like to ask ${nameOf(partner.id)}?`}
         className="w-full rounded-[var(--radius-sm)] app-surface-secondary border border-[var(--border)] px-3.5 py-2.5 text-[14px] app-text-primary placeholder:app-text-meta outline-none" />
       {message && <p role="status" className="text-[12px] app-text-meta">{message}</p>}

@@ -48,6 +48,8 @@ exports.intelligenceControls = scopedCallable('controls')
 exports.manageKnowledge = scopedCallable('knowledge')
 exports.assistancePresentation = scopedCallable('presentation')
 exports.communicationOpportunity = scopedCallable('chat')
+exports.experienceAction = scopedCallable('experienceAction')
+exports.experiencePresentation = scopedCallable('experiencePresentation')
 exports.callAgent = scopedCallable('activity')
 exports.transcribeAudio = scopedCallable('transcription')
 exports.voiceCommitted = onDocumentCreated({document:'sourceRevisions/{eventId}',region:'europe-west1'},async event=>{
@@ -245,10 +247,11 @@ async function notifyExchangeActivity(roomId, previous, current) {
   if (!after.length) return
   const { exchangeEvent } = await import('./activityEvents.mjs')
   const participants = await participantsOf(roomId)
-  const beforeById = new Map(before.map((exchange) => [exchange.id, exchange.status]))
+  const beforeById = new Map(before.map(exchange => [exchange.id, exchange]))
   const jobs = []
   for (const exchange of after) {
-    if (beforeById.get(exchange.id) === exchange.status) continue
+    const previousExchange = beforeById.get(exchange.id)
+    if (previousExchange?.status === exchange.status && previousExchange?.revision === exchange.revision) continue
     const item = exchangeEvent(exchange, participants)
     if (!item) continue
     jobs.push(notify([item.to], { title: item.title, body: item.body }, {

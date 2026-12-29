@@ -1,3 +1,4 @@
+import { useExperience, acknowledge } from '../hooks/useExperience'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { callActivity } from '../lib/gemini'
@@ -14,6 +15,7 @@ export default function SillyDeck() {
   const inFlight = useRef(false)
   const shown = useRef([])
   const card = cards[index]
+  const ref=useExperience(card?.ticket)
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return
@@ -28,10 +30,10 @@ export default function SillyDeck() {
       const result = await callActivity('sillyPrompts',state)
       if (discoveryScope(useBridgeStore.getState()) !== scope) return
       const next = []
-      for (const candidate of Array.isArray(result.cards) ? result.cards : []) {
-        const text = freshDiscoveryText(candidate?.text, state, used)
+      for (const candidate of result.offers) {
+        const text = freshDiscoveryText(candidate?.steps, state, used)
         if (!text) continue
-        next.push({ emoji: typeof candidate.emoji === 'string' ? candidate.emoji : '✨', text })
+        next.push({ ticket:candidate.ticket, emoji: typeof candidate.emoji === 'string' ? candidate.emoji : '✨', text })
         used.push(text)
         if (next.length >= 5) break
       }
@@ -52,6 +54,7 @@ export default function SillyDeck() {
   const send = () => {
     const targetSpace = spaces.some((sp) => sp.id === 'life') ? 'life' : spaces[0]?.id
     const latestThread = sortByCreatedAt(threads.filter((t) => t.spaceId === targetSpace), 'desc')[0]
+    acknowledge(card.ticket,'accepted')
     addTurn({
       user: currentUserId,
       threadId: latestThread?.id ?? null,
@@ -70,7 +73,7 @@ export default function SillyDeck() {
         Playful prompts
       </div>
       {card && (
-        <div className="text-center mb-5">
+        <div ref={ref} className="text-center mb-5">
           <div className="text-3xl mb-2.5">{card.emoji}</div>
           <div className="font-display text-[17px] sm:text-[19px] app-text-primary leading-snug">{card.text}</div>
         </div>
@@ -84,7 +87,7 @@ export default function SillyDeck() {
           Send to chat →
         </button>}
         {cards.length > 1 && <button
-          onClick={() => setIndex((i) => (i + 1) % cards.length)}
+          onClick={() => { acknowledge(card.ticket,'skipped'); setIndex(i => (i + 1) % cards.length) }}
           className="px-4 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary transition-colors press-scale"
         >
           Another

@@ -1,3 +1,4 @@
+import { design, negotiate } from '../experiences/design.mjs'
 // The server chooses purpose, evidence view, instructions and validation together.
 // Preview tasks are server-internal contracts, never actions accepted by a public callable.
 import { guidance, expression } from '../everyday/contracts.mjs'
@@ -12,6 +13,10 @@ function task(role, modes, view, purpose, schema, objective, creative = false, l
   return Object.freeze({ role, roles:Object.freeze(roles), modes: Object.freeze(modes), view, purpose, schema, objective, creative, lane,
     policy: lane === 'immediate' ? 'immediate' : 'interactive' })
 }
+function designer(role,auto=false) {
+  return task(role,auto?['experience']:experience,'experience','activities','experience.v2',design,
+    true,auto?'everyday':'explicit',['A07','A08','A09'])
+}
 const routes = Object.freeze({
   risk: task('A02', [], 'risk', 'risk', 'assessment.v3', assessment, false, 'immediate'),
   draftRisk: task('A02', [], 'risk', 'draftRisk', 'assessment.v3', assessment, false, 'immediate'),
@@ -22,12 +27,16 @@ const routes = Object.freeze({
   perspective: task('A03', ['perspective','explicit'], 'session', 'own', 'reflection.v1', 'Explore the private question. Return {reflection:string}.'),
   learn: task('A12', [], 'revision', 'sharedLearning', 'proposal.v2', learning, false, 'learning'),
   continuity: task('A10', plan, 'commitment', 'initiative', 'followup.v1', 'Return {followup:string|null, references:string[]} for the current plan status.', false, 'continuity'),
-  exchangeGenerator: task('A08', experience, 'experience', 'activities', 'tiers.v1', 'For the existing three-question invitation, return {light:string[], medium:string[], deep:string[]}, one to four choices per tier.', true),
-  playGenerator: task('A08', ['experience'], 'experience', 'activities', 'deck.v1', 'Return {question:string,deck:[{emoji:string,type:"question"|"thisOrThat"|"song"|"photo"|"dare",text:string}]}, up to seven cards.', true, 'everyday'),
-  duo: task('A07', experience, 'experience', 'activities', 'question.v1', 'Return {question:string} for both people.', true),
-  passTheBall: task('A07', experience, 'experience', 'activities', 'question.v1', 'Return {question:string} to invite a story and leave room for a follow-up.', true),
-  sillyPrompts: task('A08', experience, 'experience', 'activities', 'play.v1', 'Return {cards:[{emoji:string,text:string}]} with up to five playful prompts.', true),
-  teachMe: task('A07', experience, 'experience', 'activities', 'teach.v1', 'Return {prompts:string[]} with up to three prompts to explore the chosen topic.', true),
+  exchangeGenerator: designer('A08'),
+  playGenerator: designer('A08',true),
+  duo: designer('A07'),
+  passTheBall: designer('A07'),
+  sillyPrompts: designer('A08'),
+  teachMe: designer('A07'),
+  truthsTheme: designer('A07'),
+  questIdea: designer('A09'),
+  negotiation: task('A04', experience, 'negotiation', 'activities', 'negotiation.v1', negotiate,
+    false,'explicit',['A03','A05','A04']),
   weeklyDigest: task('A06', ['experience'], 'week', 'activities', 'week.v1', 'Celebrate only recorded shared experiences. Return {text:string,highlights:string[],moment:string,question:string}.', false, 'everyday'),
 })
 export function route(name) {

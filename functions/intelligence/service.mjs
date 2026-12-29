@@ -1,3 +1,5 @@
+import { command } from './experiences/commands.mjs'
+import { plan, presentation, validRequest } from './experiences/design.mjs'
 import { manage } from './knowledge/claims.mjs'
 // MARK: - One server router
 import { privateSupport } from './risk/delivery.mjs'
@@ -8,7 +10,7 @@ import { commitRevision } from './events/revisions.mjs'
 import { snapshot, identity } from './context.mjs'
 import { route } from './runtime/registry.mjs'
 import { inference, bounded } from './runtime/provider.mjs'
-import { result } from './runtime/results.mjs'
+import { result, parseResult } from './runtime/results.mjs'
 import { everyday } from './everyday/orchestrate.mjs'
 import { effect } from './everyday/delivery.mjs'
 import { operations, requestsWording } from '../assistance/contract.mjs'
@@ -16,9 +18,8 @@ import { operations, requestsWording } from '../assistance/contract.mjs'
 const envelope = ['version','generation','controlRevision','contactUid']
 function select(operation,input) {
   if (operation === 'activity') {
-    check(only(input,[...envelope,'task',...(input.task === 'teachMe' ? ['topic'] : [])]))
     check(typeof input.task === 'string' && route(input.task).purpose === 'activities')
-    if (input.task === 'teachMe') check(text(input.topic,280))
+    validRequest(input,envelope)
     return input.task
   }
   check(operation === 'chat' && only(input,[...envelope,'mode','operation','headId','focusId','threadId',
@@ -37,6 +38,7 @@ function select(operation,input) {
 
 async function execute(db, policy, uid, name, input) {
   const task = route(name)
+  if (['experience','negotiation'].includes(task.view)) check(policy.experiences,'unavailable')
   if (['chat','own'].includes(task.view)) check(policy.everyday,'unavailable')
   const now = policy.now || Date.now
   check(policy.enabled && input.version === version, 'unavailable')
@@ -55,9 +57,11 @@ async function execute(db, policy, uid, name, input) {
     } else {
       const response = await generate(JSON.stringify({
         contents:[{role:'user',parts:[{text:JSON.stringify(context)}]}],
-        generationConfig:{ responseMimeType:'application/json', maxOutputTokens:task.view === 'risk' ? 2400 : 1200 },
+        generationConfig:{ responseMimeType:'application/json', maxOutputTokens:task.view === 'risk' ? 2400 : task.view==='experience' ? 7200 : 1200 },
       }))
-      output = result(task.schema,response,context)
+      output = ['experience','negotiation'].includes(task.view)
+        ? await plan(db,policy,uid,input,context,parseResult(response),now())
+        : result(task.schema,response,context)
     }
     if (name==='learn' && policy.knowledge) return {source:context,answer:output,dependency:context.knowledgeRevision}
     return name === 'risk' ? { assessment:output, identity:fingerprint } : output
@@ -120,8 +124,16 @@ export async function completeVoice(db,policy,event) {
 
 export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
-  check(policy.enabled || operation === 'revision','unavailable')
   check(input?.version === version)
+  if (operation==='experienceAction') {
+    check(policy.experiences===true,'unavailable')
+    return command(db,uid,input,(policy.now||Date.now)(),policy)
+  }
+  check(policy.enabled || operation === 'revision' || (operation==='controls' && policy.experiences),'unavailable')
+  if (operation==='experiencePresentation') {
+    check(policy.experiences,'unavailable')
+    return presentation(db,policy,uid,input,(policy.now||Date.now)())
+  }
   if (operation === 'presentation') {
     check(policy.everyday,'unavailable')
     return effect(db,policy,uid,input)

@@ -89,6 +89,12 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "experienceEffects",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "aiForeground",
       "fieldPath": "purgeAt",
       "ttl": true,

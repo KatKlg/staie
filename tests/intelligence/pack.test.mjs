@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { loadPack } from '../../functions/intelligence/runtime/instructions.mjs'
 import { route } from '../../functions/intelligence/runtime/registry.mjs'
-import { guard, tasks } from './fixtures.mjs'
+import { guard, tasks, additionalTasks } from './fixtures.mjs'
 import { assistanceInput, triggerFor } from '../../src/lib/assistanceTiming.js'
 
 test('RI01 pinned manifest, missing or tampered text and unknown tasks', () => {
@@ -18,7 +18,7 @@ test('RI01 pinned manifest, missing or tampered text and unknown tasks', () => {
     cpSync(new URL('../../functions/intelligence/instructions/',import.meta.url),local,{recursive:true})
     const pack = load()
     assert.equal(pack.version,'1.0-proposed')
-    for (const task of tasks) assert.ok(pack.resolve(task).length > 1000)
+    for (const task of [...tasks,...additionalTasks]) assert.ok(pack.resolve(task).length > 1000)
     for (const invalid of ['constructor','__proto__','turnAnalyst']) assert.throws(()=>route(invalid),/invalid-route/)
     writeFileSync(join(local,'capabilities/A02.md'),'changed')
     assert.throws(load,/invalid-instructions/)

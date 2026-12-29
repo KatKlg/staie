@@ -1,3 +1,4 @@
+import { sendCommand, initializeExperience } from './experienceActions'
 import {
   collection,
   doc,
@@ -280,7 +281,7 @@ function soundForRemoteExchange(after, before) {
   const beforeById = new Map((before || []).map((e) => [e.id, e]))
   for (const ex of after || []) {
     const prev = beforeById.get(ex.id)
-    if (prev?.status !== ex.status && exchangeEvent(ex, participants)?.to === currentUserId) {
+    if ((prev?.status !== ex.status || prev?.revision !== ex.revision) && exchangeEvent(ex, participants)?.to === currentUserId) {
       playFor('exchange')
       return
     }
@@ -338,7 +339,7 @@ export async function startSync(uid, email, partnerUid = null) {
     }
   }
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap, writerSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, questsSnap, digestSnap, notifSnap, writerSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
@@ -409,6 +410,21 @@ export async function startSync(uid, email, partnerUid = null) {
   lastSynced.notif = notifSnap.exists() ? JSON.stringify(notifSnap.data()) : null
 
   if (partnerUid) {
+    const configure = view => {
+      if (generation !== syncGeneration) return
+      const prior = useBridgeStore.getState().experienceSession
+      if (!view?.experiences && !prior && exchangeSnap.data()?.protocol !== 1) return
+      if (prior && prior.generation === view?.generation) return
+      const session = {uid,contactUid:partnerUid,generation:view?.generation}
+      useBridgeStore.setState({experienceSession:session})
+      void sendCommand(session,'sync')
+    }
+    configure(writerSnap?.data())
+    if (!writerSnap?.data()?.experiences) {
+      const link=useAuthStore.getState().profile?.links?.find(l=>l.uid===partnerUid)
+      if (link) void initializeExperience(uid,link)
+    }
+    unsubscribers.push(onSnapshot(doc(db,'aiViews',uid,'links',partnerUid), snap => configure(snap.data()), () => {}))
     revisions = startRevisions(uid,partnerUid,writerSnap?.data(),async id=>{
       const current = await getDoc(doc(r.turns,id)).catch(()=>null)
       if (!current || generation !== syncGeneration) return
@@ -499,7 +515,7 @@ async function pushLocalChanges(uid, gen) {
 
   const play = cleanForWrite(playWithoutGestures(s.play))
   const savedPlay = JSON.parse(lastSynced.play || '{}')
-  if (JSON.stringify(playWithoutGestures(savedPlay)) !== JSON.stringify(play)) {
+  if (!s.experienceSession && JSON.stringify(playWithoutGestures(savedPlay)) !== JSON.stringify(play)) {
     // Gesture sends merge their own field, so game changes cannot overwrite them.
     batch.set(r.play, play, { mergeFields: Object.keys(play) })
     lastSynced.play = JSON.stringify({ ...play, nudges: savedPlay.nudges || [] })
@@ -508,7 +524,7 @@ async function pushLocalChanges(uid, gen) {
 
   const exchange = cleanForWrite(exchangeOf(s))
   const exchangeJson = JSON.stringify(exchange)
-  if (lastSynced.exchange !== exchangeJson) {
+  if (!s.experienceSession && lastSynced.exchange !== exchangeJson) {
     batch.set(r.exchange, exchange)
     lastSynced.exchange = exchangeJson
     writes += 1
@@ -516,7 +532,7 @@ async function pushLocalChanges(uid, gen) {
 
   const capsules = cleanForWrite({ capsules: s.capsules })
   const capsulesJson = JSON.stringify(capsules)
-  if (lastSynced.capsules !== capsulesJson) {
+  if (!s.experienceSession && lastSynced.capsules !== capsulesJson) {
     batch.set(r.capsules, capsules)
     lastSynced.capsules = capsulesJson
     writes += 1
@@ -524,7 +540,7 @@ async function pushLocalChanges(uid, gen) {
 
   const quests = cleanForWrite(s.quests || { week: null, items: [] })
   const questsJson = JSON.stringify(quests)
-  if (lastSynced.quests !== questsJson) {
+  if (!s.experienceSession && lastSynced.quests !== questsJson) {
     batch.set(r.quests, quests)
     lastSynced.quests = questsJson
     writes += 1

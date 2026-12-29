@@ -71,10 +71,10 @@ export function select(candidates,claims,exposures,now,{requested=false,blocked=
   return ranked[0] || null
 }
 
-async function scopeFor(db,tx,actor,input,now) {
+async function scopeFor(db,tx,actor,input,now,current) {
   const {contactUid,generation,visibility,feature,automatic=false}=input
   check(['orb','game','exchange','quest','prompt'].includes(feature))
-  const s=await relationship(db,tx,actor,contactUid)
+  const s=current || await relationship(db,tx,actor,contactUid)
   const view=projection(s,s.index)
   const purpose=feature==='orb'?(automatic?'automatic':'conversation'):'activities'
   check(s.current && view.generation===generation && view.effective[purpose],'permission-denied')
@@ -97,7 +97,7 @@ async function scopeFor(db,tx,actor,input,now) {
   const claims=applicable(rows)
   const dependencies=fingerprint([root.id,versions,claims.map(c=>[c.id,c.version]),
     s.records.map(r=>r.exportRevision||0)])
-  const validity=fingerprint([dependencies,stamp(s,purpose),input.controlRevision || null])
+  const validity=fingerprint([dependencies,stamp(s,purpose),input.sharedRound ? null : input.controlRevision || null])
   return {root,roots,claims,validity,dependencies,retain:!!durable,s,versions}
 }
 
@@ -127,19 +127,67 @@ export async function reserve(db,actor,input,candidates,now) {
       if (row && (lock.ref.parent.id==='aiPauses' || row.dependencies===dependencies) && row.until>now) blocked.push(lock.id)
     }
     check(new Set(candidates.map(c=>c.id)).size===candidates.length)
-    const choice=select(candidates,claims,exposures,now,{requested,blocked,excluded:input.excluded})
-    if (!choice) return null
-    const c=candidates.find(item=>item.id===choice.id)
-    const expiresAt=now+180000
-    const data={version:1,ideaId:c.id,key:choice.key,feature,visibility,requested,actor,decision,
-      ...(retain && {topic:c.topic,format:c.format,source:c.source,evidence:c.evidence}),
-      ...(guard && {binding:guard.binding}),validity,stage:'prepared',
-      preparedAt:now,expiresAt,purgeAt:new Date(expiresAt)}
-    tx.create(ref,data)
-    guard?.claim(reservationId,expiresAt)
-    if (!input.explicit) tx.set(root.collection('aiSlots').doc(choice.key),{reservationId,dependencies,until:expiresAt,purgeAt:new Date(expiresAt)})
-    return {reservationId,ideaId:c.id}
+    // A deck or invitation is one decision. Hold every required slot or
+    // none, using the same semantic checks as a single everyday suggestion.
+    const picked=[]
+    for (const group of input.groups || [{ids:candidates.map(c=>c.id),required:true}]) {
+      const pool=candidates.filter(c=>group.ids.includes(c.id))
+      const choice=select(pool,claims,exposures,now,{requested,blocked,excluded:input.excluded})
+      if (!choice) {
+        if (group.required) return null
+        continue
+      }
+      blocked.push(choice.key)
+      const candidate=pool.find(c=>c.id===choice.id)
+      picked.push({candidate,key:choice.key})
+      exposures.push({...candidate,key:choice.key,requested,presentedAt:now})
+    }
+    if (!picked.length) return null
+    if (input.beyondQuestions && picked.every(p=>p.candidate.format==='question')) {
+      // A complete set of eligible questions must not crowd out the
+      // strongest feasible activity when a mix was requested.
+      const options=candidates.filter(c=>c.format!=='question')
+      const alternative=select(options,claims,exposures,now,{requested,blocked,excluded:input.excluded})
+      if (!alternative) return null
+      const candidate=options.find(c=>c.id===alternative.id)
+      const slot=input.groups.findIndex(g=>g.ids.includes(candidate.id))
+      picked[slot]={candidate,key:alternative.key}
+    }
+    const expiresAt=now+(input.sharedRound?day:180000)
+    const result=picked.map(({candidate:c,key},i)=>{
+      const ticket=i?fingerprint([root.id,decision,i]):reservationId
+      const data={version:1,ideaId:c.id,key,feature,visibility,requested,actor,decision,
+        ...(retain && {topic:c.topic,format:c.format,source:c.source,evidence:c.evidence}),
+        ...(guard && {binding:guard.bind ? guard.bind(c.id) : guard.binding}),validity,stage:'prepared',
+        preparedAt:now,expiresAt,purgeAt:new Date(expiresAt)}
+      tx.create(root.collection('aiReservations').doc(ticket),data)
+      if (!input.explicit) tx.set(root.collection('aiSlots').doc(key),{reservationId:ticket,dependencies,until:expiresAt,purgeAt:new Date(expiresAt)})
+      return {reservationId:ticket,ideaId:c.id}
+    })
+    guard?.claim?.(reservationId,expiresAt)
+    return input.groups?result:result[0]
   })
+}
+
+// Bind an AI-designed shared round to the exact authorized output at the
+// publication transaction. This is separate from a visible impression.
+export async function publishRound(db,tx,s,input,items,now) {
+  const actor=s.members[s.index]
+  const {root,validity}=await scopeFor(db,tx,actor,{...input,visibility:'shared',feature:'game',sharedRound:true},now,s)
+  const refs=items.map(({ticket})=>{
+    check(id(ticket?.reservationId) && ticket.task===input.task)
+    return root.collection('aiReservations').doc(ticket.reservationId)
+  })
+  check(new Set(refs.map(ref=>ref.id)).size===refs.length)
+  const docs=await tx.getAll(...refs)
+  docs.forEach((snap,i)=>{
+    const row=snap.data()
+    check(row?.actor===actor && row.validity===validity && row.stage==='prepared' &&
+      row.binding?.task===input.task && row.binding.sharedRound && row.binding.sequence===s.state.sequence &&
+      row.binding.content===items[i].digest && row.expiresAt>now &&
+      row.decision===docs[0].data().decision,'stale')
+  })
+  for (const ref of refs) tx.update(ref,{stage:'dispatched'})
 }
 
 // Called only after an authenticated surface confirms the actual effect.
@@ -150,7 +198,7 @@ export async function recordEffect(db,actor,input,reservationId,stage,now,option
     const {root,validity,dependencies,retain,s}=await scopeFor(db,tx,actor,input,now)
     const ref=root.collection('aiReservations').doc(reservationId)
     const row=(await tx.get(ref)).data()
-    check(row?.actor===actor && row.feature===input.feature && row.validity===validity && row.expiresAt>now,'stale')
+    check((row?.actor===actor || (input.sharedRound && row?.visibility==='shared' && row.binding?.sharedRound)) && row.feature===input.feature && row.validity===validity && row.expiresAt>now,'stale')
     const finish=await input.validate?.(tx,s,row)
     const effect=root.collection('aiOutcomes').doc(fingerprint([reservationId,actor,stage]))
     if (row.stage===stage || (retain && (await tx.get(effect)).exists)) return false
@@ -165,7 +213,7 @@ export async function recordEffect(db,actor,input,reservationId,stage,now,option
       const until=Math.max(retain?(deferUntil || now+day):row.expiresAt,(await tx.get(pause)).data()?.until || 0)
       tx.set(pause,{until,purgeAt:new Date(until)})
     }
-    const patch={stage,updatedAt:now,deferUntil}
+    const patch={stage,updatedAt:now,deferUntil,...(input.sharedRound && retain && {actor})}
     const exposure=root.collection('aiExposures').doc(reservationId)
     if (stage==='presented') {
       patch.presentedAt=now

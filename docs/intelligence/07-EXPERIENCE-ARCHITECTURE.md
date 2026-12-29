@@ -71,11 +71,13 @@ Home may provide a passive entry point for a ready experience, an active invitat
 
 ## 5. Exchange as an experience system
 
+**Approved clarification.** [ADR-019](11-DECISION-LOG.md#adr-019--m4-accepted-and-m5-authorized-with-exchange-clarification) governs tiers, free negotiation, refunds and voluntary participation across all formats.
+
 ### 5.1 Restore the original scope
 
 Exchange should support the human desire to do something together, not merely ask increasingly deep questions. The existing light/medium/deep question system remains one legitimate experience format. Preserve the ability to exchange questions, receive answers, and exercise existing participation choices. Expand the candidate and invitation contracts so Exchange can express challenges, dares, games, creative projects, learning activities, mutual discoveries, rituals and real-world activities.
 
-The experience may be a moment of conversation, an in-app interaction, an asynchronous task, a scheduled real-world experience or a longer-running collaboration. Do not equate depth with intimacy or with a requirement to disclose something sensitive. A playful low-disclosure activity can be valuable; a meaningful shared project may require no personal question at all. The current question tier, diamond cost/reward and archive mechanics require a separate migration review. This phase does not remove or reprice diamonds, alter quotas, replace existing questions, or assume they apply to all new activities. No reward should coerce disclosure, agreement, or acceptance of an invitation.
+The experience may be a moment of conversation, an in-app interaction, an asynchronous task, a scheduled real-world experience or a longer-running collaboration. Do not equate depth with intimacy or with a requirement to disclose something sensitive. A playful low-disclosure activity can be valuable; a meaningful shared project may require no personal question at all. Use the existing effort tiers, invitation charge and completion rewards for expanded formats under ADR-019. No reward should coerce disclosure, agreement, or acceptance of an invitation.
 
 ### 5.2 Experience proposal contract
 
@@ -214,8 +216,8 @@ These are logical acceptance contracts. Phase 9 will turn them into executable a
 | EX14 | Previewing an experience creates neither a human invitation nor a commitment. | PI-I1, C01 |
 | EX15 | Explicit human invitation is distinguished from AI-originated shared offer; no invented authorship. | OR23, PI26 |
 | EX16 | One person's acceptance does not create mutual agreement; material changes require appropriate renewed assent. | PI-I1 |
-| EX17 | Decline, defer, cancel and completion have different effects; no penalties for a decline. | C16, B20 |
-| EX18 | Existing questions and game mechanics remain usable independently of AI learning; no unapproved economy changes. | C17, C10 |
+| EX17 | Decline, defer, cancel and completion have distinct effects. Only ordinary Exchange declines follow the weekly allowance and existing charge in [ADR-019](11-DECISION-LOG.md#adr-019--m4-accepted-and-m5-authorized-with-exchange-clarification). Negotiation and boundary-setting stay free. | C16, B20 |
+| EX18 | Questions, games and expanded experiences work independently of durable learning. Preserve the economy and effort tiers under ADR-019. | C17, C10 |
 | EX19 | Sparse context produces enjoyable activity variety; cross-feature semantic repetition is coordinated within scope. | B06–B08, KM10 |
 | EX20 | Different preferences enable curiosity and constructive exploration without demanding agreement. | B09, C07 |
 | EX21 | Same ambiguous conversation receives viewer-specific, evidence-aware private help, not shared intent verdicts. | B03, C12 |

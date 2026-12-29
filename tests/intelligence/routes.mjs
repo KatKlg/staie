@@ -1,3 +1,4 @@
+import { pack as experience } from './experienceFixture.mjs'
 // Real callable handlers, Admin transactions, client rules and serialized
 // provider transport. Synthetic test IDs are isolated from the M0 fixtures.
 import assert from 'node:assert/strict'
@@ -166,15 +167,15 @@ try {
   assert.ok((await chat(a,{...input,mode:'refine',operation:'wording',selected:idea})).wording)
   inspect('express')
   await deny(chat(a,{...input,mode:'refine',operation:'wording',selected:idea,draft:'SECRET_DRAFT'}))
-  const question = {question:'Try a story?'}
-  const card = {emoji:'✨',text:'Draw the last sound you heard'}
-  const fixtures = {duo:question,passTheBall:question,playGenerator:{...question,deck:[{...card,type:'dare'}]},
-    exchangeGenerator:{light:['One'],medium:['Two'],deep:['Three']},teachMe:{prompts:['Explore together']},
-    sillyPrompts:{cards:[card]},weeklyDigest:{text:'Played together',highlights:['Practice'],moment:'Music',question:'Next time?'}}
+  const question = experience('duo')
+  const fixtures = Object.fromEntries(['duo','passTheBall','playGenerator','exchangeGenerator','teachMe','sillyPrompts'].map(t=>[t,experience(t)]))
+  fixtures.weeklyDigest={text:'Played together',highlights:['Practice'],moment:'Music',question:'Next time?'}
   for (const [task,value] of Object.entries(fixtures)) {
     answer = value
     const request = {...await scope(),task,...(task==='teachMe' ? {topic:'Music'} : {})}
-    assert.deepEqual(await activity(request),answer)
+    const result=await activity(request)
+    if (task==='weeklyDigest') assert.deepEqual(result,answer)
+    else assert.deepEqual(result.offers.map(o=>o.steps),value.offers.map(o=>o.steps))
     const data = inspect(task)
     assert.ok(JSON.stringify(data).includes(marker))
     assert.doesNotMatch(JSON.stringify(data),/HIDDEN|OTHER_CONTACT|SENTINEL|PRIVATE_COMMENT|Ask about practice|LEGACY/)

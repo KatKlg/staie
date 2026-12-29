@@ -1,3 +1,4 @@
+import { offer } from './experienceFixture.mjs'
 // MARK: - M4 synthetic integration through authenticated callable paths
 import assert from 'node:assert/strict'
 import { install, activate, envelope, response } from './fixtures.mjs'
@@ -125,8 +126,8 @@ try {
   await confirm(a,idea,'declined')
   assert.equal((await db.collectionGroup('aiExposures').where('actor','==',a).get()).size,0)
   assert.equal((await chat(a,{mode:'sent'})).deferred,true)
-  scripted={question:'What is a place you would like to explore?'}
-  assert.equal((await game(a)).question,scripted.question)
+  scripted={offers:[offer('duo','place','What is a place you would like to explore?')]}
+  assert.equal((await game(a)).offers[0].steps,scripted.offers[0].steps)
   assert.doesNotMatch(JSON.stringify(bodies.at(-1).data),/OWNER_|acknowledge_audition/)
   console.log('PASS T07/14/22/34 separate points, authored reply, single viewer slot, private dismissal and game independence')
 
@@ -176,8 +177,8 @@ try {
   await assert.rejects(chat(a),invalid)
   scripted={available:true,...guide}
   await assert.rejects(chat(a),invalid)
-  scripted={question:'Try a different idea?'}
-  assert.equal((await game(a)).question,scripted.question)
+  scripted={offers:[offer('duo','place','Try a different idea?')]}
+  assert.equal((await game(a)).offers[0].steps,scripted.offers[0].steps)
   console.log('PASS T03/06/22 viewer language and uncertainty, invalid sibling isolation, invalid output and independent game')
 
   now+=181000

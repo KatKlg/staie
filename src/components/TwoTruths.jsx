@@ -1,3 +1,5 @@
+import { sendCommand } from '../lib/experienceActions'
+import ExperienceIdea from './ExperienceIdea'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { startTwoTruths, guessTwoTruths } from '../lib/twoTruths'
@@ -35,6 +37,7 @@ export default function TwoTruths({ roundId }) {
         <p className="text-[13px] app-text-secondary text-center mb-3">
           Pick a part of your life they haven’t heard much about. Write two true details and one believable invention.
         </p>
+        <ExperienceIdea />
         <div className="space-y-2">
           {drafts.map((d, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -59,7 +62,7 @@ export default function TwoTruths({ roundId }) {
         <p className="text-[11px] app-text-meta mt-2 text-center">Tap a number to mark which one is the lie.</p>
         <div className="flex justify-center mt-3">
           <button
-            onClick={() => { if (ready) { startTwoTruths(drafts, lieIndex); setDrafts(['', '', '']); setLieIndex(0) } }}
+            onClick={async () => { if (ready && await startTwoTruths(drafts,lieIndex)) { setDrafts(['', '', '']); setLieIndex(0) } }}
             disabled={!ready}
             className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg press-scale disabled:opacity-40"
           >
@@ -115,10 +118,11 @@ export default function TwoTruths({ roundId }) {
       {(revealed || iAmWriter) && (
         <div className="flex justify-center mt-2">
           <button
-            onClick={() => useBridgeStore.setState((s) => ({
-              homeActivity: null,
-              ...(archived ? {} : { play: { ...s.play, twoTruths: null } }),
-            }))}
+            onClick={async () => {
+              const {experienceSession, play}=useBridgeStore.getState()
+              if (experienceSession && !archived && !await sendCommand(experienceSession,'clearTruths',{id:tt.id})) return
+              useBridgeStore.setState({homeActivity:null,...(!archived && !experienceSession && {play:{...play,twoTruths:null}})})
+            }}
             className="px-4 py-2 rounded-full text-[12px] font-medium app-surface-secondary border border-[var(--border)] app-text-secondary hover:app-text-primary transition-colors press-scale"
           >
             {archived && currentRound ? 'Current round' : 'New round'}

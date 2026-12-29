@@ -1,3 +1,4 @@
+import { pack as experiencePack } from './intelligence/experienceFixture.mjs'
 import { guidance, wording } from './intelligence/everydayFixture.mjs'
 // Exercise the real entry point, login, room hydration, callable and renderer.
 // Run through emulators:exec with --only auth,firestore on demo-staie-orb.
@@ -16,17 +17,25 @@ import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mj
 const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
+const experiences = process.argv.includes('--experiences')
 const risk = process.argv.includes('--risk')
 const memory = process.argv.includes('--memory')
 const commits = new Set(), waiting = [], evaluated = []
 let disconnected = false, interrupted, attempts = 0, releaseDraft, holdDraft = false, offset = 0
 const runtime = install(async body => {
+  if (experiences) {
+    const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
+    if (data.task==='negotiation') return response({guidance:'Consider what you want to share.',wording:'I appreciate you asking.'})
+    if (data.task) return response(experiencePack(data.task))
+    return response({text:'Together',highlights:['Practice'],moment:'Music',question:'Next time?'})
+  }
   if (!risk) return syntheticResponse()
   const ctx = JSON.parse(JSON.parse(body).contents[0].parts[0].text)
   evaluated.push(ctx)
   if (holdDraft && ctx.mode==='draft') await new Promise(resolve=>{ releaseDraft = resolve })
   return response(assessment(ctx,'attack'))
 })
+runtime.policy.experiences=experiences
 if (!risk) runtime.policy.now=()=>Date.now()+offset
 if (memory) Object.assign(runtime.policy,{writer:true,knowledge:true})
 if (risk) Object.assign(runtime.policy,{writer:true,immediate:true,now:()=>Date.now()+offset,enqueue:async data=>waiting.push(data)})
@@ -64,6 +73,8 @@ async function seed() {
   await seedLinked(runtime,[{uid,linkVersion:linkedAt,preferences:{language:'en'}},
     {uid:contactUid,linkVersion:linkedAt,preferences:{receiving:'After a hard day I like being asked about it and being listened to.'}}],
     [{id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
+  if (experiences) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
+    await activate(runtime,actor,peer,linkedAt,{activities:true,automatic:false})
   if (memory) {
     await activate(runtime,contactUid,uid,linkedAt,{sharedLearning:true})
     await activate(runtime,uid,contactUid,linkedAt,{learning:true,sharedLearning:true})
@@ -152,7 +163,8 @@ async function exercise(target) {
     const preview = url.pathname.endsWith('/chatLinkPreview')
     const controls = url.pathname.endsWith('/intelligenceControls')
     const endpoint = url.pathname.split('/').at(-1)
-    const immediate = endpoint==='assistancePresentation' || (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
+    const immediate = (experiences && ['experienceAction','experiencePresentation','callAgent'].includes(endpoint))
+      || endpoint==='assistancePresentation' || (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
     if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
         'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
@@ -168,7 +180,7 @@ async function exercise(target) {
           }
           if (interrupted && endpoint==='commitAuthoredRevision') assert.equal(data.operationId,interrupted)
           const result = await runtime.call(endpoint,uid,data)
-          if (endpoint==='assistancePresentation') effects.push({stage:data.stage,id:data.reservationId,changed:result.changed})
+          if (['assistancePresentation','experiencePresentation'].includes(endpoint)) effects.push({stage:data.stage,id:data.reservationId,changed:result.changed})
           if (endpoint==='commitAuthoredRevision') {
             const {eventId} = result
             if (!commits.has(eventId)) {
@@ -231,6 +243,43 @@ async function exercise(target) {
     await page.getByText('Jstel',{exact:true}).first().click()
     if (shares) {
       await checkIncomingShares({ page, target, room:store.doc(room), threadId, uid })
+      return
+    }
+    if (experiences) {
+      const ledger=store.doc(room+'/meta/exchange')
+      const find=async()=> (await ledger.get()).data().exchanges.find(e=>e.id===target)
+      const open=button('Exchange')
+      await open.click()
+      const article=page.locator('article[data-activity-target="'+target+'"]')
+      const input=article.getByLabel('Your response')
+      await input.fill('Something different')
+      assert.equal(await article.locator('textarea').count(),1)
+      await article.getByRole('button',{name:/Get private AI help/}).click()
+      await article.getByText('Consider what you want to share.').waitFor()
+      assert.equal(await input.inputValue(),'Something different')
+      await article.getByText('Use as draft').click()
+      assert.equal(await input.inputValue(),'I appreciate you asking.')
+      assert.equal((await find()).status,'pending')
+      await input.fill('Thanks for inviting me. I’d prefer something else.')
+      await article.getByText('Send response · Free').click()
+      await article.getByText(/negotiating/).waitFor()
+      assert.deepEqual((await find()).assent,{})
+      const before=(await ledger.get()).data()
+      assert.equal(before.tokenBalances[uid],3)
+      await button('Ask').click()
+      await button('Suggest ideas').click()
+      await page.getByText('Staie idea · Private preview').first().waitFor()
+      assert.equal(await button('Use this idea').count(),3)
+      await waitForEffect('presented')
+      assert.equal((await ledger.get()).data().exchanges.length,before.exchanges.length)
+      await button('Use this idea').first().click()
+      await page.getByLabel('Medium invitation').fill('Invent a new festival')
+      await page.getByLabel('Deep invitation').fill('Design its first parade')
+      await page.getByRole('button',{name:/Send invitation/}).click()
+      await page.locator('[data-activity-section="exchange"]').waitFor({state:'hidden'})
+      assert.equal((await ledger.get()).data().tokenBalances[uid],2)
+      assert.equal((await ledger.get()).data().exchanges.at(-1).options.deep,'Design its first parade')
+      console.log('PASS',target,'M5 Home, private preview, visible effect, single field, optional help, human edit, response and invitation')
       return
     }
     await button('Deep').click()
@@ -500,6 +549,14 @@ try {
   await new Promise(resolve=>assets.listen(5174,'127.0.0.1',resolve))
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
   for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) {
+    if (experiences) {
+      const {generation}=await activate(runtime,contactUid,uid,linkedAt)
+      const command=(action,payload,operationId)=>runtime.call('experienceAction',contactUid,
+        {generation,contactUid:uid,operationId,action,payload})
+      await command('sync',{},'sync'+target)
+      await store.doc(room+'/meta/exchange').update({tokenBalances:{[uid]:3,[contactUid]:3}})
+      await command('invite',{id:target,tier:'light',content:'Draw a tiny map together'},target)
+    }
     await exercise(target)
     if (!risk) offset+=181000 // Next independent visit follows expiry of the prior cue.
     if (risk) {

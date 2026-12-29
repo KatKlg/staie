@@ -1,3 +1,5 @@
+import { QUESTS } from './experiences/quests.mjs'
+import { currentWeekKey } from './experiences/exchange.mjs'
 import { knowledgeView } from './knowledge/view.mjs'
 import { learnContext } from './knowledge/claims.mjs'
 import { riskContext } from './risk/context.mjs'
@@ -114,6 +116,17 @@ export function snapshot(db, task, uid, input, now, knowledgeEnabled=false) {
       Object.defineProperty(current,'sequenceAtRead',{value:scope.state.sequence})
       return current
     }
+    if (task.view==='negotiation') {
+      const key=fingerprint([view.generation,input.exchangeId])
+      const ex=(await tx.get(db.doc('experienceInvitations/'+key))).data()
+      check(ex && ex.revision===input.expected && (ex.status!=='pending' || ex.sender!==uid)
+        && (!ex.expiresAt || Date.parse(ex.expiresAt)>now),'stale')
+      const role=u=>u===uid?'me':'partner'
+      return {task:input.task,invitation:{from:role(ex.sender),status:ex.status,options:ex.options,
+        content:ex.content,discussion:ex.discussion.map(m=>({from:role(m.by),text:m.text}))},
+        ...(input.instruction && {instruction:input.instruction}),
+        ...(knowledgeEnabled && await knowledgeView(db,tx,scope,uid,now,{privateHelp:true,focus:ex.content}))}
+    }
     if (['experience','week'].includes(task.view)) {
       const {query} = sources(tx,scope,view)
       const recent = query.orderBy('createdAt','desc')
@@ -124,7 +137,18 @@ export function snapshot(db, task, uid, input, now, knowledgeEnabled=false) {
         return { id:doc.id, from:turn.user === uid ? 'me' : 'partner', at:turn.createdAt, text:clean(turn.text,480) }
       })
       check(!week || messages.length,'unavailable')
-      return { messages, ...(knowledgeEnabled && await knowledgeView(db,tx,scope,uid,now,{focus:input.topic})), ...(input.topic ? {request:input.topic} : {}) }
+      const context={messages,...(knowledgeEnabled && await knowledgeView(db,tx,scope,uid,now,{focus:input.topic}))}
+      if (week) return context
+      const pending=(await tx.get(db.doc('experienceActive/'+view.generation))).data()
+      Object.assign(context,{task:input.task,pending:pending||{},...(input.topic && {request:input.topic}),
+        ...(input.format && {requestedFormat:input.format})})
+      if (input.task==='questIdea') {
+        const quests=(await tx.get(scope.room.collection('meta').doc('quests'))).data()
+        check(quests?.week===currentWeekKey(new Date(now)) && quests.items.some(q=>q.id===input.questId && !q.done),'stale')
+        context.quest=QUESTS[input.questId].text
+      }
+      Object.defineProperty(context,'sequenceAtRead',{value:scope.state.sequence})
+      return context
     }
     return internal(db,tx,scope,view,uid,input,task,now)
   })

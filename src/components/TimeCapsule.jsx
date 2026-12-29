@@ -1,3 +1,4 @@
+import { sendCommand } from '../lib/experienceActions'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { TIERS, TIER_COST, TIER_LABEL, TIER_EMOJI, ASK_COST } from '../lib/exchangeEngine'
@@ -30,7 +31,7 @@ function countdown(unlockAt) {
 export default function TimeCapsule() {
   const {
     participants, currentUserId, capsules, exchanges, tokenBalances,
-    createCapsule, openCapsule, deleteCapsule, createExchange,
+    createCapsule, openCapsule, deleteCapsule, performExchange, experienceSession,
   } = useBridgeStore()
 
   const partner = participants.find((p) => p.id !== currentUserId)
@@ -57,7 +58,7 @@ export default function TimeCapsule() {
   }
 
   const eligibleAsks = exchanges.filter(
-    (e) => e.toId === partner.id && ['pending', 'accepted'].includes(e.status)
+    (e) => e.toId === partner.id && ['pending','negotiating','paused','accepted'].includes(e.status)
   )
   const effectiveAskMode = eligibleAsks.length === 0 ? 'new' : askMode
   const balance = tokenBalances[currentUserId] || 0
@@ -82,31 +83,19 @@ export default function TimeCapsule() {
     setSealError('')
   }
 
-  const seal = () => {
+  const seal = async () => {
     if (!sealReady) return
-    let linkedExchangeId = null
-    if (unlockType === 'ask') {
-      if (effectiveAskMode === 'new') {
-        const ex = createExchange({ toId: partner.id, tier: newAskTier, content: newAskText })
-        if (!ex) {
-          setSealError(`Not enough diamonds; that ask costs ${newAskCost}.`)
-          return
-        }
-        linkedExchangeId = ex.id
-      } else {
-        linkedExchangeId = exchangeId
-      }
+    const capsule = {kind,text:text.trim()}
+    let ok = true
+    if (unlockType==='ask' && effectiveAskMode==='new') {
+      ok = await performExchange('invite',{tier:newAskTier,content:newAskText,capsule})
+    } else {
+      if (unlockType==='ask') capsule.exchangeId=exchangeId
+      else capsule.unlockAt=new Date(Date.now()+presetDays*86400000).toISOString()
+      if (experienceSession) ok = await sendCommand(experienceSession,'seal',{capsule})
+      else createCapsule({...capsule,toId:partner.id,unlockType})
     }
-    createCapsule({
-      toId: partner.id,
-      kind,
-      text: text.trim(),
-      unlockType,
-      unlockAt: unlockType === 'time'
-        ? new Date(Date.now() + presetDays * 86400000).toISOString()
-        : null,
-      exchangeId: linkedExchangeId,
-    })
+    if (!ok) return setSealError('Couldn’t seal this capsule. Your text is still here.')
     resetCompose()
   }
 
@@ -114,7 +103,7 @@ export default function TimeCapsule() {
     if (c.unlockType === 'time') return `opens ${countdown(c.unlockAt)}`
     const ex = exchanges.find((e) => e.id === c.exchangeId)
     if (!ex) return 'the linked ask is gone'
-    if (['declined', 'cancelled'].includes(ex.status)) return 'the linked ask fell through'
+    if (['declined','cancelled','withdrawn','expired'].includes(ex.status)) return 'the linked ask fell through'
     return `opens when you complete ${partner.name}'s ask`
   }
 
@@ -293,7 +282,7 @@ export default function TimeCapsule() {
                   </div>
                 ) : !opened ? (
                   <button
-                    onClick={() => openCapsule(c.id)}
+                    onClick={() => experienceSession ? sendCommand(experienceSession,'openCapsule',{id:c.id}) : openCapsule(c.id)}
                     className="w-full text-center py-2 rounded-[var(--radius-sm)] app-accent-light border border-[var(--accent)] text-[13px] font-medium app-text-primary press-scale float-up"
                   >
                     ✨ It's time — open {partner.name}'s capsule
@@ -326,7 +315,7 @@ export default function TimeCapsule() {
                 </span>
                 {!c.openedAt && (
                   <button
-                    onClick={() => deleteCapsule(c.id)}
+                    onClick={() => experienceSession ? sendCommand(experienceSession,'unseal',{id:c.id}) : deleteCapsule(c.id)}
                     className="flex-shrink-0 app-text-secondary hover:app-danger text-[11px] press-scale"
                   >
                     Un-seal

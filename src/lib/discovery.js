@@ -1,5 +1,4 @@
 import { sortByCreatedAt } from './sortByCreatedAt'
-import { filterSuggestions } from './suggestionFilter'
 
 export function discoveryScope(state) {
   return JSON.stringify([state.currentUserId, state.participants.map((person) => person.id).sort()])
@@ -19,9 +18,9 @@ export function discoveryContext({turns,play}) {
 
 export function freshDiscoveryText(value, state, used = []) {
   if (typeof value !== 'string' || !value.trim()) return null
-  const text = value.trim().slice(0, 200)
+  const text = value.trim().slice(0, 280)
   const normalized = (item) => item.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   const key = normalized(text)
   if (!key || used.some((item) => normalized(item) === key)) return null
-  return filterSuggestions([text], used)[0] || null
+  return text
 }

@@ -15,6 +15,7 @@ export function guard(env = process.env) {
   assert.ok(!process.argv.includes('--live'))
 }
 
+export const additionalTasks = ['truthsTheme','questIdea','negotiation']
 export const tasks = ['guide','incoming','own','express','risk','draftRisk','learn','perspective','continuity',
   'duo','playGenerator','exchangeGenerator','sillyPrompts','weeklyDigest','teachMe','passTheBall']
 export const response = value => ({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]})
@@ -24,7 +25,7 @@ export function install(send) {
   const load = createRequire(new URL('../../functions/index.js',import.meta.url))
   const config = load('./intelligence/policy.cjs')
   assert.equal(config.getPolicy().enabled,false)
-  const policy = { enabled:true, everyday:true, targets:[{tasks, approved:true, model:'fixture', adapter:'memory',version:1,send}] }
+  const policy = { enabled:true, everyday:true, experiences:true, targets:[{tasks:[...tasks,...additionalTasks], approved:true, model:'fixture', adapter:'memory',version:1,send}] }
   config.getPolicy = () => policy
   const functions = load('./index.js')
   const db = load('firebase-admin/firestore').getFirestore()

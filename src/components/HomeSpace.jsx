@@ -286,7 +286,7 @@ export default function HomeSpace({ activeContact }) {
         )}
 
         <div ref={activityRef}>
-          <HomeActivityPicker centerIndex={centerIndex} active={activePlay} onRotate={rotateActivity} onOpen={toggleActivity}>
+          <HomeActivityPicker key={partnerId} centerIndex={centerIndex} active={activePlay} onRotate={rotateActivity} onOpen={toggleActivity}>
             {activePlay === 'question' && (
               <div {...playSection('question', questionId)}>
                 <DailyQuestion questionId={questionId} />
@@ -307,7 +307,7 @@ export default function HomeSpace({ activeContact }) {
           </HomeActivityPicker>
         </div>
 
-        <ThisWeek />
+        <ThisWeek key={partnerId} />
 
         {/* Continue: one slim chip, not another card */}
         {continueThread && (
