@@ -83,6 +83,9 @@ export async function riskContext(db,tx,s,view,input,now) {
   }
   const visible = new Set([...sequence,quote].filter(Boolean).map(m=>m.id))
   for (const row of [...sequence,quote,target].filter(Boolean)) if (!visible.has(row.replyToId)) row.replyToId = null
-  return { target, sequence, ...(quote && {quote}), boundaries, languages, mode:draft ? 'draft' : 'committed',
+  // The current task reviews recent earlier turns whether or not a private
+  // cue exists. Never disclose another participant's decisions to the model.
+  const review = draft ? [] : sequence.filter(m=>Date.parse(target.at)-Date.parse(m.at)<30000).map(m=>m.id)
+  return { target, sequence, ...(review.length && {review}), ...(quote && {quote}), boundaries, languages, mode:draft ? 'draft' : 'committed',
     relationship:'unknown' }
 }

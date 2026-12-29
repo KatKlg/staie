@@ -27,7 +27,8 @@ export function recordRevision(db, tx, scope, turn, type, revision, now) {
     ...(turn.kind === 'voice' && type === 'create' && scope.records[scope.index].permissions.transcribe
       && !turn.localTranscript && turn.storagePath && { processorRevision:scope.records[scope.index].revisions.transcribe }),
     turnId: turn.id, room: room.id, occurredAt: now, voice: turn.kind === 'voice' }
-  if (scope.records.every(r=>r.permissions.risk)) advanceHead(db,tx,scope,turn.threadId,eventId,now)
+  if (pendingIngress || (type !== 'create' && scope.records.every(r=>r.permissions.risk)))
+    advanceHead(db,tx,scope,turn.threadId,eventId,now)
   tx.update(scope.ref, { sequence })
   tx.create(db.doc('sourceRevisions/' + eventId), metadata)
   return { generation: state.generation, revision, eventId, sequence,

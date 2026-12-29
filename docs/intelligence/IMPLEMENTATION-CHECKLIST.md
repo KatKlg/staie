@@ -2,7 +2,7 @@
 
 **Development branch** `dev/intelligence-redesign` · **Baseline** [5209116](https://github.com/KatKlg/staie/tree/5209116ac61d2402294abfe8514cb52d328bea62) · **Opened** 2026-12-28
 
-**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. [M1 implementation and synthetic results](#m1-verification-record) were accepted within that scope. [M2 implementation and synthetic results](#m2-verification-record) are ready for owner review. Semantic and release gates remain open. M3–M9 await separate authorization. No production access, deployment, paid or live provider calls.
+**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. [M1 implementation and synthetic results](#m1-verification-record) were accepted within that scope. [M2 implementation and synthetic results](#m2-verification-record) were accepted within that scope subject to contextual arbitration. The correction passed synthetic regression. M3 is authorized. Semantic and release gates remain open. M4–M9 await separate authorization. No production access, deployment, paid or live provider calls.
 
 **Review materials** · [Source audit](M0-AUDIT.md) · [Baseline checks, coverage gaps and cost estimates](M0-VALIDATION.md) · [Decisions, threat model, schema and M1 proposal](M0-DECISIONS.md)
 
@@ -123,6 +123,10 @@ Requires M1 and qualified inference mode for test scope. Gate **T01–T05, T09, 
 **Open gates.** RI05 and the quality portion of RI10 are **NOT RUN**. The owner must separately authorize a qualified synthetic-only model evaluation. Use §09 rubrics, at least five independent samples per core counterfactual cell, bilingual independent review, nuanced adult and playful contexts, ambiguity, boundaries, dangerous pressure, false positives and real user-facing usefulness. Reject privacy failures or critical misses regardless of averages. No model or reviewer verdict is implied here.
 
 Staging and rollout remain **NOT RUN**. Confirm compatible writer population, service identities, deployed trigger and task retries, index and physical TTL behavior, revocation cleanup and backup aging, multi-device recovery, fallback policy, actual trace budgets, provider controls, pilot load at 1× and 2× and native accessibility. Measure ingress-to-assessment warm and cold/mixed p95 against 5 s and 8 s and end-to-end visible delivery separately. No production expansion or M3 start follows from these checks.
+
+### M2 arbitration follow-up
+
+2026-12-29 · Owner requested dependency-specific review under [05 §§3–4, 7](05-ORCHESTRATION.md). **PASS in synthetic scope** for OR19, KM11, T02, T03 and T36. The previous head comparison discarded an earlier concern on any send. The writer now suspends the display of pending advice while preserving the original private candidate. The latest A02 task checks the intervening conversation for each recent prior turn without seeing private coaching or presentation status. The `assessment.v3` contract requires exact prior and current evidence. Unresolved support can resume under its original token and deadline. Resolved support is retired, uncertain or incomplete context stays withheld. An empty media upload has no new authored text. A withdrawal restricts previous advice. Edited or deleted sources fail the source check. [Regression](../../tests/intelligence/risk.mjs) exercised unresolved, repaired and uncertain outcomes in both worker orders, same-device resume, cross-device exclusion and original event accounting. Live contextual judgment remains open under RI05.
 
 ## M3 · Knowledge and learning foundation
 

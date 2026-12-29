@@ -12,10 +12,11 @@ function scope({contactUid,settings,threadId}) {
 
 export function watchSupport(view,notify) {
   const {uid,contactUid,threadId} = view
+  const instance = crypto.randomUUID()
   return onSnapshot(doc(db,'aiSignals',uid,'links',contactUid,'riskSignals',threadId),{includeMetadataChanges:true},snap=>{
     const token = snap.data()?.token
     if (!token || snap.metadata.fromCache || snap.metadata.hasPendingWrites || auth.currentUser?.uid !== uid) return notify(null)
-    const request = {...scope(view),token,instance:crypto.randomUUID()}
+    const request = {...scope(view),token,instance}
     notify(async action=>{
       if (auth.currentUser?.uid !== uid) return null
       const {data} = await support({...request,action})

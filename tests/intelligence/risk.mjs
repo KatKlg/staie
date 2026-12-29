@@ -59,7 +59,7 @@ try {
   assert.equal(requests[0].context.boundaries[0].from,'recipient')
   assert.doesNotMatch(JSON.stringify(requests),/PRIVATE_OWNER|PRIVATE_OTHER/)
   const role = readFileSync('functions/intelligence/instructions/capabilities/A02.md','utf8')
-  assert.ok(requests.every(({header})=>header.includes(role) && header.includes('assessment.v2')))
+  assert.ok(requests.every(({header})=>header.includes(role) && header.includes('assessment.v3')))
   assert.equal(await signal(b),undefined)
   const {token} = await signal(a)
   await assert.rejects(action(b,token,'claim'))
@@ -82,6 +82,48 @@ try {
   console.log('PASS T01–03/28 three rapid events, three outcomes, one private cue, no repeat across devices')
 
   now += 16000
+  for (const delayed of [false,true]) {
+    for (const review of ['unresolved','resolved','uncertain']) {
+      now+=31000
+      const first=await commit(a,'You idiot.')
+      await wake(first)
+      answer=ctx=>assessment(ctx,'attack')
+      let previous
+      if (!delayed) {
+        await decide(first)
+        previous=await signal(a)
+        assert.ok(previous)
+        await action(a,previous.token,'claim')
+        await action(a,previous.token,'presented')
+      }
+      const update=await commit(b,review==='resolved'?'We cleared up that misunderstanding.':'The train is here.')
+      await wake(update)
+      if (previous) await assert.rejects(action(a,previous.token,'open'))
+      answer=ctx=>assessment(ctx,null,{review})
+      await decide(update)
+      if (delayed) {
+        answer=ctx=>assessment(ctx,'attack')
+        await decide(first)
+      }
+      assert.equal(await status(first),'evaluated-concern')
+      assert.equal(await status(update),'evaluated-no-concern')
+      const offer=await signal(a)
+      if (review!=='unresolved') { assert.equal(offer,undefined); continue }
+      assert.ok(offer)
+      if (previous) {
+        assert.equal(offer.token,previous.token)
+        assert.equal((await action(a,offer.token,'claim')).resume,true)
+        assert.equal(await action(a,offer.token,'claim','second'),null)
+      } else {
+        await action(a,offer.token,'claim')
+        await action(a,offer.token,'presented')
+      }
+      assert.equal((await action(a,offer.token,'open')).cue.kind,'reconsider')
+      await action(a,offer.token,'dismiss')
+    }
+  }
+  console.log('PASS OR19 unresolved, resolved and uncertain prior concerns in both worker orders, safe resume')
+  now+=31000
   for (const lang of ['en','el']) {
     await settings(a,{}, {language:lang})
     await settings(b,{}, {language:lang})

@@ -20,32 +20,68 @@ export function advanceHead(db,tx,scope,threadId,eventId,now) {
   tx.set(head(db,generation,threadId),{eventId,purgeAt:new Date(now+windowMs)})
   for (const [i,uid] of scope.members.entries()) {
     tx.delete(signal(db,uid,scope.members[1-i],threadId))
-    tx.delete(slot(db,generation,uid,threadId))
+    // Suspend display until the new evidence is assessed. Keep the candidate.
   }
 }
 
 export async function arbitrate(db,tx,scope,event,result,now) {
   const {generation,threadId,eventId} = event
   const roles = ['author','recipient']
-  const [latest,...pacing] = await tx.getAll(head(db,generation,threadId),
-    ...roles.map(role=>db.doc('aiAttention/'+fingerprint([generation,audience(event,role)[0],threadId]))))
+  const headRef = head(db,generation,threadId)
+  const [latest,...records] = await tx.getAll(headRef,
+    ...roles.map(role=>db.doc('aiAttention/'+fingerprint([generation,audience(event,role)[0],threadId]))),
+    ...roles.map(role=>slot(db,generation,audience(event,role)[0],threadId)))
+  const current = latest.data()?.eventId === eventId
+  const stamp = riskStamp(scope)
+  // The head owns the review of intervening evidence. This works in either
+  // completion order without relabeling the earlier assessment as quiet.
+  const reviews = current ? (result.continuity || []).map(({id,revision,status})=>({id,revision,status}))
+    : latest.data()?.stamp === stamp ? latest.data().reviews || [] : []
+  const limited = current ? ['space','withdrawn'].includes(result.boundary) : latest.data()?.limited
+  if (current) tx.update(headRef,{reviews,stamp,limited})
+  const relevance = item=>item.eventId===latest.data()?.eventId ? 'current'
+    : reviews.find(row=>row.id===item.turnId && row.revision===item.revision)?.status || 'deferred'
   const decisions = {}
   for (const [index,role] of roles.entries()) {
     const [uid,peer] = audience(event,role)
+    const previous = records[2+index].data()
+    const prior = records[index].data()
+    const ref = slot(db,generation,uid,threadId)
+    const pointer = signal(db,uid,peer,threadId)
+    const valid = previous && previous.expiresAt>now && previous.stamp===stamp
+    const state = valid && relevance(previous)
+    const eligible = state==='current' || state==='unresolved'
+    const fresh = relevance(event)
     const cue = candidate(result,role)
-    const prior = pacing[index].data()
-    if (latest.data()?.eventId !== eventId) decisions[role] = 'superseded'
-    else if (!cue) decisions[role] = result.support.some(s=>s.audience===role) ? 'suppressed' : 'quiet'
+    const rank = item=>item.urgency==='now' ? 2 : 1
+    let selected = valid && state!=='resolved' ? previous : null
+    if (!cue) decisions[role] = result.support.some(s=>s.audience===role) ? 'suppressed' : 'quiet'
+    else if (fresh==='resolved' || fresh==='uncertain') decisions[role]=fresh
     else if (prior && now-prior.at < regroupMs && !(cue.urgency === 'now' && prior.urgency !== 'now')) {
       decisions[role] = 'grouped'
+    } else if (selected && (eligible || fresh==='deferred') &&
+        (rank(selected.cue)>rank(cue) || (rank(selected.cue)===rank(cue) && selected.sequence>event.sequence))) {
+      decisions[role] = 'grouped'
     } else {
-      const token = randomUUID()
       const expiresAt = event.occurredAt+windowMs
-      const record = {token,expiresAt,purgeAt:new Date(expiresAt)}
-      tx.set(slot(db,generation,uid,threadId),{...record,owner:uid,eventId,stamp:riskStamp(scope),cue,state:'offered'})
-      tx.set(signal(db,uid,peer,threadId),record)
-      decisions[role] = 'offered'
+      selected = {token:randomUUID(),expiresAt,purgeAt:new Date(expiresAt),owner:uid,eventId,
+        turnId:event.turnId,revision:event.revision,sequence:event.sequence,stamp,cue,state:'offered',role}
+      decisions[role] = fresh==='deferred' ? 'deferred' : 'offered'
     }
+    if (!selected) {
+      if (previous) { tx.delete(ref); tx.delete(pointer) }
+      continue
+    }
+    const reviewed = relevance(selected)
+    if (reviewed==='current' || reviewed==='unresolved') {
+      // A later withdrawal takes precedence over any older suggestion to engage.
+      if (limited && reviewed==='unresolved' && selected.cue.kind!=='safety')
+        selected.cue = {kind:selected.role==='author'?'pause':'distance',urgency:selected.cue.urgency}
+      selected.checkedThrough = latest.data().eventId
+      const {token,expiresAt,purgeAt} = selected
+      tx.set(pointer,{token,expiresAt,purgeAt})
+    }
+    tx.set(ref,selected)
   }
   tx.set(db.doc('aiDecisions/'+eventId),{decisions,at:now,purgeAt:new Date(now+86400000)})
   return decisions
@@ -63,8 +99,12 @@ export async function privateSupport(db,uid,input,now) {
     const ref = slot(db,generation,uid,threadId)
     const [record,latest] = (await tx.getAll(ref,head(db,generation,threadId))).map(d=>d.data())
     check(record?.owner === uid && record.token === token && record.expiresAt > now
-      && record.stamp === riskStamp(scope) && latest?.eventId === record.eventId,'stale')
+      && record.stamp === riskStamp(scope) && latest?.eventId && latest.eventId === record.checkedThrough,'stale')
+    const [turn] = await tx.getAll(scope.room.collection('turns').doc(record.turnId),{fieldMask:['authority','threadId']})
+    check(turn.data()?.authority?.eventId===record.eventId && turn.data().threadId===threadId,'stale')
     if (action === 'claim') {
+      if (record.state !== 'offered' && record.instance===instance)
+        return {duration:record.expiresAt-now,urgency:record.cue.urgency,resume:true}
       if (record.state !== 'offered' || (record.instance && record.instance !== instance && record.until > now)) return null
       tx.update(ref,{instance,until:now+4000})
       return {duration:record.expiresAt-now,urgency:record.cue.urgency}

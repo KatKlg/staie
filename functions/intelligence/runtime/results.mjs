@@ -21,7 +21,7 @@ export function result(schema, data, context) {
   try {
     value = JSON.parse(data.candidates[0].content.parts.findLast(p => p.text && !p.thought).text)
   } catch { check(false,'invalid-result') }
-  if (schema === 'assessment.v2') return assess(value,context)
+  if (schema === 'assessment.v3') return assess(value,context)
   check(validators[schema]?.(value), 'invalid-result')
   if (context.id) check(list(value.references,1,id => id === context.id),'invalid-result')
   return value

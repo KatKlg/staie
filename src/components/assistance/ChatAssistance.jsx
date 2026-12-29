@@ -83,7 +83,7 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
       )}
       {connected && props.enabled && settings?.immediate && (
         <PrivateSupport key={JSON.stringify([props.owner.uid,props.owner.contactUid,props.threadId,
-          settings.scopeRevision,props.turns.at(-1)?.id,props.turns.at(-1)?.versions?.length])}
+          settings.scopeRevision])} head={props.turns.at(-1)?.id}
           uid={props.owner.uid} contactUid={props.owner.contactUid} threadId={props.threadId}
           draft={props.draft} replyId={props.replyId} settings={settings} busy={Boolean(page)} onVisible={setPrivateCue} />
       )}

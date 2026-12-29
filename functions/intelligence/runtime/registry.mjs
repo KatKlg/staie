@@ -11,8 +11,8 @@ function task(role, modes, view, purpose, schema, objective, creative = false, l
     policy: lane === 'immediate' ? 'immediate' : 'interactive' })
 }
 const routes = Object.freeze({
-  risk: task('A02', [], 'risk', 'risk', 'assessment.v2', assessment, false, 'immediate'),
-  draftRisk: task('A02', [], 'risk', 'draftRisk', 'assessment.v2', assessment, false, 'immediate'),
+  risk: task('A02', [], 'risk', 'risk', 'assessment.v3', assessment, false, 'immediate'),
+  draftRisk: task('A02', [], 'risk', 'draftRisk', 'assessment.v3', assessment, false, 'immediate'),
   incoming: task('A06', chat, 'chat', 'automatic', 'guide.v1', 'Offer an everyday connection or quiet.', true, 'everyday'),
   guide: task('A05', [...chat, 'explicit'], 'chat', 'conversation', 'guide.v1', 'Help the viewer engage on their chosen subject.'),
   express: task('A04', explicit, 'chat', 'conversation', 'expression.v1', 'Express the selected intent only.'),

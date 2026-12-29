@@ -58,7 +58,9 @@ export default function PrivateSupport(view) {
       if (!claim || stopped || token !== send) return
       const remaining = claim.duration - (performance.now()-start)
       if (remaining <= 0) return
-      setOffer({send,urgency:claim.urgency})
+      const next = {send,urgency:claim.urgency}
+      if (claim.resume) setPresented(next)
+      setOffer(next)
       timer = setTimeout(()=>{ setOffer(null); setDetail(null) },remaining)
     })
     return ()=>{ stopped = true; stop(); clearTimeout(timer); setOffer(null); setDetail(null) }
@@ -90,7 +92,7 @@ export default function PrivateSupport(view) {
       expiry = setTimeout(()=>setPreview(null),15000)
     },600)
     return ()=>{ current = false; clearTimeout(delay); clearTimeout(expiry) }
-  },[draft,replyId,ready,offer,settings.drafts,settings.effective.draftRisk])
+  },[draft,replyId,view.head,ready,offer,settings.drafts,settings.effective.draftRisk])
 
   if (!ready || !active) return null
   const cue = detail?.source === active && detail.cue
