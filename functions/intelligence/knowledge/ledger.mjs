@@ -3,7 +3,7 @@
 import { check, fingerprint, id, only } from '../contracts.mjs'
 import { relationship, stamp, projection } from '../auth/access.mjs'
 import { day, partition, revision } from './scope.mjs'
-import { readClaims } from './claims.mjs'
+import { readClaims, applicable } from './claims.mjs'
 import { topicId } from './proposal.mjs'
 
 const sources=['S01','S02','S03','S04','S05']
@@ -37,8 +37,10 @@ export async function history(tx,root,now,limit=32) {
 export function select(candidates,claims,exposures,now,{requested=false,blocked=[],excluded=[]}={}) {
   check(Array.isArray(candidates) && candidates.length<=16)
   const ranked=[]
+  const last=exposures.reduce((latest,e)=>!e.requested && (!latest || e.presentedAt>latest.presentedAt) ? e : latest,null)
   for (const c of candidates) {
     const key=descriptor(c)
+    if (claims.some(row=>row.authority==='owner-control' && row.predicate==='exclude' && row.topic===c.topic)) continue
     if (!c.useful || excluded.includes(c.topic) || blocked.includes(key)) continue
     const evidence=c.evidence.map(ref=>claims.find(row=>row.id===ref))
     if (evidence.some(row=>!row) || (['S02','S03'].includes(c.source) && !evidence.length)) continue
@@ -49,7 +51,8 @@ export function select(candidates,claims,exposures,now,{requested=false,blocked=
     if (!requested && recent.some(e=>e.deferUntil>now || (e.stage==='declined' && now-e.updatedAt<day))) continue
     const frequency=field=>exposures.filter(e=>!e.requested && e[field]===c[field]).length
     // Explainable tie breaks. No permanent topic ban or novelty quota.
-    const rank=requested ? [] : [recent.filter(e=>!e.requested).length,c.benefit==='strong'?0:1,frequency('topic'),frequency('format')]
+    const rank=requested ? [] : [Number(last?.key===key),recent.filter(e=>!e.requested).length,
+      c.benefit==='strong'?0:1,frequency('topic'),frequency('format'),frequency('source')]
     ranked.push({id:c.id,key,rank})
   }
   ranked.sort((a,b)=>{
@@ -68,28 +71,32 @@ async function scopeFor(db,tx,actor,input,now) {
   check(s.current && view.generation===generation && view.effective[purpose],'permission-denied')
   const root=partition(db,s,visibility)
   check(root,'permission-denied')
-  const claims=await readClaims(tx,s,root,now)
-  const validity=fingerprint([root.id,await revision(tx,root),stamp(s,purpose),
-    claims.map(c=>[c.id,c.version]),s.records.map(r=>r.exportRevision||0)])
-  return {root,claims,validity}
+  const claims=applicable(await readClaims(tx,s,root,now))
+  const dependencies=fingerprint([root.id,await revision(tx,root),claims.map(c=>[c.id,c.version]),
+    s.records.map(r=>r.exportRevision||0)])
+  const validity=fingerprint([dependencies,stamp(s,purpose)])
+  return {root,claims,validity,dependencies}
 }
 
 export async function reserve(db,actor,input,candidates,now) {
   const {feature,visibility,decision,requested=false}=input
   check(id(decision) && typeof requested==='boolean' && (!requested || candidates.length===1))
   return db.runTransaction(async tx=>{
-    const {root,claims,validity}=await scopeFor(db,tx,actor,input,now)
+    const {root,claims,validity,dependencies}=await scopeFor(db,tx,actor,input,now)
     const reservationId=fingerprint([root.id,decision])
     const ref=root.collection('aiReservations').doc(reservationId)
-    const old=(await tx.get(ref)).data()
-    if (old) return old.validity===validity && old.expiresAt>now && old.actor===actor &&
-      old.stage==='prepared' && old.feature===feature ? {reservationId,ideaId:old.ideaId} : null
+    // A replay, even on a second device before dispatch, cannot win again.
+    if ((await tx.get(ref)).exists) return null
     const exposures=await history(tx,root,now)
-    const locks=candidates.map(c=>root.collection('aiSlots').doc(descriptor(c)))
+    const keys=[...new Set(candidates.map(descriptor))]
+    const locks=keys.map(key=>root.collection('aiSlots').doc(key))
+    // An explicit deferral outlives the recent history window. Only a
+    // deliberate request can bypass this pause, never a new surface.
+    if (!requested) for (const key of keys) locks.push(root.collection('aiPauses').doc(key))
     const blocked=[]
     if (locks.length) for (const lock of await tx.getAll(...locks)) {
       const row=lock.data()
-      if (row && row.until>now) blocked.push(lock.id)
+      if (row && (lock.ref.parent.id==='aiPauses' || row.dependencies===dependencies) && row.until>now) blocked.push(lock.id)
     }
     check(new Set(candidates.map(c=>c.id)).size===candidates.length)
     const choice=select(candidates,claims,exposures,now,{requested,blocked,excluded:input.excluded})
@@ -100,7 +107,7 @@ export async function reserve(db,actor,input,candidates,now) {
       topic:c.topic,format:c.format,source:c.source,evidence:c.evidence,validity,stage:'prepared',
       preparedAt:now,expiresAt,purgeAt:new Date(expiresAt)}
     tx.create(ref,data)
-    tx.set(root.collection('aiSlots').doc(choice.key),{reservationId,until:expiresAt,purgeAt:new Date(expiresAt)})
+    tx.set(root.collection('aiSlots').doc(choice.key),{reservationId,dependencies,until:expiresAt,purgeAt:new Date(expiresAt)})
     return {reservationId,ideaId:c.id}
   })
 }
@@ -110,7 +117,7 @@ export async function reserve(db,actor,input,candidates,now) {
 export async function recordEffect(db,actor,input,reservationId,stage,now,options={}) {
   check(id(reservationId) && ['dispatched','failed',...visible].includes(stage))
   return db.runTransaction(async tx=>{
-    const {root,validity}=await scopeFor(db,tx,actor,input,now)
+    const {root,validity,dependencies}=await scopeFor(db,tx,actor,input,now)
     const ref=root.collection('aiReservations').doc(reservationId)
     const row=(await tx.get(ref)).data()
     check(row?.actor===actor && row.feature===input.feature && row.validity===validity && row.expiresAt>now,'stale')
@@ -122,13 +129,18 @@ export async function recordEffect(db,actor,input,reservationId,stage,now,option
     if (before) check((await tx.get(slot)).data()?.reservationId===reservationId,'stale')
     const deferUntil=stage==='deferred'?options.until:null
     if (stage==='deferred') check(Number.isSafeInteger(deferUntil) && deferUntil>now && deferUntil<=now+90*day)
+    if (stage==='deferred' || stage==='declined') {
+      const pause=root.collection('aiPauses').doc(row.key)
+      const until=Math.max(deferUntil || now+day,(await tx.get(pause)).data()?.until || 0)
+      tx.set(pause,{until,purgeAt:new Date(until)})
+    }
     const patch={stage,updatedAt:now,deferUntil}
     const exposure=root.collection('aiExposures').doc(reservationId)
     if (stage==='presented') {
       Object.assign(patch,{presentedAt:now,expiresAt:now+90*day,purgeAt:new Date(now+90*day)})
       tx.create(exposure,{...row,...patch})
       // Guard the instant between confirming one surface and another request.
-      tx.set(slot,{reservationId,until:now+1000,purgeAt:new Date(now+1000)})
+      tx.set(slot,{reservationId,dependencies,until:now+1000,purgeAt:new Date(now+1000)})
     } else if (!before) tx.update(exposure,patch)
     else if (stage!=='dispatched') tx.delete(slot)
     tx.update(ref,patch)

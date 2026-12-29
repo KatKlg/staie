@@ -101,6 +101,14 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
       check(original.kind === 'voice' && owner.permissions.transcribe && transcriptJob?.source === original.authority.eventId
         && transcriptJob.revision === owner.revisions.transcribe, 'permission-denied')
     }
+    // Keep assistance provenance out of the shared turn. Edits and moves
+    // cannot turn generated text into independent evidence. Missing source
+    // history fails closed for learning alone.
+    let assisted=input.assisted===true
+    if (original?.kind==='text' && type!=='delete' && scope.state.knowledge) {
+      const [source]=await tx.getAll(db.doc('sourceRevisions/'+original.authority.eventId),{fieldMask:['assisted']})
+      assisted ||= !source.exists || source.data()?.assisted===true
+    }
     if (!target.exists && destination) tx.create(thread,destination)
     const turn = original || { ...display, ...(input.localTranscript === true && {localTranscript:true}), id:turnId, user:uid, threadId, spaceId:destination.spaceId, editType:'original', kind:input.kind || 'text', text:input.text,
       createdAt:new Date(now).toISOString(), replyToId:input.replyToId || null, versions:[], reactions:{}, comments:[] }
@@ -109,7 +117,7 @@ export function commitRevision(db, uid, input, now = Date.now(), transcriptJob =
       Object.assign(turn,{threadId,spaceId:destination.spaceId})
     }
     const revision = expected + 1
-    const receipt = recordRevision(db,tx,scope,turn,type,revision,now,input.assisted===true)
+    const receipt = recordRevision(db,tx,scope,turn,type,revision,now,assisted)
     if (type === 'delete') tx.delete(turnRef)
     else if (type === 'move') tx.set(turnRef,{...turn,authority:{...receipt,sequence:original.authority.sequence,
       ...(original.kind === 'voice' && {transcribed:original.authority.transcribed === true})}})

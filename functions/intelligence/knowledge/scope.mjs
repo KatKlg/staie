@@ -18,6 +18,13 @@ export function partition(db,s,audience='shared',index=s.index) {
 export function change(tx,root) {
   tx.set(root,{version:1,revision:randomUUID()},{merge:true})
 }
+export function notifyChange(db,tx,s,visibility) {
+  const members=visibility==='shared' ? s.members : [s.members[s.index]]
+  for (const owner of members) {
+    const peer=s.members.find(uid=>uid!==owner)
+    tx.set(db.doc('aiViews/'+owner+'/links/'+peer),{memoryRevision:randomUUID()},{merge:true})
+  }
+}
 export const revision = async (tx,root)=>(await tx.get(root)).data()?.revision || 'initial'
 
 export function retire(db,tx,root) {

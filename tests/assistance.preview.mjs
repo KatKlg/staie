@@ -16,6 +16,7 @@ const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
 const risk = process.argv.includes('--risk')
+const memory = process.argv.includes('--memory')
 const commits = new Set(), waiting = [], evaluated = []
 let disconnected = false, interrupted, attempts = 0, releaseDraft, holdDraft = false, offset = 0
 const runtime = install(async body => {
@@ -25,6 +26,7 @@ const runtime = install(async body => {
   if (holdDraft && ctx.mode==='draft') await new Promise(resolve=>{ releaseDraft = resolve })
   return response(assessment(ctx,'attack'))
 })
+if (memory) Object.assign(runtime.policy,{writer:true,knowledge:true})
 if (risk) Object.assign(runtime.policy,{writer:true,immediate:true,now:()=>Date.now()+offset,enqueue:async data=>waiting.push(data)})
 const load = createRequire(new URL('../functions/index.js', import.meta.url))
 const { communicationOpportunity, intelligenceControls, getContactAvatar, chatLinkPreview } = runtime.functions
@@ -60,6 +62,10 @@ async function seed() {
   await seedLinked(runtime,[{uid,linkVersion:linkedAt,preferences:{language:'en'}},
     {uid:contactUid,linkVersion:linkedAt,preferences:{receiving:'After a hard day I like being asked about it and being listened to.'}}],
     [{id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
+  if (memory) {
+    await activate(runtime,contactUid,uid,linkedAt,{sharedLearning:true})
+    await activate(runtime,uid,contactUid,linkedAt,{learning:true,sharedLearning:true})
+  }
   if (risk) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
     await activate(runtime,actor,peer,linkedAt,{risk:true,automatic:false,conversation:false})
 }
@@ -134,7 +140,7 @@ async function exercise(target) {
     const preview = url.pathname.endsWith('/chatLinkPreview')
     const controls = url.pathname.endsWith('/intelligenceControls')
     const endpoint = url.pathname.split('/').at(-1)
-    const immediate = risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
+    const immediate = (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
     if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
         'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
@@ -308,6 +314,31 @@ async function exercise(target) {
     }
     await orb.click()
     await panel.getByLabel('What do you want to say?').waitFor()
+    if (memory) {
+      await button('Preferences').click()
+      await button('Review private memory').click()
+      await button('Add a preference').click()
+      await panel.getByLabel('Private preference for this chat').fill('I like shorter explanations.')
+      await button('Save privately').click()
+      await button('Review private memory').click()
+      await panel.getByText('I like shorter explanations.').waitFor()
+      await capture('private-review')
+      await button('Correct').click()
+      await panel.getByRole('textbox',{name:'Correction'}).fill('Leave room for detail.')
+      await button('Save privately').click()
+      await button('Review private memory').click()
+      await panel.getByText('Leave room for detail.').waitFor()
+      await button('Remove memory').click()
+      await button('Review private memory').click()
+      await panel.getByText('No saved entries on this page.').waitFor()
+      await button('Close private memory').click()
+      await button('Review shared memory').click()
+      await panel.getByText('No saved entries on this page.').waitFor()
+      await button('Close shared memory').click()
+      assert.equal(history.length,0)
+      console.log('PASS',target,'private and shared memory review, save, correction, removal, no incidental inference')
+      return
+    }
     assert.equal(history.length,0)
     assert.equal(await button('Bring into chat').count(),0)
     await capture('blank')

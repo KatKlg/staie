@@ -80,12 +80,20 @@ async function internal(db, tx, scope, view, uid, input, task, now) {
   check(!event.excluded && ['create','edit','transcript','reveal'].includes(event.type),'permission-denied')
   const turn = (await sources(tx,scope,view).single(event.turnId))?.data()
   check(turn?.authority.eventId === input.eventId && turn.user === uid, 'stale')
+  let revealed=false
+  if (turn.replyToId && id(turn.replyToId)) {
+    const [parent]=await tx.getAll(scope.room.collection('turns').doc(turn.replyToId),
+      {fieldMask:['authority','threadId','promptSource']})
+    const prompt=parent.data()
+    revealed=!!(prompt?.promptSource && prompt.authority?.generation===view.generation &&
+      prompt.authority.sequence>grant.watermark && prompt.threadId===turn.threadId)
+  }
   return { id:event.turnId, revision:event.revision, from:'author', text:turn.text, kind:turn.kind,
-    provenance:event.voice?'transcript':event.type,occurredAt:event.occurredAt,
+    provenance:revealed?'revealed-answer':event.voice?'transcript':event.type,occurredAt:event.occurredAt,
     ...await learnContext(db,tx,scope,event,now) }
 }
 
-export function snapshot(db, task, uid, input, now) {
+export function snapshot(db, task, uid, input, now, knowledgeEnabled=false) {
   return db.runTransaction(async tx => {
     const scope = await relationship(db,tx,uid,input.contactUid)
     // Internal committed tasks use the exact lease and risk stamp. Changing
@@ -96,7 +104,7 @@ export function snapshot(db, task, uid, input, now) {
     if (task.view === 'risk') return riskContext(db,tx,scope,view,input,now)
     if (['chat','own'].includes(task.view)) {
       const current=await chatView(db,tx,scope,view,uid,input,task.view==='own')
-      if (task.view==='chat' && scope.state.knowledge)
+      if (task.view==='chat' && knowledgeEnabled && scope.state.knowledge)
         Object.assign(current,await knowledgeView(db,tx,scope,uid,now,{privateHelp:true,focus:current.focus?.text}))
       return current
     }
@@ -110,7 +118,7 @@ export function snapshot(db, task, uid, input, now) {
         return { id:doc.id, from:turn.user === uid ? 'me' : 'partner', at:turn.createdAt, text:clean(turn.text,480) }
       })
       check(!week || messages.length,'unavailable')
-      return { messages, ...await knowledgeView(db,tx,scope,uid,now,{focus:input.topic}), ...(input.topic ? {request:input.topic} : {}) }
+      return { messages, ...(knowledgeEnabled && await knowledgeView(db,tx,scope,uid,now,{focus:input.topic})), ...(input.topic ? {request:input.topic} : {}) }
     }
     return internal(db,tx,scope,view,uid,input,task,now)
   })

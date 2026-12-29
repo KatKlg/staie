@@ -1,5 +1,6 @@
 // MARK: - E07 asynchronous work. The queue holds only the work ID.
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { check, reason, transient, id } from '../contracts.mjs'
 import { relationship, projection } from '../auth/access.mjs'
 import { runTask } from '../service.mjs'
@@ -70,8 +71,8 @@ export async function processLearning(db,policy,workId) {
       check(policy.knowledge && policy.enabled,'unavailable')
       const state=await authorize(db,tx,job)
       check(state.current,'stale')
-      const {knowledgeRevision}=await learnContext(db,tx,state.s,event,now)
-      check(result.dependency===knowledgeRevision,'stale')
+      const {knowledgeRevision,priorKnowledge}=await learnContext(db,tx,state.s,event,now)
+      check(result.dependency===knowledgeRevision && isDeepStrictEqual(result.source.priorKnowledge,priorKnowledge),'stale')
       return persistProposals(db,tx,state.s,event,result.source,result.answer,now)
     })
   } catch (error) {

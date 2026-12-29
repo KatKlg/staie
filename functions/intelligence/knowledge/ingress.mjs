@@ -4,6 +4,7 @@ import { day, partition, change } from './scope.mjs'
 // A marker is written with the canonical change. Never derive authorship
 // from client-side game state or a legacy array of messages.
 export function recordLearning(db,tx,s,event,turn,assisted=false) {
+  if (assisted) event.assisted=true
   const root=partition(db,s)
   if (!root) return
   const {type,eventId,occurredAt,sequence}=event

@@ -56,7 +56,7 @@ async function execute(db, policy, uid, name, input) {
   const task = route(name)
   const now = policy.now || Date.now
   check(policy.enabled && input.version === version, 'unavailable')
-  const load = () => snapshot(db,task,uid,input,now())
+  const load = () => snapshot(db,task,uid,input,now(),policy.knowledge===true)
   let fingerprint
   const validate = async () => {
     check(policy.enabled && identity(await load()) === fingerprint, 'stale')
@@ -67,7 +67,7 @@ async function execute(db, policy, uid, name, input) {
   let output, failure
   try {
     if (['chat','own'].includes(task.view)) {
-      const { evidence, ...idea } = await generateOpportunity(context,generate,checkedChat(context))
+      const { evidence, ...idea } = await generateOpportunity(context,generate,checkedChat(context),now)
       output = idea
     } else {
       const response = await generate(JSON.stringify({

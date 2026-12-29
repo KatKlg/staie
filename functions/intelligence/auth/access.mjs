@@ -39,7 +39,13 @@ export async function relationship(db, tx, uid, contact) {
     return data?.version === version && data.generation === state.generation && data.owner === members[i] ? data : { generation: state.generation,
       owner: members[i], revision: 0, permissions: empty(), watermarks: {}, revisions: {} }
   })
-  return { current, state, records, grants, ref, room, index: members.indexOf(uid), members }
+  const retiring = !current && prior?.active ? {state:prior,members,records:[first,second].map(s=>s.data() || {permissions:{}})} : null
+  return { current, state, records, grants, ref, room, index: members.indexOf(uid), members, retiring }
+}
+
+function retireKnowledge(db,tx,s) {
+  retire(db,tx,partition(db,s))
+  for (const i of [0,1]) retire(db,tx,partition(db,s,'private',i))
 }
 
 export function projection(scope, i) {
@@ -118,6 +124,7 @@ export function controls(db, uid, input, policy = {}) {
       }
       tx.set(s.grants[i], { ...record, version })
     } else if (!s.current) {
+      if (s.retiring) retireKnowledge(db,tx,s.retiring)
       tx.set(s.ref, s.state)
       // A marker may change before the profile trigger runs. Retire only
       // previous-generation AI projections, preserving ordinary account data.
@@ -161,8 +168,7 @@ export async function invalidateProfile(db, uid, before, after) {
       const grants=current.members.map(actor=>db.doc('aiGrants/'+fingerprint([current.key,actor])))
       const records=(await tx.getAll(...grants)).map(row=>row.data() || {permissions:{}})
       const s={state:current,records,members:current.members}
-      retire(db,tx,partition(db,s))
-      for (const i of [0,1]) retire(db,tx,partition(db,s,'private',i))
+      retireKnowledge(db,tx,s)
       tx.update(ref,{active:false,invalidatedAt:Date.now()})
       for (const actor of current.members) tx.delete(db.doc('aiGrants/' + fingerprint([current.key,actor])))
       for (const [owner,contact] of [[uid,peer],[peer,uid]]) {

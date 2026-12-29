@@ -176,7 +176,7 @@ function issue(result, context, stage) {
   return ''
 }
 
-export async function generateOpportunity(context, generate, extractJson) {
+export async function generateOpportunity(context, generate, extractJson, now = Date.now) {
   const prompt = system(context)
   const parts = [{ text: JSON.stringify(modelContext(context)) }]
   if (context.mode === 'incoming') {
@@ -195,7 +195,7 @@ export async function generateOpportunity(context, generate, extractJson) {
   }
   const writingSelected = context.selected && requestsWording(context.operation)
   if (writingSelected) parts.push({ text: writingTask(context) })
-  const deadline = Date.now() + 11500
+  const deadline = now() + 11500
   let correction = ''
   for (let attempt = 0; attempt < 2; attempt++) {
     const body = JSON.stringify({
@@ -210,7 +210,7 @@ export async function generateOpportunity(context, generate, extractJson) {
     try { raw = JSON.parse(extractJson(text)) }
     catch {
       correction = 'Return one valid JSON object with matching braces, no extra text or formatting.'
-      if (deadline - Date.now() < 2000) break
+      if (deadline - now() < 2000) break
       continue
     }
     // Each candidate must pass the same checks independently. Nothing
@@ -230,7 +230,7 @@ export async function generateOpportunity(context, generate, extractJson) {
     if (context.operation === 'personalize' && candidates[0]?.express?.inputRole === 'answer') {
       parts[0] = { text: JSON.stringify(modelContext(context, true)) }
     }
-    if (deadline - Date.now() < 2000) break
+    if (deadline - now() < 2000) break
   }
   throw new Error('Invalid assistance output')
 }

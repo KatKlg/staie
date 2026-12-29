@@ -67,7 +67,7 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
           ) : !settings ? (
             <p role="status">{offline ? 'Chat preferences are unavailable.' : 'Loading preferences…'}</p>
           ) : options ? (
-            <AssistanceSettings settings={settings} save={controller.save} partner={partner} focus={focus} />
+            <AssistanceSettings owner={props.owner} settings={settings} save={controller.save} partner={partner} focus={focus} />
           ) : (
             <IdeaPanel key={controller.revision ?? 'new'} idea={idea} status={status} focus={focus}
               ownWords={controller.ownWords} ask={controller.ask} dismiss={dismiss}

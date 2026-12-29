@@ -1,10 +1,10 @@
 // MARK: - Evidence and claim lifecycle
 import { check, fingerprint, id, only, text } from '../contracts.mjs'
 import { relationship, permit, stamp } from '../auth/access.mjs'
-import { change, day, partition, evidenceRef, revision } from './scope.mjs'
+import { change, day, notifyChange, partition, evidenceRef, revision } from './scope.mjs'
 import { predicates, topicId, validateProposals } from './proposal.mjs'
 
-const domain = predicate => ({circumstance:'K02',experience:'K03',openPoint:'K04'}[predicate] || 'K01')
+const domain = predicate => ({exclude:'K02',circumstance:'K02',experience:'K03',openPoint:'K04'}[predicate] || 'K01')
 const role = (actor,uid)=>actor===uid?'author':'contact'
 const claimRef = (root,key)=>root.collection('aiClaims').doc(key)
 const serialize = (c,uid)=>({
@@ -13,6 +13,11 @@ const serialize = (c,uid)=>({
   status:c.status,uncertainty:c.uncertainty,observedAt:c.observedAt,validUntil:c.validUntil,
   confirmedBy:c.confirmedBy.map(person=>role(person,uid)),visibility:c.visibility,
 })
+
+export function applicable(rows) {
+  return rows.filter(c=>!rows.some(d=>d!==c && c.subject===d.subject && c.topic===d.topic
+    && c.predicate===d.predicate && c.kind!=='temporary' && d.kind==='temporary'))
+}
 
 export async function readClaims(tx,s,root,now,{review=false,cursor,source}={}) {
   if (!root) return []
@@ -26,7 +31,15 @@ export async function readClaims(tx,s,root,now,{review=false,cursor,source}={}) 
   // Check dependency metadata before fetching excerpts or values. Tombstones
   // and former generations cannot be used even if cleanup has not run.
   const refs = await tx.get(query.select('source','status','validUntil','voice','observedAt'))
-  const rows = refs.docs.filter(doc=>{
+  const meta=new Map(refs.docs.map(d=>[d.id,d]))
+  if (!review && !source && refs.size===48) {
+    // A long history must not push an explicit exclusion out of scope.
+    const boundaries=await tx.get(root.collection('aiClaims').where('predicate','==','exclude')
+      .select('source','status','validUntil','voice','observedAt').limit(49))
+    check(boundaries.size<=48,'capacity')
+    for (const row of boundaries.docs) meta.set(row.id,row)
+  }
+  const rows = [...meta.values()].filter(doc=>{
     const row=doc.data()
     return (row.status==='active' || (review && ['disputed','candidate'].includes(row.status)))
       && (!row.validUntil || row.validUntil>now) && (!source || !row.source || row.source.sequence<source.sequence)
@@ -41,6 +54,7 @@ export async function readClaims(tx,s,root,now,{review=false,cursor,source}={}) 
     return !src || !src.turnId || current.get(src.turnId)===src.eventId
   })
   const claims = eligible.length ? (await tx.getAll(...eligible.map(d=>d.ref))).map(d=>d.data()) : []
+  if (review && !source) return {claims,cursor:refs.size===48 ? refs.docs.at(-1).id : null}
   return claims
 }
 
@@ -48,8 +62,11 @@ export async function learnContext(db,tx,s,event,now) {
   const root=partition(db,s)
   if (!root) return {priorKnowledge:[]}
   check(root.id===event.learningScope,'stale')
-  const rows=await readClaims(tx,s,root,now,{source:event})
-  return {priorKnowledge:rows.slice(0,12).map(c=>serialize(c,event.actor)),knowledgeRevision:await revision(tx,root)}
+  const rows=await readClaims(tx,s,root,now,{source:event,review:true})
+  // Only the learner may reconcile an earlier attributed hypothesis.
+  // Ordinary projections continue to require active evidence.
+  const prior=rows.filter(c=>c.status==='active' || (c.status==='candidate' && c.author===event.actor && c.subject===event.actor))
+  return {priorKnowledge:prior.slice(0,12).map(c=>serialize(c,event.actor)),knowledgeRevision:await revision(tx,root)}
 }
 
 function retireClaim(tx,root,c,status,now) {
@@ -63,7 +80,7 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
   validateProposals(answer,ctx)
   const root = partition(db,s)
   check(root && root.id===event.learningScope && ctx.knowledgeRevision===await revision(tx,root),'stale')
-  const prior = await readClaims(tx,s,root,now,{review:true})
+  const {claims:prior} = await readClaims(tx,s,root,now,{review:true})
   const writes=[]
   for (const p of answer.proposals) {
     const key=fingerprint([root.id,event.eventId,p.topic])
@@ -72,13 +89,15 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
     const author=event.actor, subject=p.subject==='author'?author:event.contact
     const relevant=prior.filter(c=>c.subject===subject && c.topic===p.topic && c.predicate===p.predicate)
     const previous=relevant.find(c=>c.id===p.prior)
-    if (p.prior) check(previous && previous.author===author && previous.status==='active','stale')
+    if (p.prior) check(previous && previous.author===author && ['candidate','active'].includes(previous.status),'stale')
     const protectedClaim = relevant.some(c=>c.author===subject && c.authority==='owner-control' && c.status==='active')
-    const tentative = ['hypothesis','report'].includes(p.kind)
+    const tentative = ['hypothesis','report'].includes(p.kind) ||
+      (p.kind==='observation' && domain(p.predicate)==='K01')
     const authority = p.kind==='report'?'other-report':tentative?'inference':
       ['statement','correction'].includes(p.kind)?'self-report':'contextual'
     const status = protectedClaim || p.kind==='contradiction' || tentative ? 'candidate':'active'
-    const validUntil= p.kind==='temporary' ? now+day : tentative || ['experience','openPoint'].includes(p.predicate) ? now+90*day : null
+    const validUntil= p.kind==='temporary' || p.predicate==='circumstance' ? event.occurredAt+day :
+      tentative || ['experience','openPoint'].includes(p.predicate) ? event.occurredAt+90*day : null
     const source={eventId:event.eventId,turnId:event.turnId,revision:event.revision,sequence:event.sequence}
     const claim={id:key,version:1,subject,author,visibility:'shared',topic:p.topic,domain:domain(p.predicate),
       predicate:p.predicate,value:p.value,kind:p.kind,authority,uncertainty:p.uncertainty,
@@ -91,7 +110,7 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
         else tx.update(claimRef(root,previous.id),{status:'disputed',version:previous.version+1})
       }
       tx.create(evidenceRef(root,'shared',key),{...source,author,access:root.id,at:event.occurredAt,
-        provenance:event.voice?'transcript':event.type,observedAt:now,...(validUntil && {purgeAt:new Date(validUntil)})})
+        provenance:ctx.provenance,observedAt:now,...(validUntil && {purgeAt:new Date(validUntil)})})
       tx.create(claimRef(root,key),claim)
     })
   }
@@ -115,8 +134,8 @@ export async function manage(db,uid,input,now) {
     const root=partition(db,s,visibility)
     check(root,'permission-denied')
     if (action==='review') {
-      const rows=await readClaims(tx,s,root,now,{review:true,cursor:input.cursor})
-      return {claims:rows.map(c=>serialize(c,uid)),revision:await revision(tx,root)}
+      const {claims:rows,cursor}=await readClaims(tx,s,root,now,{review:true,cursor:input.cursor})
+      return {cursor,claims:rows.map(c=>serialize(c,uid)),revision:await revision(tx,root)}
     }
     check(['declare','correct','confirm','contest','delete','withdraw'].includes(action) && id(operationId))
     const key=fingerprint([root.id,uid,operationId])
@@ -134,6 +153,8 @@ export async function manage(db,uid,input,now) {
       check(old && old.version===expected && ['active','candidate','disputed'].includes(old.status)
         && (!old.validUntil || old.validUntil>now),'stale')
       check(old.subject===uid || old.author===uid || (action==='confirm' && old.domain==='K02'),'permission-denied')
+      if (old.voice) check(s.records.every(r=>r.permissions.transcripts) &&
+        old.voice===fingerprint(stamp(s,'transcripts')),'stale')
       if (old.source?.turnId) {
         const [turn]=await tx.getAll(s.room.collection('turns').doc(old.source.turnId),{fieldMask:['authority']})
         check(turn.data()?.authority?.eventId===old.source.eventId,'stale')
@@ -142,8 +163,8 @@ export async function manage(db,uid,input,now) {
     if (['declare','correct'].includes(action)) {
       check(!old || old.subject===uid,'permission-denied')
       const topic=old?.topic || input.topic, predicate=old?.predicate || input.predicate
-      check(topicId(topic) && predicates.includes(predicate) && text(value,220))
-      check(until==null || (Number.isSafeInteger(until) && until>now))
+      check(topicId(topic) && (predicates.includes(predicate) || predicate==='exclude') && text(value,220))
+      check(until==null || (Number.isSafeInteger(until) && until>now && until<=now+365*day))
       if (old) retireClaim(tx,root,old,'superseded',now)
       const ttl=until ? {purgeAt:new Date(until)} : {}
       tx.create(evidenceRef(root,visibility,key),{author:uid,at:now,provenance:action,access:root.id,...ttl})
@@ -159,6 +180,7 @@ export async function manage(db,uid,input,now) {
       tx.update(claimRef(root,old.id),{status:'disputed',version:old.version+1})
     } else retireClaim(tx,root,old,action==='withdraw'?'withdrawn':'deleted',now)
     change(tx,root)
+    notifyChange(db,tx,s,visibility)
     tx.create(receipt,{digest,purgeAt:new Date(now+30*day)})
     return {ok:true}
   })

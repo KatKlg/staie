@@ -1,7 +1,8 @@
 // These controls write only to the current account. Sharing is a distinct grant.
+import KnowledgeSettings from './KnowledgeSettings'
 import { useState } from 'react'
 
-export default function AssistanceSettings({ settings, partner, focus, save }) {
+export default function AssistanceSettings({ owner, settings, partner, focus, save }) {
   const [values, setValues] = useState(settings)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
@@ -52,6 +53,7 @@ export default function AssistanceSettings({ settings, partner, focus, save }) {
           ? 'Your assistant receives your draft when you ask for help' + (values.proactive ? ' and after a pause in typing.' : '.')
           : 'Your unsent draft stays on your device.'}
       </p>
+      {settings.knowledge && <KnowledgeSettings {...{owner,settings,partner,values,change}} />}
       {values.immediate && <fieldset className="assist-stack">
         <legend className="font-display">Private support</legend>
         <label className="assist-option">

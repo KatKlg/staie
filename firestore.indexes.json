@@ -285,6 +285,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "aiPauses",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "aiKnowledge",
       "fieldPath": "*",
       "indexes": []
@@ -295,6 +301,16 @@
       "indexes": [
         {
           "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "predicate",
+      "indexes": [
+        {
+          "order": "ASCENDING",
           "queryScope": "COLLECTION"
         }
       ]
