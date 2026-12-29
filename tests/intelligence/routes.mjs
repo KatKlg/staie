@@ -10,6 +10,7 @@ import { commitRevision, ingest } from '../../functions/intelligence/events/revi
 import { reconcile, transition } from '../../functions/intelligence/events/outbox.mjs'
 import { authorizeNotice } from '../../functions/intelligence/auth/notice.mjs'
 import { invalidateProfile } from '../../functions/intelligence/auth/access.mjs'
+import { guidance, wording, quiet } from './everydayFixture.mjs'
 import { digest } from '../../functions/intelligence/runtime/instructions.mjs'
 import { route } from '../../functions/intelligence/runtime/registry.mjs'
 import tickets from '../../functions/notificationReplies.cjs'
@@ -20,7 +21,7 @@ let answer, during
 const runtime = install(async body => {
   outbound.push(JSON.parse(body))
   if (during) await during()
-  return response(answer)
+  return response(answer?.express?wording(answer):answer===guide?guidance(answer,'Rehearsal'):answer)
 })
 const {db,policy,call} = runtime
 policy.writer = true
@@ -56,6 +57,7 @@ function inspect(name,index=-1) {
   const task = route(name)
   assert.ok(header.includes(pack('core.md')) && header.includes(pack('context.md')))
   assert.ok(header.includes(pack('capabilities/'+task.role+'.md')))
+  for (const role of task.roles) assert.ok(header.includes(pack('capabilities/'+role+'.md')))
   for (const mode of task.modes) assert.ok(header.includes(pack('modes/'+mode+'.md')))
   assert.equal(header.includes(pack('semantic-selection.md')),task.creative)
   assert.ok(header.includes(task.schema))
@@ -97,7 +99,7 @@ try {
   assert.equal((await getDoc(userRef(signalPath))).data().token,'opaque')
   await deny(setDoc(userRef(signalPath),{token:'replay'}))
   await deny(getDoc(userRef('aiSignals/joy/links/faye/riskSignals/chat')))
-  for (const group of ['aiSupport','aiHeads','aiOutcomes','aiAttention','aiDecisions','aiLinks','aiGrants','sourceRevisions','sourceOperations','aiWork','aiEvents','aiCommitments']) {
+  for (const group of ['aiForeground','aiTransient','aiSupport','aiHeads','aiOutcomes','aiAttention','aiDecisions','aiLinks','aiGrants','sourceRevisions','sourceOperations','aiWork','aiEvents','aiCommitments']) {
     await deny(setDoc(userRef(group+'/fake'),{active:true}))
     await deny(getDoc(userRef(group+'/fake')))
   }
@@ -153,7 +155,7 @@ try {
   assert.equal(forward.me.confirmedVoiceAndHelp,'SENTINEL_VOICE')
   assert.equal(forward.focus.text,original.text)
   assert.doesNotMatch(JSON.stringify(forward),/HIDDEN|OTHER_CONTACT|LEGACY|PRIVATE_COMMENT/)
-  answer = {available:false}
+  answer = quiet()
   assert.deepEqual(await chat(b,{...await scope(b,a),...basic,mode:'manual'}),{available:false})
   const reverse = inspect('guide')
   assert.equal(reverse.partner.confirmedByPartner,'Brief and warm')

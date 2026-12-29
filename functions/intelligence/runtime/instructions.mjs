@@ -21,7 +21,7 @@ export function loadPack(directory = root) {
     }))
     return Object.freeze({ version: manifest.version, digest, resolve(name) {
       const task = route(name)
-      const paths = [manifest.core, manifest.common_context, manifest.capabilities[task.role]?.file,
+      const paths = [manifest.core, manifest.common_context, ...task.roles.map(role=>manifest.capabilities[role]?.file),
         ...task.modes.map(mode => manifest.modes[mode])]
       if (task.creative) paths.push(manifest.semantic_selection)
       check(paths.every(path => files[path]), 'invalid-instructions')

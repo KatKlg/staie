@@ -118,9 +118,10 @@ function Wording({ initial, ownWords, ask, busy, hasDraft, transfer }) {
   )
 }
 
-export default function IdeaPanel({ idea, ask, dismiss, status, transfer, hasDraft, ownWords, focus, showSource, jump }) {
+export default function IdeaPanel({ idea, ask, dismiss, status, transfer, hasDraft, ownWords, focus, showSource, jump, question, canAsk }) {
   const [intent, setIntent] = useState('')
   const [more, setMore] = useState(false)
+  const [asking,setAsking] = useState(false)
   const busy = status === 'loading'
   const guidance = useRef(null)
   const options = useRef(null)
@@ -137,14 +138,16 @@ export default function IdeaPanel({ idea, ask, dismiss, status, transfer, hasDra
       {status === 'error' && <p role="alert">Ideas are unavailable right now. You can still chat.</p>}
       {status === 'stale' && <p role="status">This chat is still syncing. Try again in a moment.</p>}
       {status === 'empty' && <p className="assist-secondary">{idea ? 'No other idea right now.' : 'No suggestion right now.'}</p>}
-      {idea ? (
+      {question && <p role="status" className="assist-reflection">{question}</p>}
+      {idea && !asking && !question ? (
         <>
           <div className="assist-body assist-stack app-scrollbar">
-            <div className="assist-guidance" ref={guidance}>
+            {!idea.standalone && <div className="assist-guidance" ref={guidance}>
               <p className="assist-caption text-[12px]">An opportunity to connect</p>
+              {idea.readings?.map(reading=><p key={reading} className="assist-secondary">{reading}</p>)}
               <p className="assist-approach">{idea.approach}</p>
               {idea.reflection && <p className="assist-reflection">{idea.reflection}</p>}
-            </div>
+            </div>}
             {idea.wording ? (
               <Wording initial={idea.wording} ask={ask} busy={busy} hasDraft={hasDraft} transfer={transfer} ownWords={ownWords} />
             ) : idea.canWord && (
@@ -160,7 +163,8 @@ export default function IdeaPanel({ idea, ask, dismiss, status, transfer, hasDra
           </div>
           <div className="assist-footer">
             <div className="assist-alternatives">
-              <button type="button" disabled={busy} className="press-scale" onClick={() => ask('different')}><RefreshIcon />Different approach</button>
+              {!idea.standalone && <button type="button" disabled={busy} className="press-scale" onClick={() => ask('different')}><RefreshIcon />Different approach</button>}
+              {canAsk && <button type="button" className="assist-link" disabled={busy} onClick={()=>setAsking(true)}>Ask</button>}
               {idea.actions.length > 0 && (
                 <button type="button" aria-expanded={more} aria-label="More approaches" disabled={busy} onClick={() => setMore(!more)}>
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -177,9 +181,12 @@ export default function IdeaPanel({ idea, ask, dismiss, status, transfer, hasDra
           event.preventDefault()
           if (intent.trim()) ask('wording', intent.trim())
         }}>
-          <textarea aria-label="What do you want to say?" placeholder="What do you want to say?" rows={2}
+          <textarea aria-label="What do you want to say?" placeholder={asking?'What would you like to understand or express?':'What do you want to say?'} rows={2}
             maxLength={800} value={intent} onChange={event => setIntent(event.target.value)} />
           <WordingOffer submit busy={!intent.trim()} />
+          {canAsk && !question && <button type="button" className={chip} disabled={!intent.trim()}
+            onClick={()=>ask('guide',intent.trim())}>{focus?'Help me understand':'Explore an idea'}</button>}
+          {asking && <button type="button" className="assist-link" onClick={()=>setAsking(false)}>Back</button>}
           {(status === 'error' || status === 'stale') &&
             <button type="button" className="assist-link" onClick={() => ask('guide')}>Try again</button>}
         </form>

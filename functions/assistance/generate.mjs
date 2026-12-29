@@ -1,3 +1,4 @@
+// Historical contract for pre-M4 regression comparisons only. No live task imports this generator.
 // The server decides the task and the permitted output, independently of how
 // the request was triggered. A first look at a conversation only asks for guidance.
 import { requestsWording } from './contract.mjs'

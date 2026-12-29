@@ -3,12 +3,14 @@
 import assert from 'node:assert/strict'
 import { install, activate, envelope, response } from './fixtures.mjs'
 import { assessment } from './riskFixture.mjs'
+import { guidance, wording } from './everydayFixture.mjs'
 import { runTask } from '../../functions/intelligence/service.mjs'
 import { processRisk } from '../../functions/intelligence/risk/worker.mjs'
 import { ingest } from '../../functions/intelligence/events/revisions.mjs'
 import { Fault } from '../../functions/intelligence/contracts.mjs'
 
 const delayed = new Set(), commits = [], elapsed = [], explicit = [], observed = []
+const everyday = [], rephrase = []
 const ids = new Set()
 const runtime = install(async body=>{
   const ctx = JSON.parse(JSON.parse(body).contents[0].parts[0].text)
@@ -23,6 +25,18 @@ const runtime = install(async body=>{
   }
   if (ctx.privateSession) return response({reflection:'What do you want to explore?'})
   if (ctx.terms) return response({followup:null,references:[ctx.id]})
+  if (ctx.operation) {
+    const owner=ctx.focus.id.split('_')[0]
+    assert.ok(ctx.messages.every(t=>t.id.startsWith(owner+'_')))
+    if (ctx.operation==='rephrase') return response(wording({express:{
+      wording:'Here’s another possibility.',intent:'Offer an idea',angle:'Plain language'}}))
+    assert.equal(ctx.mode,'sent')
+    return response(guidance({
+      recognise:{purpose:'Share a starting point',references:[ctx.focus.id]},
+      personalise:{sources:['focus'],adaptation:'Leave the other person room to build on it.'},
+      guide:{skill:'inspiration',semanticId:'sketch',approach:'Sketch the first step and invite a variation.',canWord:true},
+    },'another idea','A06'))
+  }
   return response({id:ctx.id,revision:ctx.revision,proposals:[]})
 })
 const {db,policy,call} = runtime
@@ -38,7 +52,7 @@ const stats = values=>{
   const sorted = [...values].sort((a,b)=>a-b)
   return [sorted.length,...[.5,.95].map(n=>Math.ceil(sorted[Math.ceil(sorted.length*n)-1]))]
 }
-const grant = {risk:true,own:true,initiative:true,receiveInitiative:true,sharedLearning:true}
+const grant = {risk:true,own:true,initiative:true,receiveInitiative:true,sharedLearning:true,conversation:true,automatic:true}
 async function pair(i) {
   const author = 'unit'+i, peer = 'view'+i
   const room = db.doc('rooms/'+author+'_'+peer)
@@ -88,9 +102,32 @@ try {
         elapsed.push(performance.now()-row.at)
       }
     }
-    if (minute===9) await activate(runtime,people[0].peer,people[0].author,'load',{risk:false})
+    if (minute===9) {
+      const {author,peer}=people[0]
+      await activate(runtime,peer,author,'load',{risk:false})
+      // The revoked risk work must keep its original stamp. A separate
+      // learning request needs the new envelope even though learning is on.
+      const changed=queue.find(row=>row.author===author)
+      await assert.rejects(runTask(db,policy,author,'learn',{...changed.scope,eventId:changed.eventId}),
+        error=>error.code==='stale')
+      changed.scope=envelope(await activate(runtime,author,peer,'load'),peer)
+    }
     await Promise.all([
       limited(queue,8,assess),
+      limited(people.slice(minute*2,minute*2+2),2,async ({author,scope})=>{
+        const headId=author+'_'+(minute+2)
+        const start=performance.now()
+        await Promise.all(['guide','rephrase'].map(async operation=>{
+          const manual=operation==='rephrase'
+          const result=await call('communicationOpportunity',author,{...scope,operation,headId,focusId:headId,
+            threadId:'chat',revision:1,mode:manual?'manual':'sent'})
+          assert.ok(result.available)
+          assert.equal(!!result.wording,manual)
+          assert.equal(!!result.delivery,!manual)
+          const times=manual?rephrase:everyday
+          times.push(performance.now()-start)
+        }))
+      }),
       limited(people.slice(minute*2,minute*2+2),2,async ({author,scope,session})=>{
         const start = performance.now()
         await runTask(db,policy,author,'perspective',{...scope,session,request:'Help me reflect'})
@@ -100,7 +137,7 @@ try {
         await runTask(db,policy,author,'continuity',{...scope,planId,revision:1})
         due++
       }),
-      limited(queue.slice(-4),2,async ({author,scope,eventId})=>{
+      limited(queue.slice().sort((a,b)=>a.i-b.i).slice(0,4),2,async ({author,scope,eventId})=>{
         await runTask(db,policy,author,'learn',{...scope,eventId})
         learned++
       }),
@@ -114,8 +151,10 @@ try {
   assert.equal(receipts.filter(x=>x.data().status==='evaluated-no-concern').length,239)
   assert.equal(receipts.filter(x=>x.data().status==='revoked').length,1)
   assert.deepEqual([elapsed.length,delayed.size,explicit.length,learned,due],[240,20,20,40,30])
+  assert.deepEqual([everyday.length,rephrase.length],[20,20])
   console.log('PASS T24 20 pairs, 240/240 accounted, 20 injected timeouts, 1 revoked, 30 due, 40 learning')
   console.log('Local [n,p50,p95] ms',{commit:stats(commits),commitToOutcome:stats(elapsed),explicit:stats(explicit),
+    everyday:stats(everyday),rephrase:stats(rephrase),
     simulatedQueue:stats(observed.filter(x=>x.queueMs!=null).map(x=>x.queueMs))})
 
   // Paired writer-only timings. Alternate order and exclude inference,

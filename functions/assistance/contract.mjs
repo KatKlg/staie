@@ -25,7 +25,8 @@ export function wordingTrail(value) {
 // Guidance and wording are separate contracts. A reply is never transferable
 // just because the model returned one or set a flag.
 export function opportunity(value, allowedIds, withWording = false, language) {
-  if (value?.available === false) return { available: false }
+  if (value?.available === false) return { available: false,
+    ...(withWording && value.question && {question:plain(value.question,240)}) }
   if (value?.available !== true) return null
   const skill = skillFor(value.skill) || skillFor(value.label)
   const locale = language || (skill && value.label === skills[skill].el ? 'el' : 'en')
@@ -33,14 +34,20 @@ export function opportunity(value, allowedIds, withWording = false, language) {
   const wording = withWording ? wordingText(value.wording) : ''
   const trail = withWording && wordingTrail(value.trail)
   const semanticId = plain(value.semanticId, 72)
-  if (!approach || !/^[a-z][a-z0-9_-]*$/i.test(semanticId) || typeof value.canWord !== 'boolean') return null
+  const standalone=value.standalone===true && skill==='express' && semanticId==='express'
+  if ((!approach && !standalone) || !/^[a-z][a-z0-9_-]*$/i.test(semanticId) || typeof value.canWord !== 'boolean') return null
   if (withWording && (!value.canWord || !wording || wording === approach)) return null
   if (!withWording && (value.wording || value.suggestion || value.insertable)) return null
   const refs = Array.isArray(value.references) ? value.references : []
   const references = [...new Set(refs.filter(id => typeof id === 'string' && (!allowedIds || allowedIds.has(id))))].slice(0, 5)
-  if (allowedIds?.size && !references.length) return null
+  const readings = Array.isArray(value.readings) ? [...new Set(value.readings.slice(0,2)
+    .map(item=>plain(item,220)).filter(item=>item && !approach.includes(item)))] : []
+  if (allowedIds?.size && !references.length && !standalone) return null
   return {
     available: true, semanticId, ...presentation(skill, locale), approach, canWord: value.canWord,
+    ...(standalone && {standalone:true}),
+    ...(readings.length && {readings}),
+    ...(/^[a-f0-9]{64}$/.test(value.premiseKey) && {premiseKey:value.premiseKey}),
     ...(withWording ? { wording } : {}),
     ...(trail ? { trail } : {}),
     reflection: plain(value.reflection, 280),

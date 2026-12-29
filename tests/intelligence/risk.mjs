@@ -1,3 +1,4 @@
+import { guidance, quiet } from './everydayFixture.mjs'
 // MARK: - Full synthetic immediate lane. No chat UI or ordinary scheduler is mounted.
 import assert from 'node:assert/strict'
 import { install, activate, envelope, response } from './fixtures.mjs'
@@ -271,13 +272,13 @@ try {
     const headId = 'm'+serial
     answer = ctx=>{
       if (ctx.target) return creative==='valid' ? {} : assessment(ctx,'attack')
-      if (creative==='quiet') return {available:false}
+      if (creative==='quiet') return quiet()
       if (creative==='invalid') return {available:true,untrusted:true}
-      return {available:true,recognise:{purpose:'Invite a story',references:[headId]},
+      return guidance({available:true,recognise:{purpose:'Invite a story',references:[headId]},
         personalise:{sources:['focus'],adaptation:'Refer to the way the rehearsal went.'},
         guide:{skill:'curiosity',semanticId:'revisit_rehearsal',approach:'Ask about one moment that made rehearsal different.',
           reflection:'Which part of practice might be worth revisiting?',canWord:true},
-        connection:{contribution:'Listen to a story',delivery:'text',senderFact:'none',recipient:'free'}}
+        connection:{contribution:'Listen to a story',delivery:'text',senderFact:'none',recipient:'free'}},'Rehearsal')
     }
     const input = {...await opts(b),threadId,headId,mode:'incoming',operation:'guide',revision:1}
     const [guide,immediate] = await Promise.allSettled([call('communicationOpportunity',b,input),decide(id)])

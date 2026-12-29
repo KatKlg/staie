@@ -89,6 +89,17 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "aiForeground",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiForeground",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
       "collectionGroup": "aiLinks",
       "fieldPath": "*",
       "indexes": []

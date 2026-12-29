@@ -12,7 +12,7 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
   const panelId = useId()
   const [privateCue,setPrivateCue] = useState(false)
   const anchor = useRef(null)
-  const controller = useCommunicationAssistance({ ...props, anchor })
+  const controller = useCommunicationAssistance({ ...props, anchor, privateCue })
   const { page, settings, offline, idea, focus, status, show, close, dismiss } = controller
   const connected = props.owner.uid && props.owner.contactUid
   const setup = settings && !settings.reviewed
@@ -70,11 +70,12 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
             <AssistanceSettings owner={props.owner} settings={settings} save={controller.save} partner={partner} focus={focus} />
           ) : (
             <IdeaPanel key={controller.revision ?? 'new'} idea={idea} status={status} focus={focus}
+              question={controller.question} canAsk={settings.everyday && settings.effective.conversation}
               ownWords={controller.ownWords} ask={controller.ask} dismiss={dismiss}
               jump={id => { close(); onJump(id) }}
               hasDraft={Boolean(props.draft.trim())}
               showSource={focus?.id !== props.turns.at(-1)?.id}
-              transfer={(text, append) => { dismiss(); onTransfer(text, append) }} />
+              transfer={(text, append) => { dismiss('accepted'); onTransfer(text, append) }} />
           )}
           {(notes || (page === 'settings' && !setup)) && (
             <button className="assist-link" onClick={() => show('idea')}>Back</button>

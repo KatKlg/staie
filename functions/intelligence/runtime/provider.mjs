@@ -24,7 +24,7 @@ export function inference({ policy, name, validate, now = Date.now }) {
     && id(t.adapter) && typeof t.model === 'string' && /^[a-z0-9_.-]{1,100}$/i.test(t.model)
     && Number.isSafeInteger(t.version) && t.version > 0 && typeof t.send === 'function')
   check(policy.enabled && targets.length, 'unavailable')
-  const deadline = now() + (task.policy === 'immediate' ? 5000 : 11500)
+  const deadline = now() + (task.policy === 'immediate' ? 5000 : task.lane === 'everyday' ? 10000 : 11500)
   let attempts = 0
   return async (body, limit = deadline, writing) => {
     const request = JSON.parse(body)
@@ -43,7 +43,7 @@ export function inference({ policy, name, validate, now = Date.now }) {
       const start = now()
       const remaining = Math.min(deadline, limit) - start
       check(remaining > 0, 'timeout')
-      const metrics = { task: name, role: task.role, schema: task.schema, lane: task.lane,
+      const metrics = { task: name, role: task.role, roles:task.roles, schema: task.schema, lane: task.lane,
         version: pack.version, digest: pack.digest, model: target.model, adapter: target.adapter,
         config: target.version, attempt: attempts, systemBytes: Buffer.byteLength(header),
         dataBytes: Buffer.byteLength(JSON.stringify(request.contents)) }

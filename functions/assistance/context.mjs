@@ -106,7 +106,7 @@ async function conversation(members, input, view) {
   if (input.threadId && (!belongs(head) || !belongs(focus)
     || (input.revision != null && head.revision !== input.revision)
     || (input.focusRevision != null && focus.revision !== input.focusRevision))) return null
-  if (['incoming','pause'].includes(input.mode) && view.watermark != null && !(head?.sequence > view.watermark)) return null
+  if (['incoming','sent','pause'].includes(input.mode) && view.watermark != null && !(head?.sequence > view.watermark)) return null
   if (head && [...known.values()].some(t => belongs(t) && t.createdAt > head.createdAt)) return null
 
   // Old messages selected by swipe may be well outside the recent room window.
@@ -128,7 +128,7 @@ async function conversation(members, input, view) {
 export async function assistanceContext({ uid, input, fail, authorize }) {
   if (!uid) throw fail('unauthenticated')
   const { contactUid, threadId, headId, focusId, mode } = input
-  if (!validId(contactUid) || contactUid === uid || !['incoming', 'pause', 'draft', 'manual', 'refine'].includes(mode)
+  if (!validId(contactUid) || contactUid === uid || !['incoming', 'sent', 'pause', 'draft', 'manual', 'refine'].includes(mode)
     || (threadId != null && (!validId(threadId) || !validId(headId)))
     || (threadId == null && (headId != null || focusId != null))
     || (focusId != null && !validId(focusId))) throw fail('invalid-argument')
@@ -137,7 +137,7 @@ export async function assistanceContext({ uid, input, fail, authorize }) {
   if (!authorize) throw fail('permission-denied')
   const view = await authorize()
   const { settings, receiving } = view
-  const automatic = ['incoming', 'pause', 'draft'].includes(mode)
+  const automatic = ['incoming', 'sent', 'pause', 'draft'].includes(mode)
   if (!settings.reviewed || (automatic && !settings.proactive)
     || (!settings.drafts && (input.draft != null || mode === 'draft'))) throw fail('permission-denied')
 
@@ -189,7 +189,7 @@ export async function assistanceContext({ uid, input, fail, authorize }) {
   // During a lull, give the model a subject to evaluate independently of a
   // reply to the last bubble. These are candidates, never assumed open plans.
   const recentSkills = automatic ? items(input.recentSkills).filter(id => skillIds.includes(id)).slice(0, 5) : []
-  const lookBack = mode === 'pause' && !recentSkills.includes('remember')
+  const lookBack = mode === 'pause'
     ? [...earlier, ...messages].filter(turn => turn.from === 'partner' &&
       calendarById[turn.id]?.saidDaysAgo <= 14 && turn.text?.trim().length >= 16)
       .sort((a,b) => calendarById[a.id].saidDaysAgo - calendarById[b.id].saidDaysAgo)

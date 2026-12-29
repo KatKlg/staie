@@ -1,12 +1,13 @@
 // Coordinates one mounted conversation. The caller keys this hook by account,
 // link and thread so a late model response cannot cross a workspace boundary.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useOpportunityPresentation } from './useOpportunityPresentation'
 import { requestOpportunity, saveAssistance, watchAssistance } from '../lib/communicationAssistance'
 import { earlierReferences } from '../lib/assistanceRecall'
 import { mayEvaluate, recentIdeas, rememberIdea, repeatedIdea } from '../lib/assistanceHistory'
 import { assistanceInput, dismissal, timing, triggerFor } from '../lib/assistanceTiming'
 
-export function useCommunicationAssistance({ owner, threadId, spaceId, turns, history = turns, draft, replyId, partnerTyping, enabled, anchor }) {
+export function useCommunicationAssistance({ owner, threadId, spaceId, turns, history = turns, draft, replyId, partnerTyping, enabled, anchor, privateCue }) {
   const { uid, contactUid, version } = owner
   const head = turns.at(-1)
   const [settings, setSettings] = useState(null)
@@ -19,6 +20,7 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   const [response, setResponse] = useState(null)
   const { idea, ownWords, revision } = response || {}
   const [status, setStatus] = useState('idle')
+  const [question,setQuestion] = useState('')
   const [visible, setVisible] = useState(false)
   const ticket = useRef(0)
   const pendingAction = useRef(null)
@@ -28,10 +30,24 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   const paused = useRef(false)
   const request = useRef(null)
   const typing = useRef(partnerTyping)
+  const delivery = useRef(null)
+  const coordinated = settings?.everyday
+  const invalidate = useCallback(receipt=>{
+    if (delivery.current!==receipt) return
+    delivery.current=null
+    ticket.current++
+    receipt.finish()
+    setResponse(null)
+    setStatus('idle')
+  },[])
+  useOpportunityPresentation(response?.receipt,anchor,page,visible,privateCue,invalidate)
+  useLayoutEffect(()=>{
+    if (privateCue && delivery.current?.automatic && !page) invalidate(delivery.current)
+  },[privateCue,page,response?.receipt,invalidate])
   useLayoutEffect(() => { typing.current = partnerTyping }, [partnerTyping])
   const focusId = target?.id ?? replyId ?? head?.id
   const focus = turns.find(t => t.id === focusId)
-  const context = JSON.stringify([turns.slice(-14).map(t => [t.id, t.text, t.replyToId, t.versions?.length]), replyId])
+  const context = JSON.stringify([turns.slice(-14).map(t => [t.id, t.text, t.replyToId, t.authority?.revision ?? t.versions?.length]), replyId])
   const config = JSON.stringify(settings)
   const staleEvidence = evidence.current.some(record => {
     const turn = history.find(t => t.id === record.id)
@@ -68,10 +84,15 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
     ticket.current++
     evidence.current = []
     setResponse(null)
+    setQuestion('')
     setStatus('idle')
     evaluated.current = false
     paused.current = false
-    return () => { ticket.current++ }
+    return () => {
+      ticket.current++
+      delivery.current?.finish()
+      delivery.current=null
+    }
   }, [context, config, draft, enabled, visible, staleEvidence])
 
   useLayoutEffect(() => {
@@ -81,7 +102,7 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   }, [context, draft, enabled, visible, staleEvidence])
 
   useEffect(() => {
-    if (!idea || page) return
+    if (!idea || page || response?.receipt) return
     const timer = setTimeout(() => setResponse(null), timing.expiry)
     return () => clearTimeout(timer)
   }, [idea, page])
@@ -100,11 +121,11 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
       return
     }
     const selectedTurn = turns.find(turn => String(turn.id) === input.focusId)
-    const prior = automatic ? recentIdeas(scope) : null
+    const prior = automatic && !prefs.everyday ? recentIdeas(scope) : null
     if (prior) input.recentSkills = prior.skills
-    if (selectedTurn) input.focusRevision = selectedTurn.versions?.length || 0
+    if (selectedTurn) input.focusRevision = selectedTurn.authority?.revision ?? selectedTurn.versions?.length ?? 0
     const sources = mode === 'refine' ? idea?.references?.filter(id => id !== input.focusId) : []
-    if (!input.own) {
+    if (!input.own && input.headId) {
       const eligible = turn => !prefs.generation || (turn?.authority?.generation === prefs.generation
         && (turn.kind !== 'voice' || prefs.effective.transcripts))
       const earlier = earlierReferences(history.filter(eligible),turns.filter(eligible),
@@ -117,6 +138,7 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
     evaluated.current = true
     if (mode === 'pause' || !automatic) paused.current = true
     setStatus('loading')
+    setQuestion('')
     try {
       let result = await requestOpportunity(input)
       if (current() && result.stale) {
@@ -124,25 +146,33 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
         await new Promise(resolve => setTimeout(resolve, 1200))
         if (current()) result = await requestOpportunity(input)
       }
-      if (!current()) return
+      if (!current()) { result.receipt?.finish(); return }
+      if (result.reconsider==='context-change') paused.current=true
       if (result.stale) {
         setResponse(null)
         setStatus(automatic ? 'idle' : 'stale')
         return
       }
-      if (automatic && (typing.current || !mayEvaluate(scope, head, mode)
-        || (result.available && repeatedIdea(scope, result, input.focusId, mode)))) {
+      if (automatic && (typing.current || (!prefs.everyday && (!mayEvaluate(scope, head, mode)
+        || (result.available && repeatedIdea(scope, result, input.focusId, mode)))))) {
+        result.receipt?.finish()
         setStatus('idle')
         return
       }
-      if (operation === 'guide' || operation === 'different') rememberIdea(scope, head, result, input.focusId, mode)
+      if (!prefs.everyday && (operation === 'guide' || operation === 'different')) rememberIdea(scope, head, result, input.focusId, mode)
       if (result.available) {
+        const {receipt, ...card}=result
+        if (receipt) {
+          delivery.current?.finish()
+          delivery.current=receipt
+        }
         setResponse({
-          idea: result, revision: serial,
+          idea: card, receipt:delivery.current, revision: serial,
           ownWords: operation === 'personalize' ? instruction : operation === 'rewrite' ? ownWords : '',
         })
       } else if (mode !== 'refine') setResponse(null)
-      setStatus(result.available ? 'idle' : 'empty')
+      setQuestion(result.question || '')
+      setStatus(result.available || result.question ? 'idle' : 'empty')
     } catch {
       if (!current()) return
       paused.current = true
@@ -152,17 +182,18 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   useLayoutEffect(() => { request.current = run })
 
   useEffect(() => {
-    if (!visible || !enabled || partnerTyping || page || idea || status === 'loading' || dismissal(scope, head)) return
+    if (!visible || !enabled || partnerTyping || privateCue || page || idea || status === 'loading' ||
+      (!coordinated && dismissal(scope, head))) return
     const mode = triggerFor({ head, turns, uid, draft, settings, evaluated: evaluated.current, paused: paused.current })
-    if (!mode || (mode === 'pause' && replyId) || !mayEvaluate(scope, head, mode)) return
+    if (!mode || (mode === 'pause' && replyId) || (!coordinated && !mayEvaluate(scope, head, mode))) return
     const delay = Math.max(timing[mode], lastRun.current + timing.cooldown - Date.now())
     const timer = setTimeout(() => {
-      if (!document.hidden && !typing.current && anchor.current?.getClientRects().length && mayEvaluate(scope, head, mode)) {
+      if (!document.hidden && !typing.current && anchor.current?.getClientRects().length && (coordinated || mayEvaluate(scope, head, mode))) {
         request.current({ mode, selected: null })
       }
     }, delay)
     return () => clearTimeout(timer)
-  }, [visible, enabled, partnerTyping, page, idea, status, context, config, draft, uid, anchor])
+  }, [visible, enabled, partnerTyping, privateCue, page, idea, status, context, config, draft, uid, anchor])
 
   // A swipe may arrive while the owner-only preference snapshot is loading.
   // Wait for the acknowledged choice, and drop work if the user moved on.
@@ -183,8 +214,10 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
     if (!idea) setTarget(null)
   }
 
-  function dismiss() {
-    dismissal(scope, head, true)
+  function dismiss(outcome) {
+    delivery.current?.finish(outcome==='accepted'?'accepted':'declined')
+    delivery.current=null
+    if (!coordinated) dismissal(scope, head, true)
     evaluated.current = true
     paused.current = true
     setResponse(null)
@@ -193,6 +226,9 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   }
 
   function openFor(turn, operation = 'guide', instruction = '') {
+    delivery.current?.finish()
+    delivery.current=null
+    setQuestion('')
     ticket.current++
     const selected = { id: turn?.id ?? replyId ?? head?.id, operation, instruction }
     setTarget(selected)
@@ -212,7 +248,11 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   }
 
   function ask(operation, instruction, previous) {
-    if (idea) run({ mode: 'refine', operation, instruction, previous })
+    if (operation==='guide' || (operation==='wording' && instruction)) {
+      const request=question && target?.instruction ? [target.instruction,instruction].join('\n') : instruction
+      openFor(focus,operation,request)
+    }
+    else if (idea) run({ mode: 'refine', operation, instruction, previous })
     else openFor(focus, operation, instruction)
   }
 
@@ -223,7 +263,7 @@ export function useCommunicationAssistance({ owner, threadId, spaceId, turns, hi
   }
 
   return {
-    settings, offline, idea, ownWords, revision, status, page, focus, ask, save, openFor, toggle, close, dismiss,
+    settings, offline, idea, ownWords, revision, status, question, page, focus, ask, save, openFor, toggle, close, dismiss,
     show: next => { ticket.current++; setStatus('idle'); setPage(next) },
   }
 }

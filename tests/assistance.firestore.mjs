@@ -1,3 +1,4 @@
+import { guidance, wording, quiet } from './intelligence/everydayFixture.mjs'
 // For firebase emulators:exec --only firestore --project demo-staie-orb.
 // Fail closed before importing Admin if the local-only target is missing.
 import assert from 'node:assert/strict'
@@ -13,7 +14,7 @@ const captured = []
 let output = {available:false}
 const runtime = install(async body => {
   captured.push(JSON.parse(JSON.parse(body).contents[0].parts[0].text))
-  return response(output)
+  return response(output.express?wording(output):output.available?guidance(output,'dress rehearsal'):quiet())
 })
 const {db:admin,functions:{communicationOpportunity}} = runtime
 const client = getFirestore(initializeApp({ projectId }))
@@ -40,7 +41,7 @@ try {
   await assert.rejects(setDoc(doc(client, 'users/B/communicationSharing/A'), { allowed: true }), denied)
   await assert.rejects(run({ draft:'private' }), denied)
   await assert.rejects(run({ contactUid: 'OTHER' }), denied)
-  assert.deepEqual(await run({}), { available: false })
+  assert.deepEqual(await run({}), { available: false, reconsider:'context-change' })
   assert.equal(captured[0].focus.text, 'The dress rehearsal is done!')
   assert.match(captured[0].partner.confirmedByPartner, /Quiet/)
   assert.doesNotMatch(JSON.stringify(captured), /PRIVATE|SOLO|HIDDEN|CACHED|INFERENCE/)

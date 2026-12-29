@@ -24,7 +24,7 @@ export function install(send) {
   const load = createRequire(new URL('../../functions/index.js',import.meta.url))
   const config = load('./intelligence/policy.cjs')
   assert.equal(config.getPolicy().enabled,false)
-  const policy = { enabled:true, targets:[{tasks, approved:true, model:'fixture', adapter:'memory',version:1,send}] }
+  const policy = { enabled:true, everyday:true, targets:[{tasks, approved:true, model:'fixture', adapter:'memory',version:1,send}] }
   config.getPolicy = () => policy
   const functions = load('./index.js')
   const db = load('firebase-admin/firestore').getFirestore()

@@ -9,8 +9,8 @@ import { snapshot, identity } from './context.mjs'
 import { route } from './runtime/registry.mjs'
 import { inference, bounded } from './runtime/provider.mjs'
 import { result } from './runtime/results.mjs'
-import { authorizedSources } from '../assistance/pipeline.mjs'
-import { generateOpportunity } from '../assistance/generate.mjs'
+import { everyday } from './everyday/orchestrate.mjs'
+import { effect } from './everyday/delivery.mjs'
 import { operations, requestsWording } from '../assistance/contract.mjs'
 
 const envelope = ['version','generation','controlRevision','contactUid']
@@ -28,32 +28,16 @@ function select(operation,input) {
     check(requestsWording(input.operation) && input.operation !== 'rephrase')
     return 'own'
   }
-  if (['incoming','pause','draft'].includes(input.mode)) {
+  if (['incoming','sent','pause','draft'].includes(input.mode)) {
     check(input.operation === 'guide')
     return 'incoming'
   }
   return requestsWording(input.operation) ? 'express' : 'guide'
 }
 
-// Validate evidence before handing a model response to the existing chat
-// renderer. Its older compatibility parser strips unsupported references.
-function checkedChat(context) {
-  const sources = authorizedSources(context)
-  const ids = new Set([...context.messages,...context.earlier,context.focus,context.replyContext?.target]
-    .filter(Boolean).map(turn => turn.id))
-  return json => {
-    const raw = JSON.parse(json)
-    check(only(raw,['available','recognise','personalise','guide','express','connection','candidates']),'invalid-result')
-    if (raw.recognise) check(Array.isArray(raw.recognise.references)
-      && raw.recognise.references.every(id => ids.has(id)),'invalid-result')
-    if (raw.personalise) check(Array.isArray(raw.personalise.sources)
-      && raw.personalise.sources.every(key => sources.includes(key)),'invalid-result')
-    return json
-  }
-}
-
 async function execute(db, policy, uid, name, input) {
   const task = route(name)
+  if (['chat','own'].includes(task.view)) check(policy.everyday,'unavailable')
   const now = policy.now || Date.now
   check(policy.enabled && input.version === version, 'unavailable')
   const load = () => snapshot(db,task,uid,input,now(),policy.knowledge===true)
@@ -67,8 +51,7 @@ async function execute(db, policy, uid, name, input) {
   let output, failure
   try {
     if (['chat','own'].includes(task.view)) {
-      const { evidence, ...idea } = await generateOpportunity(context,generate,checkedChat(context),now)
-      output = idea
+      output = await everyday({db,policy,actor:uid,input,ctx:context,task,generate})
     } else {
       const response = await generate(JSON.stringify({
         contents:[{role:'user',parts:[{text:JSON.stringify(context)}]}],
@@ -82,7 +65,7 @@ async function execute(db, policy, uid, name, input) {
     failure = error instanceof Fault ? reason(error) : 'invalid-result'
     throw new Fault(failure)
   } finally {
-    policy.observe?.({ task:name, schema:task.schema, outcome:output?.available === false ? 'quiet'
+    policy.observe?.({ task:name, schema:task.schema, outcome:output?.deferred ? 'deferred' : output?.question ? 'needs-input' : output?.available === false ? 'quiet'
       : output ? 'validated' : failure })
   }
 }
@@ -139,6 +122,10 @@ export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(policy.enabled || operation === 'revision','unavailable')
   check(input?.version === version)
+  if (operation === 'presentation') {
+    check(policy.everyday,'unavailable')
+    return effect(db,policy,uid,input)
+  }
   if (operation === 'knowledge') {
     check(policy.knowledge,'unavailable')
     return manage(db,uid,input,(policy.now || Date.now)())

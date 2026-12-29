@@ -16,11 +16,14 @@ const transitions={
   accepted:['completed','cancelled'],completed:['enjoyed'],
 }
 export function descriptor(candidate) {
-  check(only(candidate,['id','action','concepts','topic','format','source','requires','benefit','useful','evidence']))
+  check(only(candidate,['id','action','concepts','topic','format','source','requires','benefit','useful','evidence','fit','uncertainty','timing']))
   check(id(candidate.id) && [candidate.action,candidate.topic,candidate.format].every(topicId))
   check(Array.isArray(candidate.concepts) && candidate.concepts.length>0 && candidate.concepts.length<=8 && candidate.concepts.every(topicId))
   check(sources.includes(candidate.source) && ['remote','together'].includes(candidate.requires)
     && ['relevant','strong'].includes(candidate.benefit) && typeof candidate.useful==='boolean')
+  check((candidate.fit==null || ['direct','compatible'].includes(candidate.fit))
+    && (candidate.uncertainty==null || ['low','medium','high'].includes(candidate.uncertainty))
+    && (candidate.timing==null || ['now','later'].includes(candidate.timing)))
   check(Array.isArray(candidate.evidence) && candidate.evidence.length<=5 && candidate.evidence.every(id))
   // Deliberately excludes literal wording, surface, format and topic title.
   // Concepts are semantic IDs assigned by the trusted generation adapter.
@@ -41,7 +44,7 @@ export function select(candidates,claims,exposures,now,{requested=false,blocked=
   for (const c of candidates) {
     const key=descriptor(c)
     if (claims.some(row=>row.authority==='owner-control' && row.predicate==='exclude' && row.topic===c.topic)) continue
-    if (!c.useful || excluded.includes(c.topic) || blocked.includes(key)) continue
+    if (c.timing==='later' || !c.useful || excluded.includes(c.topic) || blocked.includes(key)) continue
     const evidence=c.evidence.map(ref=>claims.find(row=>row.id===ref))
     if (evidence.some(row=>!row) || (['S02','S03'].includes(c.source) && !evidence.length)) continue
     // Unknown proximity never justifies a requirement for in-person contact.
@@ -50,9 +53,15 @@ export function select(candidates,claims,exposures,now,{requested=false,blocked=
     const recent=exposures.filter(e=>e.key===key)
     if (!requested && recent.some(e=>e.deferUntil>now || (e.stage==='declined' && now-e.updatedAt<day))) continue
     const frequency=field=>exposures.filter(e=>!e.requested && e[field]===c[field]).length
-    // Explainable tie breaks. No permanent topic ban or novelty quota.
-    const rank=requested ? [] : [Number(last?.key===key),recent.filter(e=>!e.requested).length,
-      c.benefit==='strong'?0:1,frequency('topic'),frequency('format'),frequency('source')]
+    // A fitting callback outranks filler even when it is familiar. An uncertain
+    // or weakly related offer cannot win merely because it has not been seen.
+    // Neither topical similarity nor novelty is a substitute for value.
+    // Compare the weakest aspect first, then the other aspects. Variety
+    // breaks ties between comparably useful, well-grounded opportunities.
+    const fit=[c.fit==='compatible'?1:0,c.benefit==='strong'?0:1,
+      c.uncertainty==='high'?2:c.uncertainty==='medium'?1:0].sort((a,b)=>b-a)
+    const rank=requested ? fit : [...fit,Number(last?.key===key),recent.filter(e=>!e.requested).length,
+      frequency('topic'),frequency('format'),frequency('source')]
     ranked.push({id:c.id,key,rank})
   }
   ranked.sort((a,b)=>{
@@ -63,33 +72,52 @@ export function select(candidates,claims,exposures,now,{requested=false,blocked=
 }
 
 async function scopeFor(db,tx,actor,input,now) {
-  const {contactUid,generation,visibility,feature}=input
+  const {contactUid,generation,visibility,feature,automatic=false}=input
   check(['orb','game','exchange','quest','prompt'].includes(feature))
   const s=await relationship(db,tx,actor,contactUid)
   const view=projection(s,s.index)
-  const purpose=feature==='orb'?'conversation':'activities'
+  const purpose=feature==='orb'?(automatic?'automatic':'conversation'):'activities'
   check(s.current && view.generation===generation && view.effective[purpose],'permission-denied')
-  const root=partition(db,s,visibility)
-  check(root,'permission-denied')
-  const claims=applicable(await readClaims(tx,s,root,now))
-  const dependencies=fingerprint([root.id,await revision(tx,root),claims.map(c=>[c.id,c.version]),
+  if (input.controlRevision) check(view.scopeRevision===input.controlRevision,'stale')
+  const personal=visibility==='private'
+  check(personal || visibility==='shared')
+  const learning=input.learning!==false
+  const durable=learning && partition(db,s,visibility)
+  // Coordination has its own purpose. Without retention consent only opaque
+  // operational keys survive for the lifetime of the live suggestion.
+  const owner=personal?actor:null
+  const root=durable || db.doc('aiTransient/'+fingerprint([generation,owner,
+    (personal?[s.records[s.index]]:s.records).map(r=>r.revisions[personal?'learning':'sharedLearning']||0)]))
+  const roots=[personal && learning && partition(db,s),durable].filter(Boolean)
+  const rows=[], versions=[]
+  for (const ref of roots) {
+    rows.push(...await readClaims(tx,s,ref,now))
+    versions.push(await revision(tx,ref))
+  }
+  const claims=applicable(rows)
+  const dependencies=fingerprint([root.id,versions,claims.map(c=>[c.id,c.version]),
     s.records.map(r=>r.exportRevision||0)])
-  const validity=fingerprint([dependencies,stamp(s,purpose)])
-  return {root,claims,validity,dependencies}
+  const validity=fingerprint([dependencies,stamp(s,purpose),input.controlRevision || null])
+  return {root,roots,claims,validity,dependencies,retain:!!durable,s,versions}
 }
 
 export async function reserve(db,actor,input,candidates,now) {
   const {feature,visibility,decision,requested=false}=input
-  check(id(decision) && typeof requested==='boolean' && (!requested || candidates.length===1))
+  check(id(decision) && typeof requested==='boolean' && Array.isArray(candidates) && candidates.length<=16)
   return db.runTransaction(async tx=>{
-    const {root,claims,validity,dependencies}=await scopeFor(db,tx,actor,input,now)
+    const {root,roots,claims,validity,dependencies,retain,s,versions}=await scopeFor(db,tx,actor,input,now)
+    const guard=await input.guard?.(tx,s,versions)
+    if (guard?.blocked) return null
     const reservationId=fingerprint([root.id,decision])
     const ref=root.collection('aiReservations').doc(reservationId)
     // A replay, even on a second device before dispatch, cannot win again.
     if ((await tx.get(ref)).exists) return null
-    const exposures=await history(tx,root,now)
+    // A private choice can consider authorized shared experiences. Shared
+    // choices never see an individual's private exposures or reservations.
+    const exposures=[]
+    for (const audience of roots) exposures.push(...await history(tx,audience,now))
     const keys=[...new Set(candidates.map(descriptor))]
-    const locks=keys.map(key=>root.collection('aiSlots').doc(key))
+    const locks=input.explicit?[]:keys.map(key=>root.collection('aiSlots').doc(key))
     // An explicit deferral outlives the recent history window. Only a
     // deliberate request can bypass this pause, never a new surface.
     if (!requested) for (const key of keys) locks.push(root.collection('aiPauses').doc(key))
@@ -104,10 +132,12 @@ export async function reserve(db,actor,input,candidates,now) {
     const c=candidates.find(item=>item.id===choice.id)
     const expiresAt=now+180000
     const data={version:1,ideaId:c.id,key:choice.key,feature,visibility,requested,actor,decision,
-      topic:c.topic,format:c.format,source:c.source,evidence:c.evidence,validity,stage:'prepared',
+      ...(retain && {topic:c.topic,format:c.format,source:c.source,evidence:c.evidence}),
+      ...(guard && {binding:guard.binding}),validity,stage:'prepared',
       preparedAt:now,expiresAt,purgeAt:new Date(expiresAt)}
     tx.create(ref,data)
-    tx.set(root.collection('aiSlots').doc(choice.key),{reservationId,dependencies,until:expiresAt,purgeAt:new Date(expiresAt)})
+    guard?.claim(reservationId,expiresAt)
+    if (!input.explicit) tx.set(root.collection('aiSlots').doc(choice.key),{reservationId,dependencies,until:expiresAt,purgeAt:new Date(expiresAt)})
     return {reservationId,ideaId:c.id}
   })
 }
@@ -117,34 +147,41 @@ export async function reserve(db,actor,input,candidates,now) {
 export async function recordEffect(db,actor,input,reservationId,stage,now,options={}) {
   check(id(reservationId) && ['dispatched','failed',...visible].includes(stage))
   return db.runTransaction(async tx=>{
-    const {root,validity,dependencies}=await scopeFor(db,tx,actor,input,now)
+    const {root,validity,dependencies,retain,s}=await scopeFor(db,tx,actor,input,now)
     const ref=root.collection('aiReservations').doc(reservationId)
     const row=(await tx.get(ref)).data()
     check(row?.actor===actor && row.feature===input.feature && row.validity===validity && row.expiresAt>now,'stale')
+    const finish=await input.validate?.(tx,s,row)
     const effect=root.collection('aiOutcomes').doc(fingerprint([reservationId,actor,stage]))
-    if ((await tx.get(effect)).exists) return false
+    if (row.stage===stage || (retain && (await tx.get(effect)).exists)) return false
     check(transitions[row.stage]?.includes(stage),'stale')
     const slot=root.collection('aiSlots').doc(row.key)
     const before=!row.presentedAt
-    if (before) check((await tx.get(slot)).data()?.reservationId===reservationId,'stale')
+    if (before && !input.explicit) check((await tx.get(slot)).data()?.reservationId===reservationId,'stale')
     const deferUntil=stage==='deferred'?options.until:null
     if (stage==='deferred') check(Number.isSafeInteger(deferUntil) && deferUntil>now && deferUntil<=now+90*day)
     if (stage==='deferred' || stage==='declined') {
       const pause=root.collection('aiPauses').doc(row.key)
-      const until=Math.max(deferUntil || now+day,(await tx.get(pause)).data()?.until || 0)
+      const until=Math.max(retain?(deferUntil || now+day):row.expiresAt,(await tx.get(pause)).data()?.until || 0)
       tx.set(pause,{until,purgeAt:new Date(until)})
     }
     const patch={stage,updatedAt:now,deferUntil}
     const exposure=root.collection('aiExposures').doc(reservationId)
     if (stage==='presented') {
-      Object.assign(patch,{presentedAt:now,expiresAt:now+90*day,purgeAt:new Date(now+90*day)})
-      tx.create(exposure,{...row,...patch})
+      patch.presentedAt=now
+      if (retain) {
+        const {binding,...safe}=row
+        const expiry={expiresAt:now+90*day,purgeAt:new Date(now+90*day)}
+        tx.create(exposure,{...safe,...patch,...expiry})
+        if (!binding) Object.assign(patch,expiry)
+      }
       // Guard the instant between confirming one surface and another request.
-      tx.set(slot,{reservationId,dependencies,until:now+1000,purgeAt:new Date(now+1000)})
-    } else if (!before) tx.update(exposure,patch)
-    else if (stage!=='dispatched') tx.delete(slot)
+      if (!input.explicit) tx.set(slot,{reservationId,dependencies,until:now+1000,purgeAt:new Date(now+1000)})
+    } else if (!before && retain) tx.update(exposure,patch)
+    else if (before && !input.explicit && stage!=='dispatched') tx.delete(slot)
+    finish?.()
     tx.update(ref,patch)
-    tx.create(effect,{reservationId,stage,at:now,actor,purgeAt:new Date(now+30*day)})
+    if (retain) tx.create(effect,{reservationId,stage,at:now,actor,purgeAt:new Date(now+30*day)})
     return true
   })
 }

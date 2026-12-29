@@ -7,6 +7,38 @@ import { clean, opportunity, preferencesFor, requestsWording } from '../../funct
 const evaluate = httpsCallable(getFunctions(firebaseApp, 'europe-west1'), 'communicationOpportunity', { timeout: 17500 })
 
 const controls = httpsCallable(getFunctions(firebaseApp, 'europe-west1'), 'intelligenceControls')
+const effect = httpsCallable(getFunctions(firebaseApp,'europe-west1'),'assistancePresentation')
+
+// Keep delivery identity out of guidance, drafts, shared state and follow-up prompts.
+function presentation(uid,input,ticket,start) {
+  const {contactUid,generation,controlRevision}=input
+  const {reservationId,automatic,duration}=ticket
+  let queue=Promise.resolve(), done=false
+  const stages=new Set()
+  function record(stage) {
+    if (done || stages.has(stage)) return queue
+    stages.add(stage)
+    queue=queue.then(()=>{
+      if (auth.currentUser?.uid!==uid) throw new Error('Account changed')
+      return effect({version:1,contactUid,generation,controlRevision,reservationId,automatic,stage})
+    })
+    return queue
+  }
+  return {
+    automatic,until:start+duration,
+    show(open) {
+      if (!open) return stages.has('opened')?queue:record('cue')
+      record('presented')
+      return record('opened')
+    },
+    finish(outcome='cancelled') {
+      // Leaving a viewed card is neutral. It conveys no preference or feedback.
+      if (!stages.has('presented')) record('cancelled').catch(()=>{})
+      else if (outcome!=='cancelled') record(outcome).catch(()=>{})
+      done=true
+    },
+  }
+}
 function identify(owner) {
   return {version:1,contactUid:owner.contactUid,linkVersion:owner.version}
 }
@@ -56,10 +88,13 @@ export async function requestOpportunity(input) {
       && (input.draft == null || view.effective.drafts)
   }
   if (input.draft != null && !await verify()) return { stale:true }
+  const start=performance.now()
   const { data } = await evaluate(input)
   if (!await verify()) return { stale:true }
   if (data?.stale) return { stale: true }
+  if (data?.available===false && data.reconsider==='context-change')
+    return {available:false,reconsider:data.reconsider}
   const idea = opportunity(data, undefined, requestsWording(input.operation))
   if (!idea) throw new Error('Invalid assistance response')
-  return idea
+  return data.delivery?{...idea,receipt:presentation(uid,input,data.delivery,start)}:idea
 }

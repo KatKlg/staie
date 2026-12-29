@@ -1,3 +1,4 @@
+import { guidance, wording } from './intelligence/everydayFixture.mjs'
 // Exercise the real entry point, login, room hydration, callable and renderer.
 // Run through emulators:exec with --only auth,firestore on demo-staie-orb.
 // Only synthetic accounts and messages are used. No live mode.
@@ -26,6 +27,7 @@ const runtime = install(async body => {
   if (holdDraft && ctx.mode==='draft') await new Promise(resolve=>{ releaseDraft = resolve })
   return response(assessment(ctx,'attack'))
 })
+if (!risk) runtime.policy.now=()=>Date.now()+offset
 if (memory) Object.assign(runtime.policy,{writer:true,knowledge:true})
 if (risk) Object.assign(runtime.policy,{writer:true,immediate:true,now:()=>Date.now()+offset,enqueue:async data=>waiting.push(data)})
 const load = createRequire(new URL('../functions/index.js', import.meta.url))
@@ -88,9 +90,14 @@ function syntheticResponse() {
       actions:['Focus on getting home', 'Try offering a little warmth']},
   }
   output.connection = {contribution:output.recognise?.purpose || 'Invite them to talk',delivery:'text',senderFact:'none',recipient:'free'}
-  const result = output.express ? {available:true,candidates:[{
-    express:output.express, connection:output.connection,
-  }]} : output
+  const result = output.express ? wording(output) : guidance(output,'tiring day')
+  if (payload.operation==='guide' && payload.instruction) {
+    const option=result.candidates[0]
+    option.role='A03'
+    option.guide={skill:'clarity',semanticId:'check_in',canWord:true,
+      approach:'Check whether they want to talk about the day or to take a break.'}
+    option.clarification={point:'p',readings:['They may want to tell you more.','They may be settling in.']}
+  }
   return {candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]}
 }
 
@@ -113,6 +120,11 @@ async function exercise(target) {
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'})
   page.setDefaultTimeout(18000)
   const history = []
+  const effects = []
+  async function waitForEffect(stage) {
+    for (let i=0;i<100 && !effects.some(effect=>effect.stage===stage);i++) await page.waitForTimeout(50)
+    assert.ok(effects.some(effect=>effect.stage===stage && effect.changed),JSON.stringify(effects))
+  }
   const previews = []
   if (shares) await page.addInitScript(mockShareInbox)
   if (links) {
@@ -140,7 +152,7 @@ async function exercise(target) {
     const preview = url.pathname.endsWith('/chatLinkPreview')
     const controls = url.pathname.endsWith('/intelligenceControls')
     const endpoint = url.pathname.split('/').at(-1)
-    const immediate = (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
+    const immediate = endpoint==='assistancePresentation' || (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
     if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
         'access-control-allow-headers':'authorization,content-type,x-firebase-appcheck,x-firebase-gmpid,x-firebase-client'}
@@ -156,6 +168,7 @@ async function exercise(target) {
           }
           if (interrupted && endpoint==='commitAuthoredRevision') assert.equal(data.operationId,interrupted)
           const result = await runtime.call(endpoint,uid,data)
+          if (endpoint==='assistancePresentation') effects.push({stage:data.stage,id:data.reservationId,changed:result.changed})
           if (endpoint==='commitAuthoredRevision') {
             const {eventId} = result
             if (!commits.has(eventId)) {
@@ -352,6 +365,8 @@ async function exercise(target) {
       return
     }
     await page.locator('.orb-label').waitFor()
+    await waitForEffect('cue')
+    assert.deepEqual(effects.map(e=>e.stage),['cue'])
     const colour = await orb.locator('.orb-label').evaluate(e=>getComputedStyle(e).color)
     const label = await orb.locator('.orb-label').innerText()
     assert.equal(await orb.evaluate(el=>el.shadowRoot.querySelector('.symbol').offsetWidth),32)
@@ -372,6 +387,9 @@ async function exercise(target) {
       await button('More approaches').click()
     }
     await capture('guide')
+    await waitForEffect('opened')
+    assert.deepEqual(effects.map(e=>e.stage),['cue','presented','opened'])
+    assert.equal(new Set(effects.map(e=>e.id)).size,1)
     assert.doesNotMatch(await panel.locator('.assist-approach').textContent(), /[?？;]/u)
     const question = await reflection.textContent()
     assert.match(question,/^[^?]+\?$/)
@@ -437,6 +455,23 @@ async function exercise(target) {
     assert.notEqual(colour,nextColour)
     console.log('PASS',target,'full app and linked room',colour,question,nextColour,alternate)
     await capture('alternate')
+    await button('Ask').click()
+    const aim='What could I check before offering help?'
+    await panel.getByLabel('What do you want to say?').fill(aim)
+    await button('Help me understand').click()
+    await panel.locator('.assist-approach').filter({hasText:'Check whether'}).waitFor()
+    assert.equal(await panel.locator('.assist-guidance .assist-secondary').count(),2)
+    assert.equal(payload.instruction,aim)
+    assert.equal(payload.selected,undefined)
+    assert.equal(await panel.locator('.assist-example').count(),0)
+    await button('Ask').click()
+    await panel.getByLabel('What do you want to say?').fill('Offer to listen.')
+    await button('Help me find the words').click()
+    await button('Bring into chat').waitFor()
+    assert.equal(await panel.locator('.assist-approach').count(),0)
+    assert.equal(payload.operation,'wording')
+    assert.equal(payload.instruction,'Offer to listen.')
+    console.log('PASS',target,'T06/08 direct understanding and separate writing without a lesson')
     if (target === 'mobile') {
       await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'})
       await button('Preferences').focus()
@@ -466,6 +501,7 @@ try {
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
   for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) {
     await exercise(target)
+    if (!risk) offset+=181000 // Next independent visit follows expiry of the prior cue.
     if (risk) {
       offset += 40000
       attempts = 0

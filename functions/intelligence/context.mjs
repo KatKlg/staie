@@ -30,12 +30,16 @@ async function chatView(db, tx, scope, view, uid, input, own) {
   const { contactUid } = input
   const settings = { reviewed:true, proactive:view.effective.automatic, drafts:!own && view.effective.drafts, language:'en' }
   let receiving = ''
-  if (own) {
+  // A deliberate request can start with the user's goal alone. Do not query
+  // unrelated rooms to manufacture context when there is no selected turn.
+  const empty=input.headId==null && input.threadId==null
+  if (own || empty) {
     check(['manual','refine'].includes(input.mode) && (text(input.instruction) || text(input.original))
       && !input.threadId && !input.headId && !input.focusId && !input.earlierIds?.length && input.draft == null)
+  } else check(id(input.threadId) && id(input.headId))
+  if (own) {
     settings.language = input.language === 'el' ? 'el' : 'en'
   } else {
-    check(id(input.threadId) && id(input.headId))
     const record = (await tx.get(db.doc(`aiViews/${uid}/preferences/${contactUid}`))).data()
     if (record?.generation === view.generation) {
       const prefs = preferencesFor(record,view.linkVersion)
@@ -49,8 +53,8 @@ async function chatView(db, tx, scope, view, uid, input, own) {
     }
   }
   const context = await assistanceContext({ uid,input,fail:code => new Fault(code),
-    authorize:() => ({ own, settings, receiving, watermark:stamp(scope,'automatic').watermark,
-      ...(!own && sources(tx,scope,view)) }) })
+    authorize:() => ({ own:own || empty, settings, receiving, watermark:stamp(scope,'automatic').watermark,
+      ...(!own && !empty && sources(tx,scope,view)) }) })
   check(context,'stale')
   return context
 }
@@ -106,6 +110,8 @@ export function snapshot(db, task, uid, input, now, knowledgeEnabled=false) {
       const current=await chatView(db,tx,scope,view,uid,input,task.view==='own')
       if (task.view==='chat' && knowledgeEnabled && scope.state.knowledge)
         Object.assign(current,await knowledgeView(db,tx,scope,uid,now,{privateHelp:true,focus:current.focus?.text}))
+      // Used only by the transactional presentation fence, never model input.
+      Object.defineProperty(current,'sequenceAtRead',{value:scope.state.sequence})
       return current
     }
     if (['experience','week'].includes(task.view)) {

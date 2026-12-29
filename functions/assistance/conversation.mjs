@@ -29,10 +29,11 @@ export function contextTurn(turn, participants) {
   const text = [turn.text, turn.transcript].find((value) => !isPlaceholder(value))
   return {
     id: turn.id ?? null,
+    ...(turn.revision!=null && {revision:turn.revision}),
     from: speakerName(turn, participants),
     to: participants.find((p) => p.id !== turn.user)?.name || 'their partner',
     kind: turn.kind || 'text',
-    text: (text || turn.text || turn.transcript || '').slice(0, 400),
+    text: (text || turn.text || turn.transcript || '').slice(0, 1600),
     ...(!text ? { contentUnavailable: true } : {}),
     at: turn.createdAt || null,
     age: relativeAge(turn.createdAt) || turn.dateLabel || null,
