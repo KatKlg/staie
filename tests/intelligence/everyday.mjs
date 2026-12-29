@@ -76,6 +76,7 @@ try {
   assert.equal(bodies.at(-1).data.request,goal)
   assert.equal(bodies.at(-1).data.draft,undefined)
   const {delivery,...selected}=first
+  assert.equal(delivery.automatic,false)
   await confirm(a,first,'presented')
   scripted=wording({express:{wording:'What if the streets moved each night? I’ll pick the first landmark.'}})
   const sample=await call('communicationOpportunity',a,assistanceInput({...cold,mode:'refine',
@@ -254,8 +255,40 @@ try {
   scripted.observation.points[0]={...scripted.observation.points[0],state:'addressed',by:'third'}
   scripted.candidates[0].recognise.references.push('third')
   assert.equal((await chat(a,{headId:'third',mode:'incoming'})).available,false)
+
+  await commit(b,'cafe','That pigeon is back at the café. I think it works here now.')
+  const incoming={headId:'cafe',mode:'incoming'}
+  scripted={observation:null,candidates:[]}
+  await assert.rejects(chat(a,incoming),invalid)
+  scripted=guidance({
+    recognise:{purpose:'Build on their joke',references:['cafe']},
+    personalise:{sources:['focus'],adaptation:'Follow their lead on the imaginary job.'},
+    connection:{...connection,contribution:'Invent a promotion for the pigeon.'},
+    guide:{skill:'playfulness',semanticId:'tiny_promotion',canWord:true,
+      approach:'Give the pigeon an absurd promotion and leave them room to invent its first duty.'},
+  },'I think it works here now','A06')
+  const playful=await chat(a,incoming)
+  assert.equal(playful.skill,'playfulness')
+  assert.equal(playful.wording,undefined)
+  assert.equal(playful.reflection,'')
+  await confirm(a,playful,'presented')
+  await confirm(a,playful,'opened')
+  const {delivery:proof,...chosen}=playful
+  scripted=wording({connection:scripted.candidates[0].connection,express:{intent:'Play along',angle:'An invented job title',
+    wording:'Head of crumb control already? What’s the first order of business?'}})
+  const version=await chat(a,{headId:'cafe',mode:'refine',operation:'wording',selected:chosen})
+  assert.equal(version.wording,scripted.express.wording)
+  assert.equal(bodies.at(-1).data.selected.approach,playful.approach)
+  assert.ok(!JSON.stringify(bodies.at(-1)).includes(proof.reservationId))
+  assert.equal((await db.collection(room+'/turns').get()).size,4)
+  now+=181000
+  await commit(b,'closing','Running to catch the train. Talk later!')
+  scripted=quiet('closing')
+  const closing=await chat(a,{headId:'closing',mode:'incoming'})
+  assert.deepEqual(closing,{available:false,reconsider:'context-change'})
+  console.log('PASS D01/D02 malformed generation releases lease, playful opening, chosen A04, no send, natural close')
   intercept=()=>settings(b,{conversation:false})
-  assert.equal((await chat(a,{headId:'third'})).stale,true)
+  assert.equal((await chat(a,{headId:'closing'})).stale,true)
   assert.ok(!JSON.stringify(metrics).includes('OWNER_'))
   console.log('PASS T13/14/25/26/29 cue versus visible premise, revocation, changed source and no durable dependency')
 } finally { await db.terminate() }
