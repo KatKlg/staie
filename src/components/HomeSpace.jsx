@@ -38,6 +38,7 @@ function Prompts() {
   </>
 }
 
+const Constellation=lazy(()=>import('./experiences/Constellation'))
 const Experience=lazy(()=>import('./experiences/Experience'))
 const exchangeIndex = homeActivities.findIndex(({ key }) => key === 'exchange')
 
@@ -311,7 +312,8 @@ export default function HomeSpace({ activeContact }) {
             )}
             {activePlay === 'prompt' && (engine?<Prompts/>:<PromptDeck />)}
             {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
-            {activePlay === 'answers' && <AnswersCalendar />}
+            {activePlay === 'answers' && (engine?<Suspense fallback={<p role="status">Opening…</p>}>
+              <Constellation key={partnerId}/></Suspense>:<AnswersCalendar />)}
             {activePlay === 'passball' && <div {...playSection('passball', passRoundId)}><PassBall roundId={passRoundId} /></div>}
             {activePlay === 'silly' && (engine?<Suspense fallback={<p role="status">Opening…</p>}>
               <Experience initial={homeActivity?.section==='silly'?homeActivity.id:null}/>

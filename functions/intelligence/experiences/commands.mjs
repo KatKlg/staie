@@ -5,6 +5,7 @@ import { creative, exchangePlan, opportunityFor } from '../initiative/state.mjs'
 import { activityWriter } from '../knowledge/activity.mjs'
 import { day, partition } from '../knowledge/scope.mjs'
 import { relationship } from '../auth/access.mjs'
+import { preserve, recordRound } from './engine/history.mjs'
 import { bind } from './engine/bindings.mjs'
 import { changeExchange, refreshAccount, ongoing } from './exchange.mjs'
 import { pickThree, questProgress, QUESTS } from './quests.mjs'
@@ -111,6 +112,8 @@ export async function command(db,uid,input,now,policy) {
     const week=state.lastAllowanceWeek
     const quests=weekly.data()?.week===week && weekly.data().items?.length ? weekly.data() : {week,items:pickThree(week)}
     const at=new Date(now).toISOString()
+    const flush=policy.engine && ['sync','daily','draw','guess','reflect','answer'].includes(action)
+      ?await preserve(db,tx,s,play,state):null
     await authorizeRound(db,tx,s,input,now,policy)
     if (adopting) {
       sealLegacy(db,tx,s.room,play)
@@ -134,6 +137,8 @@ export async function command(db,uid,input,now,policy) {
     } else if (action==='refreshQuests') await payQuests(tx,s,state,quests,play,now)
     else if (!moves.includes(action) && action!=='sync')
       await playAction(db,tx,s.room,play,uid,contactUid,input,at,evidence,order)
+    flush?.()
+    if (policy.engine) recordRound(db,tx,s,action,play,state.exchanges.find(e=>e.id===payload.id))
     for (const [snap,data] of [[ledger,state],[weekly,quests],[games,play],[sealed,cache]])
       if (changed(snap,data)) tx.set(snap.ref,data)
     for (const ex of state.exchanges) {

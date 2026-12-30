@@ -214,6 +214,39 @@ try {
   await exchange(one,'close',{id:'counter',expected:3})
   assert.deepEqual((await ledger()).tokenBalances,wallet)
   console.log('PASS M7X three Exchange levels, retries, canonical completion, pause, renegotiation and refund')
+  const old=db.doc('rooms/'+three+'_'+four+'/meta/play')
+  const v={month:'2026-05',zone:'Europe/Athens'}
+  const archive=Array.from({length:90},(_,i)=>({id:'answer'+i,text:'Day '+i,closedAt:'2026-05-04T10:00:00Z',
+    answers:{[three]:{text:'Answer '+i},[four]:{text:'Reply'}}}))
+  archive[0]={id:'no-date',text:'Survives',answers:{[three]:{text:'Yes'},[four]:{text:'Sure'}}}
+  archive[1].answers[four]={sealed:true,text:'DO NOT REVEAL'}
+  await old.set({archive,question:{id:'next',text:'Question?',answers:{}}})
+  await exchange(three,'sync')
+  await exchange(three,'answer',{id:'next',text:'Green'})
+  await exchange(four,'answer',{id:'next',text:'Gold'})
+  await exchange(three,'serve',{text:'Who?'},'ball')
+  await exchange(four,'return',{id:'ball',text:'A friend'})
+  await exchange(three,'reflect',{id:'ball',text:'An old friend'})
+  assert.equal((await old.get()).data().archive.length,90)
+  await run(three,'preserve',{})
+  const found=[]
+  let cursor
+  do {
+    const result=await run(four,'history',{...v,...(cursor && {cursor})})
+    found.push(...result.items)
+    cursor=result.cursor
+  } while (cursor)
+  assert.equal(new Set(found.map(r=>r.key)).size,88)
+  assert.equal(found.length,88)
+  const undated=(await run(three,'history',{...v,undated:true})).items
+  assert.equal(undated.length,2)
+  for(const item of undated) {
+    const record=await run(four,'record',{key:item.key})
+    assert.doesNotMatch(JSON.stringify(record),/DO NOT REVEAL/)
+  }
+  await denied(run(one,'record',{key:found[0].key}),'stale')
+  assert.equal((await db.collection('playSpaces/'+actors.get(three).generation+'/completed').get()).size,92)
+  console.log('PASS M7X paginated history, same-instant entries, undated preservation, sealed answer and 90-record rollover')
   const pushes=[]
   Object.assign(policy,{initiative:true,notify:async event=>pushes.push(event)})
   for (const [actor,peer] of [[three,four],[four,three]]) {

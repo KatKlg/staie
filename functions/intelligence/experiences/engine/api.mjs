@@ -12,6 +12,7 @@ import { designOrAssist } from './intelligence.mjs'
 import { files, upload, download } from './media.mjs'
 import { finish, remove } from './records.mjs'
 import { resources, assetCommand } from './generation.mjs'
+import { history, preserve } from './history.mjs'
 import { offeredPlay } from './offers.mjs'
 import { playCard } from './cards.mjs'
 import { schedule } from './schedule.mjs'
@@ -48,6 +49,17 @@ async function visible(db,uid,input,policy,now) {
 
 async function mutate(db,tx,a,input,policy,now) {
   const {action,payload:p}=input
+  if (action==='history') return history(db,tx,a,p)
+  if (action==='preserve') {
+    const [play,ledger]=await tx.getAll(...['play','exchange'].map(k=>a.s.room.collection('meta').doc(k)))
+    return {more:(await preserve(db,tx,a.s,play.data()||{},ledger.data()||{},true))()}
+  }
+  if (action==='record') {
+    row(p,'key')
+    const entry=(await tx.get(a.ref('completed',p.key))).data()
+    check(entry?.detail,'stale')
+    return entry
+  }
   if (action==='offer') return {offer:await offeredPlay(db,tx,policy,a.root.id,now)}
   if (action==='list') return page(tx,a,p)
   if (action==='get') {

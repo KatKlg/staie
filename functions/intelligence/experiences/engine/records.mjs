@@ -11,6 +11,8 @@ export function finish(tx,a,state,bundle) {
   const {key,pins,finished}=state
   const created=bundle.mechanic.result==='create'
   tx.create(a.ref('completed',key),{v:1,key,kind:'experience',title:bundle.definition.title,
+    icon:bundle.definition.needs.includes('camera')?'photos':bundle.definition.needs.includes('sound')?'music':
+      created?'teachMe':bundle.mechanic.result==='race'?'prompt':'silly',
     pins,at:finished,creation:created})
   if (!created) return
   const event=state.events.find(e=>cardAt(e,bundle).scene)

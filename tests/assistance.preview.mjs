@@ -89,6 +89,14 @@ async function seed() {
   put(room,{members:[uid,contactUid]})
   put(room+'/meta/config',{participants:people,conversationName:'staie'})
   put(room+'/threads/'+threadId,{id:threadId,spaceId:'deep',name:'Little things',createdAt:linkedAt})
+  if (engine) {
+    const d=new Date()
+    const archive=[2,5,8,11,14,18,21,24,27].map((day,i)=>({
+      id:'legacy'+i,kind:['question','twoTruths','passBall'][i%3],
+      text:'A shared memory '+day,closedAt:new Date(d.getFullYear(),d.getMonth()-1,day,[7,16,13,9,20,11,5,13,9][i]).toISOString(),
+      answers:{[contactUid]:{text:'The lake at sunrise'},[uid]:{text:'That long walk home'}}}))
+    put(room+'/meta/play',{archive})
+  }
   await writes.commit()
   await seedLinked(runtime,[{uid,linkVersion:linkedAt,preferences:{language:'en'}},
     {uid:contactUid,linkVersion:linkedAt,preferences:{receiving:'After a hard day I like being asked about it and being listened to.'}}],

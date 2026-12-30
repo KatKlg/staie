@@ -27,7 +27,7 @@ export default function HomeActivityPicker({ centerIndex, active, onRotate, onOp
   const [wheel, setWheel] = useState({ index: centerIndex, previous: centerIndex })
   const lastStep = useRef(0)
   const engine=useBridgeStore(s=>s.experienceSession?.engine)
-  const items=engine?homeActivities.map(item=>({...item,label:({silly:'Experiences',prompt:'Prompts'})[item.key]||item.label})):homeActivities
+  const items=engine?homeActivities.map(item=>({...item,label:({silly:'Experiences',prompt:'Prompts',answers:'Constellation'})[item.key]||item.label})):homeActivities
   const center = items[wheel.index]
   const showPanel = Boolean(active && wheel.index === centerIndex && center.key === active)
 
