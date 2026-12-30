@@ -394,9 +394,12 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 **Required outcome:** Relevant authorized re-evaluation occurs; source revision tracked; late result cannot overwrite latest state; deduplicate knowledge, presentation and side effects; no missed event silently marked assessed.
 
-### Post-M7 experience variants · design and execution pending
+### Post-M7 experience variants · X01–X10
 
-Under ADR-023, exercise EX36–EX41 after the dedicated design checkpoint. These variants extend the existing families. All remain **NOT RUN**.
+Under ADR-026, exercise EX36–EX41 with the [X10 scenarios](13-REUSABLE-EXPERIENCES.md#x10--validation-reliability-and-release-standards). Keep the 189 upstream IDs stable and extend the existing families. See the [master checklist](IMPLEMENTATION-CHECKLIST.md#after-m7--reusable-experiences) for results.
+
+- T10–11, T16, T22, T31. Inspect designer, host and participant requests separately. Compare the same primitive set in a quick game, strategic puzzle, joint artwork, sealed reveal, adaptive stage and evolved replay. Challenge embedded instructions, malformed operations, state ownership, conflict handling and host authority.
+- T15, T20, T24, T28–30, T34–35. Reach a direct creation, shared offer and Exchange reference. Exercise a closed-app asynchronous photo quest, 2D and 3D creation and reuse, parameter changes, missing media, loss of acknowledgement, idle disposal and recovery. Trace a generic asset and mechanic to an unrelated pair and prove the exclusion of private and shared source material. Test calendar boundaries and repeated local hours.
 
 - T10, T11, T16, T22. Show a new combination of mechanics with sparse and rich histories, then replay it with fresh content and independent state. Reject a prose-only substitution. Try branches, rounds, collaborative illustration, multiple private contributions, optional assistance, reveal rules, counters and per-person completion. Unsupported instructions, executable payloads and invalid transitions must fail safely.
 - T15, T20, T28, T30, T34. Leave a shared idea unplayed, return through the collection, both Homes and an authorized notification, and confirm the same experience. Compare a private offer and an expired or revoked tap. No hidden data, inferred agreement or repeated pressure. Check the wheel change and retention of Playful content.

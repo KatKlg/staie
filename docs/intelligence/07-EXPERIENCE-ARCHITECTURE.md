@@ -135,7 +135,7 @@ The system should support both choosing an existing game with an intelligently s
 
 ### 6.1 Reusable interactive experiences
 
-**Approved product requirements · ADR-023 · design pending.** After M7 and before M8, hold a dedicated owner design review covering the reusable specification, branded component capabilities, execution model and integration contracts. Obtain explicit approval before implementing any part of the expansion. Extend the responsibilities of A07–A09, E01–E07 and K05–K07 within their existing boundaries. The following defines outcomes. Schema, runtime and migration choices belong to that review.
+**Approved under ADR-023 and ADR-026.** [Document 13](13-REUSABLE-EXPERIENCES.md) binds X01–X10 to the existing A06–A12, E01–E07 and K05–K07 responsibilities. The design checkpoint has been satisfied.
 
 Staie must be able to invent a new way to play, including new combinations of mechanics. Merely changing text or describing an activity is insufficient. A discovery, moment or shared context can inspire a design. Preserve the reusable mechanics separately from each play’s fresh content, participants, contributions and results. Replay must never import private information from the inspiring context. Independent novelty remains possible.
 

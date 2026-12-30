@@ -144,7 +144,7 @@ Extend the existing A06–A11 result envelope only as needed. Candidate metadata
 
 Compare novelty semantically across the authorized exposure ledger and pending registry. Avoid generating a new version of yesterday's prompt under another surface. Do not penalize a person's interest simply because Staie overused it; penalize the repetitive premise or delivery pattern. Requested continuation and established shared rituals are not unwanted repetition. If the person accepts one unfamiliar activity, record that response, not a durable favorite. If they decline, respect the particular decline without interpreting the entire category as unwanted unless explicitly stated. No fixed topic ratio, permanent novelty ban or compulsory number of weekly discoveries.
 
-**Future integration under ADR-023.** A suitably authorized generated experience can appear on both Home screens and remain in the reusable collection without becoming a recurring alert. Keep private initiative separate. Recheck the intended experience and audience on any authorized notification tap. See [07 §6](07-EXPERIENCE-ARCHITECTURE.md#62-home-collection-play-and-exchange). The post-M7 design checkpoint precedes implementation.
+**Shared offers under ADR-023 and ADR-026.** A suitably authorized generated experience can appear on both Home screens and remain in the reusable collection without becoming a recurring alert. Keep private initiative separate. Recheck the intended experience and audience on any authorized notification tap. See [07 §6](07-EXPERIENCE-ARCHITECTURE.md#62-home-collection-play-and-exchange). The owner approved the design in document 13.
 
 ## 6. Reciprocity and shared mental load
 

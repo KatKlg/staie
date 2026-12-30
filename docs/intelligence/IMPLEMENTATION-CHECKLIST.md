@@ -2,7 +2,7 @@
 
 **Development branch** `dev/intelligence-redesign` · **Baseline** [5209116](https://github.com/KatKlg/staie/tree/5209116ac61d2402294abfe8514cb52d328bea62) · **Opened** 2026-12-28
 
-**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. [M1 implementation and synthetic results](#m1-verification-record) were accepted within that scope. [M2 implementation and synthetic results](#m2-verification-record) were accepted within that scope subject to contextual arbitration. The [correction](#m2-arbitration-follow-up) passed synthetic regression. Owner accepted the correction and [M3 synthetic results](#m3-verification-record) and authorized M4 under ADR-018. [M4 implementation and synthetic results](#m4-verification-record) were accepted in synthetic scope. [ADR-019](11-DECISION-LOG.md#adr-019--m4-accepted-and-m5-authorized-with-exchange-clarification) authorizes M5. [M5 implementation and synthetic results](#m5-verification-record) were accepted within synthetic scope subject to two integration checks under [ADR-020](11-DECISION-LOG.md#adr-020--m5-integration-corrections-and-m6-authorization). [Both corrections](#m5-integration-follow-up) passed synthetic checks. Owner accepted the M5 corrections and [M6 synthetic results](#m6-verification-record) subject to the [refinements](#m6-refinements) below. The owner accepted the M6 refinements in synthetic scope and approved [M7.1](M7-PERSPECTIVE-REVIEW.md) with two visual adjustments. The owner accepted [M7.2 and M7.3](#m7-verification-record) in synthetic scope subject to [retry resilience](#m7-retry-resilience). No production access, deployment, paid or live provider calls.
+**Current gate** Owner accepted M0 and authorized M1 on 2026-12-28. [M1 implementation and synthetic results](#m1-verification-record) were accepted within that scope. [M2 implementation and synthetic results](#m2-verification-record) were accepted within that scope subject to contextual arbitration. The [correction](#m2-arbitration-follow-up) passed synthetic regression. Owner accepted the correction and [M3 synthetic results](#m3-verification-record) and authorized M4 under ADR-018. [M4 implementation and synthetic results](#m4-verification-record) were accepted in synthetic scope. [ADR-019](11-DECISION-LOG.md#adr-019--m4-accepted-and-m5-authorized-with-exchange-clarification) authorizes M5. [M5 implementation and synthetic results](#m5-verification-record) were accepted within synthetic scope subject to two integration checks under [ADR-020](11-DECISION-LOG.md#adr-020--m5-integration-corrections-and-m6-authorization). [Both corrections](#m5-integration-follow-up) passed synthetic checks. Owner accepted the M5 corrections and [M6 synthetic results](#m6-verification-record) subject to the [refinements](#m6-refinements) below. The owner accepted the M6 refinements in synthetic scope and approved [M7.1](M7-PERSPECTIVE-REVIEW.md) with two visual adjustments. The owner accepted [M7.2 and M7.3](#m7-verification-record) in synthetic scope subject to [retry resilience](#m7-retry-resilience). ADR-026 authorizes M7X through M7X.6 for owner review. No production access, deployment, paid or live provider calls.
 
 **Review materials** · [Source audit](M0-AUDIT.md) · [Baseline checks, coverage gaps and cost estimates](M0-VALIDATION.md) · [Decisions, threat model, schema and M1 proposal](M0-DECISIONS.md)
 
@@ -322,16 +322,33 @@ Requires M1, M3 and M4. May overlap M5/M6 once boundaries are stable. Gate **T06
 
 ## After M7 · Reusable experiences
 
-Finish **after M7 acceptance and before M8**. [ADR-023](11-DECISION-LOG.md#adr-023--reusable-experiences-and-constellation) and [07 §§6.1–6.3](07-EXPERIENCE-ARCHITECTURE.md#61-reusable-interactive-experiences) define approved outcomes. D03–D07 and RI01–04, RI07–10 apply to the corresponding routes. EX36–EX41 extend T10–T11, T15–T16, T20, T22, T28–T30 and T34–T35. Scope recorded only. No expansion code or execution authorized.
+Finish **after M7 acceptance and before M8**. [ADR-023](11-DECISION-LOG.md#adr-023--reusable-experiences-and-constellation) and [07 §§6.1–6.3](07-EXPERIENCE-ARCHITECTURE.md#61-reusable-interactive-experiences) define approved outcomes. D03–D07 and RI01–04, RI07–10 apply to the corresponding routes. EX36–EX41 extend T10–T11, T15–T16, T20, T22, T28–T30 and T34–T35. [Document 13](13-REUSABLE-EXPERIENCES.md) and ADR-026 authorize implementation. Preserve the M8 gate.
 
 | ID | Type | Status | Outcome and acceptance | Evidence or blocker |
 |---|---|---|---|---|
-| M7X.1 | P | ❌ | Mandatory dedicated design approval for the reusable specification, branded component capabilities, execution model and integration contracts. Address validation, audience separation, media and archive preservation. | Obtain owner approval and implementation authorization before M7X.2–M7X.5. |
+| M7X.1 | P | ✅ | Mandatory dedicated design approval for the reusable specification, branded component capabilities, execution model and integration contracts. Address validation, audience separation, media and archive preservation. | **Intent:** bind X01–X10 to Staie. **Direct evidence (non-test):** [design and source reconciliation](13-REUSABLE-EXPERIENCES.md#source-bindings-and-execution-contract), owner approval under ADR-026. **Adversarial check:** rolling retention, broad room reads, token media, asset licensing and invitation settlement reviewed at 4b0e3cb. **Terminal check:** design approved. Runtime gates remain open. |
 | M7X.2 | E | ❌ | EX36–37. Invent and replay new mechanics with fresh content through validated data and branded interactive and illustrative controls. Include text, choices, private contributions, reveals, rounds, branching stages, counters, collaboration, optional AI assistance, photo sets, audio/song and other supported media. Reject generated executable code. | |
 | M7X.3 | D | ❌ | EX38–39. Preserve private initiative and authorized shared Home offers with valid notification destinations. Keep unplayed designs reusable in a simple collection without dashboards. Merge Playful/Silly Deck into Prompts, replace its wheel position with Experiences and give existing and generated games dedicated play and result interfaces. | |
 | M7X.4 | D | ❌ | EX40. All three Exchange levels can reference the same playable experience. Verify adaptive media controls and required counts, voluntary participation, direct play independent of diamonds and unchanged Exchange economics. | |
 | M7X.5 | D | ❌ | EX41. Replace Answers with Constellation. Preserve prior months and completed shared records, including contributions, media and results. Day horizontally, time vertically, glowing icon bubbles, dust-inspired falling arrival, chronological line tracing and brief glow before settling. Verify drill-down and accessibility without scores. | |
 | M7X.6 | P | ❌ | Review expansion evidence, migration safety, ownership, failure cases and rollback with the owner before M8. | |
+
+### M7X evidence by requirement
+
+2026-12-30 · Source baseline c68025d. Perspective refinement 4b0e3cb verified first. Track distinct X10 variants in the existing T families. Prescribed outputs never qualify live intelligence.
+
+| Requirement | Status and remaining evidence |
+|---|---|
+| X01 | NOT RUN · Versions, validation and evolution |
+| X02 | NOT RUN · Branded controls and interaction accessibility |
+| X03 | NOT RUN · 2D, 3D, composition and disposal |
+| X04 | NOT RUN · Authority, finite rules and isolated catalog |
+| X05 | NOT RUN · Runtime roles, host limits, authorship |
+| X06 | NOT RUN · Assets, provenance, jobs and fallback |
+| X07 | NOT RUN · Sessions, media, timing and conflict recovery |
+| X08 | NOT RUN · Customization, replay and creations |
+| X09 | NOT RUN · Home, economy, learning and durable records |
+| X10 | NOT RUN · Integrated scenarios and release gates |
 
 ## M8 · Integration, migration and cutover rehearsal
 
