@@ -217,6 +217,8 @@ interface CapabilityResult {
 
 **Outputs:** experience proposal with premise, goal, participants, instructions, effort/duration estimate if appropriate, synchronous/asynchronous mode, materials or prerequisites, human choices, completion condition, invitation and consent needs, novelty provenance. An experience may be a short in-chat interaction or a multi-day outside-app activity. E01/E06 own its lifecycle after acceptance.
 
+**Post-M7 extension.** Under ADR-023 and [07 §6.1](07-EXPERIENCE-ARCHITECTURE.md#61-reusable-interactive-experiences), A08 must be able to compose novel reusable mechanics with fresh content for dedicated game surfaces. Use only a validated specification within supported capabilities. A model cannot supply executable code or authorize transitions. This extension awaits the post-M7 design review.
+
 **Must not:** assume co-location, availability, access, money or consent; require unsafe or invasive actions; autoaccept on another person's behalf; reduce all Exchange activities to light/medium/deep questions; impose obligatory games or rewards. Never reveal hidden game responses before the allowed reveal.
 
 **Example:** Long-distance friends each create a 20-second sound portrait of their city and later guess the other's sources. An in-person variation is a different feasible proposal, not the default for all users.

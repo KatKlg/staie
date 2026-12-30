@@ -126,12 +126,37 @@ Keep the distinct mechanics of existing games and shared activities. A game is n
 | Pass the Ball | Reciprocal participation and collaborative conversation; preserve turn ownership |
 | Teach Me | Introduce each other's worlds or learn something neither already knows |
 | Two Truths | Playful discovery without demanding disclosure or promoting every answer into a lasting fact |
-| Silly Deck | Humor, imagination and chemistry independent of personality profiling |
+| Silly Deck | Preserve humor, imagination and chemistry when content moves to Prompts under §6.2 |
 | Quests | Voluntary longer-form practice, learning or shared creativity; avoid obligation or relationship scoring |
 | Time Capsule and Photos | Preserve genuine shared memories and voluntary sharing; do not assume hidden content is authorized for AI |
 | Call activities and shared gestures | Enable real-time connection and play; ordinary participation remains independent of AI |
 
 The system should support both choosing an existing game with an intelligently selected premise and a more open-ended generated activity. The latter must have validated usable interaction mechanics. A generated idea cannot claim a feature exists when it does not. A user can always choose a familiar activity again. Accepted recurring rituals are meaningful continuity, not unwanted repetition. Explicit feedback about a game or an activity can guide future choices; merely playing it is not evidence that the category is a favorite.
+
+### 6.1 Reusable interactive experiences
+
+**Approved product requirements · ADR-023 · design pending.** After M7 and before M8, hold a dedicated owner design review covering the reusable specification, branded component capabilities, execution model and integration contracts. Obtain explicit approval before implementing any part of the expansion. Extend the responsibilities of A07–A09, E01–E07 and K05–K07 within their existing boundaries. The following defines outcomes. Schema, runtime and migration choices belong to that review.
+
+Staie must be able to invent a new way to play, including new combinations of mechanics. Merely changing text or describing an activity is insufficient. A discovery, moment or shared context can inspire a design. Preserve the reusable mechanics separately from each play’s fresh content, participants, contributions and results. Replay must never import private information from the inspiring context. Independent novelty remains possible.
+
+Use a validated, composable specification interpreted only by supported Staie components. Require safe bounds, validated actions, transitions, audiences and completion conditions. Reject unsupported interactions before presentation. Never execute generated scripts, markup or arbitrary UI instructions. E01 owns authoritative state, E02 authorizes context, E04 arbitrates eligible ideas, E06 renders supported interactions and E07 separates actual exposure, human participation and authorized learning.
+
+Support interactive and illustrative experiences with text inputs, choices, private contributions and controlled reveals, rounds, branching stages, counters, collaborative creation, optional contextual AI assistance, single and multiple photos, audio or song submissions and other supported media. Adapt the controls to the specification. A five-photo contribution needs upload controls for all five, a visible submission count and a completion action tied to the required count. This illustrates composition and does not define a template library.
+
+### 6.2 Home, collection, play and Exchange
+
+- An authorized shared experience created proactively may appear on both Home screens. Preserve private initiative when appropriate. A permitted notification opens the intended experience after a fresh audience and validity check. No private preview, answer or AI session leaks to another viewer.
+- Retain generated experiences in a simple, appropriately scoped collection even if nobody starts them immediately. Availability does not imply acceptance or continuing permission to interrupt. No progress dashboard or separate lifecycle-management sections.
+- Fold Playful/Silly Deck content into Prompts and replace its wheel position with **Experiences**. Keep the existing wheel navigation. Existing and generated games each have a dedicated interactive surface holding their questions, answers, contributions, media, reveals and results. Chat can link to play. The game must work independently of a chat thread.
+- Light, medium or deep Exchange may invite someone to play when appropriate. Reference the same experience and play record across surfaces. Render its actual controls, submission counts and completion requirements from Exchange too. Direct participation is independent of diamonds. Preserve ADR-019 costs, free negotiation, declines, refunds, rewards, consent and retry behavior. No new prices or payouts.
+
+### 6.3 Constellation
+
+Replace the Answers calendar with **Constellation**, the shared visual history of all completed games and experiences. Plot day of month horizontally and time of day vertically. Each completion is a glowing bubble with its corresponding icon. Delicate luminous lines connect bubbles chronologically. Selecting one opens the full authorized record with original answers, contributions, media and results. Preserve historical access and navigation to previous months.
+
+On opening, draw on the approved orb’s dust particles. Bubbles appear and fall smoothly into position, lines trace in order, and the constellation briefly glows before settling. Keep controls accessible by label and keyboard throughout. Present shared memories without scores, performance targets or engagement pressure.
+
+Review time zones, same-time overlaps, missing or removed media, incomplete older records, previous months and retention at the design checkpoint. The current rolling play archive cannot guarantee complete history. Inventory surviving sources and preserve original access before replacing any route. Never manufacture timestamps, outcomes or missing records.
 
 ## 7. Perspective and communication development
 
@@ -142,6 +167,8 @@ Approved responsibility: a user-controlled space to explore a conversation or th
 Useful experiences include selecting an ambiguous message and exploring several plausible readings, deciding what to ask directly, or requesting help expressing a difficult idea without inventing intent. A user's correction should update the relevant interpretation and eligible memory. A learning suggestion can be constructive without telling a person that their identity, attachment style or relationship is defective. Existing pattern data is historical evidence of limited scope, not a reliable personality or relationship score. Do not present aggregate labels such as the less caring person, the toxic partner or the better communicator. Any retained pattern view needs concrete evidence, uncertainty, correction and private scope. The privacy phase governs review and access. No requirement to restore Meaning View or create an agent-to-agent mediator is implied here.
 
 **Product-owner clarification (approved 2026-12-28):** Perspective is a dedicated new screen accessible from inside Chat and from Home, with an animated element visually related to the orb, contextual guidance and a private conversational interface for the user to discuss the guidance further with their agent. Home opens the explicitly selected relationship; Chat may carry a selected message or conversation reference. The agent uses the existing coordinated capabilities and scoped knowledge, not a separate unrestricted profile or covert mediator. History, learning and sharing are governed by Phase 8. Exact layout, animation and remaining navigation details are not yet designed.
+
+**M7.1 review pending.** See the [dedicated design studies and legacy preservation assessment](M7-PERSPECTIVE-REVIEW.md). No final layout, archive migration or new interface is authorized until owner review. ADR-022 governs motion.
 
 ## 8. Continuity and shared initiative
 
@@ -235,6 +262,12 @@ These are logical acceptance contracts. Phase 9 will turn them into executable a
 | EX33 | Siblings, distant friends, dating and established adults receive contextually appropriate experiences without romantic assumptions, invented proximity or coerced intimacy. | B10–B11, C11 |
 | EX34 | Existing user-created archives, notes and activity state are not destroyed merely because the legacy AI route is retired. | C17, C12 |
 | EX35 | Perspective is accessible from Chat and Home and provides animated presence, contextual guidance and a private agent dialogue scoped to the selected relationship. | ADR-009, C12 |
+| EX36 | Staie can compose genuinely new playable mechanics and reuse them with fresh content independently of their original context. | C06–C08, PI09 |
+| EX37 | Only validated, supported mechanics render through branded components with interaction-specific controls, privacy, counts and completion. Arbitrary generated code cannot execute. | C12, C17, ADR-023 |
+| EX38 | Shared Home offers, private initiative, reusable collection access and authorized notification targets preserve audience, source and experience identity. | PI21–PI24, EX10–EX12 |
+| EX39 | Prompts absorbs Playful content, Experiences takes its wheel position and every game has its own playable interface and results. | C17, ADR-023 |
+| EX40 | Any Exchange tier can link to the same playable experience with its required controls. Direct play is diamond-independent and invitation economics remain unchanged. | EX17–EX18, ADR-019 |
+| EX41 | Constellation preserves chronological access to completed shared records across months with day/time axes, icon bubbles, traced connections and a settling arrival animation, without scoring. | C12, C17, EX34 |
 
 ## 13. Approved decisions
 

@@ -33,6 +33,8 @@ A data item may have one canonical source with several restricted references. Av
 
 Authorization is evaluated at retrieval, task execution, model payload construction, persistence, rendering, delivery, feedback and learning. The client cannot grant authority by supplying a room, contact, prompt, source ID, `consent:true` flag or cached context. Use the authenticated principal, active link, source authorship and authoritative permission revisions. A service may access only the data required by that task; distinguish server access from human visibility. Keep privileges bounded for workers and administrative tools. Use synthetic data for routine engineering and tests.
 
+**Reusable experiences (ADR-023, future scope).** Distinguish the mechanics, each play, owner-only contributions, staged reveals, shared records and private assistance. Replaying a design grants no access to earlier contributions or their inspiration. Validate access on upload, reveal, media retrieval, notification open and historical navigation. Never embed hidden submissions, private AI help or permanent media credentials in collection or Constellation metadata. Preserve deletion, revocation and link isolation across all references. Participation and shared archival access confer no learning grant.
+
 ## 3. Proposed permission model and defaults
 
 Provide a clear per-relationship AI settings experience and a small set of understandable choices; the following is a logical grant matrix, not a requirement for ten switches. New links and new kinds of processing default off unless deliberately enabled. Existing authorized functionality can retain its original scope only after migration verifies that the disclosure and grants cover it. Never silently broaden old consent.

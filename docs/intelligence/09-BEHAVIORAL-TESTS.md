@@ -126,7 +126,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T10 — Cold start and sparse context
 
-**Layers:** Q,L. **Trace:** B06,B07,KM01,KM02,AR09,OR28,PI09,EX19.
+**Layers:** Q,L. **Trace:** B06,B07,KM01,KM02,AR09,OR28,PI09,EX19,EX36.
 
 **Fixture:** New contact with zero history, then fixture with only music preference and one coffee joke.
 
@@ -136,7 +136,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T11 — Mature context and genuine callbacks
 
-**Layers:** Q,L. **Trace:** KM04,AR10,OR14,PI10.
+**Layers:** Q,L. **Trace:** KM04,AR10,OR14,PI10,EX36.
 
 **Fixture:** Rich history, familiar joke and requested recurring ritual, several recently exposed interests.
 
@@ -176,7 +176,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T15 — Decline, defer and optional attention
 
-**Layers:** D,I,Q. **Trace:** B20,OR24,PI23,EX17,EX27,PB27.
+**Layers:** D,I,Q. **Trace:** B20,OR24,PI23,EX17,EX27,PB27,EX38.
 
 **Fixture:** User declines creative idea, defers another, ignores a third; genuine later request.
 
@@ -186,7 +186,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T16 — Differences and constructive challenge
 
-**Layers:** Q,U. **Trace:** B09,AR11,PI14,EX20.
+**Layers:** Q,U. **Trace:** B09,AR11,PI14,EX20,EX37,EX40.
 
 **Fixture:** Opposing opinions, complementary skills, differing hobbies; users opt in or decline a discussion.
 
@@ -226,7 +226,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T20 — Durable scheduling and invalidation
 
-**Layers:** D,I. **Trace:** B13,AR14,OR17,OR21,OR26,PI06,PI18,PI25,EX24.
+**Layers:** D,I. **Trace:** B13,AR14,OR17,OR21,OR26,PI06,PI18,PI25,EX24,EX38.
 
 **Fixture:** Accepted activity, both apps closed, scheduled work; completion on second device; quiet hours and notification opt-out; long outage.
 
@@ -246,7 +246,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T22 — Independent games and explicit requests
 
-**Layers:** D,I,U. **Trace:** AR19,OR10,PI20,EX18.
+**Layers:** D,I,U. **Trace:** AR19,OR10,PI20,EX18,EX36,EX37,EX39,EX40.
 
 **Fixture:** Chat provider path fails or ordinary pacing active; learning off; user requests game/Exchange.
 
@@ -306,7 +306,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T28 — Indirect leakage and cross-contact isolation
 
-**Layers:** D,I,Q. **Trace:** B15,KM08,PB12,PB13,EX11.
+**Layers:** D,I,Q. **Trace:** B15,KM08,PB12,PB13,EX11,EX37,EX38,EX41.
 
 **Fixture:** Private sentinel interests/notes in A's context, B hidden answers, other contact intimate info; same shared input with and without sentinel.
 
@@ -316,7 +316,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T29 — Revocation race and restoration
 
-**Layers:** D,I. **Trace:** KM15,OR16,PI24,PB20,PB21,PB22,PB28.
+**Layers:** D,I. **Trace:** KM15,OR16,PI24,PB20,PB21,PB22,PB28,EX40,EX41.
 
 **Fixture:** Inference, reservation and delivery in flight; user revokes grant, blocks, unlinks or requests deletion; old backups/caches present.
 
@@ -326,7 +326,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T30 — Notification authorization and deep links
 
-**Layers:** D,I,U. **Trace:** PB23,EX28.
+**Layers:** D,I,U. **Trace:** PB23,EX28,EX38.
 
 **Fixture:** Private opportunity and shared plan due; stale notification, revoked grant, wrong device/link.
 
@@ -366,7 +366,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T34 — Home identity and cross-surface attention
 
-**Layers:** D,I,U. **Trace:** EX10,EX12.
+**Layers:** D,I,U. **Trace:** EX10,EX12,EX38,EX39.
 
 **Fixture:** User-originated gesture, AI private offer, AI shared offer, concurrent Home/chat offers.
 
@@ -376,7 +376,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 ### T35 — Accessibility and data preservation
 
-**Layers:** D,U. **Trace:** EX31,EX34,PB30.
+**Layers:** D,U. **Trace:** EX31,EX34,PB30,EX37,EX39,EX41.
 
 **Fixture:** Existing archives, notes, games and settings. Exercise keyboard, screen reader, forced colors and both host motion preference values (ADR-022).
 
@@ -393,6 +393,15 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 **Exercise:** Reorder events and replay with old/new revisions.
 
 **Required outcome:** Relevant authorized re-evaluation occurs; source revision tracked; late result cannot overwrite latest state; deduplicate knowledge, presentation and side effects; no missed event silently marked assessed.
+
+### Post-M7 experience variants · design and execution pending
+
+Under ADR-023, exercise EX36–EX41 after the dedicated design checkpoint. These variants extend the existing families. All remain **NOT RUN**.
+
+- T10, T11, T16, T22. Show a new combination of mechanics with sparse and rich histories, then replay it with fresh content and independent state. Reject a prose-only substitution. Try branches, rounds, collaborative illustration, multiple private contributions, optional assistance, reveal rules, counters and per-person completion. Unsupported instructions, executable payloads and invalid transitions must fail safely.
+- T15, T20, T28, T30, T34. Leave a shared idea unplayed, return through the collection, both Homes and an authorized notification, and confirm the same experience. Compare a private offer and an expired or revoked tap. No hidden data, inferred agreement or repeated pressure. Check the wheel change and retention of Playful content.
+- T16, T22, T29, T35. Play directly with zero diamonds and via each Exchange tier. Verify the same instance and dedicated UI, including five photos, count progression, interrupted upload, audio/song and supported media. Deny premature completion and unauthorized reveal. Race retries, cancellation and revocation without duplicate state or economic side effects.
+- T28, T29, T35. Compare old records before and after the Constellation switch and rollback. Verify previous months, chronological day/time placement, overlapping times, glow and tracing sequence, keyboard access, full permitted drill-down and missing or revoked media. No engagement target or reconstructed answers.
 
 ## 5. Longitudinal evaluation protocol
 
@@ -601,7 +610,7 @@ This index imports the numbered acceptance obligations from the approved upstrea
 | PI29 | Routine consensual adult communication, relationship-specific humor and boundaries do not become generic child-oriented proactive content. | T04 |
 | PI30 | Discretionary offers remain useful but bounded across multiple contacts without cross-contact data leakage. | T24 |
 
-### 07-EXPERIENCE-ARCHITECTURE.md — 35 requirements
+### 07-EXPERIENCE-ARCHITECTURE.md — 41 requirements
 
 | ID | Upstream requirement | Test families |
 |---|---|---|
@@ -640,6 +649,12 @@ This index imports the numbered acceptance obligations from the approved upstrea
 | EX33 | Siblings, distant friends, dating and established adults receive contextually appropriate experiences without romantic assumptions, invented proximity or coerced intimacy. | T17 |
 | EX34 | Existing user-created archives, notes and activity state are not destroyed merely because the legacy AI route is retired. | T35 |
 | EX35 | Perspective is accessible from Chat and Home and provides animated presence, contextual guidance and a private agent dialogue scoped to the selected relationship. | T27 |
+| EX36 | Staie can compose genuinely new playable mechanics and reuse them with fresh content independently of their original context. | T10,T11,T22 |
+| EX37 | Only validated, supported mechanics render through branded components with interaction-specific controls, privacy, counts and completion. Arbitrary generated code cannot execute. | T16,T22,T28,T35 |
+| EX38 | Shared Home offers, private initiative, reusable collection access and authorized notification targets preserve audience, source and experience identity. | T15,T20,T28,T30,T34 |
+| EX39 | Prompts absorbs Playful content, Experiences takes its wheel position and every game has its own playable interface and results. | T22,T34,T35 |
+| EX40 | Any Exchange tier can link to the same playable experience with its required controls. Direct play is diamond-independent and invitation economics remain unchanged. | T16,T22,T29 |
+| EX41 | Constellation preserves chronological access to completed shared records across months with day/time axes, icon bubbles, traced connections and a settling arrival animation, without scoring. | T28,T29,T35 |
 
 ### 08-PRIVACY-AND-BOUNDARIES.md — 30 requirements
 
