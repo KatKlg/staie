@@ -37,8 +37,7 @@ export async function session(tx,access,key) {
   return {...entry,ref,bundle:source.bundle}
 }
 
-export async function readSession(tx,access,key,now) {
-  const data=await session(tx,access,key)
+export async function readSession(tx,access,key,now,data) {
   const {state,bundle}=data
   const output=project(state,bundle,access.player,now)
   return {...output,createdBy:data.creator,from:data.from||null,origin:data.origin,

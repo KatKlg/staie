@@ -3,6 +3,17 @@ import { check } from '../../contracts.mjs'
 import { label, row, list, integer, choices, controls, numberControl, validValue, pin, bytes } from './types.mjs'
 import { sceneBudget } from './scene.mjs'
 
+export function validateAssets(assets,n) {
+  check(list(assets,4))
+  for (const a of assets) {
+    row(a,'type quality purpose brief stage required')
+    check(['image','sound'].includes(a.type) && ['light','rich'].includes(a.quality)
+      && ['illustration','cover','clue','object','background','ambience','effect','cue'].includes(a.purpose)
+      && (a.type==='sound')===['ambience','effect','cue'].includes(a.purpose)
+      && label(a.brief,300) && integer(a.stage,0,n-1) && typeof a.required==='boolean')
+  }
+}
+
 function effect(e,vars,solved) {
   row(e,'op','slot amount when')
   check(['always','correct','incorrect','match','different'].includes(e.when??'always'))
@@ -84,12 +95,13 @@ export function compile(bundle) {
   const {v,mechanic,definition:d,content:c}=bundle
   check(v===1)
   const mechanicId=validateMechanic(mechanic)
-  row(d,'v title premise objective roles minutes effort mode needs resultLabel','parameters')
+  row(d,'v title premise objective roles minutes effort mode needs resultLabel','parameters assets')
   check(d.v===1 && label(d.title,70) && label(d.premise,500) && label(d.objective,350)
     && list(d.roles,2,2) && d.roles.every(r=>label(r,40)) && integer(d.minutes,1,40320)
     && ['light','medium','deep'].includes(d.effort) && ['async','live','either'].includes(d.mode)
     && list(d.needs,6) && d.needs.every(need=>['camera','sound','outside','together','materials'].includes(need))
     && label(d.resultLabel,80))
+  validateAssets(d.assets??[],mechanic.stages.length)
   check(list(d.parameters??[],8))
   const keys=new Set()
   for (const param of d.parameters??[]) {

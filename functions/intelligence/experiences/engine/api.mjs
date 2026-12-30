@@ -11,6 +11,7 @@ import { customize } from './compile.mjs'
 import { designOrAssist } from './intelligence.mjs'
 import { files, upload, download } from './media.mjs'
 import { finish, remove } from './records.mjs'
+import { resources, assetCommand } from './generation.mjs'
 import { schedule } from './schedule.mjs'
 
 async function page(tx,a,p,section='collection') {
@@ -45,7 +46,10 @@ async function mutate(db,tx,a,input,policy,now) {
   if (action==='list') return page(tx,a,p)
   if (action==='get') {
     row(p,'key')
-    return readSession(tx,a,p.key,now)
+    const entry=await session(tx,a,p.key)
+    const view=await readSession(tx,a,p.key,now,entry)
+    return {...view,assets:await resources(tx,a,entry),generationAvailable:!!policy.creativeMedia?.approved}
+
   }
   if (action==='media') return download(tx,a,p)
   if (a.prior) return a.prior
@@ -53,6 +57,7 @@ async function mutate(db,tx,a,input,policy,now) {
   check(id(p?.key))
   const entry=await session(tx,a,p.key)
   const {bundle,state,ref}=entry
+  if (['requestAsset','cancelAsset','fetchAsset'].includes(action)) return assetCommand(db,tx,a,input,entry,policy,now)
   if (action==='customize') {
     row(p,'key values')
     const result=customize(bundle,p.values)
@@ -79,6 +84,8 @@ async function mutate(db,tx,a,input,policy,now) {
   if (opened) {
     row(p,'key expected')
     check(state.status==='ready','stale')
+    const items=await resources(tx,a,entry)
+    check(!items.some(r=>r.required && r.status!=='ready'),'unavailable')
     next=start(bundle,key,now)
     next.revision=state.revision+1
   } else {

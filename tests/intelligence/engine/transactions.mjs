@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { install, activate, response } from '../fixtures.mjs'
 import { design, hosted, garden, privatePair, quest, quick, puzzle } from './fixtures.mjs'
 import { recover } from '../../../functions/intelligence/experiences/engine/schedule.mjs'
+import { jobs } from '../../../functions/intelligence/experiences/engine/generation.mjs'
 import { expand } from '../../../functions/intelligence/experiences/engine/catalog.mjs'
 import { processLearning } from '../../../functions/intelligence/knowledge/worker.mjs'
 
@@ -136,6 +137,37 @@ try {
   assert.notEqual(next,art)
   assert.equal((await read(art)).status,'complete')
   await make(quick(),one,{base:art,evolve:true})
+  const media=quick()
+  media.definition.assets=[{type:'image',quality:'light',stage:0,brief:'Glowing door',purpose:'clue',required:true},
+    {type:'sound',quality:'rich',stage:0,brief:'Whispering trees',purpose:'ambience',required:false}]
+  const illustrated=await make(media)
+  assert.doesNotMatch(JSON.stringify(await read(illustrated)),/Glowing door/)
+  await denied(start(illustrated),'unavailable')
+  const asset={key:illustrated,index:0}
+  await denied(run(one,'requestAsset',asset),'unavailable')
+  const generated=[]
+  policy.creativeMedia={approved:true,types:['image','sound'],version:'fixture-v1',dailyLimitMicros:16,
+    costMicros:{image:{light:2},sound:{rich:4}},send:async request=>{
+      generated.push(request)
+      if (request.type==='sound') throw new Error('injected')
+      return {mime:'image/png',bytes:Buffer.from(pic,'base64'),safe:true,license:'synthetic'}
+    }}
+  await run(one,'requestAsset',asset)
+  await jobs(db,policy)
+  assert.equal((await read(illustrated)).assets[0].status,'ready')
+  await run(two,'requestAsset',asset)
+  await jobs(db,policy)
+  assert.equal(generated.length,1)
+  await run(one,'requestAsset',{...asset,index:1})
+  await run(one,'cancelAsset',{...asset,index:1})
+  await jobs(db,policy)
+  assert.equal(generated.length,1)
+  await run(two,'requestAsset',{...asset,index:1})
+  await jobs(db,policy)
+  assert.equal((await read(illustrated)).assets[1].status,'failed')
+  await start(illustrated)
+  assert.equal((await run(two,'fetchAsset',asset)).body,pic)
+  assert.doesNotMatch(JSON.stringify(generated),/xAda|xBee|Signal tower/)
   during=()=>activate(runtime,two,one,'x',{activities:false})
   await denied(make(quick()),'permission-denied')
   during=null

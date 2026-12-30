@@ -48,6 +48,7 @@ Object.assign(exports, learning.handlers, initiative.handlers,
   require('./intelligence/risk/functions.cjs')(db,policy,async ()=>{
     const config=policy.getPolicy()
     await Promise.all([learning.recover(),initiative.recover(),
+      config.engine && import('./intelligence/experiences/engine/generation.mjs').then(mod=>mod.jobs(db,config)),
       config.engine && import('./intelligence/experiences/engine/schedule.mjs').then(mod=>mod.recover(db,config))])
   }))
 exports.manageInitiative = scopedCallable('initiative')

@@ -172,7 +172,8 @@ export function project(s,bundle,player,now) {
   }
   const recorded=s.events.map(e=>({...e,card:show(cardAt(e,bundle),true)}))
   const active=playing?cardAt(s,bundle):null
-  return {v:1,key:s.key,revision:s.revision,definition:bundle.definition,pins:s.pins,status:s.status,
+  const {assets,...definition}=bundle.definition
+  return {v:1,key:s.key,revision:s.revision,definition,pins:s.pins,status:s.status,
     stage:s.stage,round:s.round,available:s.available,deadline:s.deadline,finished:s.finished??null,
     winner:s.winner??null,by:s.by??null,score:s.score,variables:s.variables,player,rows,recorded,hosts:s.hosts,
     stages:bundle.mechanic.stages.length,objective:bundle.mechanic.result,
