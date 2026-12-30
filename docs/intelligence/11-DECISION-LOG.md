@@ -197,3 +197,19 @@ Rollback disables optional processing and leaves ordinary records, invitations, 
 - The development schema bounds active plans per audience, recent chat evidence and pending points. Job retries, device registration age, deferrals and retention are test parameters. Validate these, TTL enforcement, authorization cleanup, migration, mixed clients, native OS behavior, regional scheduler configuration, cost and timing before any activation. No M7 authorization.
 
 2026-12-30 · [M6 verification record](IMPLEMENTATION-CHECKLIST.md#m6-verification-record) submitted for owner review after isolated synthetic tests. Model quality, performance and release decisions remain open. No change to onboarding defaults or authorization for M7.
+
+## ADR-021 — Evidence, opportunity eligibility and existing games
+
+2026-12-30 · Owner accepts the M5 integration corrections and M6 within synthetic scope, with the following refinements. Record new checks in the [same checklist](IMPLEMENTATION-CHECKLIST.md#m6-refinements). M7.1 follows verification. No approval to ship, use real participant data or run paid inference.
+
+- Clarify ADR-020. The requirement for confirmation applies to inferred preferences. Attributed, literal self-reports can personalize under current grants without a confirmation step. Keep observed events contextual and temporary conditions time-bound. Retain the source, uncertainty and separate confirmation status. Exclude fiction, guesses, the actual lie, mere participation and unrevealed answers. Preserve correction, deletion and revocation.
+- Create one shared round order at creation and remap the concealed slot by position. Keep older rounds in their saved order. Questions accepts multiline answers and keeps wrapping through reveal.
+- Supersede the one-day Home throttle. A relevant discovery, changed circumstance, upcoming occasion or explicit openness can independently make an evaluation eligible. The development binding coalesces repeated Home visits with unchanged conversation for 30 minutes. A new qualifying grant or openness choice can schedule one future evaluation after six hours, valid for up to a day. These are provisional scheduling parameters. A source may expire sooner. No repeating scan of conversations, fixed suggestion count or implied permission to notify.
+- Use the existing due queue and scoped pointers. Recheck the cited message or current shared claim before inference, delivery and display. An optional opening must never displace a request for space or a commitment update. With learning disabled, other authorized routes still operate.
+- The ADR-020 onboarding and release decision remains open. Review informed activation of core intelligence and learning without requiring manual assembly. Preserve all permission defaults.
+
+## ADR-022 — Perspective review and motion
+
+2026-12-30 · Owner authorizes M7.1 design and preservation review only. Retain ADR-009 and the intelligence and privacy boundaries of 07 §7, 08 §4 and 12. Reuse Staie’s screens, components, typography, palettes, glass and gradients. The exact visual proposal and preservation plan require owner approval before M7.2.
+
+The approved Astral Nebula animation and smooth transitions stay intact across host settings. No separate reduced-motion mode or disabling logic. This supersedes earlier motion guidance in 07 §10 and 10 §6 and resolves the historical M0 design question. T35 checks full motion and equivalent understanding via labels, focus, keyboard and assistive technology. Physical-device and accessibility qualification remain open.

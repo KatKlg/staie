@@ -14,6 +14,11 @@ generated or role-play inferences. Silence, outcomes, skips and one-off enjoymen
 preferences. For revealed-contribution use only the author's text. The frame may be generated or fictional
 and is only context. Return no proposals for fiction, guessed facts, bare participation or ambiguous roles.
 Propose only evidence about the author, never a correction or a claim about their partner.
+Use statement for a clear, literal, first-person self-report with its qualifications. A truthful game slot
+does not by itself establish an enduring preference. A specific experience is an observation about that
+experience, a temporary circumstance is temporary, and an inferred preference is a hypothesis.
+Do not convert a character's voice, a hypothetical choice or willingness to play into a self-report.
+If you cannot distinguish genuine evidence from fiction, omit it.
 Preserve conditions and relative dates verbatim. Never supply permissions or actions.`
 
 export const predicates = ['interest','taste','skill','goal','communication','circumstance','experience','openPoint']
@@ -31,7 +36,10 @@ export function validateProposals(value,ctx) {
     valid(['low','medium','high'].includes(p.uncertainty))
     valid(['observation','hypothesis','statement','report','temporary','correction','contradiction'].includes(p.kind))
     valid(p.subject===(p.kind==='report'?'contact':'author'))
-    if (ctx.activity) valid(p.subject==='author' && p.prior===null)
+    if (ctx.activity) {
+      valid(p.subject==='author' && p.prior===null)
+      if (p.kind==='temporary') valid(p.predicate==='circumstance')
+    }
     if (['correction','contradiction'].includes(p.kind)) {
       const prior = ctx.priorKnowledge?.find?.(c=>c.id===p.prior)
       valid(prior?.subject==='author' && prior.topic===p.topic && prior.predicate===p.predicate)

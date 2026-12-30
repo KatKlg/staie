@@ -109,7 +109,7 @@ export default function AnswersCalendar() {
                 {Object.entries(e.answers).map(([uid, a]) => (
                   <div key={uid} className="rounded-[var(--radius-sm)] app-surface-secondary px-3 py-2 flex items-baseline gap-2.5">
                     <span className="text-[11px] app-text-meta flex-shrink-0">{nameOf(uid)}</span>
-                    <span className="text-[13px] app-text-primary">{a.text}</span>
+                    <span className="text-[13px] app-text-primary min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{a.text}</span>
                   </div>
                 ))}
               </div>

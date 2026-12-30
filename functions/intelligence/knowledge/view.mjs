@@ -3,7 +3,7 @@ import { partition, revision, day } from './scope.mjs'
 import { readClaims, projectClaim, applicable } from './claims.mjs'
 import { history } from './ledger.mjs'
 
-export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,focus=''}={}) {
+export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,focus='',claimId}={}) {
   const shared=partition(db,s)
   const personal=privateHelp && partition(db,s,'private')
   if (!shared && !personal) return {}
@@ -18,7 +18,7 @@ export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,focus=''}
     ? (await tx.get(shared.collection('aiOutcomes').doc('recentActivities'))).data() : null
   const outcomes=saved && saved.scope===s.records.map(r=>r.revisions.activities).join('.') ? saved.items : []
   const normalized=(focus || '').toLowerCase()
-  const relevant=row=>normalized.includes(row.topic.replaceAll('_',' '))
+  const relevant=row=>row.id===claimId || normalized.includes(row.topic.replaceAll('_',' '))
   const claims=applicable(rows)
     .sort((a,b)=>Number(relevant(b))-Number(relevant(a)) || b.observedAt-a.observedAt)
   const domain=key=>claims.filter(c=>c.domain===key).slice(0,4).map(c=>projectClaim(c,uid))

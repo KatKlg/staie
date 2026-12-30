@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { drawDuoQuestion } from '../lib/playGenerator'
 
+const answerField = 'col-start-1 row-start-1 w-full min-w-0 [overflow-wrap:anywhere] rounded-[var(--radius-sm)] border border-[var(--border)] px-3.5 py-2.5 text-[14px]'
+
 // The duo question: same card for both partners, answers stay sealed until
 // both are in, then both reveal. Either side can draw a new one anytime.
 export default function DailyQuestion({ questionId }) {
@@ -85,19 +87,19 @@ export default function DailyQuestion({ questionId }) {
 
       {!myAnswer && !archived ? (
         <div className="flex flex-col gap-2.5">
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                submit()
-              }
-            }}
-            rows={2}
-            placeholder="Your answer…"
-            className="w-full rounded-[var(--radius-sm)] app-surface-secondary border border-[var(--border)] px-3.5 py-2.5 text-[14px] app-text-primary placeholder:app-text-meta focus:outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none"
-          />
+          <div className="grid min-w-0">
+            {/* Same grid cell and text metrics keep soft wraps and trailing newlines visible. */}
+            <span aria-hidden="true" className={`${answerField} invisible whitespace-pre-wrap`}>{draft + ' '}</span>
+            <textarea
+              aria-label="Your answer"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={2}
+              maxLength={1600}
+              placeholder="Your answer…"
+              className={`${answerField} app-surface-secondary app-text-primary placeholder:app-text-meta focus:outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none`}
+            />
+          </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[11px] app-text-meta">
               {partnerAnswer
@@ -121,12 +123,12 @@ export default function DailyQuestion({ questionId }) {
         <div className="flex flex-col gap-2">
           <div className="rounded-[var(--radius-sm)] app-surface-secondary border border-[var(--border)] px-3.5 py-2 flex items-baseline gap-2.5">
             <span className="text-[11px] app-text-meta flex-shrink-0">{me?.name || 'You'}</span>
-            <span className="text-[13px] app-text-primary truncate">{myAnswer.text}</span>
+            <span className="text-[13px] app-text-primary min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{myAnswer.text}</span>
           </div>
           {partner && partnerAnswer && (
             <div className="rounded-[var(--radius-sm)] app-surface-secondary border border-[var(--border)] px-3.5 py-2 flex items-baseline gap-2.5 float-up">
               <span className="text-[11px] app-text-meta flex-shrink-0">{partner.name}</span>
-              <span className="text-[13px] app-text-primary truncate">{partnerAnswer.text}</span>
+              <span className="text-[13px] app-text-primary min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{partnerAnswer.text}</span>
             </div>
           )}
         </div>

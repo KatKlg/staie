@@ -89,7 +89,7 @@ export async function respond(db,policy,uid,s,input,now) {
       tx.delete(ref)
       tx.update(workRef(db,w.id),{status:action,finishedAt:now})
       if (action==='deferred' && until<w.expiresAt) {
-        const next=queue(db,tx,state.s,{...w,key:[w.id,'defer'],due:until,expires:w.expiresAt,plan:state.p})
+        const next=queue(db,tx,state.s,{...w,window:null,key:[w.id,'defer'],due:until,expires:w.expiresAt,plan:state.p})
         if (state.p) tx.update(db.doc('aiCommitments/'+state.p.id),{work:next})
       }
       if (!personal) tx.set(foreground(db,s),{revision:state.view.scopeRevision,...ttl(now+90000)})

@@ -2,7 +2,7 @@
 import { check, fingerprint, id, only, text } from '../contracts.mjs'
 import { relationship, projection } from '../auth/access.mjs'
 import { day, partition } from '../knowledge/scope.mjs'
-import { audience, creative, opportunityFor, follow, live, planRef, preferences, timing, wake, workRef, listening, space } from './state.mjs'
+import { audience, creative, exploration, opportunityFor, follow, live, planRef, preferences, timing, wake, workRef, listening, space } from './state.mjs'
 
 const closed=['completed','cancelled','declined']
 const directory=(db,s,owner)=>db.collection('aiCommitments').where('audience','==',audience(s,owner)).limit(33)
@@ -49,22 +49,27 @@ export async function mutate(db,policy,uid,input,now) {
     if (action==='settings') {
       check(v.scopeRevision===input.controlRevision,'stale')
       const options=preferences(input.settings)
-      tx.set(s.grants[s.index],{...s.records[s.index],version:1,timing:options,
-        spaceRevision:(s.records[s.index].spaceRevision||0)+Number(!!s.records[s.index].timing?.space!==options.space),
-        timingRevision:(s.records[s.index].timingRevision||0)+1})
+      const mine=s.records[s.index], before=mine.timing
+      s.records[s.index]={...mine,version:1,timing:options,
+        spaceRevision:(mine.spaceRevision||0)+Number(!!before?.space!==options.space),
+        timingRevision:(mine.timingRevision||0)+1}
+      tx.set(s.grants[s.index],s.records[s.index])
+      if (policy.enabled && v.effective.receiveInitiative && options.role!=='participate' &&
+          (before?.space || before?.role!==options.role)) exploration(db,tx,s,now)
       wake(db,tx,s,uid)
       return finish({ok:true})
     }
     if (action==='visit') {
       if (!policy.enabled || !listening(s) || space(s) || !v.effective.receiveInitiative) return {ok:false}
       const ref=db.doc('aiWindows/'+generation)
-      if ((await tx.get(ref)).data()?.until>now) return {ok:false}
+      const previous=(await tx.get(ref)).data()
+      if (previous?.until>now && previous.sequence===s.state.sequence) return {ok:false}
       const root=policy.knowledge && v.effective.activities && partition(db,s)
       const ledger=root && (await tx.get(root.collection('aiOutcomes').doc('recentActivities'))).data()
       const current=s.records.map(r=>r.revisions.activities).join('.')
       const hint=ledger?.scope===current?opportunityFor(s,ledger.items.filter(e=>e.at>now-30*day)):null
       if (!creative(db,tx,s,'home',key,now,hint)) return {ok:false}
-      tx.set(ref,{until:now+day,purgeAt:new Date(now+day)})
+      tx.set(ref,{sequence:s.state.sequence,until:now+30*60000,purgeAt:new Date(now+day)})
       return finish({ok:true})
     }
     let p

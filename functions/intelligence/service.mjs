@@ -1,3 +1,4 @@
+import { exploration } from './initiative/state.mjs'
 import { initiative } from './initiative/api.mjs'
 import { command } from './experiences/commands.mjs'
 import { plan, presentation, validRequest } from './experiences/design.mjs'
@@ -142,7 +143,7 @@ export async function handle(db, policy, operation, uid, input) {
   }
   if (operation === 'knowledge') {
     check(policy.knowledge,'unavailable')
-    return manage(db,uid,input,(policy.now || Date.now)())
+    return manage(db,uid,input,(policy.now || Date.now)(),policy)
   }
   if (operation === 'support') {
     check(policy.immediate,'unavailable')
@@ -162,7 +163,7 @@ export async function handle(db, policy, operation, uid, input) {
   }
   if (operation === 'controls') {
     const { version: schema, ...change } = input
-    return controls(db,uid,change,policy)
+    return controls(db,uid,change,policy,exploration)
   }
   if (operation === 'transcription') return transcribe(db,policy,uid,input)
   const name = select(operation,input)

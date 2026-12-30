@@ -28,7 +28,8 @@ export async function inspect(db,tx,policy,work,now,offered=false) {
     check(policy.enabled && listening(s) && w.permission===grant(s) &&
       (assessment || view.effective.receiveInitiative && !space(s) && mine.timing?.role!=='participate'),'permission-denied')
     if (w.gate) {
-      const purpose=w.source?'automatic':'activities'
+      const purpose=w.claim?'sharedLearning':w.source?'automatic':'activities'
+      if (w.claim) check(policy.knowledge,'permission-denied')
       check(view.effective[purpose] && fingerprint(stamp(s,purpose))===w.gate,'permission-denied')
     }
     if (w.source) check(await evidence(tx,s,w.source),'stale')
@@ -49,6 +50,7 @@ export async function inspect(db,tx,policy,work,now,offered=false) {
     track.intents=[]
     track.through=0
   }
+  if (w.window && !offered) check(track.windows?.[w.window]===w.id,'stale')
   if (assessment) check(track.latest===w.source.eventId && track.grant===w.permission,'stale')
   let defer=0
   if (!assessment) {
@@ -121,7 +123,11 @@ export async function context(db,tx,policy,state) {
     check(row?.status==='accepted' && row.revision===p.revision,'stale')
     focus={id:p.id,status:'accepted',terms:row.content,proposedBy:role(p.author)}
   } else if (p) focus=project(p)
-  else if (w.source) {
+  else if (w.kind==='creative' && w.source) {
+    const current=lines.find(m=>m.id===w.source.eventId)
+    check(current,'stale')
+    focus={id:current.id,kind:w.origin}
+  } else if (w.source) {
     const intent=track.intents?.find(i=>i.source.eventId===w.source.eventId)
     check(intent && intent.source.sequence>stamp(s,'automatic').watermark,'stale')
     const ref=await evidence(tx,s,w.source)
@@ -131,7 +137,13 @@ export async function context(db,tx,policy,state) {
   }
   const prefs=(await tx.get(db.doc('aiViews/'+w.owner+'/preferences/'+w.contact))).data()
   const pending=state.view.effective.activities && (await tx.get(db.doc('experienceActive/'+w.generation))).data()
-  const view=policy.knowledge ? await knowledgeView(db,tx,s,w.owner,policy.now?.()??Date.now()) : {}
+  const view=policy.knowledge ? await knowledgeView(db,tx,s,w.owner,policy.now?.()??Date.now(),{claimId:w.claim?.id}) : {}
+  if (w.claim) {
+    const claim=['K01','K02','K03','K04'].flatMap(k=>view.knowledge?.[k]||[])
+      .find(c=>c.id===w.claim.id && c.version===w.claim.version)
+    check(claim && !view.knowledge.excluded.includes(claim.topic),'stale')
+    focus={id:claim.id,kind:w.origin}
+  }
   return {task:w.kind==='follow'?'followThrough':'initiative',focus,messages:lines,...view,
     origin:w.origin,role:s.records[s.index].timing?.role||'open',outcome:'unknown',pending:pending||{},
     language:prefs?.generation===w.generation && prefs.language==='el'?'el':'en'}

@@ -22,7 +22,11 @@ const runtime=install(async raw=>{
     assert.match(system,/# A12/)
     const p={source:ctx.id,kind:'statement',subject:'author',predicate:'taste',
       topic:'prints',value:ctx.text,uncertainty:'low',prior:null}
-    return response({id:ctx.id,revision:1,proposals:ctx.text.startsWith('I like')?[p]:[]})
+    assert.match(system,/fiction/i)
+    const proposals=ctx.text.startsWith('I like')?[p]:
+      ctx.text==='I tried etching once'?[{...p,kind:'observation',predicate:'experience',topic:'etching'},
+        {...p,kind:'hypothesis',topic:'etching_taste',uncertainty:'medium'}]:[]
+    return response({id:ctx.id,revision:1,proposals})
   }
   if (ctx.task!=='negotiation') for (const role of ['A07','A08','A09']) assert.ok(system.includes('# '+role))
   else assert.match(system,/A04/)
@@ -221,8 +225,9 @@ try {
   await stale(ai(a,'questIdea',{questId:'passBall1'}))
   console.log('PASS T10/16/18/22 shared game, optional stretch, no learning, chat off, provider off, quest race and manual play')
 
-  await settings(a,{sharedLearning:true,learning:true,conversation:true})
-  await settings(b,{sharedLearning:true,conversation:true})
+  policy.initiative=true
+  await settings(a,{sharedLearning:true,learning:true,conversation:true,initiative:true,receiveInitiative:true})
+  await settings(b,{sharedLearning:true,conversation:true,initiative:true})
   await invite('outcome')
   await action(b,'accept',{id:'outcome',expected:1,tier:'medium'})
   await action(b,'complete',{id:'outcome',expected:2,text:'SHARED_RESULT'})
@@ -247,24 +252,60 @@ try {
   const next=(await ai(a,'duo')).offers[0]
   await action(a,'draw',{previous:'redraw',date:today.slice(0,10),question:next.steps,ticket:next.ticket},'learnable')
   await action(a,'answer',{id:'learnable',text:'I like linocuts'})
-  await action(b,'truths',{statements:['I like prints','FICTION_SENTINEL','I like paper'],lieIndex:1},'reveal')
+  const original={statements:['I like prints','FICTION_SENTINEL','I like paper'],lieIndex:1}
+  await action(b,'truths',original,'reveal')
+  const initial=(await play()).twoTruths
+  assert.equal(initial.lieIndex,undefined)
+  assert.deepEqual(initial.statements.slice().sort(),original.statements.slice().sort())
+  assert.equal((await action(b,'truths',original,'reveal')).replay,true)
+  const otherDevice=(await getDoc(doc(client,meta('play').path))).data().twoTruths
+  assert.deepEqual(otherDevice,initial)
+  const lie=initial.statements.indexOf('FICTION_SENTINEL')
   await drain(0)
   await action(b,'answer',{id:'learnable',text:'I like sketching'})
-  await action(a,'guess',{id:'reveal',index:0})
+  assert.deepEqual((await play()).twoTruths,initial)
+  const wrong=(lie+1)%3
+  await action(a,'guess',{id:'reveal',index:wrong})
+  const revealed=(await play()).twoTruths
+  assert.deepEqual(revealed.statements,initial.statements)
+  assert.equal(revealed.lieIndex,lie)
+  assert.equal(revealed.guess,wrong)
+  assert.deepEqual((await play()).archive.at(-1).round,revealed)
   await drain(4)
   assert.doesNotMatch(JSON.stringify(requests.slice(-4)),/FICTION_SENTINEL|PRIVATE_GOAL|SHARED_RESULT/)
   const claims=(await manage(a,'review')).claims
   assert.equal(claims.length,4)
-  assert.ok(claims.every(c=>c.status==='candidate' && c.uncertainty==='high' &&
+  const windows=(await db.doc('aiSchedule/'+generation).get()).data().windows
+  const latest=(await db.doc('aiWork/'+windows.activity).get()).data()
+  assert.equal(latest.origin,'discovery')
+  assert.ok(claims.some(c=>c.id===latest.claim.id))
+  assert.doesNotMatch(JSON.stringify(latest),/prints|paper|sketching|linocuts|FICTION_SENTINEL/)
+  assert.ok(claims.every(c=>c.status==='active' && c.authority==='self-report' && !c.confirmedBy.length &&
+    c.kind==='statement' && c.uncertainty==='low' &&
     c.speaker===(c.value==='I like linocuts'?'author':'contact')))
   const mine=claims.find(c=>c.speaker==='author')
   await deny(manage(b,'correct',mine,{value:'Fake'}))
+  for (const uid of [a,b]) {
+    await ai(uid,'truthsTheme')
+    const rows=requests.at(-1).knowledge.K01
+    assert.deepEqual(rows.map(c=>c.value).sort(),claims.map(c=>c.value).sort())
+    assert.equal(rows.find(c=>c.value===mine.value).subject,uid===a?'author':'contact')
+  }
   await manage(a,'confirm',mine)
-  await ai(a,'truthsTheme')
-  assert.deepEqual(requests.at(-1).knowledge.K01.map(c=>c.value),[mine.value])
   await manage(a,'correct',{...mine,version:2},{value:'Only sometimes'})
   const edited=(await manage(a,'review')).claims.find(c=>c.value==='Only sometimes')
   await manage(a,'delete',edited)
+  await action(a,'serve',{text:'What did you try?'},'moment')
+  await action(b,'return',{id:'moment',text:'I tried etching once'})
+  await action(a,'reflect',{id:'moment',text:'In my story the dragon loves etching'})
+  await drain(2)
+  const reviewed=(await manage(b,'review')).claims
+  assert.equal(reviewed.find(c=>c.topic==='etching_taste').status,'candidate')
+  assert.ok(reviewed.find(c=>c.topic==='etching').validUntil)
+  await ai(b,'truthsTheme')
+  const projected=requests.at(-1).knowledge
+  assert.equal(projected.K03.find(c=>c.topic==='etching').authority,'contextual')
+  assert.doesNotMatch(JSON.stringify(projected),/dragon|etching_taste|linocuts|Only sometimes/)
   await action(a,'serve',{text:'How was it?'},'stop')
   await action(b,'return',{id:'stop',text:'I like stones'})
   await settings(b,{activities:false})

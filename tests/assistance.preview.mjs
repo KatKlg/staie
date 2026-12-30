@@ -324,6 +324,28 @@ async function exercise(target) {
       await page.locator('[data-activity-section="exchange"]').waitFor({state:'hidden'})
       assert.equal((await ledger.get()).data().tokenBalances[uid],2)
       assert.equal((await ledger.get()).data().exchanges.at(-1).options.deep,'Design its first parade')
+      await button('Question').click()
+      const answer=page.getByLabel('Your answer',{exact:true})
+      await answer.fill('A first line')
+      await answer.press('Enter')
+      assert.equal(await answer.inputValue(),'A first line\n')
+      const lines='A first line\n'+'Stories and illustrations from home. '.repeat(19)+'\n'+'x'.repeat(115)
+      await answer.fill(lines)
+      assert.ok(await answer.evaluate(el=>el.clientHeight>=el.scrollHeight-1 && el.scrollWidth<=el.clientWidth+1))
+      await button('Answer').click()
+      await page.locator('[data-activity-section="question"]').waitFor({state:'hidden'})
+      await button('Question').click()
+      await page.getByText(/Waiting for/).first().waitFor()
+      const sealed=(await store.doc(room+'/meta/play').get()).data().question
+      assert.equal(sealed.answers[uid].sealed,true)
+      const {generation}=await activate(runtime,contactUid,uid,linkedAt)
+      await runtime.call('experienceAction',contactUid,{generation,contactUid:uid,operationId:'second'+target,
+        action:'answer',payload:{id:sealed.id,text:'Second\nanswer'}})
+      await page.getByText('Second answer',{exact:true}).waitFor()
+      const revealed=page.getByText(/A first line/).first()
+      assert.equal(await revealed.textContent(),lines)
+      assert.ok(await revealed.evaluate(el=>getComputedStyle(el).whiteSpace==='pre-wrap' && el.scrollWidth<=el.clientWidth+1))
+      console.log('PASS',target,'Question multiline editing, wrapping, explicit send and reveal')
       console.log('PASS',target,'M5 Home, private preview, visible effect, single field, optional help, human edit, response and invitation')
       return
     }
@@ -462,6 +484,8 @@ async function exercise(target) {
       await checkChatLinks({page, target, previews, capture})
       return
     }
+    // ADR-022. The host preference must leave the approved animation intact.
+    if (target==='mobile') await page.emulateMedia({reducedMotion:'reduce'})
     await page.locator('.orb-label').waitFor()
     await waitForEffect('cue')
     assert.deepEqual(effects.map(e=>e.stage),['cue'])
@@ -469,7 +493,10 @@ async function exercise(target) {
     const label = await orb.locator('.orb-label').innerText()
     assert.equal(await orb.evaluate(el=>el.shadowRoot.querySelector('.symbol').offsetWidth),32)
     assert.ok(await orb.evaluate(el=>el.hasAttribute('active') && el.renderer.drift===1.2))
-    await orb.click()
+    const control=orb.getByRole('button',{name:label,exact:true})
+    assert.ok(await orb.evaluate(el=>!!el.frame && el.renderer.motion(.4).bounce===-25))
+    await control.focus()
+    await page.keyboard.press('Enter')
     await button('Help me find the words').waitFor()
     assert.equal(await orb.locator('.orb-label').count(),0)
     assert.equal(await panel.locator('.assist-heading span').innerText(),label)
@@ -585,7 +612,7 @@ async function exercise(target) {
       const view = (await store.doc('aiViews/'+uid+'/links/'+contactUid).get()).data()
       assert.equal(view.choices.automatic,false)
       assert.equal(view.choices.conversation,true)
-      console.log('PASS T35 keyboard discovery and independent revocation under forced colors and reduced motion')
+      console.log('PASS T35 keyboard discovery and independent revocation under forced colors with full orb motion')
     }
   } catch(e) {
     console.error((await page.locator('body').innerText()).slice(-660))
@@ -612,6 +639,8 @@ try {
       const command=(action,payload,operationId)=>runtime.call('experienceAction',contactUid,
         {generation,contactUid:uid,operationId,action,payload})
       await command('sync',{},'sync'+target)
+      await store.doc(room+'/meta/play').set({date:new Date().toISOString().slice(0,10),promptVersion:3,
+        question:{id:'question'+target,text:'What did you make?',answers:{}}},{mergeFields:['date','promptVersion','question']})
       await store.doc(room+'/meta/exchange').update({tokenBalances:{[uid]:3,[contactUid]:3}})
       await command('invite',{id:target,tier:'light',content:'Draw a tiny map together'},target)
     }

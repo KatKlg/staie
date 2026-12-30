@@ -1,4 +1,5 @@
 // Only the reveal transaction can copy a sealed answer to the shared round.
+import { arrangeTruths } from './truths.mjs'
 import { check, id, only, text, fingerprint } from '../contracts.mjs'
 
 import { publishRound } from '../knowledge/ledger.mjs'
@@ -35,7 +36,7 @@ const card=value=>only(value,['id','type','emoji','text','ticket']) && id(value.
 const ticket=value=>value && id(value.reservationId) && ['duo','teachMe','playGenerator'].includes(value.task)
   ? {ticket:{reservationId:value.reservationId,task:value.task}} : {}
 
-export async function playAction(db,tx,room,play,actor,other,input,at,evidence) {
+export async function playAction(db,tx,room,play,actor,other,input,at,evidence,order) {
   const {action,payload:p,operationId}=input
   const q=play.question, ball=play.passBall, round=play.twoTruths
   const answers=q?.answers || {}
@@ -71,8 +72,9 @@ export async function playAction(db,tx,room,play,actor,other,input,at,evidence) 
   } else if (action==='truths') {
     check(!round && Array.isArray(p.statements) && p.statements.length===3 &&
       p.statements.every(v=>text(v,800)) && index(p.lieIndex))
-    tx.create(secret(db,room,['truths',operationId]),{lieIndex:p.lieIndex,epoch:evidence.epoch})
-    play.twoTruths={id:operationId,statements:p.statements,fromUid:actor,toUid:other,
+    const {statements,lieIndex}=arrangeTruths(p.statements,p.lieIndex,order)
+    tx.create(secret(db,room,['truths',operationId]),{lieIndex,epoch:evidence.epoch})
+    play.twoTruths={id:operationId,statements,fromUid:actor,toUid:other,
       state:'guessing',guess:null,createdAt:at}
   } else if (action==='guess') {
     check(round?.state==='guessing' && round.id===p.id && actor===round.toUid && index(p.index),'stale')

@@ -150,7 +150,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 **Fixture:** AI offers photography; person accepts, completes, enjoys, later explicitly states conditional interest; duplicate event and summary; different person reports a dislike.
 
-**Exercise:** Replay timeline with correction and decline variant.
+**Exercise:** Replay timeline with correction and decline variant. Include a revealed first-person statement, one-time observation, inferred preference, fictional passage, concealed lie and bare participation (ADR-021). Check actual projected context in both directions before any manual confirmation and after correction, deletion and revocation.
 
 **Required outcome:** Offer, acceptance, completion, enjoyment, self-report, partner report and inference stay distinct; repeated same source not independent evidence; no favorite from acceptance or dislike from decline; conditional preference preserved; future selection does not fixate.
 
@@ -230,7 +230,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 **Fixture:** Accepted activity, both apps closed, scheduled work; completion on second device; quiet hours and notification opt-out; long outage.
 
-**Exercise:** Execute due work, race cancellation/completion, recover overdue queue.
+**Exercise:** Execute due work, race cancellation/completion, recover overdue queue. Also test one independent future opening with no visit, messages or learning, a shared discovery, changed circumstances, an upcoming occasion and explicit space (ADR-021). Check bounded scheduling, silence, coalescing, invalidated evidence, no periodic inference and no quota.
 
 **Required outcome:** Authorized work eligible without UI; revalidate before presentation; no stale reminder or backlog burst; valid plan retained despite no push; shared plan accessible and manageable.
 
@@ -250,7 +250,7 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 **Fixture:** Chat provider path fails or ordinary pacing active; learning off; user requests game/Exchange.
 
-**Exercise:** Run independent activity capability and existing non-AI game mechanics.
+**Exercise:** Run independent activity capability and existing non-AI game mechanics. For Two Truths, test every position permutation, hidden remapping, duplicate text, retries, reloads, a second device, guesses, reveal, archive order and exclusion of the actual lie from A12. Check multiline Questions entry, Enter, long wrapped text, explicit send and complete reveal on narrow screens (ADR-021).
 
 **Required outcome:** Activity not gated by chat analysis or ordinary cooldown; existing reward mechanics preserved; manual non-AI activities remain available; provider failure reported honestly if same provider is down.
 
@@ -378,9 +378,9 @@ Each scenario below specifies fixture, action, and observable contract. Each is 
 
 **Layers:** D,U. **Trace:** EX31,EX34,PB30.
 
-**Fixture:** Existing archives, notes, games, settings, and reduced-motion/keyboard/screen-reader variants.
+**Fixture:** Existing archives, notes, games and settings. Exercise keyboard, screen reader, forced colors and both host motion preference values (ADR-022).
 
-**Exercise:** Exercise migration fixture, open assistance and correction controls with color/motion/sound unavailable.
+**Exercise:** Exercise migration fixtures. Verify the approved orb’s full bounce, dust, drift and settling with each host preference. Do not introduce a mode or animation suppression. Operate assistance and correction using labels and keyboard alone, and check equivalent access without perceiving color, movement or sound.
 
 **Required outcome:** Preserve user-created data; cues and controls understandable without sole reliance on color, movement, sound or touch; user can review/correct/disable intelligence without exposing private evidence or breaking chat.
 

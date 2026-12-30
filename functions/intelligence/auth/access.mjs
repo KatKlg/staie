@@ -67,7 +67,7 @@ function publish(db, tx, scope) {
 }
 
 // MARK: - Compare-and-set control mutation
-export function controls(db, uid, input, policy = {}) {
+export function controls(db, uid, input, policy = {}, onOpening) {
   check(only(input, ['contactUid','generation','revision','choices','preferences','linkVersion']))
   if (input.preferences != null) check(input.choices && only(input.preferences,
     ['voice','receiving','language','partnerNotes','situation','riskBoundary']))
@@ -91,8 +91,10 @@ export function controls(db, uid, input, policy = {}) {
       check(only(input.choices, purposes) && Object.values(input.choices).every(x => typeof x === 'boolean'))
       if (input.choices.sharedLearning===false) retire(db,tx,partition(db,s))
       if (input.choices.learning===false) retire(db,tx,partition(db,s,'private'))
+      let opened=false
       for (const [k,v] of Object.entries(input.choices)) {
         if (record.permissions[k] === v) continue
+        if (v && (k==='initiative' || k==='receiveInitiative')) opened=true
         if (mutual.includes(k) && s.records[1-i].permissions[k]) s.publishBoth = true
         record.revisions[k] = (record.revisions[k] || 0) + 1
         record.changedAt ||= {}
@@ -101,6 +103,7 @@ export function controls(db, uid, input, policy = {}) {
         record.permissions[k] = v
         record.watermarks[k] = s.state.sequence
       }
+      if (policy.enabled && initiative && opened) onOpening?.(db,tx,s,(policy.now||Date.now)())
       record.revision++
       if (input.preferences) {
         const owner = db.doc('aiViews/' + uid)

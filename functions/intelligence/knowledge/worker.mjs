@@ -84,7 +84,7 @@ export async function processLearning(db,policy,workId) {
       check(state.current,'stale')
       const {knowledgeRevision,priorKnowledge}=await learnContext(db,tx,state.s,event,now)
       check(result.dependency===knowledgeRevision && isDeepStrictEqual(result.source.priorKnowledge,priorKnowledge),'stale')
-      return persistProposals(db,tx,state.s,event,result.source,result.answer,now)
+      return persistProposals(db,tx,state.s,event,result.source,result.answer,now,policy)
     })
   } catch (error) {
     const code=reason(error)

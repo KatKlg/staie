@@ -84,7 +84,7 @@ export function recipient(s,seed,volunteer,hint) {
   return pool[parseInt(fingerprint(seed).slice(0,6),16)%pool.length]
 }
 
-export function queue(db,tx,s,{kind,owner,origin,key,due,expires,plan,source,gate}) {
+export function queue(db,tx,s,{kind,owner,origin,key,due,expires,plan,source,gate,claim,window}) {
   if (!owner || due>=expires) return
   const generation=s.state.generation
   const lane=kind==='reminder' || kind==='follow'?'continuity':kind==='observe'?'significance':'initiative'
@@ -92,6 +92,7 @@ export function queue(db,tx,s,{kind,owner,origin,key,due,expires,plan,source,gat
   const id=fingerprint([generation,kind,owner,key,permission])
   const job={id,version:1,lane,generation,owner,contact:s.members.find(uid=>uid!==owner),
     permission,kind,origin,source:source||null,gate:gate||null,
+    ...(claim && {claim}),...(window && {window}),
     planId:plan?.id||null,revision:plan?.revision||null,status:'ready',attempts:0,
     due,nextEligibleAt:due,expiresAt:expires,purgeAt:new Date(expires+day)}
   tx.create(workRef(db,id),job)
@@ -138,9 +139,36 @@ export function opportunityFor(s,items) {
   if (items.some(e=>e.actor===other && ['accept','contribute','complete'].includes(e.action))) return other
 }
 
-export function creative(db,tx,s,origin,key,now,hint) {
-  return queue(db,tx,s,{kind:'creative',key,owner:recipient(s,key,null,hint),origin,due:now+60000,
-    expires:now+day,gate:origin==='home'?null:fingerprint(stamp(s,'activities'))})
+// Coalesce bursts before inference. A pointer is scoped to the occasion,
+// never an activity target or a limit on the number of suggestions.
+export function creative(db,tx,s,origin,key,now,hint,{claim,source}={}) {
+  const owner=recipient(s,key,null,hint)
+  if (!owner) return
+  const purpose=claim?'sharedLearning':source?'automatic':origin==='activity'?'activities':null
+  const window=claim?.source?.activity?'activity':claim?'knowledge':source?'conversation':origin
+  const due=now+(origin==='openness'?6*3600000:60000)
+  const expires=Math.min(due+day,claim?.validUntil??Infinity)
+  const work=queue(db,tx,s,{kind:'creative',key:[origin,key],owner,origin,due,expires,window,source,
+    claim:claim?{id:claim.id,version:claim.version}:null,
+    gate:purpose?fingerprint(stamp(s,purpose)):null})
+  if (work) tx.set(schedule(db,s),{windows:{[window]:work},purgeAt:new Date(now+30*day)},{merge:true})
+  return work
+}
+
+// A new grant or explicit openness allows one independent future look.
+// No content, recurrence, inference on consent, or dependency on a Home visit.
+export function exploration(db,tx,s,now) {
+  const key=[grant(s),s.records.map(r=>r.timingRevision||0)]
+  return creative(db,tx,s,'openness',key,now)
+}
+
+export function discovery(db,tx,s,c,now) {
+  if (c?.visibility!=='shared' || c.status!=='active' || c.predicate==='exclude' ||
+      c.subject!==c.author || c.observedAt+day<=now ||
+      !(c.confirmedBy.length || c.uncertainty!=='high' &&
+        (c.authority==='self-report' || c.predicate==='circumstance'))) return
+  const origin=c.predicate==='circumstance' || c.prior?'change':'discovery'
+  return creative(db,tx,s,origin,[c.id,c.version],now,null,{claim:c})
 }
 
 // The canonical Exchange transaction owns terms and assent. This projection

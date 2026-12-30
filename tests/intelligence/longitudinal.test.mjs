@@ -5,6 +5,23 @@ import assert from 'node:assert/strict'
 import { select } from '../../functions/intelligence/knowledge/ledger.mjs'
 import { day } from '../../functions/intelligence/knowledge/scope.mjs'
 
+import { arrangeTruths, truthOrder } from '../../functions/intelligence/experiences/truths.mjs'
+
+test('All six round orders map the original lie by slot, including identical text',()=>{
+  const seen=new Set()
+  for (const a of [0,0.4,0.8]) for (const b of [0,0.6]) {
+    const values=[a,b]
+    const order=truthOrder(()=>values.shift())
+    seen.add(order.join(''))
+    for (const lie of [0,1,2]) {
+      const round=arrangeTruths(['same','same','third'],lie,order)
+      assert.equal(order[round.lieIndex],lie)
+      assert.deepEqual(round.statements,order.map(i=>['same','same','third'][i]))
+    }
+  }
+  assert.equal(seen.size,6)
+})
+
 const topics=['music','coffee','observation','story','design','exploration','recipe','nature','craft','travel']
 const surfaces=['orb','game','exchange','quest']
 const formats=['collaboration','conversation','challenge','invention']

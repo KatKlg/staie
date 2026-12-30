@@ -1,6 +1,6 @@
 // Synthetic clocks, authenticated callables, real transactions and injected transports.
 import assert from 'node:assert/strict'
-import { activate, install, response } from './fixtures.mjs'
+import { activate, install, response, envelope } from './fixtures.mjs'
 import { offer } from './experienceFixture.mjs'
 import { processDue, recoverDue } from '../../functions/intelligence/initiative/worker.mjs'
 import { opportunityFor, afterDate, local, quiet, timing } from '../../functions/intelligence/initiative/state.mjs'
@@ -79,6 +79,30 @@ try {
   assert.equal((await list(a)).offer,null)
   console.log('PASS T20/23 defaults, private reminder without AI or push, recovered closed-app claim and second-device completion')
 
+  // No Home, chat, learning or completed activity. A real grant transition
+  // creates a finite opportunity, independent of both clients' lifetimes.
+  await settings(a,{initiative:true,receiveInitiative:true})
+  assert.equal((await jobs('initiative')).length,0)
+  await settings(b,{initiative:true})
+  await settings(a,{receiveInitiative:true})
+  const [future]=await jobs('initiative')
+  assert.equal((await jobs('initiative')).length,1)
+  assert.equal(future.origin,'openness')
+  assert.equal(future.owner,a)
+  assert.ok(future.due>now && future.expiresAt>future.due)
+  assert.equal(await due(future.id),undefined)
+  now+=day // still inside the future window, same local hour for the quiet-hours fixture
+  const queue=[]
+  await recoverDue(db,policy,(lane,body)=>{if(lane==='initiative') queue.push(body)})
+  assert.ok(queue.some(body=>body.workId===future.id))
+  script=()=>({decision:'quiet',offers:[]})
+  assert.equal(await due(future.id),'quiet')
+  assert.deepEqual(requests.at(-1).messages,[])
+  assert.equal(requests.at(-1).knowledge,undefined)
+  assert.equal((await jobs('initiative')).length,0)
+  assert.equal((await list(a)).offer,null)
+  console.log('PASS independent eligibility without clients, chat or memory, one-shot recovery and silence')
+
   const choices={initiative:true,receiveInitiative:true,automatic:true,activities:true}
   await settings(a,choices)
   await settings(b,{...choices,notifications:true})
@@ -129,7 +153,7 @@ try {
   await settings(b,{notifications:false,learning:true})
   assert.equal((await run(a,'visit')).ok,true)
   assert.equal((await run(a,'visit')).ok,false)
-  const opening=(await jobs('initiative'))[0]
+  const opening=(await jobs('initiative')).find(w=>w.origin==='home')
   now+=61000
   assert.equal(await due(opening.id),'offered')
   assert.equal(pushes.length,1)
@@ -162,8 +186,10 @@ try {
     intent:{kind:'event',message,quote:'Recital tomorrow',expression:'tomorrow'}}))
   assert.equal((await list(b)).intents.length,2)
   assert.equal((await jobs('continuity')).find(w=>w.origin==='chat').due,afterDate('tomorrow',now-31000,'Europe/Athens'))
-  await assess('I want some space.',message=>({updates:[],intent:null,space:{message,quote:'some space',requested:true}}))
+  await assess('I want some space.',message=>({updates:[],intent:null,space:{message,quote:'some space',requested:true},
+    opening:{reason:'change',message,quote:'some space'}}))
   assert.deepEqual((await list(b)).intents,[])
+  assert.equal((await jobs('initiative')).some(w=>w.origin==='change'),false)
   assert.equal((await run(b,'visit')).ok,true)
   now+=61000
   assert.equal(await due((await jobs('initiative')).find(w=>w.origin==='home').id),'permission-denied')
@@ -223,6 +249,58 @@ try {
   assert.equal(await due(disrupted),'quiet')
   assert.ok((await list(b)).plans.some(row=>row.id===p.id && row.status==='active'))
   console.log('PASS T20/22/29/36 activity completion invalidation, late edit, outage recovery, quiet and human plan preservation')
+  now+=day
+  const occasion='My exhibition opens next week.'
+  await assess(occasion,message=>({updates:[],intent:null,space:null,
+    opening:{reason:'occasion',message,quote:occasion}}))
+  const upcoming=(await jobs('initiative')).find(w=>w.origin==='occasion')
+  assert.ok(upcoming)
+  const changeText='My evenings have opened up.'
+  await assess(changeText,message=>({updates:[],intent:null,space:null,
+    opening:{reason:'change',message,quote:changeText}}))
+  const shifted=(await jobs('initiative')).find(w=>w.origin==='change' && w.source)
+  assert.ok(shifted)
+  assert.doesNotMatch(JSON.stringify(shifted),/evenings/)
+  now+=121000
+  script=()=>({decision:'quiet',offers:[]})
+  const calls=requests.length
+  assert.equal(await due(upcoming.id),'stale')
+  assert.equal(requests.length,calls)
+  assert.equal(await due(shifted.id),'quiet')
+  assert.equal(requests.at(-1).focus.id,shifted.source.eventId)
+  assert.equal(requests.at(-1).knowledge,undefined)
+  await settings(a,{sharedLearning:true})
+  await settings(b,{sharedLearning:true})
+  const memory=async(action,other={})=>call('manageKnowledge',b,{...envelope(await settings(b),a),
+    action,visibility:'shared',...(action!=='review' && {operationId:'claim'+ ++serial}),...other})
+  const count=(await jobs('initiative')).length
+  await memory('declare',{visibility:'private',topic:'journaling',predicate:'interest',value:'PRIVATE_ONLY'})
+  assert.equal((await jobs('initiative')).length,count)
+  await memory('declare',{topic:'ceramics',predicate:'interest',value:'I started throwing pots'})
+  const found=(await jobs('initiative')).find(w=>w.claim && w.origin==='discovery')
+  assert.ok(found)
+  assert.doesNotMatch(JSON.stringify(found),/pots|ceramics/)
+  now+=61000
+  assert.equal(await due(found.id),'quiet')
+  assert.equal(requests.at(-1).focus.id,found.claim.id)
+  assert.equal(requests.at(-1).knowledge.K01[0].value,'I started throwing pots')
+  assert.doesNotMatch(JSON.stringify(requests.at(-1)),/PRIVATE_ONLY/)
+  const c=(await memory('review')).claims[0]
+  await memory('correct',{claimId:c.id,expected:c.version,value:'I started painting pots'})
+  const corrected=(await jobs('initiative')).find(w=>w.origin==='change' && w.claim)
+  const updated=(await memory('review')).claims[0]
+  await memory('delete',{claimId:updated.id,expected:updated.version})
+  const prior=requests.length
+  now+=61000
+  assert.equal(await due(corrected.id),'stale')
+  await memory('declare',{topic:'travel',predicate:'circumstance',value:'I am away until tomorrow'})
+  const changed=(await jobs('initiative')).find(w=>w.origin==='change' && w.claim)
+  await settings(a,{sharedLearning:false})
+  now+=61000
+  assert.equal(await due(changed.id),'permission-denied')
+  assert.equal(requests.length,prior)
+  console.log('PASS cited change with learning off, shared discovery, private isolation, correction, deletion and revocation')
+
   const later=await run(a,'remind',{terms:'Check the recipe',timing:clock(now+60000)})
   now+=61000
   assert.equal(await due(await work(later)),'offered')

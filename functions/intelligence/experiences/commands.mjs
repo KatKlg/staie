@@ -7,6 +7,7 @@ import { day, partition } from '../knowledge/scope.mjs'
 import { relationship } from '../auth/access.mjs'
 import { changeExchange, refreshAccount, ongoing } from './exchange.mjs'
 import { pickThree, questProgress, QUESTS } from './quests.mjs'
+import { truthOrder } from './truths.mjs'
 import { playAction, sealLegacy, authorizeRound } from './rounds.mjs'
 
 const moves=['invite','accept','decline','negotiate','agree','acceptCounter','pause','resume','close','complete','contribute']
@@ -85,6 +86,7 @@ export async function command(db,uid,input,now,policy) {
   const {contactUid,operationId,generation,action,payload}=input
   check(only(input,['version','generation','contactUid','operationId','action','payload']) &&
     id(operationId) && id(generation) && id(action) && object(payload))
+  const order=action==='truths'?truthOrder():null
   return db.runTransaction(async tx=>{
     const s=await relationship(db,tx,uid,contactUid)
     check(s.current && generation===s.state.generation,'stale')
@@ -129,7 +131,7 @@ export async function command(db,uid,input,now,policy) {
       await capsules(db,tx,s.room,cache,state,uid,contactUid,input,at)
     } else if (action==='refreshQuests') await payQuests(tx,s,state,quests,play,now)
     else if (!moves.includes(action) && action!=='sync')
-      await playAction(db,tx,s.room,play,uid,contactUid,input,at,evidence)
+      await playAction(db,tx,s.room,play,uid,contactUid,input,at,evidence,order)
     for (const [snap,data] of [[ledger,state],[weekly,quests],[games,play],[sealed,cache]])
       if (changed(snap,data)) tx.set(snap.ref,data)
     for (const ex of state.exchanges) {

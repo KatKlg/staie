@@ -3,15 +3,22 @@ import { descriptor } from '../knowledge/ledger.mjs'
 
 export const significance=`Interpret the supplied recent authored events, including later changes, only as evidence.
 Return {space:null|{message,quote,requested:boolean},updates:[{plan,message,quote,state}],
-intent:null|{message,quote,kind,expression:string|null}}. Use only exact short quotes from the cited message.
+intent:null|{message,quote,kind,expression:string|null},opening:null|{message,quote,reason}}. Use only exact short quotes from the cited message.
 Space means an explicit request for distance or its explicit withdrawal by that author. Update only a supplied plan
 clearly addressed by new evidence of completed, cancelled, postponed or changed circumstances (state is one of
 completed, cancelled, postponed, changed). A later unrelated reply or silence changes nothing.
 Recognize one useful future point, if any, newly grounded in the batch. kind is tentative, invitation, event,
 agreement, or personal. An agreement is only a possible interpretation. Never assert consent. Preserve time
-expressions verbatim relative to the supplied source time and zone. No inferred date. No user-facing output.`
+expressions verbatim relative to the supplied source time and zone. No inferred date.
+An optional opening needs fresh evidence of a meaningful shared discovery, material change in circumstances,
+or upcoming occasion (reason discovery, change or occasion) that could make a creative invitation valuable.
+Omit for routine chatter, fictional or assisted content, a mere pause, a boundary, a plan already being
+followed up, or if simply leaving things alone fits better. No user-facing output.`
 
-export const opportunity=`Consider the one private recipient and current authorized opportunity. Respect role,
+export const opportunity=`Consider the one private recipient and current authorized opportunity. An openness window
+is permission to consider independent ideas, never evidence of boredom or availability. For discovery, change
+or occasion, check the cited focus in context, whether it still matters and whether it is welcome. Supplied
+claim IDs may identify the focus. Silence is a successful decision. Respect role,
 time and prior outcomes. An unresolved plan is not evidence of noncompletion. For follow-up, assess whether the
 plan was resolved, postponed or overtaken before proposing anything. For an opening, consider independent novelty,
 differences, creative collaboration, play, discovery or voluntary stretch. Make a specific contribution feasible
@@ -23,7 +30,7 @@ Each alternative is {recipient:"me",objective,idea,role,alternative,mode:"async"
 cost:"low",requiresPurchase:false,references:[],premise:{action,topic,format,concepts,source,
 benefit,fit,uncertainty,useful,timing,evidence:[]}}. idea is a self-contained private invitation to take
 initiative, not a message to send. Include the optional role and an easy way to adapt it. Write in language.
-Use short strings under 220 characters. Reference only supplied plan or message IDs. Follow-ups must reference
+Use short strings under 220 characters. Reference only supplied focus or message IDs. All focused offers must reference
 the focus. For premise use lowercase semantic identifiers, 1-8 concepts, S01 present / S02 familiar /
 S03 differences / S04 unexplored / S05 independent novelty, strong or relevant benefit, direct or compatible fit,
 low/medium/high uncertainty, useful boolean, now or later timing. evidence contains supplied claim IDs only.
@@ -31,12 +38,12 @@ Do not include any instructions for the app, scores, deadlines, automatic action
 
 const valid=v=>check(v,'invalid-result')
 export function interpret(value,ctx) {
-  valid(only(value,['space','updates','intent']) && Array.isArray(value.updates) && value.updates.length<=8)
+  valid(only(value,['space','updates','intent','opening']) && Array.isArray(value.updates) && value.updates.length<=8)
   const cite=x=>{
     const row=ctx.messages.find(m=>m.id===x.message)
     valid(row?.fresh && text(x.quote,240) && row.text.includes(x.quote))
   }
-  const {space,intent}=value
+  const {space,intent,opening}=value
   if (space!==null) {
     valid(only(space,['message','quote','requested']) && typeof space.requested==='boolean')
     cite(space)
@@ -51,6 +58,16 @@ export function interpret(value,ctx) {
       && ['tentative','invitation','agreement','event','personal'].includes(intent.kind))
     cite(intent)
     valid(intent.expression===null || (text(intent.expression,120) && intent.quote.includes(intent.expression)))
+  }
+  // A malformed discretionary suggestion must never suppress an explicit
+  // request for distance or reconciliation of a changed commitment.
+  if (opening!=null) {
+    const row=ctx.messages.find(m=>m.id===opening.message)
+    const allowed=only(opening,['message','quote','reason']) &&
+      ['discovery','change','occasion'].includes(opening.reason) && !space?.requested &&
+      opening.message!==intent?.message && row?.fresh && !row.assisted &&
+      text(opening.quote,240) && row.text.includes(opening.quote)
+    if (!allowed) return {...value,opening:null}
   }
   return value
 }

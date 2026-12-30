@@ -7,7 +7,7 @@ import { clock, day } from '../knowledge/scope.mjs'
 import { binding, context, inspect } from './context.mjs'
 import { interpret, candidates } from './contracts.mjs'
 import { notice, publish } from './delivery.mjs'
-import { afterDate, planRef, queue, recipient, schedule, workRef, wake } from './state.mjs'
+import { afterDate, creative, planRef, queue, recipient, schedule, workRef, wake } from './state.mjs'
 
 export const lanes=['continuity','significance','initiative']
 
@@ -20,6 +20,7 @@ async function reconcile(db,tx,state,ctx,answer,now) {
   }
   const boundary=answer.space && await get(answer.space.message)
   const event=answer.intent && await get(answer.intent.message)
+  const opening=answer.opening && await get(answer.opening.message)
   const changed=[]
   let intents=(track.intents||[]).filter(i=>i.at+30*day>now)
   let intent
@@ -37,6 +38,11 @@ async function reconcile(db,tx,state,ctx,answer,now) {
     finishedAt:now,purgeAt:new Date(now+day)},{merge:true})
   const distance=track.distance || {}
   if (boundary) distance[boundary.actor]=answer.space.requested
+  if (opening && !Object.values(distance).some(Boolean)) {
+    const source={eventId:opening.eventId,turnId:opening.turnId,sequence:opening.sequence,
+      ...(opening.voice && {voice:fingerprint(stamp(s,'transcripts'))})}
+    creative(db,tx,s,answer.opening.reason,opening.eventId,now,null,{source})
+  }
   if (event && !Object.values(distance).some(Boolean)) {
     const {kind,expression}=answer.intent
     const source={eventId:event.eventId,turnId:event.turnId,sequence:event.sequence,

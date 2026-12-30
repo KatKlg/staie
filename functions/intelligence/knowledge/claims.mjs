@@ -2,6 +2,7 @@
 import { check, fingerprint, id, only, text } from '../contracts.mjs'
 import { relationship, permit, stamp } from '../auth/access.mjs'
 import { change, day, notifyChange, partition, evidenceRef, revision } from './scope.mjs'
+import { discovery } from '../initiative/state.mjs'
 import { activityEpoch } from './activity.mjs'
 import { predicates, topicId, validateProposals } from './proposal.mjs'
 
@@ -79,12 +80,13 @@ function retireClaim(tx,root,c,status,now) {
   tx.delete(evidenceRef(root,c.visibility,c.evidenceId))
 }
 
-export async function persistProposals(db,tx,s,event,ctx,answer,now) {
+export async function persistProposals(db,tx,s,event,ctx,answer,now,policy) {
   validateProposals(answer,ctx)
   const root = partition(db,s)
   check(root && root.id===event.learningScope && ctx.knowledgeRevision===await revision(tx,root),'stale')
   const {claims:prior} = await readClaims(tx,s,root,now,{review:true})
   const writes=[]
+  let opening
   for (const p of answer.proposals) {
     const key=fingerprint([root.id,event.eventId,p.topic])
     // Exact evidence can be consumed only once even after a deletion.
@@ -94,7 +96,7 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
     const previous=relevant.find(c=>c.id===p.prior)
     if (p.prior) check(previous && previous.author===author && ['candidate','active'].includes(previous.status),'stale')
     const protectedClaim = relevant.some(c=>c.author===subject && c.authority==='owner-control' && c.status==='active')
-    const tentative = !!event.activity || ['hypothesis','report'].includes(p.kind) ||
+    const tentative = (event.activity && p.uncertainty==='high') || ['hypothesis','report'].includes(p.kind) ||
       (p.kind==='observation' && domain(p.predicate)==='K01')
     const authority = p.kind==='report'?'other-report':tentative?'inference':
       ['statement','correction'].includes(p.kind)?'self-report':'contextual'
@@ -103,10 +105,15 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
       tentative || ['experience','openPoint'].includes(p.predicate) ? event.occurredAt+90*day : null
     const source={eventId:event.eventId,...(event.activity?{activity:event.activity}:{turnId:event.turnId}),revision:event.revision,sequence:event.sequence}
     const claim={id:key,version:1,subject,author,visibility:'shared',topic:p.topic,domain:domain(p.predicate),
-      predicate:p.predicate,value:p.value,kind:event.activity?'hypothesis':p.kind,authority,uncertainty:event.activity?'high':p.uncertainty,
+      predicate:p.predicate,value:p.value,kind:p.kind,authority,uncertainty:p.uncertainty,
       confirmedBy:[],status,source,observedAt:event.occurredAt,recordedAt:now,validUntil,
       evidenceId:key,prior:p.prior,voice:event.voice?fingerprint(stamp(s,'transcripts')):null,
       ...(validUntil && {purgeAt:new Date(validUntil)})}
+    // With automatic chat assessment, significance already owns the same source.
+    // One revealed source can seed at most one contextual window.
+    if (policy?.initiative && (event.activity || !s.records.every(r=>r.permissions.automatic)) &&
+        status==='active' && !relevant.some(c=>c.status==='active' && c.value===p.value) &&
+        (!opening || p.predicate==='circumstance')) opening=claim
     writes.push(()=>{
       if (previous && !protectedClaim) {
         if (p.kind==='correction') retireClaim(tx,root,previous,'superseded',now)
@@ -120,13 +127,15 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now) {
   if (writes.length) {
     for (const write of writes) write()
     change(tx,root)
+    if (opening) discovery(db,tx,s,opening,now)
+    if (event.activity) notifyChange(db,tx,s,'shared')
   }
   return writes.length
 }
 
 // Public operations derive audience, speaker and subject from authenticated
 // membership and the stored claim. No API accepts model proposals.
-export async function manage(db,uid,input,now) {
+export async function manage(db,uid,input,now,policy) {
   check(only(input,['version','generation','controlRevision','contactUid','visibility','action','claimId',
     'expected','topic','predicate','value','until','cursor','operationId']))
   const {visibility,action,claimId,expected,value,until,operationId} = input
@@ -149,7 +158,7 @@ export async function manage(db,uid,input,now) {
       check(stored.digest===digest,'stale')
       return {ok:true}
     }
-    let old
+    let old, opening
     if (action!=='declare') {
       check(id(claimId))
       old=(await tx.get(claimRef(root,claimId))).data()
@@ -172,18 +181,22 @@ export async function manage(db,uid,input,now) {
       if (old) retireClaim(tx,root,old,'superseded',now)
       const ttl=until ? {purgeAt:new Date(until)} : {}
       tx.create(evidenceRef(root,visibility,key),{author:uid,at:now,provenance:action,access:root.id,...ttl})
-      tx.create(claimRef(root,key),{id:key,version:1,subject:uid,author:uid,confirmedBy:[uid],visibility,
+      opening={id:key,version:1,subject:uid,author:uid,confirmedBy:[uid],visibility,
         domain:visibility==='private'?'K08':domain(predicate),topic,predicate,value:value.trim(),
         kind:until?'temporary':'statement',authority:'owner-control',uncertainty:'low',status:'active',
-        observedAt:now,recordedAt:now,validUntil:until || null,evidenceId:key,prior:old?.id || null,...ttl})
+        observedAt:now,recordedAt:now,validUntil:until || null,evidenceId:key,prior:old?.id || null,...ttl}
+      tx.create(claimRef(root,key),opening)
     } else if (action==='confirm') {
       check(old.status!=='disputed' && !old.confirmedBy.includes(uid) &&
         (old.subject===uid || old.domain==='K02' && old.confirmedBy.includes(old.author)),'permission-denied')
-      tx.update(claimRef(root,old.id),{confirmedBy:[...old.confirmedBy,uid],status:'active',version:old.version+1})
+      const confirmed={confirmedBy:[...old.confirmedBy,uid],status:'active',version:old.version+1}
+      if (old.status==='candidate') opening={...old,...confirmed}
+      tx.update(claimRef(root,old.id),confirmed)
     } else if (action==='contest') {
       tx.update(claimRef(root,old.id),{status:'disputed',version:old.version+1})
     } else retireClaim(tx,root,old,action==='withdraw'?'withdrawn':'deleted',now)
     change(tx,root)
+    if (policy?.initiative && opening) discovery(db,tx,s,opening,now)
     notifyChange(db,tx,s,visibility)
     tx.create(receipt,{digest,purgeAt:new Date(now+30*day)})
     return {ok:true}

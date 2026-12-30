@@ -1,3 +1,4 @@
+import { arrangeTruths } from '../../functions/intelligence/experiences/truths.mjs'
 import { sendCommand } from './experienceActions'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
@@ -21,8 +22,7 @@ export function startTwoTruths(statements, lieIndex) {
       id: crypto.randomUUID(),
       fromUid: me,
       toUid: partner,
-      statements: statements.map((x) => x.trim()),
-      lieIndex,
+      ...arrangeTruths(statements.map((x) => x.trim()), lieIndex),
       guess: null,
       state: 'guessing',
       createdAt: new Date().toISOString(),

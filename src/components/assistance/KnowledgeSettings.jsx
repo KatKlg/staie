@@ -84,7 +84,7 @@ export default function KnowledgeSettings({owner,settings,partner,values,change}
       </label>
       <p className="assist-secondary">{visibility==='private'
         ? 'Only preferences you save here are added to private memory. Drafts stay out of memory.'
-        : 'When you both agree, AI can remember what you share and which ideas appeared. With activities enabled this includes revealed game answers and shared contributions, subject to your confirmation. Shared entries can guide suggestions for either person.'}</p>
+        : 'When you both agree, AI can remember what you share and which ideas appeared. With activities enabled, what you explicitly share in revealed answers can guide suggestions for both of you. You can review, correct or remove entries here.'}</p>
       {settings.effective[key] && values.choices[key] &&
         <MemoryList key={settings.memoryRevision} {...{owner,settings,partner,visibility}} />}
     </div>)}
