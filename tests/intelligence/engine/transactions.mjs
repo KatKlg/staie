@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { install, activate, response } from '../fixtures.mjs'
 import { design, hosted, garden, privatePair, quest, quick, puzzle } from './fixtures.mjs'
+import { processDue } from '../../../functions/intelligence/initiative/worker.mjs'
 import { recover } from '../../../functions/intelligence/experiences/engine/schedule.mjs'
 import { jobs } from '../../../functions/intelligence/experiences/engine/generation.mjs'
 import { expand } from '../../../functions/intelligence/experiences/engine/catalog.mjs'
@@ -131,8 +132,13 @@ try {
   const revisit=design('Expedition',[['select',{prompt:'Choose a landing site',scene:creation.scene}]])
   const reused=await make(revisit,one,{creation:art})
   assert.equal((await read(reused)).from,art)
+  await run(one,'forgetCreation',{key:art,expected:(await read(art)).revision})
+  await denied(read(reused),'stale')
   const replay=garden()
   replay.content.theme='Morning'
+  answer=offer(replay)
+  assert.equal((await run(one,'design',{request:'again',base:art})).quiet,true)
+  replay.content.steps[0].cards[0].prompt='Move a lantern into the sunrise.'
   const next=await make(replay,one,{base:art})
   assert.notEqual(next,art)
   assert.equal((await read(art)).status,'complete')
@@ -168,10 +174,54 @@ try {
   await start(illustrated)
   assert.equal((await run(two,'fetchAsset',asset)).body,pic)
   assert.doesNotMatch(JSON.stringify(generated),/xAda|xBee|Signal tower/)
+  const pushes=[]
+  Object.assign(policy,{initiative:true,notify:async event=>pushes.push(event)})
+  for (const [actor,peer] of [[three,four],[four,three]]) {
+    await activate(runtime,actor,peer,'x',{initiative:true,receiveInitiative:true,notifications:true})
+    await db.doc('users/'+actor+'/meta/push').set({tokens:[actor+'-token']})
+    await call('manageInitiative',actor,{...actors.get(actor),action:'device',token:actor+'-token'})
+  }
+  const {key:duo}=await run(three,'card',{source:'playful',text:'Choose a constellation.'})
+  await run(three,'start',{key:duo,expected:1})
+  await submit(duo,three,2,['Orion'])
+  await submit(duo,four,3,['Leo'])
+  const jobRef=(await db.collection('aiWork').where('origin','==','activity').get()).docs.find(d=>d.data().generation===actors.get(three).generation)
+  assert.ok(jobRef)
+  answer=offer(quick())
+  Object.assign(answer.offers[0].premise,{topic:'doors',action:'choose',concepts:['doors']})
+  now+=61000
+  assert.equal(await processDue(db,policy,jobRef.id),'offered')
+  const shared=(await run(three,'offer',{})).offer
+  assert.ok(shared)
+  assert.deepEqual((await run(four,'offer',{})).offer,shared)
+  assert.equal(sent.at(-1).body.intent,'shared offer')
+  assert.doesNotMatch(JSON.stringify(sent.at(-1).body),/K08|Orion|Leo/)
+  assert.equal(pushes.length,2)
+  for(const p of pushes) {
+    const {recipientUid,reference}=p.data
+    assert.doesNotMatch(JSON.stringify(p),/In sync|Orion|Leo/)
+    const dest=await call('manageInitiative',recipientUid,{action:'open',reference,token:p.token})
+    assert.equal(dest.play,shared.key)
+  }
+  await run(three,'start',{key:shared.key,expected:1})
+  assert.equal((await run(four,'offer',{})).offer,null)
+  await denied(call('manageInitiative',pushes[0].data.recipientUid,{action:'open',reference:pushes[0].data.reference,token:pushes[0].token}),'stale')
+  console.log('PASS M7X shared Home offer, generic notifications, checked destinations and closed window')
   during=()=>activate(runtime,two,one,'x',{activities:false})
   await denied(make(quick()),'permission-denied')
   during=null
   policy.enabled=false
+  const cards=db.doc('rooms/'+one+'_'+two+'/meta/play')
+  await cards.set({deck:[{id:'p',text:'Show a shadow',type:'photo'}],teachMe:{expertUid:two,id:'t',prompts:['How did you start?']}})
+  const {key:photo}=await run(one,'card',{source:'deck',id:'p'})
+  await denied(run(one,'card',{source:'deck',id:'p'}),'stale')
+  await start(photo)
+  assert.equal((await read(photo)).control,'photo')
+  const {key:teach}=await run(one,'card',{source:'teach',id:'t',index:0})
+  await start(teach)
+  await submit(teach,two,2,['With a borrowed guitar.'])
+  assert.equal((await read(teach)).status,'complete')
+  await run(one,'card',{source:'playful',text:'Invent an absurd costume.'})
   await start(next)
   assert.equal((await read(next)).status,'playing')
   await db.doc('users/'+one+'/meta/profile').set({links:[]})

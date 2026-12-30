@@ -32,6 +32,10 @@ export async function session(tx,access,key) {
   const ref=access.ref('sessions',key)
   const entry=(await tx.get(ref)).data()
   check(entry && entry.state.key===key,'stale')
+  if (entry.from) {
+    const source=(await tx.get(access.ref('creations',entry.from))).data()
+    check(source && source.version===entry.fromVersion,'stale')
+  }
   const source=(await tx.get(access.ref('versions',entry.state.pins.contentId))).data()
   check(source && source.pins.definitionId===entry.state.pins.definitionId,'stale')
   return {...entry,ref,bundle:source.bundle}
@@ -43,7 +47,7 @@ export async function readSession(tx,access,key,now,data) {
   const creation=state.status==='complete' && bundle.mechanic.result==='create' && (await tx.get(access.ref('creations',key))).exists
   const defaults=(bundle.definition.parameters||[]).map(({stage,field})=>bundle.mechanic.stages[stage][field])
   return {...output,creation,defaults,createdBy:data.creator,from:data.from||null,origin:data.origin,
-    ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null}
+    canReplay:!!data.epoch && data.epoch===aiEpoch(access.s),ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null}
 }
 
 export function publish(tx,access,bundle,state,now,extra={}) {
@@ -58,7 +62,7 @@ export function publish(tx,access,bundle,state,now,extra={}) {
   tx.create(access.ref('sessions',key),{v:1,state,creator:access.uid,origin:'direct',...extra})
   tx.create(access.ref('collection',key),{v:1,key,pins,at:now,title:bundle.definition.title,
     premise:bundle.definition.premise,needs:bundle.definition.needs,minutes:bundle.definition.minutes,
-    status:state.status,origin:extra.origin||'direct'})
+    from:extra.from||null,fromVersion:extra.fromVersion||null,status:state.status,origin:extra.origin||'direct'})
   access.signal()
   return access.commit({key})
 }

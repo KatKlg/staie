@@ -1,3 +1,4 @@
+import { projection } from '../auth/access.mjs'
 import { check, fingerprint, id, reason } from '../contracts.mjs'
 import { clock, day } from '../knowledge/scope.mjs'
 import { reserve, recordEffect } from '../knowledge/ledger.mjs'
@@ -111,20 +112,30 @@ export async function notice(db,policy,uid,reference,token,send) {
     const d=(await tx.get(ref)).data()
     check(d?.expiresAt>now && (!uid || d.owner===uid),'stale')
     const state=await inspect(db,tx,policy,d,now,true)
-    const {view,s}=state
-    const mine=s.records[s.index]
+    const {s}=state
+    const index=s.members.indexOf(d.owner)
+    check(index>=0,'stale')
+    const view=projection(s,index)
+    const mine=s.records[index]
     const device=mine.notifyDevice
     check(view.effective.notifications && device && device.until>now && !state.defer,'permission-denied')
     const registration=(await tx.get(db.doc('users/'+d.owner+'/meta/push'))).data()
     const active=registration?.tokens?.find(t=>fingerprint(t)===device.key)
     check(active && (send || token===active && d.device===device.key),'permission-denied')
-    const current=await available(db,tx,policy,d.owner,s,now)
-    check(current?.row.reference===reference,'stale')
-    if (!send) return {contactUid:d.contactUid,reference}
-    check(!d.attemptedAt && !current.row.presentedAt && mine.changedAt.notifications<=now,'stale')
+    let presented=false
+    if (d.play) {
+      const {offeredPlay}=await import('../experiences/engine/offers.mjs')
+      check(await offeredPlay(db,tx,policy,d.generation,now,d.play),'stale')
+    } else {
+      const current=await available(db,tx,policy,d.owner,s,now)
+      check(current?.row.reference===reference,'stale')
+      presented=current.row.presentedAt
+    }
+    if (!send) return {contactUid:d.contactUid,reference,...(d.play && {play:d.play})}
+    check(!d.attemptedAt && !presented && mine.changedAt.notifications<=now,'stale')
     tx.update(ref,{attemptedAt:now,device:device.key,transport:'ambiguous'})
     return {token:active,seconds:Math.min(300,Math.floor((d.expiresAt-now)/1000)),
-      data:{kind:'initiative',recipientUid:d.owner,reference,title:'Staie',body:'You have a private Staie update.'}}
+      data:{kind:'initiative',recipientUid:d.owner,reference,title:'Staie',body:d.play?'A shared experience is ready.':'You have a private Staie update.'}}
   })
   if (!send) return result
   if (result.seconds>0) {

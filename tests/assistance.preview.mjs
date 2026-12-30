@@ -33,6 +33,7 @@ const runtime = install(async body => {
   if (perspective) return privateResponse(body)
   if (engine) {
     const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
+    if(data.intent==='shared offer') return designResponse({request:'together'})
     if(data.intent==='create') return designResponse(data)
     if(data.task) return response(experiencePack(data.task))
     return response({text:'Together',highlights:['Practice'],moment:'Music',question:'Next time?'})
@@ -52,7 +53,7 @@ const runtime = install(async body => {
   return response(assessment(ctx,'attack'))
 })
 if (perspective) Object.assign(runtime.policy,{writer:true,knowledge:true,perspective:true})
-runtime.policy.initiative=initiative
+runtime.policy.initiative=initiative||engine
 runtime.policy.experiences=experiences||engine
 runtime.policy.engine=engine
 if (!risk) runtime.policy.now=()=>Date.now()+offset
@@ -97,7 +98,19 @@ async function seed() {
   if (perspective) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
     await activate(runtime,actor,peer,linkedAt,{automatic:false,own:true})
   if (experiences || engine) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
-    await activate(runtime,actor,peer,linkedAt,{activities:true,automatic:false})
+    await activate(runtime,actor,peer,linkedAt,{activities:true,automatic:false,...(engine && {initiative:true,receiveInitiative:true})})
+  if (engine) {
+    const {generation}=await activate(runtime,uid,contactUid,linkedAt)
+    const play=(person,action,payload)=>runtime.call('playExperience',person,{contactUid:person===uid?contactUid:uid,generation,
+      operationId:crypto.randomUUID(),action,payload})
+    const {key}=await play(uid,'card',{source:'playful',text:'Pair two colours.'})
+    await play(uid,'start',{key,expected:1})
+    await play(uid,'submit',{key,expected:2,values:['Rose']})
+    await play(contactUid,'submit',{key,expected:3,values:['Plum']})
+    const due=(await store.collection('aiWork').where('origin','==','activity').get()).docs[0]
+    offset+=61000
+    assert.equal(await processDue(store,runtime.policy,due.id),'offered')
+  }
   if (memory) {
     await activate(runtime,contactUid,uid,linkedAt,{sharedLearning:true})
     await activate(runtime,uid,contactUid,linkedAt,{learning:true,sharedLearning:true})

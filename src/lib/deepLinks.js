@@ -37,7 +37,7 @@ export function navigateActivity(link) {
 function activityLink(data) {
   switch (data.kind) {
     case 'initiative':
-      return {type:'home',section:'plans',id:data.reference}
+      return data.play?{type:'home',section:'silly',id:data.play}:{type:'home',section:'plans',id:data.reference}
     case 'message':
       return { type: 'space', spaceId: data.spaceId, threadId: data.threadId, turnId: data.turnId }
     case 'exchange':
@@ -107,7 +107,7 @@ async function applyAction(data, { user, profile }) {
     const {openNotice}=await import('./intelligence/initiative')
     const verified=await openNotice(uid,data.reference)
     if (!verified || useAuthStore.getState().user?.uid!==uid) return
-    data={kind:'initiative',reference:data.reference,roomId:coupleIdFor(uid,verified)}
+    data={kind:'initiative',reference:data.reference,play:verified.play,roomId:coupleIdFor(uid,verified.contactUid)}
   }
   if (data.roomId) {
     const contact = profileLinks(profile).find((link) =>

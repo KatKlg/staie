@@ -12,6 +12,8 @@ import { designOrAssist } from './intelligence.mjs'
 import { files, upload, download } from './media.mjs'
 import { finish, remove } from './records.mjs'
 import { resources, assetCommand } from './generation.mjs'
+import { offeredPlay } from './offers.mjs'
+import { playCard } from './cards.mjs'
 import { schedule } from './schedule.mjs'
 
 async function page(tx,a,p,section='collection') {
@@ -23,7 +25,10 @@ async function page(tx,a,p,section='collection') {
     query=query.startAfter(after)
   }
   const {docs}=await tx.get(query.limit(21))
-  return {items:docs.slice(0,20).map(d=>d.data()),cursor:docs.length>20?docs[19].id:null}
+  const items=docs.slice(0,20).map(d=>d.data())
+  const sources=[...new Set(items.map(item=>item.from).filter(Boolean))]
+  const allowed=new Map(sources.length?(await tx.getAll(...sources.map(k=>a.ref('creations',k)))).map(d=>[d.id,d.data()?.version]):[])
+  return {items:items.filter(i=>!i.from || allowed.get(i.from)===i.fromVersion),cursor:docs.length>20?docs[19].id:null}
 }
 
 async function visible(db,uid,input,policy,now) {
@@ -43,6 +48,7 @@ async function visible(db,uid,input,policy,now) {
 
 async function mutate(db,tx,a,input,policy,now) {
   const {action,payload:p}=input
+  if (action==='offer') return {offer:await offeredPlay(db,tx,policy,a.root.id,now)}
   if (action==='list') return page(tx,a,p)
   if (action==='get') {
     row(p,'key')
@@ -53,6 +59,7 @@ async function mutate(db,tx,a,input,policy,now) {
   }
   if (action==='media') return download(tx,a,p)
   if (a.prior) return a.prior
+  if (action==='card') return playCard(tx,a,p,now)
   if (action==='upload') return upload(tx,a,p,now)
   check(id(p?.key))
   const entry=await session(tx,a,p.key)
@@ -61,7 +68,7 @@ async function mutate(db,tx,a,input,policy,now) {
   if (action==='customize') {
     row(p,'key values')
     const result=customize(bundle,p.values)
-    return publish(tx,a,result,start(result,a.key,now),now,{origin:'custom',from:entry.from||null})
+    return publish(tx,a,result,start(result,a.key,now),now,{origin:'custom',from:entry.from||null,fromVersion:entry.fromVersion||null,epoch:entry.epoch||null})
   }
   check(p.expected===state.revision,'stale')
   if (action==='remove') {

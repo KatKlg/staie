@@ -10,6 +10,7 @@ import { homeMoments } from '../lib/homeActivity'
 import { navigateActivity } from '../lib/deepLinks'
 import SharedGestures from './SharedGestures'
 import DailyQuestion from './DailyQuestion'
+import HomeOffer from './experiences/HomeOffer'
 import PromptDeck from './PromptDeck'
 import AnswersCalendar from './AnswersCalendar'
 import PassBall from './PassBall'
@@ -25,6 +26,17 @@ import HomeActivityPicker, { homeActivities } from './HomeActivityPicker'
 import HomeActions from './HomeActions'
 import { playEvents } from '../../functions/activityEvents.mjs'
 import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
+
+function Prompts() {
+  const [playful,setPlayful]=useState(false)
+  return <>
+    <div className="flex justify-center gap-2 mb-3">
+      {['Prompts','Playful'].map((name,i)=><button key={name} aria-pressed={playful===!!i}
+        onClick={()=>setPlayful(!!i)} className={'rounded-full py-2 px-4 text-sm '+(playful===!!i?'app-accent-bg':'glass-card')}>{name}</button>)}
+    </div>
+    {playful?<SillyDeck/>:<PromptDeck/>}
+  </>
+}
 
 const Experience=lazy(()=>import('./experiences/Experience'))
 const exchangeIndex = homeActivities.findIndex(({ key }) => key === 'exchange')
@@ -297,7 +309,7 @@ export default function HomeSpace({ activeContact }) {
                 <DailyQuestion questionId={questionId} />
               </div>
             )}
-            {activePlay === 'prompt' && <PromptDeck />}
+            {activePlay === 'prompt' && (engine?<Prompts/>:<PromptDeck />)}
             {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
             {activePlay === 'answers' && <AnswersCalendar />}
             {activePlay === 'passball' && <div {...playSection('passball', passRoundId)}><PassBall roundId={passRoundId} /></div>}
@@ -312,6 +324,7 @@ export default function HomeSpace({ activeContact }) {
               </div>
             )}
           </HomeActivityPicker>
+          {engine && !activePlay && <HomeOffer key={partnerId}/>}
         </div>
 
         {!isDemo && currentUserId && partnerId && <Plans key={currentUserId+'_'+partnerId}

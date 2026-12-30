@@ -120,11 +120,11 @@ export function Player({game,readOnly=false}) {
     {['playing','paused'].includes(status) && <details><summary>Leave the game</summary>
       <button className="assist-chip" disabled={busy} onClick={command('withdraw')}>End this play for both</button></details>}
     {!readOnly && ['complete','ready','expired','withdrawn'].includes(status) && <>
-      {(d.parameters?.length>0||v.ai) && <Tune game={game}/>}
-      {v.ai && status!=='ready' && <button className="assist-chip" disabled={busy} onClick={()=>act('design',{base:key,request:'Replay with fresh content'})}>Play with fresh content</button>}
+      {(d.parameters?.length>0||v.canReplay) && <Tune game={game}/>}
+      {v.canReplay && status!=='ready' && <button className="assist-chip" disabled={busy} onClick={()=>act('design',{base:key,request:'Replay with fresh content'})}>Play with fresh content</button>}
       {status==='complete' && v.creation && <details>
         <summary>Our creation</summary>
-        {v.ai && <><input className="xp-field" value={seed} onChange={e=>setSeed(e.target.value)} placeholder="Where should we take it next?"/>
+        {v.canReplay && <><input className="xp-field" value={seed} onChange={e=>setSeed(e.target.value)} placeholder="Where should we take it next?"/>
           <button className="assist-chip" disabled={!seed.trim()||busy} onClick={()=>act('design',{creation:key,request:seed})}>Build on it</button></>}
         <button className="assist-link" disabled={busy} onClick={command('forgetCreation')}>Stop reusing this creation</button>
       </details>}

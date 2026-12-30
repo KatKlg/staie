@@ -1,3 +1,4 @@
+import { useSharedCard } from './experiences/useSharedCard'
 import { useExperience, acknowledge } from '../hooks/useExperience'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
@@ -7,6 +8,7 @@ import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 // Teach me your world: the expert names their thing; the other partner gets
 // three curiosity prompts to ask in chat.
 export default function TeachMe() {
+  const shared=useSharedCard()
   const tm = useBridgeStore((s) => s.play.teachMe)
   const { participants, currentUserId, spaces, threads, addTurn } = useBridgeStore()
   const [topic, setTopic] = useState('')
@@ -22,7 +24,9 @@ export default function TeachMe() {
     setBusy(false)
   }
 
-  const ask = (prompt) => {
+  const ask = (prompt,ticket) => {
+    if (shared.enabled) return shared.open({source:'teach',id:tm.id,index:tm.prompts.indexOf(prompt)},ticket)
+    acknowledge(ticket,'accepted')
     const targetSpace = spaces.some((sp) => sp.id === 'thoughts') ? 'thoughts' : spaces[0]?.id
     const latestThread = sortByCreatedAt(threads.filter((t) => t.spaceId === targetSpace), 'desc')[0]
     addTurn({
@@ -90,6 +94,7 @@ export default function TeachMe() {
       )}
 
       <div className="space-y-2">
+        {shared.failed && <p role="alert">Couldn’t open this prompt. Try again.</p>}
         {tm.prompts.map((prompt, i) => (
           <Prompt key={i} ticket={tm.tickets?.[i]} {...{ask,prompt,iAmExpert}} />
         ))}
@@ -112,7 +117,7 @@ function Prompt({ticket,ask,prompt,iAmExpert}) {
   return (
           <button
             ref={ref}
-            onClick={() => { if (!iAmExpert) { acknowledge(ticket,'accepted'); ask(prompt) } }}
+            onClick={() => { if (!iAmExpert) { ask(prompt,ticket) } }}
             disabled={iAmExpert}
             className={`w-full text-left rounded-[var(--radius-sm)] px-3.5 py-2.5 text-[14px] transition-all ${
               iAmExpert

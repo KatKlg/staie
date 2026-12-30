@@ -8,12 +8,14 @@ import { compile } from './compile.mjs'
 import { row, list, label } from './types.mjs'
 import { adapt, cardAt, ruleAt, start } from './play.mjs'
 import { aiEpoch, scope, session, publish } from './store.mjs'
+import { guardWindow, announce } from './offers.mjs'
 import { discover, grow } from './catalog.mjs'
 
 async function context(db,tx,policy,uid,input,at,automatic) {
   const access=await scope(db,tx,uid,input,policy)
   const {s,prior}=access
   if (prior) return {prior}
+  const sequence=automatic?await guardWindow(db,tx,policy,automatic,at):null
   const epoch=aiEpoch(s)
   check(policy.enabled && epoch,'permission-denied')
   const {payload:p,action}=input
@@ -23,12 +25,15 @@ async function context(db,tx,policy,uid,input,at,automatic) {
     check(label(p.request,800) && (!p.base || id(p.base)) && (!p.evolve || p.base && p.evolve===true))
     const {knowledge}=policy.knowledge ? await knowledgeView(db,tx,s,uid,at,{focus:p.request}):{}
     const catalog=await discover(db,tx,p.request)
-    const previous=p.base ? (await session(tx,access,p.base)).bundle:null
+    const base=p.base && await session(tx,access,p.base)
+    if (base) check(base.epoch===epoch,'permission-denied')
+    const previous=base?base.bundle:null
     let creation=null
-    if (p.creation) {
-      const artifact=(await tx.get(access.ref('creations',p.creation))).data()
+    if (p.creation || base?.from) {
+      const artifact=(await tx.get(access.ref('creations',p.creation || base.from))).data()
       check(artifact && !artifact.deleted && artifact.epoch===epoch,'stale')
-      creation={id:artifact.id,scene:artifact.scene}
+      check(artifact.scene,'stale')
+      creation={id:artifact.id,version:artifact.version,scene:artifact.scene}
     }
     body={request:p.request,knowledge:knowledge||null,catalog,previous,creation,
       intent:p.evolve?'evolve':previous?'fresh replay':automatic?'shared offer':'create'}
@@ -47,7 +52,7 @@ async function context(db,tx,policy,uid,input,at,automatic) {
         .slice(-12).map(({author,player,control,value})=>({author,role:author==='human'?player:'Staie',control,value}))}
     if (action==='host') check(body.contributions.length,'permission-denied')
   }
-  return {body,epoch,access,seal:fingerprint([body,epoch])}
+  return {body,epoch,access,seal:fingerprint([body,epoch,sequence])}
 }
 
 // The public callable cannot set automatic, bypass semantic selection, supply
@@ -95,7 +100,7 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
     if (needs.includes('together') && premise.requires!=='together') return false
     if (automatic && (needs.some(n=>['materials','outside','together'].includes(n)) || bundle.definition.mode==='live')) return false
     if (previous && !input.payload.evolve && fingerprint(previous.mechanic)!==fingerprint(bundle.mechanic)) return false
-    if (previous && fingerprint(previous.content)===fingerprint(bundle.content)) return false
+    if (previous && fingerprint(previous.content.steps)===fingerprint(bundle.content.steps)) return false
     if (creation && !bundle.content.steps.some(step=>step.cards.some(c=>c.scene && fingerprint(c.scene)===fingerprint(creation.scene)))) return false
     return true
   })
@@ -109,8 +114,9 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
       return {binding:{sharedRound:true,task:name},claim:(reservationId,expiresAt,idea)=>{
         const {bundle}=offers.find(o=>o.premise.id===idea)
         const state=start(bundle,key,at)
+        if (automatic) announce(db,tx,a,automatic,expiresAt,at)
         publish(tx,a,bundle,state,at,{origin:automatic?'offer':'direct',reservationId,expiresAt,
-          epoch:snapshot.epoch,from:creation?.id||null})
+          epoch:snapshot.epoch,from:creation?.id||null,fromVersion:creation?.version||null})
       }}
     }},offers.map(o=>o.premise),at)
   return winner?{key}:{quiet:true}

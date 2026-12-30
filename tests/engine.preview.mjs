@@ -13,7 +13,16 @@ export async function playScreens({page,target,capture,button}) {
   if (target==='web') await page.setViewportSize({width:1200,height:940})
   const dismiss=button('Dismiss notification')
   if (await dismiss.isVisible()) await dismiss.click()
-  await button('Experiences').click()
+  if (target==='dev') {
+    const link=page.getByRole('button',{name:/In sync.*Combine two/})
+    await link.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
+    await page.waitForTimeout(500)
+    assert.ok((await link.boundingBox()).y>=(await page.locator('.home-activity-wheel').evaluate(n=>n.getBoundingClientRect().bottom))-1)
+    await capture('play-offer')
+    await link.click()
+    await button('Start playing').waitFor()
+    await button('‹ Experiences').click()
+  } else await button('Experiences').click()
   const main=page.locator('.experience')
   const snap=async (name,selector=main)=>{
     await selector.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}))

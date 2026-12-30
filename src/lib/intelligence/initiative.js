@@ -43,5 +43,5 @@ export async function openNotice(uid,reference) {
   const token=await initiativeToken(uid)
   if (auth.currentUser?.uid!==uid || !token) return
   const {data}=await manage({version:1,action:'open',reference,token})
-  return auth.currentUser?.uid===uid && data.reference===reference ? data.contactUid : null
+  return auth.currentUser?.uid===uid && data.reference===reference ? data : null
 }
