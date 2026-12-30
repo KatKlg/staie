@@ -1,0 +1,16 @@
+// MARK: - Only the designer needs the game grammar. Never send it during ordinary turns.
+import { controls } from './types.mjs'
+import { shapes, finishes, motions, ambiences } from './scene.mjs'
+
+export const blueprint=`Return JSON {offers:[{premise,bundle}]} (0–3).
+premise={id,action,topic,format,concepts:[1-8 stable concept ids],requires:"remote"|"together",source:"S02"|"S03"|"S04"|"S05",benefit:"strong"|"relevant",useful:true,fit:"direct"|"compatible",timing:"now",uncertainty:"low"|"medium"|"high",evidence:[authorized claim ids]}.
+Use lowercase semantic ids, underscores only. Use S02/S03 only with evidence, S04 for underexplored, S05 for independent.
+bundle={v:1,mechanic:{v:1,variables:[{type:"counter"|"inventory"|"position",owner:"shared"|"player"}],stages:[rule],result:"share"|"race"|"create"|"cooperate"},
+definition:{v:1,title,premise,objective,roles:[string,string],minutes:1..40320,effort:"light"|"medium"|"deep",mode:"async"|"live"|"either",needs:[camera|sound|outside|together|materials],resultLabel,parameters?:[{stage,field:"count"|"rounds"|"deadline",min,max,label}]},
+content:{v:1,theme,steps:[{cards:[{prompt,choices?:[strings],pairs?:[strings],solution?:value,scene?:scene,hint?:string}]}]}}.
+Use 1–12 stages, one matching step per stage, one card per round up to configurable max. Zero based indices. At most 80 total human moves.
+rule={control,mode:"both"|"alternate"|"either"|"first"|"second"|"joint",count:1..8,rounds:1..12,reveal:"live"|"together",effects:[],min?,max?,evidence?:"literal",host?:"after",participant?:"editable"|"fixed",delay?:seconds,deadline?:seconds>=10,branch?:{if:"match"|"different"|"correct",to:forwardStageSkippingOneOrMore}}.
+both and alternate require count each. Joint pools count. Either lets one player act. Together requires both. Trigger host only before a subsequent round. Effects {op:"add"|"set"|"collect"|"drop"|"move"|"score",slot?:variableIndex,amount?:integer,when?:"correct"|"incorrect"|"match"|"different"}. No slot for score. No amount for move. Correct needs a solution, match needs both and a scalar choice. Race needs attainable points.
+Controls: ${controls.join(', ')}. choice/multi/cards/tiles/order/match/connect need 2–12 distinct choices. Match needs pairs. Solution is index for single choices/select, index permutation for order/match, pair for connect, numeric for number/slider which require integer min/max. Other controls omit solution. Photo needs camera, audio needs sound. Select/move require scene with interactive nodes.
+scene={dimension:2|3,sky:[hex,hex],terrain:"none"|"hills"|"water"|"grid",light:point,weather:"clear"|"rain"|"snow"|"dust",particles?:0..96,sound?:${ambiences.join('|')},nodes:[{label,shape:${shapes.join('|')},position:point,size:positivePoint,colour:hex,parent?:earlierIndex,interactive?:boolean,rotation?:degrees,material?:${finishes.join('|')},motion?:${motions.join('|')},path?:[points for path],sprite?:moon|sun|heart|spark|petal}]}.
+Use 1–24 nodes, #rrggbb, centered y-up integer {x,y,z} within ±100. Use evidence:literal only for non-fiction human self-reports in line/text. Omit for creative work, hypotheses, stories, choices and roleplay. No markup or code. Keep optional properties absent unless applicable.`

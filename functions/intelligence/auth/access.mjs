@@ -58,7 +58,7 @@ export function projection(scope, i) {
   const effective = { ...mine.permissions }
   for (const k of mutual) effective[k] &&= records[1-i].permissions[k]
   return { version, generation: state.generation, linkVersion: state.markers[i],
-    revision: mine.revision, perspective:state.perspective===true, initiative:state.initiative===true, experiences:state.experiences===true, everyday:state.everyday===true, writer: state.writer === true, knowledge: state.knowledge === true, immediate: state.immediate === true,
+    revision: mine.revision, engine:state.engine===true, perspective:state.perspective===true, initiative:state.initiative===true, experiences:state.experiences===true, everyday:state.everyday===true, writer: state.writer === true, knowledge: state.knowledge === true, immediate: state.immediate === true,
     scopeRevision: fingerprint([state.generation, records[1-i].boundaryRevision || 0, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
       ? records[1-i].revisions[k] || 0 : null)]),
     choices: mine.permissions, effective }
@@ -80,6 +80,7 @@ export function controls(db, uid, input, policy = {}, onOpening) {
     const i = s.index
     const record = s.records[i]
     check(input.linkVersion === s.state.markers[i], 'stale')
+    const engine = policy.engine===true && policy.experiences===true
     const perspective = policy.perspective===true
     const initiative = policy.initiative===true
     const experiences = policy.experiences === true
@@ -87,8 +88,8 @@ export function controls(db, uid, input, policy = {}, onOpening) {
     const writer = policy.writer === true
     const knowledge = writer && policy.knowledge === true
     const immediate = writer && policy.immediate === true
-    if ((s.state.perspective===true)!==perspective || (s.state.initiative===true)!==initiative || (s.state.experiences === true) !== experiences || (s.state.everyday === true) !== everyday || (s.state.knowledge === true) !== knowledge || (s.state.writer === true) !== writer || (s.state.immediate === true) !== immediate) {
-      Object.assign(s.state,{perspective,writer,immediate,knowledge,everyday,experiences,initiative})
+    if ((s.state.engine===true)!==engine || (s.state.perspective===true)!==perspective || (s.state.initiative===true)!==initiative || (s.state.experiences === true) !== experiences || (s.state.everyday === true) !== everyday || (s.state.knowledge === true) !== knowledge || (s.state.writer === true) !== writer || (s.state.immediate === true) !== immediate) {
+      Object.assign(s.state,{engine,perspective,writer,immediate,knowledge,everyday,experiences,initiative})
       s.publishBoth = true
     }
     if (input.choices !== undefined) {
@@ -146,7 +147,7 @@ export function controls(db, uid, input, policy = {}, onOpening) {
           tx.delete(db.doc(`aiViews/${owner}/${section}/${s.members[1-index]}`))
       })
     }
-    if (s.current && s.publishBoth) tx.update(s.ref,{perspective,writer,immediate,knowledge,everyday,experiences,initiative})
+    if (s.current && s.publishBoth) tx.update(s.ref,{engine,perspective,writer,immediate,knowledge,everyday,experiences,initiative})
     if (!s.current || s.publishBoth || input.choices !== undefined) publish(db,tx,s)
     return projection(s,i)
   })

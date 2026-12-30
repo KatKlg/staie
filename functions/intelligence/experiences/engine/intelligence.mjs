@@ -1,0 +1,117 @@
+// MARK: - Scoped authoring and event-bound creative help using the existing runtime.
+import { check, fingerprint, id } from '../../contracts.mjs'
+import { inference } from '../../runtime/provider.mjs'
+import { parseResult } from '../../runtime/results.mjs'
+import { knowledgeView } from '../../knowledge/view.mjs'
+import { reserve, descriptor } from '../../knowledge/ledger.mjs'
+import { compile } from './compile.mjs'
+import { row, list, label } from './types.mjs'
+import { adapt, cardAt, ruleAt, start } from './play.mjs'
+import { aiEpoch, scope, session, publish } from './store.mjs'
+import { discover, grow } from './catalog.mjs'
+
+async function context(db,tx,policy,uid,input,at,automatic) {
+  const access=await scope(db,tx,uid,input,policy)
+  const {s,prior}=access
+  if (prior) return {prior}
+  const epoch=aiEpoch(s)
+  check(policy.enabled && epoch,'permission-denied')
+  const {payload:p,action}=input
+  let body
+  if (action==='design') {
+    row(p,'request','base evolve creation')
+    check(label(p.request,800) && (!p.base || id(p.base)) && (!p.evolve || p.base && p.evolve===true))
+    const {knowledge}=policy.knowledge ? await knowledgeView(db,tx,s,uid,at,{focus:p.request}):{}
+    const catalog=await discover(db,tx,p.request)
+    const previous=p.base ? (await session(tx,access,p.base)).bundle:null
+    let creation=null
+    if (p.creation) {
+      const artifact=(await tx.get(access.ref('creations',p.creation))).data()
+      check(artifact && !artifact.deleted && artifact.epoch===epoch,'stale')
+      creation={id:artifact.id,scene:artifact.scene}
+    }
+    body={request:p.request,knowledge:knowledge||null,catalog,previous,creation,
+      intent:p.evolve?'evolve':previous?'fresh replay':automatic?'shared offer':'create'}
+  } else {
+    row(p,'key expected')
+    const {bundle,state}=await session(tx,access,p.key)
+    const rule=ruleAt(state,bundle)
+    check(state.status==='playing' && state.revision===p.expected && state.available<=at &&
+      (!state.deadline || state.deadline>at) && !state.rows.some(r=>r.author==='human' && r.stage===state.stage && r.round===state.round),'stale')
+    if (action==='host') check(state.hostAt>0 && state.hostAt===state.events.length,'stale')
+    else check(action==='join' && ['fixed','editable'].includes(rule.participant)
+      && !(rule.participant==='fixed' && state.rows.some(r=>r.stage===state.stage && r.round===state.round)),'permission-denied')
+    const card=cardAt(state,bundle)
+    body={title:bundle.definition.title,objective:bundle.definition.objective,prompt:card.prompt,control:rule.control,
+      contributions:state.rows.filter(r=>r.public && !r.media && !r.removed && (r.author==='ai'||r.epoch===epoch))
+        .slice(-12).map(({author,player,control,value})=>({author,role:author==='human'?player:'Staie',control,value}))}
+    if (action==='host') check(body.contributions.length,'permission-denied')
+  }
+  return {body,epoch,access,seal:fingerprint([body,epoch])}
+}
+
+// The public callable cannot set automatic, bypass semantic selection, supply
+// arbitrary previous prompts, or choose a model, audience, result or recipient.
+export async function designOrAssist(db,policy,uid,input,automatic=false) {
+  const now=policy.now || Date.now
+  const designing=input.action==='design'
+  const load=tx=>context(db,tx,policy,uid,input,now(),automatic)
+  const initial=await db.runTransaction(load)
+  if (initial.prior) return initial.prior
+  if (designing) await grow(db,policy,now())
+  const snapshot=designing?await db.runTransaction(load):initial
+  if (snapshot.prior) return snapshot.prior
+  async function current(tx) {
+    const fresh=await load(tx)
+    check(fresh.seal===snapshot.seal,'stale')
+    return fresh.access
+  }
+  const name=designing?automatic?'offerPlay':'createPlay':input.action==='host'?'hostPlay':'joinPlay'
+  const generate=inference({policy,name,now,validate:()=>db.runTransaction(current)})
+  const result=parseResult(await generate(JSON.stringify({
+    contents:[{role:'user',parts:[{text:JSON.stringify(snapshot.body)}]}],
+    generationConfig:{responseMimeType:'application/json',maxOutputTokens:designing?7500:600}
+  })))
+  if (!designing) {
+    row(result,'text')
+    check(result.text===null || label(result.text,600),'invalid-result')
+    return db.runTransaction(async tx=>{
+      const a=await current(tx)
+      const {bundle,state,ref}=await session(tx,a,input.payload.key)
+      const updated=result.text===null?{...state,revision:state.revision+1,hostAt:null}:
+        adapt(state,bundle,{kind:input.action==='host'?'host':'participant',text:result.text},now())
+      tx.update(ref,{state:updated})
+      a.signal()
+      return a.commit({key:state.key,quiet:result.text===null})
+    })
+  }
+  row(result,'offers')
+  check(list(result.offers,3),'invalid-result')
+  const {previous,creation}=snapshot.body
+  const offers=result.offers.filter(({bundle,premise})=>{
+    compile(bundle)
+    descriptor(premise)
+    const {needs}=bundle.definition
+    if (needs.includes('together') && premise.requires!=='together') return false
+    if (automatic && (needs.some(n=>['materials','outside','together'].includes(n)) || bundle.definition.mode==='live')) return false
+    if (previous && !input.payload.evolve && fingerprint(previous.mechanic)!==fingerprint(bundle.mechanic)) return false
+    if (previous && fingerprint(previous.content)===fingerprint(bundle.content)) return false
+    if (creation && !bundle.content.steps.some(step=>step.cards.some(c=>c.scene && fingerprint(c.scene)===fingerprint(creation.scene)))) return false
+    return true
+  })
+  if (!offers.length) return {quiet:true}
+  const key=snapshot.access.key
+  const at=now()
+  const winner=await reserve(db,uid,{contactUid:input.contactUid,generation:input.generation,
+    feature:'game',visibility:'shared',sharedRound:true,requested:!automatic,explicit:!automatic,
+    learning:!!policy.knowledge,decision:key,guard:async tx=>{
+      const a=await current(tx)
+      return {binding:{sharedRound:true,task:name},claim:(reservationId,expiresAt,idea)=>{
+        const {bundle}=offers.find(o=>o.premise.id===idea)
+        const state=start(bundle,key,at)
+        publish(tx,a,bundle,state,at,{origin:automatic?'offer':'direct',reservationId,expiresAt,
+          epoch:snapshot.epoch,from:creation?.id||null})
+      }}
+    }},offers.map(o=>o.premise),at)
+  return winner?{key}:{quiet:true}
+}

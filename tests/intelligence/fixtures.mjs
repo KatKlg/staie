@@ -15,7 +15,7 @@ export function guard(env = process.env) {
   assert.ok(!process.argv.includes('--live'))
 }
 
-export const additionalTasks = ['explore','expressPrivately','initiative','significance','followThrough','truthsTheme','questIdea','negotiation']
+export const additionalTasks = ['createPlay','offerPlay','hostPlay','joinPlay','explore','expressPrivately','initiative','significance','followThrough','truthsTheme','questIdea','negotiation']
 export const tasks = ['guide','incoming','own','express','risk','draftRisk','learn','perspective','continuity',
   'duo','playGenerator','exchangeGenerator','sillyPrompts','weeklyDigest','teachMe','passTheBall']
 export const response = value => ({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]})

@@ -23,6 +23,7 @@ export function activityWriter(db,tx,s,policy,operationId,now) {
     tx.create(contributionRef(root,eventId),{text:answer.text,frame:frame.slice(0,800),purgeAt:new Date(now+day)})
     tx.create(db.doc('aiWork/'+fingerprint(['learn',eventId])),{version:1,lane:'learning',eventId,
       contribution:event,status:'ready',attempts:0,nextEligibleAt:now,expiresAt:now+day,purgeAt:new Date(now+30*day)})
+    return eventId
   }}
 }
 

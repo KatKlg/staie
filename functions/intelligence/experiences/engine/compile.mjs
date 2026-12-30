@@ -18,7 +18,7 @@ function effect(e,vars,solved) {
 }
 
 function stage(rule,i,stages,vars) {
-  row(rule,'control mode count rounds reveal effects','min max host participant delay deadline branch')
+  row(rule,'control mode count rounds reveal effects','min max host participant delay deadline branch evidence')
   const {mode,control,count,rounds}=rule
   check(controls.includes(control) && ['both','alternate','either','first','second','joint'].includes(mode)
     && integer(count,1,8) && integer(rounds,1,12) && ['live','together'].includes(rule.reveal)
@@ -26,6 +26,7 @@ function stage(rule,i,stages,vars) {
     && (rule.deadline===undefined || integer(rule.deadline,10,60*60*24*28))
     && ['none','after'].includes(rule.host??'none')
     && ['none','editable','fixed'].includes(rule.participant??'none'))
+  if (rule.evidence!==undefined) check(rule.evidence==='literal' && ['line','text'].includes(control))
   if (rule.reveal==='together') check(mode==='both')
   if (rule.host==='after') check(i+1<stages.length || rounds>1)
   if (numberControl(control)) check(integer(rule.min,-1000,9999) && integer(rule.max,rule.min+1,10000))

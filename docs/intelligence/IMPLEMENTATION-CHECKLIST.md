@@ -337,17 +337,19 @@ Finish **after M7 acceptance and before M8**. [ADR-023](11-DECISION-LOG.md#adr-0
 
 2026-12-30 · Source baseline c68025d. Engine unit increments use `node --test tests/intelligence/engine/*.test.mjs` on isolated Node 22.16.0 with synthetic fixtures only. Perspective refinement 4b0e3cb verified first. Track distinct X10 variants in the existing T families. Prescribed outputs never qualify live intelligence.
 
+PASS · Codex ran `node tests/intelligence/engine/transactions.mjs` through the local Firestore emulator (demo-staie-orb). Pinned 1.1-m7x manifest and injected task responses. Inspected serialized request content at the provider boundary. Two colliding finish requests yielded one completion. Verified an unplayed design, two links with a common generic catalog, no transfer of the earlier title, cross-link denial, a closed-app deadline, A12 attribution and removal, and grant revocation during generation. No consumer or visual acceptance claimed from this backend check.
+
 | Requirement | Status and remaining evidence |
 |---|---|
-| X01 | 🟡 [Compiler](../../functions/intelligence/experiences/engine/compile.mjs) pins canonical mechanic, definition and content IDs. PASS malformed rules and replay isolation. Persistent creation and session contracts outstanding. |
+| X01 | 🟡 [Compiler](../../functions/intelligence/experiences/engine/compile.mjs) pins canonical mechanic, definition and content IDs. PASS malformed rules and replay isolation. Session and creation version persistence exercised through the callable. Remaining checks include deletion across downstream references and asset readiness. |
 | X02 | NOT RUN · Branded controls and interaction accessibility |
 | X03 | NOT RUN · 2D, 3D, composition and disposal |
-| X04 | 🟡 [Reducer](../../functions/intelligence/experiences/engine/play.mjs) and [six synthetic cases](../../tests/intelligence/engine/mechanics.test.mjs). PASS finite rounds, conditional stage, pair reveal, score, alternating spatial moves, inventory, counters, host limits, expiry and five finalized references. Transaction, storage and catalog cases outstanding. |
-| X05 | NOT RUN · Runtime roles, host limits, authorship |
-| X06 | NOT RUN · Assets, provenance, jobs and fallback |
-| X07 | NOT RUN · Sessions, media, timing and conflict recovery |
-| X08 | NOT RUN · Customization, replay and creations |
-| X09 | NOT RUN · Home, economy, learning and durable records |
+| X04 | 🟡 [Reducer](../../functions/intelligence/experiences/engine/play.mjs) and [six synthetic cases](../../tests/intelligence/engine/mechanics.test.mjs). PASS finite rounds, conditional stage, pair reveal, score, alternating spatial moves, inventory, counters, host limits, expiry and five finalized references. Firestore transactions, receipt conflicts, unrelated links and generic catalog isolation passed. Wider scenario review remains. |
+| X05 | 🟡 [Serialized requests](../../functions/intelligence/experiences/engine/intelligence.mjs) · PASS separate designer, host and participant headers, untrusted text separation, future-stage gating and AI attribution. Proactive offer, editor and model judgment remain open. |
+| X06 | 🟡 PASS [isolated catalog](../../functions/intelligence/experiences/engine/catalog.mjs) shared across two synthetic relationships. Unreviewed external source denied. Media jobs, fallback and render tests outstanding. |
+| X07 | 🟡 PASS [authenticated player service](../../functions/intelligence/experiences/engine/api.mjs) · same-action retry, contested finishing move, scored reveal, unauthorized media denial, malformed bytes, private upload, schedule expiry and ordinary play with inference disabled. Media lifecycle and live clients outstanding. |
+| X08 | 🟡 PASS immutable replay, evolved mechanic and completed 3D scene referenced in another design. Further UI, deletion propagation and assistive checks open. |
+| X09 | 🟡 PASS [transaction fixtures](../../tests/intelligence/engine/transactions.mjs) for true presentation, learning only after reveal, authorship and source removal. Home, Exchange and Constellation remain open. |
 | X10 | NOT RUN · Integrated scenarios and release gates |
 
 ## M8 · Integration, migration and cutover rehearsal

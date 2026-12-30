@@ -1,3 +1,4 @@
+import { blueprint } from '../experiences/engine/prompt.mjs'
 import { discuss, explore, expressPrivately } from '../perspective/contracts.mjs'
 import { significance, opportunity } from '../initiative/contracts.mjs'
 import { design, negotiate } from '../experiences/design.mjs'
@@ -36,6 +37,10 @@ const routes = Object.freeze({
   followThrough: task('A10',plan,'opportunity','initiative','initiative.v1',opportunity,true,'continuity',['A10','A11']),
   initiative: task('A11',plan,'opportunity','initiative','initiative.v1',opportunity,true,'initiative',['A06','A07','A08','A09','A10','A11']),
   continuity: task('A10', plan, 'commitment', 'initiative', 'followup.v1', 'Return {followup:string|null, references:string[]} for the current plan status.', false, 'continuity'),
+  createPlay: task('A08',['experience','explicit','designer'],'play','activities','play.v1',blueprint,true,'explicit',['A06','A07','A08','A09']),
+  offerPlay: task('A08',['experience','proactive','designer'],'play','activities','play.v1',blueprint,true,'initiative',['A06','A07','A08','A09','A11']),
+  hostPlay: task('A08',['adaptive-host'],'play','activities','host.v1','Return JSON {text:string|null}, at most 600 characters.',false,'explicit',['A08','A09']),
+  joinPlay: task('A08',['creative-participant'],'play','activities','participant.v1','Return JSON {text:string|null}, at most 600 characters.'),
   exchangeGenerator: designer('A08'),
   playGenerator: designer('A08',true),
   duo: designer('A07'),

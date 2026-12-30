@@ -20,4 +20,5 @@ for (const name of ['manifest.json',...Object.keys(manifest.sha256)]) {
   assert.deepEqual(execFileSync('unzip',['-p',pathToSource,path]),readFileSync(config.source+'/'+path))
 }
 assert.equal(paths.some(path=>/(^|\/)\.env/.test(path)),false)
-console.log('PASS RI01 Firebase Functions source archive includes the manifest and all 20 instruction modules')
+assert.equal(Object.keys(manifest.sha256).length,23)
+console.log('PASS RI01 Firebase Functions source archive includes the manifest and all 23 instruction modules')

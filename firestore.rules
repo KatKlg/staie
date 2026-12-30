@@ -12,7 +12,7 @@ service cloud.firestore {
     // Only the narrow projection is readable. There is no client write path.
     match /aiViews/{uid}/{section}/{contact} {
       allow get: if request.auth != null && request.auth.uid == uid
-        && section in ['links', 'preferences', 'exports'];
+        && section in ['links', 'preferences', 'exports', 'plays'];
     }
 
     // Single opaque wake-up reference. Only a fresh server claim can

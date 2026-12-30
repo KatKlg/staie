@@ -67,7 +67,7 @@ function inspect(name,index=-1) {
   const metric = metrics.find(m => m.task === name && m.status === 'received')
   assert.equal(metric?.digest,digest)
   assert.equal(metric.role,task.role)
-  assert.equal(metric.version,'1.0-proposed')
+  assert.equal(metric.version,'1.1-m7x')
   assert.equal(metric.systemBytes > 0 && metric.dataBytes > 0,true)
   covered.add(name)
   return JSON.parse(request.contents[0].parts[0].text)

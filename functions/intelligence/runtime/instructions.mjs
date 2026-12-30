@@ -6,7 +6,7 @@ import { check, Fault } from '../contracts.mjs'
 import { route } from './registry.mjs'
 
 const root = new URL('../instructions/', import.meta.url)
-export const digest = 'fd0ca17649f0606690954ff53924a7fb6444f693fd72fdcd113e8404410190f3'
+export const digest = '95a815c73db7ee119a22fce6f8f80fdef669a855dc825476c0d4284b8f7556db'
 const hash = body => createHash('sha256').update(body).digest('hex')
 export function loadPack(directory = root) {
   try {

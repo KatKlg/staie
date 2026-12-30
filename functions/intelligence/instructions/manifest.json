@@ -1,5 +1,5 @@
 {
-  "version": "1.0-proposed",
+  "version": "1.1-m7x",
   "core": "core.md",
   "common_context": "context.md",
   "capabilities": {
@@ -69,10 +69,13 @@
     "chat-guidance": "modes/chat-guidance.md",
     "experience": "modes/experience.md",
     "proactive": "modes/proactive.md",
-    "explicit": "modes/explicit.md"
+    "explicit": "modes/explicit.md",
+    "designer": "modes/designer.md",
+    "adaptive-host": "modes/adaptive-host.md",
+    "creative-participant": "modes/creative-participant.md"
   },
   "semantic_selection": "semantic-selection.md",
-  "source_authority": "docs/intelligence/01-CONSTITUTION.md through 11-DECISION-LOG.md; 12-RUNTIME-INSTRUCTIONS.md supplements without replacing them",
+  "source_authority": "docs/intelligence/01-CONSTITUTION.md through 11-DECISION-LOG.md; 12-RUNTIME-INSTRUCTIONS.md supplements without replacing them; 13-REUSABLE-EXPERIENCES.md governs playable specifications",
   "route_examples": [
     {
       "task": "message risk",
@@ -157,6 +160,37 @@
       "capabilities": [],
       "modes": [],
       "note": "Use semantic-selection.md only when model comparison is needed; deterministic enforcement remains outside model."
+    },
+    {
+      "task": "designer",
+      "capabilities": [
+        "A06",
+        "A07",
+        "A08",
+        "A09"
+      ],
+      "modes": [
+        "designer"
+      ]
+    },
+    {
+      "task": "adaptive-host",
+      "capabilities": [
+        "A08",
+        "A09"
+      ],
+      "modes": [
+        "adaptive-host"
+      ]
+    },
+    {
+      "task": "creative-participant",
+      "capabilities": [
+        "A08"
+      ],
+      "modes": [
+        "creative-participant"
+      ]
     }
   ],
   "sha256": {
@@ -179,6 +213,9 @@
     "modes/explicit.md": "805e9c5ad4544e31b3bce3073e9a5883e4c5e79e3894b324df9905c4382fce95",
     "modes/perspective.md": "e7876d1c7d17febbefc83f5d65e0173b075c1749ac0d05c7ac5e4b02b0c1e10b",
     "modes/proactive.md": "33ba644cc815002a584212d420cdaf9a7447bb4275442697e6690038352eb5a5",
-    "semantic-selection.md": "c2d4f6f424b4fabcd414fbff7531842c4657a9b1401d827840572afd64217335"
+    "semantic-selection.md": "c2d4f6f424b4fabcd414fbff7531842c4657a9b1401d827840572afd64217335",
+    "modes/designer.md": "4e7317bcc3f8b93480e79e9230ef55d0f9ed3083b90ad929821c58179f46c2ab",
+    "modes/adaptive-host.md": "9db822d91890b19a9c3db011ac53b83eac3802bed4c4cd188bece6aa1f2b0d50",
+    "modes/creative-participant.md": "88518caaf4d97a10ace4193ff4b454c629502e5b08982ef06b479849bf1e4f2a"
   }
 }

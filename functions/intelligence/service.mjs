@@ -128,6 +128,10 @@ export async function completeVoice(db,policy,event) {
 export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(input?.version === version)
+  if (operation==='play') {
+    const { play }=await import('./experiences/engine/api.mjs')
+    return play(db,policy,uid,input)
+  }
   if (operation==='perspective') return perspective(db,policy,uid,input)
   if (operation==='initiative') return initiative(db,policy,uid,input)
   if (operation==='experienceAction') {

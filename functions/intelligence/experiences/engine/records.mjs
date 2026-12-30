@@ -1,0 +1,60 @@
+// MARK: - Completed plays and versioned, jointly authored creations.
+import { check } from '../../contracts.mjs'
+import { partition, change, notifyChange, evidenceRef } from '../../knowledge/scope.mjs'
+import { contributionRef } from '../../knowledge/activity.mjs'
+import { cardAt } from './play.mjs'
+import { pin } from './types.mjs'
+import { aiEpoch } from './store.mjs'
+import { destroy } from './media.mjs'
+
+export function finish(tx,a,state,bundle) {
+  const {key,pins,finished}=state
+  const created=bundle.mechanic.result==='create'
+  tx.create(a.ref('completed',key),{v:1,key,kind:'experience',title:bundle.definition.title,
+    pins,at:finished,creation:created})
+  if (!created) return
+  const event=state.events.find(e=>cardAt(e,bundle).scene)
+  const scene=event?structuredClone(cardAt(event,bundle).scene):null
+  const layers=state.rows.filter(r=>r.public && !r.removed).map(({id,player,author,control,revision})=>
+    ({id,owner:author==='human'?player:'ai',control,revision}))
+  if (scene) for (const r of state.rows) {
+    if (r.control==='move' && r.stage===event.stage && r.round===event.round)
+      scene.nodes[r.value.node].position=r.value.position
+  }
+  tx.create(a.ref('creations',key),{v:1,id:key,version:pin('creation',[pins,layers,scene]),scope:'shared',
+    layers,scene,at:finished,epoch:aiEpoch(a.s),title:bundle.definition.title})
+}
+
+// Remove the original contribution and its dependent evidence in the same commit.
+// Scores remain historical. Removed material cannot become a resource for a new play.
+export async function remove(tx,a,entry,contribution) {
+  const {state,ref}=entry
+  const target=state.rows.find(r=>r.id===contribution)
+  check(target && !target.removed && target.player===a.player && target.author==='human','permission-denied')
+  check(['complete','withdrawn','expired'].includes(state.status),'stale')
+  const root=partition(a.root.firestore,a.s)
+  const source=root && target.evidence && target.learning
+  const claims=source?await tx.get(root.collection('aiClaims').where('source.eventId','==',target.evidence)) : null
+  const media=target.media && a.ref('media',target.value)
+  const file=media && (await tx.get(media)).data()
+  if (file) destroy(tx,media,file)
+  if (source) {
+    tx.delete(contributionRef(root,target.evidence))
+    for (const snap of claims.docs) {
+      const row=snap.data()
+      if (row.evidenceId) tx.delete(evidenceRef(root,row.visibility,row.evidenceId))
+      tx.delete(snap.ref)
+    }
+    change(tx,root)
+    notifyChange(a.root.firestore,tx,a.s,'shared')
+  }
+  delete target.media
+  delete target.evidence
+  target.value=null
+  target.removed=true
+  target.revision=++state.revision
+  tx.delete(a.ref('creations',state.key))
+  tx.update(ref,{state})
+  a.signal()
+  return a.commit({key:state.key})
+}

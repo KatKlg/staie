@@ -7,7 +7,7 @@ const initial=v=>v.type==='inventory'?[]:v.type==='counter'?0:null
 export const ruleAt=(state,bundle)=>bundle.mechanic.stages[state.stage]
 export const cardAt=(state,bundle)=>bundle.content.steps[state.stage].cards[state.round]
 const activeRows=s=>s.rows.filter(r=>r.stage===s.stage && r.round===s.round && r.author==='human')
-const clock=(s,r,now)=>{
+export const clock=(s,r,now)=>{
   s.available=now+(r.delay||0)*1000
   s.deadline=r.deadline?s.available+r.deadline*1000:null
 }
@@ -76,7 +76,7 @@ function resolveRound(s,bundle,now) {
   if (rule.host==='after') s.hostAt=s.events.length
 }
 
-function contribute(s,bundle,player,values,now,assets,epoch) {
+function contribute(s,bundle,player,values,now,assets,epoch,learning,assisted) {
   const rule=ruleAt(s,bundle),card=cardAt(s,bundle)
   check(list(values,rule.mode==='alternate'?Math.min(1,slots(s,rule,player)):slots(s,rule,player),1),'permission-denied')
   for (const value of values) {
@@ -89,13 +89,13 @@ function contribute(s,bundle,player,values,now,assets,epoch) {
     const media=assets.get(value)?.digest
     s.rows.push({v:1,id:pin('move',[s.key,s.rows.length]),author:'human',player,control:rule.control,
       value,at:now,stage:s.stage,round:s.round,revision:s.revision+1,public:rule.reveal==='live',
-      ...(media && {media}),...(epoch && {epoch})})
+      ...(media && {media}),...(epoch && {epoch}),...(learning && {learning}),...(assisted && {assisted:true})})
   }
   delete s.hostAt
   resolveRound(s,bundle,now)
 }
 
-export function reduce(state,bundle,player,input,now,{assets=new Map(),epoch}={}) {
+export function reduce(state,bundle,player,input,now,{assets=new Map(),epoch,learning,assisted}={}) {
   check([0,1].includes(player) && integer(now,state.updated,Number.MAX_SAFE_INTEGER))
   check(equal(state.pins,compile(bundle)),'stale')
   const s=structuredClone(state)
@@ -117,7 +117,7 @@ export function reduce(state,bundle,player,input,now,{assets=new Map(),epoch}={}
     if (action==='pause') { s.by=player; s.status='paused' }
     else {
       check(action==='submit' && now>=s.available)
-      contribute(s,bundle,player,input.values,now,assets,epoch)
+      contribute(s,bundle,player,input.values,now,assets,epoch,learning,assisted)
     }
   }
   s.updated=now
@@ -164,7 +164,7 @@ export function project(s,bundle,player,now) {
   const playing=s.status==='playing' && now>=s.available && (!s.deadline || now<s.deadline)
   const count=playing?slots(s,rule,player):0
   const rows=s.rows.filter(r=>r.public || r.player===player)
-    .map(({epoch,media,...row})=>row)
+    .map(({epoch,media,learning,evidence,...row})=>row)
   const show=(card,revealed=false)=>{
     const {solution,...copy}=card
     if (card.scene) copy.scene={...card.scene,nodes:card.scene.nodes.map(n=>n.hidden && !revealed?null:n)}
