@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { playCall } from './experiences/useExperiencePlay'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { KIND_META } from './TimeCapsule'
 import NotifBadge from './NotifBadge'
@@ -16,6 +17,8 @@ import {
 } from '../lib/exchangeEngine'
 import { callActivity } from '../lib/gemini'
 import { useExperience, acknowledge } from '../hooks/useExperience'
+
+const Experience=lazy(()=>import('./experiences/Experience'))
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
@@ -212,7 +215,13 @@ function Invitation({ex,partner}) {
           <button disabled={busy || !proposed} className={secondary} onClick={()=>act('agree',{tier:proposed})}>Agree to these terms</button>
         </div>}
     </div>}
-    {ex.status==='accepted' && <div className="space-y-2">
+    {ex.playKey && ['accepted','completed'].includes(ex.status) && <Suspense fallback={<p role="status">Opening…</p>}>
+      <Experience initial={ex.playKey} embedded readOnly={ex.status==='completed'}
+        settle={recipient && ex.status==='accepted' && <button className={primary} disabled={busy}
+          onClick={()=>act('complete')}>Mark complete · +{ex.cost} <TokenIcon size={15}/></button>}/>
+      {ex.status==='accepted' && <button className={secondary} disabled={busy} onClick={()=>act('pause')}>Pause exchange</button>}
+    </Suspense>}
+    {ex.status==='accepted' && !ex.playKey && <div className="space-y-2">
       <textarea className={field} rows={2} maxLength={1600} placeholder="Share progress or a reply (optional)"
         value={progress} onChange={e=>setProgress(e.target.value)} />
       <div className="flex flex-wrap gap-2">
@@ -318,6 +327,26 @@ function Preview({offer,choose,dismiss}) {
 }
 
 function Invite({balance,partner}) {
+  const owner=useBridgeStore(s=>s.experienceSession)
+  const [available,setAvailable]=useState([])
+  const [cursor,setCursor]=useState(null)
+  const [playKeys,setPlayKeys]=useState({})
+  const [loadError,setLoadError]=useState(false)
+  const load=async after=>{
+    try {
+      const page=await playCall(owner,'list',after?{cursor:after}:{})
+      setAvailable(old=>[...(after?old:[]),...page.items.filter(item=>item.status==='ready')])
+      setCursor(page.cursor)
+      setLoadError(false)
+    } catch {setLoadError(true)}
+  }
+  useEffect(()=>{ if (owner?.engine) load(null) },[owner])
+  function choose(t,key) {
+    const next={...playKeys}
+    if (key) next[t]=key
+    else delete next[t]
+    setPlayKeys(next)
+  }
   const [options,setOptions] = useState({light:'',medium:'',deep:''})
   const [chosen,setChosen] = useState({})
   const [request,setRequest] = useState('')
@@ -329,7 +358,7 @@ function Invite({balance,partner}) {
   const [attachCapsule,setAttachCapsule] = useState(false)
   const [capsuleKind,setCapsuleKind] = useState('message')
   const [capsuleText,setCapsuleText] = useState('')
-  const ready = TIERS.every(t=>options[t].trim() && options[t].length<=1600) &&
+  const ready = TIERS.every(t=>playKeys[t] || options[t].trim() && options[t].length<=1600) &&
     balance>=ASK_COST && (!attachCapsule || capsuleText.trim())
 
   async function suggest() {
@@ -343,15 +372,17 @@ function Invite({balance,partner}) {
   async function send() {
     setBusy(true)
     const ok = await useBridgeStore.getState().performExchange('invite',{
-      options,...(deadline && {expiresAt:new Date(deadline).toISOString()}),
+      options:Object.fromEntries(TIERS.map(t=>[t,available.find(i=>i.key===playKeys[t])?.title||options[t]])),
+      ...(Object.keys(playKeys).length && {playKeys}),...(deadline && {expiresAt:new Date(deadline).toISOString()}),
       ...(attachCapsule && {capsule:{kind:capsuleKind,text:capsuleText.trim()}}),
     })
     setBusy(false)
     if (!ok) return setMessage('Couldn’t send this invitation. Your choices are still here.')
     for (const tier of TIERS) {
       const idea=chosen[tier]
-      if (idea && options[tier]===describe(idea)) acknowledge(idea.ticket,'accepted')
+      if (!playKeys[tier] && idea && options[tier]===describe(idea)) acknowledge(idea.ticket,'accepted')
     }
+    setPlayKeys({})
     setChosen({})
     setOptions({light:'',medium:'',deep:''})
     setIdeas([])
@@ -372,10 +403,18 @@ function Invite({balance,partner}) {
     <input className={field} value={request} maxLength={280} onChange={e=>setRequest(e.target.value)}
       placeholder="Topic to explore or revisit (optional)" aria-label="Topic to explore or revisit" />
     <button className={secondary} disabled={busy} onClick={suggest}>{ideas.length?'Other ideas':'Suggest ideas'}</button>
+    {cursor && <button className={secondary} onClick={()=>load(cursor)}>More playable experiences</button>}
+    {loadError && <button className={secondary} onClick={()=>load(cursor)}>Retry loading games</button>}
     {TIERS.map(t=>{
       const offer=ideas.find(o=>o.slot===t)
       return <div className="space-y-2" key={t}>
         <Effort tier={t} />
+        {available.length>0 && <select className={field} aria-label={TIER_LABEL[t]+' playable experience'}
+          value={playKeys[t]||''} onChange={e=>choose(t,e.target.value)}>
+          <option value="">Write an invitation</option>
+          {available.map(item=><option key={item.key} value={item.key}>{item.title} · {item.minutes} min</option>)}
+        </select>}
+        {playKeys[t]?<p>{available.find(i=>i.key===playKeys[t])?.premise}</p>:<>
         {offer && <Preview offer={offer} choose={()=>{
           setOptions({...options,[t]:describe(offer)})
           setChosen({...chosen,[t]:offer})
@@ -387,7 +426,7 @@ function Invite({balance,partner}) {
         }} />}
         <textarea className={field} rows={3} value={options[t]} maxLength={1600}
           aria-label={TIER_LABEL[t]+' invitation'} placeholder="What could you do together?"
-          onChange={e=>setOptions({...options,[t]:e.target.value})} />
+          onChange={e=>setOptions({...options,[t]:e.target.value})} /></>}
       </div>
     })}
     <label className="block text-[12px] app-text-meta">Open until (optional)

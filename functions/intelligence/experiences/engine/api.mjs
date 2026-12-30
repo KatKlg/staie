@@ -82,6 +82,7 @@ async function mutate(db,tx,a,input,policy,now) {
     a.signal()
     return a.commit({key:p.key})
   }
+  if (entry.exchangeId) check(!entry.exchangePaused && ['start','submit'].includes(action),'stale')
   const writer=activityWriter(db,tx,a.s,policy,input.operationId,now)
   const opened=action==='start'
   const {key,assisted,...rest}=p

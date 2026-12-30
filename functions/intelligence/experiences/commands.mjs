@@ -5,6 +5,7 @@ import { creative, exchangePlan, opportunityFor } from '../initiative/state.mjs'
 import { activityWriter } from '../knowledge/activity.mjs'
 import { day, partition } from '../knowledge/scope.mjs'
 import { relationship } from '../auth/access.mjs'
+import { bind } from './engine/bindings.mjs'
 import { changeExchange, refreshAccount, ongoing } from './exchange.mjs'
 import { pickThree, questProgress, QUESTS } from './quests.mjs'
 import { truthOrder } from './truths.mjs'
@@ -119,13 +120,14 @@ export async function command(db,uid,input,now,policy) {
       }
     }
     if (moves.includes(action)) {
-      check(only(payload,['id','expected','tier','content','options','expectedCharge','text','expiresAt','capsule']) && id(payload.id))
+      check(only(payload,['id','expected','tier','content','options','playKeys','expectedCharge','text','expiresAt','capsule']) && id(payload.id))
       if (action==='invite') check(payload.id===operationId)
       try { state=changeExchange(state,s.members,uid,{...payload,action},now) }
       catch (error) { if (error instanceof RangeError) check(false,'stale'); throw error }
       const ex=state.exchanges.find(e=>e.id===payload.id)
       if (action==='invite') ex.generation=generation
       else check(!ex.generation || ex.generation===generation,'stale')
+      await bind(db,tx,s,input,ex,state,now,policy)
     }
     if (['openCapsule','unseal','seal'].includes(action) || (action==='invite' && payload.capsule)) {
       await capsules(db,tx,s.room,cache,state,uid,contactUid,input,at)

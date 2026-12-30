@@ -686,6 +686,15 @@ try {
       await store.doc(room+'/meta/exchange').update({tokenBalances:{[uid]:3,[contactUid]:3}})
       await command('invite',{id:target,tier:'light',content:'Draw a tiny map together'},target)
     }
+    if (engine && target==='dev') {
+      const {generation}=await activate(runtime,contactUid,uid,linkedAt)
+      const action=(operation,name,payload,id=crypto.randomUUID())=>runtime.call(operation,contactUid,
+        {generation,contactUid:uid,operationId:id,action:name,payload})
+      await action('experienceAction','sync',{})
+      const {key}=await action('playExperience','design',{request:'quest'})
+      await action('experienceAction','invite',{id:'mediaOffer',options:{light:'Paint',medium:'Photograph',deep:'Build'},
+        playKeys:{medium:key}},'mediaOffer')
+    }
     await exercise(target)
     if (!risk) offset+=181000 // Next independent visit follows expiry of the prior cue.
     if (risk) {

@@ -47,7 +47,7 @@ export async function readSession(tx,access,key,now,data) {
   const creation=state.status==='complete' && bundle.mechanic.result==='create' && (await tx.get(access.ref('creations',key))).exists
   const defaults=(bundle.definition.parameters||[]).map(({stage,field})=>bundle.mechanic.stages[stage][field])
   return {...output,creation,defaults,createdBy:data.creator,from:data.from||null,origin:data.origin,
-    canReplay:!!data.epoch && data.epoch===aiEpoch(access.s),ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null}
+    canReplay:!!data.epoch && data.epoch===aiEpoch(access.s),ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null,exchangePaused:!!data.exchangePaused}
 }
 
 export function publish(tx,access,bundle,state,now,extra={}) {

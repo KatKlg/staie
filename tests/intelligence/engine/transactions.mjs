@@ -174,6 +174,46 @@ try {
   await start(illustrated)
   assert.equal((await run(two,'fetchAsset',asset)).body,pic)
   assert.doesNotMatch(JSON.stringify(generated),/xAda|xBee|Signal tower/)
+  const exchange=(actor,action,payload={},operationId=action==='invite'?payload.id:randomUUID())=>
+    call('experienceAction',actor,{...actors.get(actor),action,operationId,payload})
+  await exchange(one,'sync')
+  const ledger=async()=> (await db.doc('rooms/'+one+'_'+two+'/meta/exchange').get()).data()
+  const options={light:'Sing',medium:'Write',deep:'Build'}
+  const before=await ledger()
+  for (const [i,tier] of ['light','medium','deep'].entries()) {
+    const {key}=await run(one,'card',{source:'playful',text:'Choose a constellation.'})
+    const id='attached'+i
+    const invitation={id,options,playKeys:{[tier]:key}}
+    await exchange(one,'invite',invitation)
+    await exchange(one,'invite',invitation)
+    await denied(exchange(one,'invite',{...invitation,id:'another'+i}),'stale')
+    await exchange(two,'accept',{id,tier,expected:1})
+    await denied(exchange(two,'complete',{id,expected:2}),'stale')
+    assert.equal((await read(key)).exchangeId,id)
+    await start(key)
+    await exchange(one,'pause',{id,expected:2})
+    assert.equal((await read(key)).status,'paused')
+    await denied(run(one,'resume',{key,expected:3}),'stale')
+    await exchange(one,'resume',{id,expected:3})
+    await submit(key,one,4,['Lyra'])
+    await submit(key,two,5,['Lupus'])
+    const final={id,expected:4}
+    await exchange(two,'complete',final,'settle'+i)
+    await exchange(two,'complete',final,'settle'+i)
+    await denied(exchange(two,'complete',final),'stale')
+    assert.equal((await root.collection('completed').where('exchangeId','==',id).get()).size,1)
+  }
+  const wallet=(await ledger()).tokenBalances
+  assert.equal(wallet[one],before.tokenBalances[one]-3)
+  assert.equal(wallet[two],before.tokenBalances[two]+6)
+  const {key:alternative}=await run(one,'card',{source:'playful',text:'Something new'})
+  await exchange(two,'invite',{id:'counter',options,playKeys:{light:alternative}})
+  await exchange(one,'accept',{id:'counter',tier:'light',expected:1})
+  await exchange(one,'negotiate',{id:'counter',text:'Maybe something else',expected:2})
+  assert.equal((await read(alternative)).exchangeId,null)
+  await exchange(one,'close',{id:'counter',expected:3})
+  assert.deepEqual((await ledger()).tokenBalances,wallet)
+  console.log('PASS M7X three Exchange levels, retries, canonical completion, pause, renegotiation and refund')
   const pushes=[]
   Object.assign(policy,{initiative:true,notify:async event=>pushes.push(event)})
   for (const [actor,peer] of [[three,four],[four,three]]) {

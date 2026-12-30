@@ -70,7 +70,7 @@ function Assets({game}) {
   })
 }
 
-export function Player({game,readOnly=false}) {
+export function Player({game,readOnly=false,settle}) {
   const {owner,view:v,act,busy}=game
   const {definition:d,key,status,revision:expected}=v
   const rowsFor=where=>v.rows.filter(r=>r.round===where.round && r.stage===where.stage)
@@ -98,7 +98,11 @@ export function Player({game,readOnly=false}) {
     <h2 className="text-2xl font-display">{d.title}</h2>
     <p className="app-text-secondary">{status==='ready'?d.premise:d.objective}</p>
     <Assets game={game}/>
-    {status==='ready' && <>
+    {v.exchangeId && !settle && status!=='complete' && <button className="assist-chip"
+      onClick={()=>useBridgeStore.getState().openHomeActivity({section:'exchange',id:v.exchangeId})}>Open Exchange</button>}
+    {status==='complete' && settle}
+    {v.exchangePaused && <p>Paused in Exchange</p>}
+    {status==='ready' && !v.exchangePaused && <>
       <p>{d.objective}</p>
       <p className="app-accent text-sm">{d.roles.join(' · ')} · {d.mode==='async'?'In your own time':d.mode==='live'?'Live':'Together or later'}</p>
       {d.needs.length>0 && <p>Needs {d.needs.join(', ')}</p>}
@@ -114,10 +118,10 @@ export function Player({game,readOnly=false}) {
       <Interaction key={key+':'+v.stage+':'+v.round} game={game} rows={current}/>
     </>}
     {status==='playing' && !v.card && <p>Available {new Date(v.available).toLocaleString()}</p>}
-    {status==='playing' && <div className="xp-row"><button disabled={busy} onClick={command('pause')}>Pause</button></div>}
-    {status==='paused' && v.by===v.player && <button className="assist-chip" disabled={busy} onClick={command('resume')}>Resume</button>}
+    {!v.exchangeId && status==='playing' && <div className="xp-row"><button disabled={busy} onClick={command('pause')}>Pause</button></div>}
+    {!v.exchangeId && status==='paused' && v.by===v.player && <button className="assist-chip" disabled={busy} onClick={command('resume')}>Resume</button>}
     {v.recorded.map(r=><Results key={r.stage+'-'+r.round} game={game} card={r.card} rows={rowsFor(r)} finished/>)}
-    {['playing','paused'].includes(status) && <details><summary>Leave the game</summary>
+    {!v.exchangeId && ['playing','paused'].includes(status) && <details><summary>Leave the game</summary>
       <button className="assist-chip" disabled={busy} onClick={command('withdraw')}>End this play for both</button></details>}
     {!readOnly && ['complete','ready','expired','withdrawn'].includes(status) && <>
       {(d.parameters?.length>0||v.canReplay) && <Tune game={game}/>}
@@ -153,14 +157,14 @@ function Shelf({game}) {
   </div>
 }
 
-export function PlaySurface({owner,initial,back,readOnly}) {
+export function PlaySurface({owner,initial,back,readOnly,embedded,settle}) {
   const game=useExperiencePlay(owner,initial)
   const {view,key,open,busy,error,refresh}=game
-  return <div className="experience glass-card xp-stack float-up" data-activity-section="silly" data-activity-section-visible>
-    {key && <button className="app-accent self-start" onClick={back||(()=>open(null))}>‹ {back?'Back':'Experiences'}</button>}
+  return <div className="experience glass-card app-text-primary xp-stack float-up" data-activity-section="silly" data-activity-section-visible>
+    {key && !embedded && <button className="app-accent self-start" onClick={back||(()=>open(null))}>‹ {back?'Back':'Experiences'}</button>}
     {error && <p role="alert">{error} <button className="assist-link" onClick={refresh}>Refresh</button></p>}
     {busy && <p role="status">Just a moment…</p>}
-    {!view?!error && <p role="status">Opening…</p>:key?<Player key={key} game={game} readOnly={readOnly}/>:<Shelf game={game}/>}
+    {!view?!error && <p role="status">Opening…</p>:key?<Player key={key} game={game} readOnly={readOnly} settle={settle}/>:<Shelf game={game}/>}
   </div>
 }
 

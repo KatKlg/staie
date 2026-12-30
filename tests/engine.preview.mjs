@@ -70,5 +70,17 @@ export async function playScreens({page,target,capture,button}) {
   await back()
   await main.getByLabel('Creative request').waitFor()
   await snap('collection')
+  if (target==='dev') {
+    await button('Exchange').click()
+    const article=page.locator('article[data-activity-target="mediaOffer"]')
+    await article.getByRole('button',{name:'Accept Medium'}).click()
+    await page.waitForTimeout(800)
+    if (!await article.isVisible()) await button('Exchange').click()
+    await article.getByRole('button',{name:'Start playing'}).click()
+    await article.getByText(/0 of 5 submitted/).waitFor()
+    await snap('exchange',article.locator('input[multiple]').locator('..'))
+    assert.equal(await article.getByText('Mark complete',{exact:false}).count(),0)
+    console.log('PASS Exchange acceptance into shared five-photo session')
+  }
   console.log('PASS',target,'X02, X03, X07, X09 direct design, keyboard orbit, spatial move, character, ordering puzzle, five uploads and collection')
 }
