@@ -4,6 +4,8 @@ import { activate, install, response, envelope } from './fixtures.mjs'
 import { offer } from './experienceFixture.mjs'
 import { processDue, recoverDue } from '../../functions/intelligence/initiative/worker.mjs'
 import { opportunityFor, afterDate, local, quiet, timing } from '../../functions/intelligence/initiative/state.mjs'
+import { fingerprint } from '../../functions/intelligence/contracts.mjs'
+import { processLearning } from '../../functions/intelligence/knowledge/worker.mjs'
 import { day } from '../../functions/intelligence/knowledge/scope.mjs'
 import { commitRevision } from '../../functions/intelligence/events/revisions.mjs'
 
@@ -12,6 +14,11 @@ const requests=[], pushes=[], events=[]
 const runtime=install(async raw=>{
   const body=JSON.parse(raw),ctx=JSON.parse(body.contents[0].parts[0].text)
   const header=body.systemInstruction.parts[0].text
+  if (ctx.text==='I like origami') {
+    assert.match(header,/# A12/)
+    return response({id:ctx.id,revision:ctx.revision,proposals:[{source:ctx.id,kind:'statement',
+      subject:'author',predicate:'interest',topic:'origami',value:ctx.text,uncertainty:'low',prior:null}]})
+  }
   assert.match(header,/# A10/)
   if (ctx.task!=='significance') assert.match(header,/# A11/)
   if (ctx.task==='initiative') for (const role of ['A06','A07','A08','A09']) assert.ok(header.includes('# '+role))
@@ -300,6 +307,15 @@ try {
   assert.equal(await due(changed.id),'permission-denied')
   assert.equal(requests.length,prior)
   console.log('PASS cited change with learning off, shared discovery, private isolation, correction, deletion and revocation')
+
+  await settings(a,{sharedLearning:true,automatic:false})
+  const jobsBefore=(await jobs('initiative')).length
+  const authored=await send(a,'I like origami')
+  assert.equal(await processLearning(db,policy,fingerprint(['learn',authored.eventId])),'completed')
+  assert.ok((await memory('review')).claims.some(c=>c.value==='I like origami' && c.status==='active'))
+  assert.equal((await jobs('initiative')).length,jobsBefore)
+  assert.ok(!(await jobs('significance')).some(w=>w.source.eventId===authored.eventId))
+  console.log('PASS authorized chat learning cannot substitute for disabled automatic assessment')
 
   const later=await run(a,'remind',{terms:'Check the recipe',timing:clock(now+60000)})
   now+=61000

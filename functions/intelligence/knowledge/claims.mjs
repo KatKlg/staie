@@ -109,9 +109,9 @@ export async function persistProposals(db,tx,s,event,ctx,answer,now,policy) {
       confirmedBy:[],status,source,observedAt:event.occurredAt,recordedAt:now,validUntil,
       evidenceId:key,prior:p.prior,voice:event.voice?fingerprint(stamp(s,'transcripts')):null,
       ...(validUntil && {purgeAt:new Date(validUntil)})}
-    // With automatic chat assessment, significance already owns the same source.
-    // One revealed source can seed at most one contextual window.
-    if (policy?.initiative && (event.activity || !s.records.every(r=>r.permissions.automatic)) &&
+    // Only significance may open a window from a chat event. Turning off
+    // automatic assessment must not move that responsibility to learning.
+    if (policy?.initiative && event.activity &&
         status==='active' && !relevant.some(c=>c.status==='active' && c.value===p.value) &&
         (!opening || p.predicate==='circumstance')) opening=claim
     writes.push(()=>{
