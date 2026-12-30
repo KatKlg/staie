@@ -33,6 +33,15 @@ export async function playScreens({page,target,capture,button}) {
   async function create(type) {
     await main.getByLabel('Creative request').fill(type)
     await button('Create with Staie').click()
+    if (type==='gardener') {
+      await main.getByText('Customize',{exact:true}).click()
+      await main.getByLabel('Part',{exact:true}).selectOption('1')
+      await main.getByLabel('Finish',{exact:true}).selectOption('metal')
+      await main.getByLabel('Motion',{exact:true}).selectOption('pulse')
+      await snap('customize',main.getByLabel('Part',{exact:true}))
+      await main.getByRole('button',{name:'Create a variation'}).click()
+      await main.getByRole('button',{name:'Create a variation'}).waitFor({state:'hidden'})
+    }
     await button('Start playing').click()
   }
   const back=()=>main.getByRole('button',{name:'‹ Experiences'}).click()

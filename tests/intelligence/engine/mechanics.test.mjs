@@ -88,3 +88,21 @@ test('X08 fresh content pins, immutable replay and customization',()=>{
   assert.notEqual(compile(b).contentId,old.pins.contentId)
   assert.throws(()=>move(old,b,0,'B'))
 })
+
+test('Choice-dependent resources, private inventory and a shared threshold branch',()=>{
+  const b=quick()
+  const stage=b.mechanic.stages[0]
+  b.mechanic.variables=[{type:'counter',owner:'shared'},{type:'inventory',owner:'player',private:true}]
+  stage.effects=[{op:'add',slot:0,amount:1,choice:0},{op:'collect',slot:1,amount:42,choice:1}]
+  stage.branch={if:'atLeast',slot:0,amount:2,to:2}
+  const outcome=(x,y)=>move(move(begin(b),b,0,x),b,1,y)
+  assert.equal(outcome(0,0).status,'complete')
+  const s=outcome(1,0)
+  assert.equal(s.stage,1)
+  assert.deepEqual(project(s,b,0,s.updated).variables[1],{yours:[42]})
+  assert.deepEqual(project(s,b,1,s.updated).variables[1],{yours:[]})
+  stage.branch.amount=3
+  assert.throws(()=>compile(b))
+  stage.branch={if:'contains',slot:1,amount:42,to:2}
+  assert.throws(()=>compile(b))
+})

@@ -1,7 +1,7 @@
 // MARK: - Validate complete designs before offering or executing them.
 import { check } from '../../contracts.mjs'
 import { label, row, list, integer, choices, controls, numberControl, validValue, pin, bytes } from './types.mjs'
-import { sceneBudget } from './scene.mjs'
+import { shapes, finishes, motions, sceneBudget } from './scene.mjs'
 
 export function validateAssets(assets,n) {
   check(list(assets,4))
@@ -15,7 +15,8 @@ export function validateAssets(assets,n) {
 }
 
 function effect(e,vars,solved) {
-  row(e,'op','slot amount when')
+  row(e,'op','slot amount when choice')
+  if (Object.hasOwn(e,'choice')) check(integer(e.choice,0,11))
   check(['always','correct','incorrect','match','different'].includes(e.when??'always'))
   if (['correct','incorrect'].includes(e.when)) check(solved)
   if (e.op==='score') check(e.slot===undefined && integer(e.amount,-100,100))
@@ -43,8 +44,27 @@ function stage(rule,i,stages,vars) {
   if (numberControl(control)) check(integer(rule.min,-1000,9999) && integer(rule.max,rule.min+1,10000))
   else check(rule.min===undefined && rule.max===undefined)
   if (rule.branch) {
-    row(rule.branch,'if to')
-    check(['correct','match','different'].includes(rule.branch.if) && integer(rule.branch.to,i+2,stages.length))
+    const {branch:b}=rule
+    check(integer(b.to,i+2,stages.length))
+    if (['atLeast','contains'].includes(b.if)) {
+      row(b,'if to slot amount')
+      const variable=vars[b.slot]
+      const inventory=b.if==='contains'
+      check(integer(b.slot,0,vars.length-1) && variable?.owner==='shared' &&
+        variable.type===(inventory?'inventory':'counter') && integer(b.amount,inventory?0:1,inventory?63:80000))
+      // Check for a reachable producer. Conditions never read uncommitted inputs.
+      let upper=0
+      for (const prior of stages.slice(0,i+1)) for (const e of prior.effects) {
+        if (e.slot!==b.slot) continue
+        if (e.op==='collect' && e.amount===b.amount) upper=1
+        if (e.op==='set') upper=Math.max(upper,e.amount)
+        if (e.op==='add') upper+=Math.max(0,e.amount)*prior.rounds*prior.count*(['both','alternate'].includes(prior.mode)?2:1)
+      }
+      check(upper>=(inventory?1:b.amount))
+    } else {
+      row(b,'if to')
+      check(['correct','match','different'].includes(b.if))
+    }
   }
   for(const test of [rule.branch?.if,...rule.effects.map(e=>e?.when)]) {
     if (['match','different'].includes(test)) check(mode==='both' && ['choice','cards','tiles','slider','number','colour'].includes(control))
@@ -57,17 +77,19 @@ export function validateMechanic(mechanic) {
   const {variables,stages,result}=mechanic
   check(mechanic.v===1 && list(stages,12,1) && list(variables,12) && ['share','race','create','cooperate'].includes(result))
   for (const v of variables) {
-    row(v,'type owner')
+    row(v,'type owner','private')
+    if (Object.hasOwn(v,'private')) check(v.private===true && v.owner==='player')
     check(['counter','inventory','position'].includes(v.type) && ['player','shared'].includes(v.owner))
   }
   const limit=stages.reduce((n,r,i)=>n+stage(r,i,stages,variables),0)
   check(limit<=80)
   for(const r of stages) for(const e of r.effects) {
     effect(e,variables,true)
+    if (e.choice!==undefined) check(['tiles','cards','choice'].includes(r.control))
     if (e.op==='move') check(r.control==='move')
   }
   if (result==='race') check(stages.some(s=>s.effects.some(e=>e.op==='score' && e.amount>0
-    && (['correct','incorrect'].includes(e.when) || ['either','first','second','joint'].includes(s.mode)))))
+    && (e.choice!==undefined || ['correct','incorrect'].includes(e.when) || ['either','first','second','joint'].includes(s.mode)))))
   if (result==='create') check(stages.some(s=>['text','line','move','draw','colour','photo','audio'].includes(s.control)))
   return pin('mechanic',mechanic)
 }
@@ -82,6 +104,7 @@ function validateCard(card,rule) {
   else check(!Object.hasOwn(card,'pairs'))
   if (card.scene!==undefined) sceneBudget(card.scene)
   if (['select','move'].includes(rule.control)) check(card.scene?.nodes.some(n=>n.interactive))
+  for (const e of rule.effects) if (e.choice!==undefined) check(e.choice<card.choices.length)
   const solved=card.solution!==undefined
   if (solved) check(['choice','tiles','order','match','number','slider','cards','connect','select'].includes(rule.control)
     && validValue(rule,card,card.solution))
@@ -128,7 +151,16 @@ export function compile(bundle) {
   return {v,mechanicId,definitionId,contentId}
 }
 
-export function customize(bundle,values) {
+// Only the first exposed non-puzzle composition may be restyled. A new copy
+// is compiled instead of changing an accepted design, score or past artwork.
+export function studio(bundle) {
+  const card=bundle.content.steps[0].cards[0]
+  if (bundle.mechanic.result!=='create' || card.solution!==undefined ||
+      !card.scene || card.scene.nodes.some(n=>n.hidden)) return null
+  return {scene:card.scene,finishes,motions,shapes:shapes.filter(n=>!['path','sprite'].includes(n))}
+}
+
+export function customize(bundle,values,style) {
   const tuned=structuredClone(bundle)
   const settings=tuned.definition.parameters || []
   check(list(values,settings.length,settings.length))
@@ -136,6 +168,17 @@ export function customize(bundle,values) {
     check(integer(values[i],min,max))
     tuned.mechanic.stages[stage][field]=values[i]
   })
+  if (style) {
+    const kit=studio(tuned)
+    check(kit)
+    row(style,'node shape colour scale material motion')
+    const {node,shape,colour,scale,material,motion}=style
+    check(integer(node,0,kit.scene.nodes.length-1) && integer(scale,50,200))
+    const part=kit.scene.nodes[node]
+    check(part.shape===shape || kit.shapes.includes(shape) && kit.shapes.includes(part.shape))
+    Object.assign(part,{shape,colour,material,motion})
+    for (const axis of Object.keys(part.size)) part.size[axis]=Math.min(100,Math.max(1,Math.round(part.size[axis]*scale/100)))
+  }
   compile(tuned)
   return tuned
 }

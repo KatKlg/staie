@@ -1,6 +1,7 @@
 // MARK: - Authorize all play reads outside the broad room membership rules.
 import { check, id, fingerprint, only } from '../../contracts.mjs'
 import { relationship, stamp } from '../../auth/access.mjs'
+import { studio } from './compile.mjs'
 import { project } from './play.mjs'
 
 export async function scope(db,tx,uid,input,policy) {
@@ -28,14 +29,19 @@ export function aiEpoch(s) {
   return s.records.every(r=>r.permissions.activities) ? fingerprint(stamp(s,'activities')):null
 }
 
-export async function session(tx,access,key) {
+// The chain is bounded at authoring. Every parent must still exist at the pinned version.
+export async function validSources(tx,access,items) {
+  const keys=[...new Set(items.flatMap(i=>Object.keys(i.lineage||{})))]
+  const versions=new Map(keys.length?(await tx.getAll(...keys.map(k=>access.ref('creations',k)))).map(d=>[d.id,d.data()?.version]):[])
+  return item=>Object.entries(item.lineage||{}).every(([id,version])=>versions.get(id)===version)
+}
+
+export async function session(tx,access,key,removal=false) {
   const ref=access.ref('sessions',key)
   const entry=(await tx.get(ref)).data()
   check(entry && entry.state.key===key,'stale')
-  if (entry.from) {
-    const source=(await tx.get(access.ref('creations',entry.from))).data()
-    check(source && source.version===entry.fromVersion,'stale')
-  }
+  if (entry.from && !removal) check(entry.lineage?.[entry.from]===entry.fromVersion &&
+    (await validSources(tx,access,[entry]))(entry),'stale')
   const source=(await tx.get(access.ref('versions',entry.state.pins.contentId))).data()
   check(source && source.pins.definitionId===entry.state.pins.definitionId,'stale')
   return {...entry,ref,bundle:source.bundle}
@@ -45,8 +51,16 @@ export async function readSession(tx,access,key,now,data) {
   const {state,bundle}=data
   const output=project(state,bundle,access.player,now)
   const creation=state.status==='complete' && bundle.mechanic.result==='create' && (await tx.get(access.ref('creations',key))).exists
+  let resource=null
+  if (data.from) {
+    const original=await session(tx,access,data.from)
+    const source=project(original.state,original.bundle,access.player,now)
+    resource={key:source.key,title:source.definition.title,roles:source.definition.roles,
+      rows:source.rows.filter(r=>r.public && ['text','line','draw','colour','photo','audio','song'].includes(r.control))}
+  }
   const defaults=(bundle.definition.parameters||[]).map(({stage,field})=>bundle.mechanic.stages[stage][field])
-  return {...output,creation,defaults,createdBy:data.creator,from:data.from||null,origin:data.origin,
+  const kit=['ready','complete'].includes(state.status) && !data.from && !data.exchangeId ? studio(bundle):null
+  return {...output,creation,resource,kit,defaults,createdBy:data.creator,from:data.from||null,origin:data.origin,
     canReplay:!!data.epoch && data.epoch===aiEpoch(access.s),ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null,exchangePaused:!!data.exchangePaused}
 }
 
@@ -62,7 +76,7 @@ export function publish(tx,access,bundle,state,now,extra={}) {
   tx.create(access.ref('sessions',key),{v:1,state,creator:access.uid,origin:'direct',...extra})
   tx.create(access.ref('collection',key),{v:1,key,pins,at:now,title:bundle.definition.title,
     premise:bundle.definition.premise,needs:bundle.definition.needs,minutes:bundle.definition.minutes,
-    from:extra.from||null,fromVersion:extra.fromVersion||null,status:state.status,origin:extra.origin||'direct'})
+    lineage:extra.lineage||{},status:state.status,origin:extra.origin||'direct'})
   access.signal()
   return access.commit({key})
 }

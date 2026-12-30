@@ -4,12 +4,12 @@ import { partition } from '../../knowledge/scope.mjs'
 import { activityWriter } from '../../knowledge/activity.mjs'
 import { recordEffect } from '../../knowledge/ledger.mjs'
 import { creative } from '../../initiative/state.mjs'
-import { scope, aiEpoch, session, readSession, publish } from './store.mjs'
+import { scope, aiEpoch, validSources, session, readSession, publish } from './store.mjs'
 import { start, reduce, cardAt } from './play.mjs'
 import { row } from './types.mjs'
 import { customize } from './compile.mjs'
 import { designOrAssist } from './intelligence.mjs'
-import { files, upload, download } from './media.mjs'
+import { files, upload, download, attach, discardSealed } from './media.mjs'
 import { finish, remove } from './records.mjs'
 import { resources, assetCommand } from './generation.mjs'
 import { history, preserve } from './history.mjs'
@@ -27,9 +27,8 @@ async function page(tx,a,p,section='collection') {
   }
   const {docs}=await tx.get(query.limit(21))
   const items=docs.slice(0,20).map(d=>d.data())
-  const sources=[...new Set(items.map(item=>item.from).filter(Boolean))]
-  const allowed=new Map(sources.length?(await tx.getAll(...sources.map(k=>a.ref('creations',k)))).map(d=>[d.id,d.data()?.version]):[])
-  return {items:items.filter(i=>!i.from || allowed.get(i.from)===i.fromVersion),cursor:docs.length>20?docs[19].id:null}
+  const allowed=await validSources(tx,a,items)
+  return {items:items.filter(allowed).map(({lineage,...summary})=>summary),cursor:docs.length>20?docs[19].id:null}
 }
 
 async function visible(db,uid,input,policy,now) {
@@ -74,13 +73,14 @@ async function mutate(db,tx,a,input,policy,now) {
   if (action==='card') return playCard(tx,a,p,now)
   if (action==='upload') return upload(tx,a,p,now)
   check(id(p?.key))
-  const entry=await session(tx,a,p.key)
+  const entry=await session(tx,a,p.key,action==='remove'||action==='forgetCreation')
   const {bundle,state,ref}=entry
   if (['requestAsset','cancelAsset','fetchAsset'].includes(action)) return assetCommand(db,tx,a,input,entry,policy,now)
   if (action==='customize') {
-    row(p,'key values')
-    const result=customize(bundle,p.values)
-    return publish(tx,a,result,start(result,a.key,now),now,{origin:'custom',from:entry.from||null,fromVersion:entry.fromVersion||null,epoch:entry.epoch||null})
+    row(p,'key values','style')
+    check(['ready','complete'].includes(state.status) && !entry.exchangeId && !(entry.from && p.style),'stale')
+    const result=customize(bundle,p.values,p.style)
+    return publish(tx,a,result,start(result,a.key,now),now,{origin:'custom',from:entry.from||null,fromVersion:entry.fromVersion||null,lineage:entry.lineage||{},epoch:entry.epoch||null})
   }
   check(p.expected===state.revision,'stale')
   if (action==='remove') {
@@ -118,7 +118,8 @@ async function mutate(db,tx,a,input,policy,now) {
   const exposure=root && entry.reservationId && entry.epoch===aiEpoch(a.s) && root.collection('aiExposures').doc(entry.reservationId)
   const seen=exposure && (opened||ended||action==='withdraw') && (await tx.get(exposure)).exists
   if (seen) tx.update(exposure,{stage:opened?'accepted':ended?'completed':'cancelled',updatedAt:now,actor:a.uid})
-  for (const file of assets.keys()) tx.update(a.ref('media',file),{used:true})
+  for (const file of assets.keys()) attach(tx,a,file)
+  if (action==='withdraw') discardSealed(tx,a,state,now)
   const revealed=next.rows.filter((r,i)=>r.public && !state.rows[i]?.public)
   for (const r of revealed) {
     const rule=bundle.mechanic.stages[r.stage]
@@ -128,7 +129,7 @@ async function mutate(db,tx,a,input,policy,now) {
       cardAt(r,bundle).prompt,next.rows.indexOf(r))
   }
   if (ended) {
-    finish(tx,a,next,bundle)
+    finish(tx,a,next,bundle,entry.lineage)
     if (a.s.state.initiative && aiEpoch(a.s)) creative(db,tx,a.s,'activity',[a.uid,key],now)
   }
   schedule(db,tx,a,next,now)

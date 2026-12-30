@@ -1,5 +1,6 @@
 // MARK: - Keep immutable completion identities outside the legacy rolling projection.
 import { check, fingerprint, only } from '../../contracts.mjs'
+import { validSources } from './store.mjs'
 import { calendar } from './calendar.mjs'
 
 const instant=value=>{
@@ -89,10 +90,12 @@ export async function history(db,tx,a,p) {
     query=query.startAfter(cursor)
   }
   const docs=(await tx.get(query.limit(41))).docs
+  const allowed=await validSources(tx,a,docs.slice(0,40).map(doc=>doc.data()))
   const items=docs.slice(0,40).map(doc=>{
+    if (!allowed(doc.data())) return null
     const {key,kind,at,title,exchangeId,partial,icon}=doc.data()
     return {key,kind,at,title,partial:!!partial,icon:exchangeId?'exchange':icon||null,
       ...(at!==null && locate(at))}
   })
-  return {items,cursor:docs.length>40?items.at(-1).key:null}
+  return {items:items.filter(Boolean),cursor:docs.length>40?docs[39].id:null}
 }

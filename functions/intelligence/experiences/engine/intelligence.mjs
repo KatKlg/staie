@@ -19,7 +19,7 @@ async function context(db,tx,policy,uid,input,at,automatic) {
   const epoch=aiEpoch(s)
   check(policy.enabled && epoch,'permission-denied')
   const {payload:p,action}=input
-  let body
+  let body,lineage={}
   if (action==='design') {
     row(p,'request','base evolve creation')
     check(label(p.request,800) && (!p.base || id(p.base)) && (!p.evolve || p.base && p.evolve===true))
@@ -29,11 +29,19 @@ async function context(db,tx,policy,uid,input,at,automatic) {
     if (base) check(base.epoch===epoch,'permission-denied')
     const previous=base?base.bundle:null
     let creation=null
+    check(!p.creation || !p.base)
     if (p.creation || base?.from) {
       const artifact=(await tx.get(access.ref('creations',p.creation || base.from))).data()
       check(artifact && !artifact.deleted && artifact.epoch===epoch,'stale')
-      check(artifact.scene,'stale')
-      creation={id:artifact.id,version:artifact.version,scene:artifact.scene}
+      const {state}=await session(tx,access,artifact.id)
+      lineage={...artifact.lineage,[artifact.id]:artifact.version}
+      check(Object.keys(lineage).length<=6,'context-limit')
+      // No media payload, URL or media key reaches inference. The client
+      // resolves the same authorized original from its version reference.
+      const layers=state.rows.filter(r=>r.public && !r.removed).slice(-12)
+        .map(r=>({by:r.author==='ai'?'Staie':r.player,control:r.control,
+          ...(['text','line','colour'].includes(r.control) && {value:r.value})}))
+      creation={id:artifact.id,version:artifact.version,scene:artifact.scene,layers}
     }
     body={request:p.request,knowledge:knowledge||null,catalog,previous,creation,
       intent:p.evolve?'evolve':previous?'fresh replay':automatic?'shared offer':'create'}
@@ -52,7 +60,7 @@ async function context(db,tx,policy,uid,input,at,automatic) {
         .slice(-12).map(({author,player,control,value})=>({author,role:author==='human'?player:'Staie',control,value}))}
     if (action==='host') check(body.contributions.length,'permission-denied')
   }
-  return {body,epoch,access,seal:fingerprint([body,epoch,sequence])}
+  return {body,epoch,access,lineage,seal:fingerprint([body,epoch,sequence])}
 }
 
 // The public callable cannot set automatic, bypass semantic selection, supply
@@ -101,7 +109,7 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
     if (automatic && (needs.some(n=>['materials','outside','together'].includes(n)) || bundle.definition.mode==='live')) return false
     if (previous && !input.payload.evolve && fingerprint(previous.mechanic)!==fingerprint(bundle.mechanic)) return false
     if (previous && fingerprint(previous.content.steps)===fingerprint(bundle.content.steps)) return false
-    if (creation && !bundle.content.steps.some(step=>step.cards.some(c=>c.scene && fingerprint(c.scene)===fingerprint(creation.scene)))) return false
+    if (creation?.scene && !bundle.content.steps.some(step=>step.cards.some(c=>c.scene && fingerprint(c.scene)===fingerprint(creation.scene)))) return false
     return true
   })
   if (!offers.length) return {quiet:true}
@@ -116,7 +124,7 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
         const state=start(bundle,key,at)
         if (automatic) announce(db,tx,a,automatic,expiresAt,at)
         publish(tx,a,bundle,state,at,{origin:automatic?'offer':'direct',reservationId,expiresAt,
-          epoch:snapshot.epoch,from:creation?.id||null,fromVersion:creation?.version||null})
+          epoch:snapshot.epoch,lineage:snapshot.lineage,from:creation?.id||null,fromVersion:creation?.version||null})
       }}
     }},offers.map(o=>o.premise),at)
   return winner?{key}:{quiet:true}

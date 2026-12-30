@@ -36,19 +36,51 @@ function Results({game,rows,card,finished}) {
     </article>)}
   </div>
 }
+function Studio({kit,edit}) {
+  const {scene,shapes,finishes,motions}=kit
+  const [change,set]=useState(null)
+  const index=change?.node??0
+  const part=scene.nodes[index]
+  const style={node:index,scale:100,shape:part.shape,colour:part.colour,material:part.material||'matte',motion:part.motion||'still',...change}
+  const update=value=>{set(value);edit(value)}
+  const choice=(name,field,options)=><label className="xp-row">{name}
+    <select aria-label={field==='material'?'Finish':name} value={style[field]} className="app-surface-secondary p-2 rounded-xl" onChange={e=>update({...style,[field]:e.target.value})}>
+      {options.map(o=><option key={o}>{o}</option>)}
+    </select></label>
+  const size=Object.fromEntries(Object.entries(part.size).map(([k,value])=>[k,Math.min(100,Math.max(1,Math.round(value*style.scale/100)))]))
+  return <section className="xp-stack">
+    <World scene={{...scene,nodes:scene.nodes.map((n,i)=>i===index?{...part,...style,size}:n)}}/>
+    <label className="xp-row">Part
+      <select aria-label="Part" value={index} className="app-surface-secondary p-2 rounded-xl" onChange={e=>{set({node:+e.target.value});edit(null)}}>
+        {scene.nodes.map((n,i)=><option value={i} key={i}>{i+1} · {n.label}</option>)}
+      </select>
+    </label>
+    <div className="xp-row">
+      <label>Colour <input type="color" value={style.colour} onChange={e=>update({...style,colour:e.target.value})}/></label>
+      <label>Size <input type="range" min="50" max="200" value={style.scale} onChange={e=>update({...style,scale:+e.target.value})}/></label>
+      {shapes.includes(part.shape) && choice('Shape','shape',shapes)}
+      {choice('Finish','material',finishes)}
+      {choice('Motion','motion',motions)}
+    </div>
+  </section>
+}
+
 function Tune({game}) {
   const {view:v,act,busy}=game
+  const [style,edit]=useState(null)
+  const [show,toggle]=useState(false)
   const [values,set]=useState(v.defaults)
   const [request,type]=useState('')
   const fields=v.definition.parameters||[]
-  return <details>
+  return <details onToggle={e=>{toggle(e.currentTarget.open);if(!e.currentTarget.open)edit(null)}}>
     <summary className="app-accent">Customize</summary>
     <div className="xp-stack">
       {fields.map((f,i)=><label key={i}>{f.label} · {values[i]}
         <input type="range" min={f.min} max={f.max} value={values[i]} onChange={e=>set(values.map((x,j)=>i===j?+e.target.value:x))}/>
       </label>)}
-      {!!fields.length && <button className="assist-chip" disabled={busy} onClick={()=>act('customize',{key:v.key,values})}>Create a variation</button>}
-      {v.ai && <>
+      {v.kit && show && <Studio kit={v.kit} edit={edit}/>}
+      {(!!fields.length || style) && <button className="assist-chip" disabled={busy} onClick={()=>act('customize',{key:v.key,values,...(style && {style})})}>Create a variation</button>}
+      {v.canReplay && <>
         <textarea className="xp-field" placeholder="How would you like to change the experience?" maxLength={800}
           aria-label="Change the experience" value={request} onChange={e=>type(e.target.value)}/>
         <button className="assist-chip" disabled={busy||!request.trim()} onClick={()=>act('design',{base:v.key,evolve:true,request})}>Design another version</button>
@@ -97,6 +129,14 @@ export function Player({game,readOnly=false,settle}) {
     </div>
     <h2 className="text-2xl font-display">{d.title}</h2>
     <p className="app-text-secondary">{status==='ready'?d.premise:d.objective}</p>
+    {v.resource && <details>
+      <summary>From {v.resource.title}</summary>
+      {v.resource.rows.some(r=>r.control==='draw') && <Drawing rows={v.resource.rows}/>}
+      {v.resource.rows.filter(r=>r.control!=='draw').map(r=><article key={r.id} className="mb-2">
+        <p className="text-xs app-accent">{r.author==='ai'?'Staie':v.resource.roles[r.player]}</p>
+        <Output owner={owner} v={v.resource} row={r}/>
+      </article>)}
+    </details>}
     <Assets game={game}/>
     {v.exchangeId && !settle && status!=='complete' && <button className="assist-chip"
       onClick={()=>useBridgeStore.getState().openHomeActivity({section:'exchange',id:v.exchangeId})}>Open Exchange</button>}
@@ -124,7 +164,7 @@ export function Player({game,readOnly=false,settle}) {
     {!v.exchangeId && ['playing','paused'].includes(status) && <details><summary>Leave the game</summary>
       <button className="assist-chip" disabled={busy} onClick={command('withdraw')}>End this play for both</button></details>}
     {!readOnly && ['complete','ready','expired','withdrawn'].includes(status) && <>
-      {(d.parameters?.length>0||v.canReplay) && <Tune game={game}/>}
+      {(!v.exchangeId && (d.parameters?.length>0||v.kit||v.canReplay)) && <Tune game={game}/>}
       {v.canReplay && status!=='ready' && <button className="assist-chip" disabled={busy} onClick={()=>act('design',{base:key,request:'Replay with fresh content'})}>Play with fresh content</button>}
       {status==='complete' && v.creation && <details>
         <summary>Our creation</summary>

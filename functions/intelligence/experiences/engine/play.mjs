@@ -47,7 +47,7 @@ function resolveRound(s,bundle,now) {
     }
     const yes={always:true,match,different:!match,correct:move.correct,incorrect:!move.correct}
     for (const e of rule.effects) {
-      if (!yes[e.when??'always']) continue
+      if (!yes[e.when??'always'] || e.choice!==undefined && move.value!==e.choice) continue
       if (e.op==='score') { s.score[move.player]+=e.amount; continue }
       const target=s.variables[e.slot]
       const key='shared' in target?'shared':move.player===0?'first':'second'
@@ -61,7 +61,9 @@ function resolveRound(s,bundle,now) {
   s.events.push({stage:s.stage,round:s.round,at:now})
   if (++s.round>=rule.rounds) {
     const branch=rule.branch
-    const skip=branch && {match,different:!match,correct}[branch.if]
+    const shared=s.variables[branch?.slot]?.shared
+    const skip=branch && (branch.if==='atLeast'?shared>=branch.amount:branch.if==='contains'?
+      shared.includes(branch.amount):{match,different:!match,correct}[branch.if])
     s.stage=skip?branch.to:s.stage+1
     s.round=0
   }
@@ -175,7 +177,8 @@ export function project(s,bundle,player,now) {
   const {assets,...definition}=bundle.definition
   return {v:1,key:s.key,revision:s.revision,definition,pins:s.pins,status:s.status,
     stage:s.stage,round:s.round,available:s.available,deadline:s.deadline,finished:s.finished??null,
-    winner:s.winner??null,by:s.by??null,score:s.score,variables:s.variables,player,rows,recorded,hosts:s.hosts,
+    winner:s.winner??null,by:s.by??null,score:s.score,variables:s.variables.map((v,i)=>
+      bundle.mechanic.variables[i].private ? {yours:v[player===0?'first':'second']}:v),player,rows,recorded,hosts:s.hosts,
     stages:bundle.mechanic.stages.length,objective:bundle.mechanic.result,
     ...(active && {card:show(active),canHost:!!s.hostAt,control:rule.control,mode:rule.mode,
       sealed:rule.reveal==='together',rounds:rule.rounds,required:rule.count,

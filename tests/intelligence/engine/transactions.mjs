@@ -111,6 +111,7 @@ try {
   const upload=(body)=>run(one,'upload',{key,body,mime:'image/png',expected:2})
   await denied(upload(Buffer.from('not an image').toString('base64')),'invalid-argument')
   const pic='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZsAAAAASUVORK5CYII='
+  const {file:discarded}=await upload(pic)
   const {file}=await upload(pic)
   await denied(run(two,'media',{key,file}),'permission-denied')
   await denied(submit(key,two,2,[file]),'permission-denied')
@@ -121,6 +122,11 @@ try {
   await recover(db,policy)
   assert.equal((await read(key)).status,'expired')
   const art=await make(garden())
+  const style={node:2,shape:'box',colour:'#884466',scale:120,material:'glass',motion:'drift'}
+  const {key:variant}=await run(one,'customize',{key:art,values:[],style})
+  assert.equal((await read(variant)).kit.scene.nodes[2].shape,'box')
+  assert.equal((await read(art)).kit.scene.nodes[2].shape,'sphere')
+  await denied(run(one,'customize',{key:art,values:[],style:{...style,motion:'script'}}),'invalid-argument')
   await start(art)
   const move={node:2,position:{x:1,y:2,z:3}}
   await submit(art,one,2,[move])
@@ -132,8 +138,17 @@ try {
   const revisit=design('Expedition',[['select',{prompt:'Choose a landing site',scene:creation.scene}]])
   const reused=await make(revisit,one,{creation:art})
   assert.equal((await read(reused)).from,art)
+  const sequel=design('Our second sky',[['move',{prompt:'Move your moon',scene:creation.scene}]],'create')
+  const child=await make(sequel,one,{creation:art})
+  await start(child)
+  await submit(child,one,2,[move])
+  await submit(child,two,3,[move])
+  const descendant=await make(revisit,one,{creation:child})
+  assert.equal((await read(descendant)).resource.key,child)
   await run(one,'forgetCreation',{key:art,expected:(await read(art)).revision})
   await denied(read(reused),'stale')
+  await denied(read(descendant),'stale')
+  assert.equal((await run(two,'list',{})).items.some(i=>i.key===descendant),false)
   const replay=garden()
   replay.content.theme='Morning'
   answer=offer(replay)
@@ -171,6 +186,21 @@ try {
   await run(two,'requestAsset',{...asset,index:1})
   await jobs(db,policy)
   assert.equal((await read(illustrated)).assets[1].status,'failed')
+  const ambience=quick()
+  ambience.definition.assets=[{type:'sound',quality:'rich',stage:0,brief:'Wind',purpose:'ambience',required:true}]
+  const sound=await make(ambience)
+  // 20ms of silence in a mono 8kHz 16-bit PCM container, no music.
+  const wave=Buffer.alloc(364)
+  wave.write('RIFF'); wave.writeUInt32LE(356,4); wave.write('WAVEfmt ',8)
+  wave.writeUInt32LE(16,16); wave.writeUInt16LE(1,20); wave.writeUInt16LE(1,22)
+  wave.writeUInt32LE(8000,24); wave.writeUInt32LE(16000,28); wave.writeUInt16LE(2,32)
+  wave.writeUInt16LE(16,34); wave.write('data',36); wave.writeUInt32LE(320,40)
+  policy.creativeMedia.send=async()=>({mime:'audio/wav',bytes:wave,seconds:0.02,safe:true,license:'synthetic'})
+  const cue={key:sound,index:0}
+  await run(one,'requestAsset',cue)
+  await jobs(db,policy)
+  await start(sound)
+  assert.equal((await run(two,'fetchAsset',cue)).body,wave.toString('base64'))
   await start(illustrated)
   assert.equal((await run(two,'fetchAsset',asset)).body,pic)
   assert.doesNotMatch(JSON.stringify(generated),/xAda|xBee|Signal tower/)
@@ -247,6 +277,11 @@ try {
   await denied(run(one,'record',{key:found[0].key}),'stale')
   assert.equal((await db.collection('playSpaces/'+actors.get(three).generation+'/completed').get()).size,92)
   console.log('PASS M7X paginated history, same-instant entries, undated preservation, sealed answer and 90-record rollover')
+  now+=86400001
+  await recover(db,policy)
+  assert.equal((await root.collection('media').doc(discarded).get()).exists,false)
+  assert.equal((await root.collection('media').doc(discarded).collection('parts').get()).size,0)
+  assert.equal((await root.collection('media').doc(file).get()).exists,true)
   const pushes=[]
   Object.assign(policy,{initiative:true,notify:async event=>pushes.push(event)})
   for (const [actor,peer] of [[three,four],[four,three]]) {

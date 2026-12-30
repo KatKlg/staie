@@ -36,6 +36,11 @@ try {
   const own = doc(client, 'users/A/communication/B')
   await setDoc(own, {proactive:true}, {merge:true})
   assert.equal((await getDoc(own)).data().proactive, true)
+  for (const path of ['playSpaces/g/sessions/k','playSpaces/g/media/m/parts/0','playCatalog/k',
+    'playSpaces/g/creations/k','playSpaces/g/completed/k','playJobs/k','playOffers/g','playDisposals/k']) {
+    await assert.rejects(getDoc(doc(client,path)),denied)
+    await assert.rejects(setDoc(doc(client,path),{forged:true}),denied)
+  }
   await assert.rejects(getDoc(doc(client, 'users/B/communication/A')), denied)
   await assert.rejects(getDoc(doc(client, 'users/B/communicationSharing/A')), denied)
   await assert.rejects(setDoc(doc(client, 'users/B/communicationSharing/A'), { allowed: true }), denied)

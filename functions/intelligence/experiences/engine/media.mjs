@@ -1,6 +1,6 @@
 // MARK: - Authenticated private binary store. Byte payloads never enter room state or AI.
 import { createHash } from 'node:crypto'
-import { check } from '../../contracts.mjs'
+import { check, fingerprint } from '../../contracts.mjs'
 import { media, row } from './types.mjs'
 import { session } from './store.mjs'
 import { ruleAt } from './play.mjs'
@@ -38,6 +38,7 @@ export async function upload(tx,a,p,now) {
   check(ruleAt(state,bundle).control===meta.type)
   const ref=a.ref('media',a.key)
   chunks(ref,data.length).forEach((part,i)=>tx.create(part,{bytes:data.subarray(i*chunk,(i+1)*chunk)}))
+  queueDisposal(tx,a,a.key,now+86400000)
   tx.create(ref,{...meta,v:1,session:p.key,player:a.player,stage:state.stage,round:state.round,final:true,at:now})
   return a.commit({file:a.key})
 }
@@ -65,6 +66,31 @@ export async function download(tx,a,p) {
   const data=Buffer.concat(parts.map(doc=>doc.data().bytes))
   check(inspect(data,file.mime).digest===file.digest)
   return {mime:file.mime,body:data.toString('base64')}
+}
+
+const cleanup=(db,generation,key)=>db.doc('playDisposals/'+fingerprint([generation,key]))
+function queueDisposal(tx,a,key,at) {
+  tx.set(cleanup(a.root.firestore,a.root.id,key),{generation:a.root.id,key,at})
+}
+export function attach(tx,a,key) {
+  tx.delete(cleanup(a.root.firestore,a.root.id,key))
+  tx.update(a.ref('media',key),{used:true})
+}
+// An upload abandoned before commit or removed on withdrawal/expiry cannot
+// stay orphaned. Deletion of its chunks and the index is a single transaction.
+export function discardSealed(tx,a,state,now) {
+  for (const r of state.rows) if (r.media && !r.public) queueDisposal(tx,a,r.value,now)
+}
+export async function collect(db,now) {
+  const expired=await db.collection('playDisposals').where('at','<=',now).limit(16).get()
+  for (const item of expired.docs) await db.runTransaction(async tx=>{
+    const row=(await tx.get(item.ref)).data()
+    if (!row || row.at>now) return
+    const ref=db.doc('playSpaces/'+row.generation+'/media/'+row.key)
+    const file=(await tx.get(ref)).data()
+    if (file) destroy(tx,ref,file)
+    tx.delete(item.ref)
+  })
 }
 
 export function destroy(tx,ref,meta) {

@@ -7,21 +7,35 @@ import { integer, list, row } from './types.mjs'
 // A bounded procedural source made entirely of project primitives. New generic
 // combinations can be proposed only by an injected, separately reviewed source.
 function compose(index) {
-  const shape=['sphere','crystal','box','cone'][index%4]
+  // Independent axes describe geometry, setting and mechanics. Seed inputs
+  // are global calendar slots and never include a relationship or its data.
+  const shape=['sphere','crystal','box','cone','star','leaf'][index%6]
+  const terrain=['none','hills','water','grid'][Math.floor(index/6)%4]
+  const sky=[['#16132c','#45345f'],['#151831','#525787'],['#161b35','#396071']][Math.floor(index/24)%3]
+  const interactive=['move','select','colour','draw'][Math.floor(index/3)%4]
+  const challenge=['cards','tiles','order','match','multi','connect'][Math.floor(index/4)%6]
+  const shared=index%2===0
   const object=(label,shape,x,y,size,colour)=>({label,shape,position:{x,y,z:0},size:{x:size,y:size,z:size},interactive:true,colour})
-  const scene={dimension:3,sky:['#16132c','#45345f'],light:{x:-40,y:70,z:60},
-    terrain:'none',weather:'dust',particles:34,nodes:[
-      {...object('Core',shape,0,0,38,'#947cce'),material:'stripes'},
-      {...object('Orbit','ring',0,0,60,'#f3d09e'),rotation:20+index%40},
-      {...object('Satellite','sphere',52,24,9,'#a5e2e4'),motion:'drift'}]}
-  const mechanic={v:1,result:'create',variables:[{owner:'shared',type:'position'}],stages:[
-    {mode:'alternate',control:'move',count:1,rounds:1+index%3,reveal:'live',effects:[{op:'move',slot:0}]},
+  const scene={dimension:index%5?3:2,sky,light:{x:-40,y:70,z:60},terrain,
+    weather:['rain','dust','clear','snow'][index%4],particles:34,sound:['wind','rain','hum','water'][index%4],
+    nodes:[{...object('Core',shape,0,0,34,'#947cce'),material:index%2?'stripes':'metal'}]}
+  const count=3+index%5
+  for (let i=0;i<count;i++) {
+    const a=2*Math.PI*i/count
+    const node=object('Marker '+(i+1),['crystal','leaf','sphere','ring'][(i+index)%4],
+      Math.round(63*Math.cos(a)),Math.round(58*Math.sin(a)),8+i,i%2?'#a5e2e4':'#f3d09e')
+    scene.nodes.push({...node,rotation:Math.round(a*180/Math.PI),motion:i%2?'drift':'pulse'})
+  }
+  const mechanic={v:1,result:shared?'create':'cooperate',variables:[{owner:'shared',type:'counter'}],stages:[
+    {mode:'both',control:challenge,count:1,rounds:1+index%3,reveal:'together',
+      effects:[{op:'add',slot:0,amount:1,...(['cards','tiles'].includes(challenge) && {choice:0})}]},
+    {mode:shared?'alternate':'joint',control:interactive,count:1+index%2,rounds:1,reveal:'live',effects:[]},
     {mode:'both',control:['colour','line','draw'][Math.floor(index/3)%3],count:1,rounds:1,reveal:'together',effects:[]}]}
-  return {scene,mechanic,tags:['space','collaboration',shape]}
+  return {scene,mechanic,tags:[terrain==='none'?'space':terrain,challenge,interactive,shape,shared?'creation':'collaboration']}
 }
 
 export async function expand(db,policy,index) {
-  check(policy.engine && integer(index,0,119))
+  check(policy.engine && integer(index,0,4095))
   const candidate=policy.genericSource ? await policy.genericSource({v:1,index}) : compose(index)
   row(candidate,'mechanic scene tags')
   const {scene,mechanic,tags}=candidate
@@ -36,7 +50,7 @@ export async function expand(db,policy,index) {
     const refs=rows.map(({id})=>db.doc('playCatalog/'+id))
     const snapshots=await tx.getAll(...refs)
     for (const [i,doc] of snapshots.entries()) if (!doc.exists) {
-      tx.create(refs[i],{v:1,...rows[i],tags,license:proof.rights,origin:proof.origin,compatible:1,reviewed:true})
+      tx.create(refs[i],{v:1,...rows[i],slot:index,tags,license:proof.rights,origin:proof.origin,compatible:1,reviewed:true})
     }
     return refs.map(r=>r.id)
   })
@@ -44,17 +58,18 @@ export async function expand(db,policy,index) {
 
 export async function discover(db,tx,focus) {
   const words=new Set((focus||'').toLowerCase().split(/[^a-z]+/))
-  const hits=(await tx.get(db.collection('playCatalog').limit(80))).docs.map(d=>d.data())
+  const hits=(await tx.get(db.collection('playCatalog').orderBy('slot','desc').limit(48))).docs.map(d=>d.data())
     .filter(r=>r.v===1 && r.compatible===1 && r.reviewed)
   const rank=r=>r.tags.filter(t=>words.has(t)).length
-  return hits.sort((a,b)=>rank(b)-rank(a)).slice(0,6).map(({id,type,tags,body})=>({
+  const ordered=hits.sort((a,b)=>rank(b)-rank(a))
+  return ['mechanic','scene'].flatMap(type=>ordered.filter(r=>r.type===type).slice(0,3)).map(({id,type,tags,body})=>({
     id,type,tags,...(type==='mechanic'?{mechanic:body}:{scene:body.preview})}))
 }
 
 // Spread reusable compositions across days. Only a generic index reaches the
 // source. Concurrent requests share immutable identities and cannot personalize it.
 export async function grow(db,policy,now) {
-  const index=Math.floor(now/86400000)%120
+  const index=Math.floor(now/86400000)%4096
   const mark=db.doc('playCatalogBuilds/'+fingerprint([1,index]))
   if ((await mark.get()).exists) return
   const ids=await expand(db,policy,index)

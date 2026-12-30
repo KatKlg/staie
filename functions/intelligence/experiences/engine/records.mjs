@@ -7,13 +7,13 @@ import { pin } from './types.mjs'
 import { aiEpoch } from './store.mjs'
 import { destroy } from './media.mjs'
 
-export function finish(tx,a,state,bundle) {
+export function finish(tx,a,state,bundle,lineage={}) {
   const {key,pins,finished}=state
   const created=bundle.mechanic.result==='create'
   tx.create(a.ref('completed',key),{v:1,key,kind:'experience',title:bundle.definition.title,
     icon:bundle.definition.needs.includes('camera')?'photos':bundle.definition.needs.includes('sound')?'music':
       created?'teachMe':bundle.mechanic.result==='race'?'prompt':'silly',
-    pins,at:finished,creation:created})
+    lineage,pins,at:finished,creation:created})
   if (!created) return
   const event=state.events.find(e=>cardAt(e,bundle).scene)
   const scene=event?structuredClone(cardAt(event,bundle).scene):null
@@ -24,7 +24,8 @@ export function finish(tx,a,state,bundle) {
       scene.nodes[r.value.node].position=r.value.position
   }
   tx.create(a.ref('creations',key),{v:1,id:key,version:pin('creation',[pins,layers,scene]),scope:'shared',
-    layers,scene,at:finished,epoch:aiEpoch(a.s),title:bundle.definition.title})
+    layers,scene,lineage,at:finished,
+    epoch:state.rows.every(r=>r.author==='ai'||r.epoch===aiEpoch(a.s))?aiEpoch(a.s):null,title:bundle.definition.title})
 }
 
 // Remove the original contribution and its dependent evidence in the same commit.

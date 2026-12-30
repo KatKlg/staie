@@ -143,7 +143,7 @@ export function controls(db, uid, input, policy = {}, onOpening) {
       // previous-generation AI projections, preserving ordinary account data.
       s.members.forEach((owner,index) => {
         tx.delete(s.grants[index])
-        for (const section of ['preferences','exports'])
+        for (const section of ['preferences','exports','plays'])
           tx.delete(db.doc(`aiViews/${owner}/${section}/${s.members[1-index]}`))
       })
     }
@@ -185,7 +185,7 @@ export async function invalidateProfile(db, uid, before, after) {
       tx.update(ref,{active:false,invalidatedAt:Date.now()})
       for (const actor of current.members) tx.delete(db.doc('aiGrants/' + fingerprint([current.key,actor])))
       for (const [owner,contact] of [[uid,peer],[peer,uid]]) {
-        for (const collection of ['links','preferences','exports'])
+        for (const collection of ['links','preferences','exports','plays'])
           tx.delete(db.doc(`aiViews/${owner}/${collection}/${contact}`))
       }
     })
