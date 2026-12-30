@@ -24,7 +24,7 @@ function notifIdFor(turnId) {
 }
 
 async function reconcile(LocalNotifications) {
-  const { turns, currentUserId, participants } = useBridgeStore.getState()
+  const { turns, currentUserId, participants, managedReminders } = useBridgeStore.getState()
   if (!currentUserId) return
   const contactUid = getSelectedContactUid(currentUserId)
   const roomId = contactUid ? coupleIdFor(currentUserId, contactUid) : ''
@@ -35,7 +35,8 @@ async function reconcile(LocalNotifications) {
   }, 0)
 
   // Partner turns newer than my last reply, oldest first.
-  const unanswered = turns
+  const managed = managedReminders?.uid===currentUserId && managedReminders.contactUid===contactUid
+  const unanswered = (managed ? [] : turns)
     .filter((t) => t.user && t.user !== currentUserId && t.createdAt && new Date(t.createdAt).getTime() > myLatest)
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
   const unansweredIds = new Set(unanswered.map((t) => t.id))
@@ -111,7 +112,7 @@ export function setupReminders() {
   })()
 
   const unsubscribe = useBridgeStore.subscribe((state, prev) => {
-    if (!ready || state.turns === prev.turns) return
+    if (!ready || (state.turns === prev.turns && state.managedReminders === prev.managedReminders)) return
     reconcile(LocalNotifications).catch((err) => console.warn('[reminders] reconcile failed', err))
   })
 

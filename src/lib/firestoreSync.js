@@ -412,6 +412,9 @@ export async function startSync(uid, email, partnerUid = null) {
   if (partnerUid) {
     const configure = view => {
       if (generation !== syncGeneration) return
+      const managed=useBridgeStore.getState().managedReminders
+      if (view?.initiative ? managed?.uid!==uid || managed?.contactUid!==partnerUid : managed)
+        useBridgeStore.setState({managedReminders:view?.initiative ? {uid,contactUid:partnerUid}:null})
       const prior = useBridgeStore.getState().experienceSession
       if (!view?.experiences && !prior && exchangeSnap.data()?.protocol !== 1) return
       const assistanceKey = JSON.stringify([view?.scopeRevision,view?.memoryRevision])

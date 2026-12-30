@@ -1,3 +1,4 @@
+import { significance, opportunity } from '../initiative/contracts.mjs'
 import { design, negotiate } from '../experiences/design.mjs'
 // The server chooses purpose, evidence view, instructions and validation together.
 // Preview tasks are server-internal contracts, never actions accepted by a public callable.
@@ -26,6 +27,9 @@ const routes = Object.freeze({
   own: task('A04', explicit, 'own','own','expression.v2', expression),
   perspective: task('A03', ['perspective','explicit'], 'session', 'own', 'reflection.v1', 'Explore the private question. Return {reflection:string}.'),
   learn: task('A12', [], 'revision', 'sharedLearning', 'proposal.v2', learning, false, 'learning'),
+  significance: task('A10',plan,'future','initiative','significance.v1',significance,false,'continuity'),
+  followThrough: task('A10',plan,'opportunity','initiative','initiative.v1',opportunity,true,'continuity',['A10','A11']),
+  initiative: task('A11',plan,'opportunity','initiative','initiative.v1',opportunity,true,'initiative',['A06','A07','A08','A09','A10','A11']),
   continuity: task('A10', plan, 'commitment', 'initiative', 'followup.v1', 'Return {followup:string|null, references:string[]} for the current plan status.', false, 'continuity'),
   exchangeGenerator: designer('A08'),
   playGenerator: designer('A08',true),

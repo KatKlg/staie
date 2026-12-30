@@ -1,3 +1,4 @@
+import { observe } from '../initiative/state.mjs'
 import { recordLearning } from '../knowledge/ingress.mjs'
 // MARK: - Canonical source adapter
 // Enabled for compatible workspaces only. No inference runs in this transaction.
@@ -32,6 +33,7 @@ export function recordRevision(db, tx, scope, turn, type, revision, now, assiste
     advanceHead(db,tx,scope,turn.threadId,eventId,now)
   tx.update(scope.ref, { sequence })
   recordLearning(db,tx,scope,metadata,turn,assisted)
+  observe(db,tx,scope,metadata,turn)
   tx.create(db.doc('sourceRevisions/' + eventId), metadata)
   return { generation: state.generation, revision, eventId, sequence,
     at:now,

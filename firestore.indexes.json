@@ -351,6 +351,113 @@
           "queryScope": "COLLECTION"
         }
       ]
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDeliveries",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDeliveries",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPlanEffects",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPlanEffects",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiContributions",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiContributions",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWindows",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWindows",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiInbox",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiInbox",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSchedule",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSchedule",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "audience",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "riskSignals",
+      "fieldPath": "expiresAt",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "parent.id",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
     }
   ]
 }

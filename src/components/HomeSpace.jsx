@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/useAuthStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
 import { ensureDailyPlay } from '../lib/playGenerator'
 import { acceptLinkRequest, declineLinkRequest } from '../lib/partnerLink'
+import Plans from './Plans'
 import { homeMoments } from '../lib/homeActivity'
 import { navigateActivity } from '../lib/deepLinks'
 import SharedGestures from './SharedGestures'
@@ -307,6 +308,9 @@ export default function HomeSpace({ activeContact }) {
           </HomeActivityPicker>
         </div>
 
+        {!isDemo && currentUserId && partnerId && <Plans key={currentUserId+'_'+partnerId}
+          uid={currentUserId} contactUid={partnerId} partner={partner?.name}
+          target={homeActivity?.section==='plans'?homeActivity.id:null} />}
         <ThisWeek key={partnerId} />
 
         {/* Continue: one slim chip, not another card */}

@@ -1,6 +1,7 @@
 // E01 ordinary human actions. Never depend on inference, an offer, or a
 // learning grant. Keep account, round and receipt changes in one transaction.
 import { check, fingerprint, id, only, object, text } from '../contracts.mjs'
+import { creative, exchangePlan, opportunityFor } from '../initiative/state.mjs'
 import { activityWriter } from '../knowledge/activity.mjs'
 import { day, partition } from '../knowledge/scope.mjs'
 import { relationship } from '../auth/access.mjs'
@@ -53,10 +54,12 @@ async function outcomeWriter(db,tx,s,policy,now,action) {
   const previous=(await tx.get(ref)).data()
   const scope=s.records.map(r=>r.revisions.activities).join('.')
   const rows=previous?.scope===scope?previous.items:[]
-  return (entry)=>{
-    const items=[{...entry,at:now,actor:s.members[s.index]},...rows.filter(r=>r.at>now-30*day)].slice(0,12)
+  const record=(entry)=>{
+    const items=[{...entry,action,at:now,actor:s.members[s.index]},...rows.filter(r=>r.at>now-30*day)].slice(0,12)
     tx.set(ref,{items,scope,purgeAt:new Date(now+30*day)})
   }
+  record.hint=opportunityFor(s,rows.filter(r=>r.at>now-30*day))
+  return record
 }
 
 async function payQuests(tx,s,account,quests,play,now) {
@@ -135,6 +138,7 @@ export async function command(db,uid,input,now,policy) {
     }
     if (moves.includes(action)) {
       const ex=state.exchanges.find(e=>e.id===payload.id)
+      exchangePlan(db,tx,s,ex,now,record?.hint)
       if (ex.generation===generation && ['contribute','complete'].includes(action) && payload.text)
         evidence.add('exchange',ex.id,uid,{text:payload.text,createdAt:at},ex.content || ex.options?.[ex.tier] || '')
       if (ex.generation===generation) record?.({kind:'exchange',state:ex.status,effort:ex.tier||null})
@@ -151,6 +155,9 @@ export async function command(db,uid,input,now,policy) {
     if (action==='guess' || action==='reflect')
       record?.({kind:action==='guess'?'twoTruths':'passBall',state:'completed'})
     if (action==='teach') record?.({kind:'teachMe',state:'started'})
+    if (s.state.initiative && s.records.every(r=>r.permissions.activities) &&
+        (['guess','reflect','complete'].includes(action) || action==='answer' && Object.keys(play.question.answers).length===2))
+      creative(db,tx,s,'activity',[uid,operationId],now,record?.hint)
     // Only operational state is projected for the shared designer. Never load
     // raw rounds, responses or participant drafts in a generation request.
     if (moves.includes(action) || changed(games,play) || changed(ledger,state))

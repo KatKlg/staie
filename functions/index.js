@@ -41,7 +41,10 @@ function scopedCallable(operation) {
 }
 exports.commitAuthoredRevision = scopedCallable('revision')
 const learning = require('./intelligence/knowledge/functions.cjs')(db,policy)
-Object.assign(exports, learning.handlers, require('./intelligence/risk/functions.cjs')(db,policy,learning.recover))
+const initiative = require('./intelligence/initiative/functions.cjs')(db,policy)
+Object.assign(exports, learning.handlers, initiative.handlers,
+  require('./intelligence/risk/functions.cjs')(db,policy,()=>Promise.all([learning.recover(),initiative.recover()])))
+exports.manageInitiative = scopedCallable('initiative')
 exports.privateSupport = scopedCallable('support')
 exports.assessDraft = scopedCallable('draftRisk')
 exports.intelligenceControls = scopedCallable('controls')

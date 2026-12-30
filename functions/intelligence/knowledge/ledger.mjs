@@ -73,10 +73,10 @@ export function select(candidates,claims,exposures,now,{requested=false,blocked=
 
 async function scopeFor(db,tx,actor,input,now,current) {
   const {contactUid,generation,visibility,feature,automatic=false}=input
-  check(['orb','game','exchange','quest','prompt'].includes(feature))
+  check(['orb','game','exchange','quest','prompt','initiative'].includes(feature))
   const s=current || await relationship(db,tx,actor,contactUid)
   const view=projection(s,s.index)
-  const purpose=feature==='orb'?(automatic?'automatic':'conversation'):'activities'
+  const purpose=feature==='initiative'?'initiative':feature==='orb'?(automatic?'automatic':'conversation'):'activities'
   check(s.current && view.generation===generation && view.effective[purpose],'permission-denied')
   if (input.controlRevision) check(view.scopeRevision===input.controlRevision,'stale')
   const personal=visibility==='private'
@@ -153,7 +153,7 @@ export async function reserve(db,actor,input,candidates,now) {
       const slot=input.groups.findIndex(g=>g.ids.includes(candidate.id))
       picked[slot]={candidate,key:alternative.key}
     }
-    const expiresAt=now+(input.sharedRound?day:180000)
+    const expiresAt=input.feature==='initiative'?Math.min(input.until,now+day):now+(input.sharedRound?day:180000)
     const result=picked.map(({candidate:c,key},i)=>{
       const ticket=i?fingerprint([root.id,decision,i]):reservationId
       const data={version:1,ideaId:c.id,key,feature,visibility,requested,actor,decision,
@@ -164,7 +164,7 @@ export async function reserve(db,actor,input,candidates,now) {
       if (!input.explicit) tx.set(root.collection('aiSlots').doc(key),{reservationId:ticket,dependencies,until:expiresAt,purgeAt:new Date(expiresAt)})
       return {reservationId:ticket,ideaId:c.id}
     })
-    guard?.claim?.(reservationId,expiresAt)
+    guard?.claim?.(reservationId,expiresAt,picked[0].candidate.id)
     return input.groups?result:result[0]
   })
 }

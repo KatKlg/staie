@@ -3,7 +3,7 @@
 const app = self.registration.scope
 const icon = '/assets/staie-192.png'
 const routeKeys = ['kind', 'recipientUid', 'roomId', 'threadId', 'spaceId', 'turnId',
-  'exchangeId', 'capsuleId', 'activitySection', 'activityId', 'callId', 'requestId']
+  'reference', 'exchangeId', 'capsuleId', 'activitySection', 'activityId', 'callId', 'requestId']
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))

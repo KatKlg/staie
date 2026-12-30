@@ -1,3 +1,4 @@
+import { initiative } from './initiative/api.mjs'
 import { command } from './experiences/commands.mjs'
 import { plan, presentation, validRequest } from './experiences/design.mjs'
 import { manage } from './knowledge/claims.mjs'
@@ -125,11 +126,12 @@ export async function completeVoice(db,policy,event) {
 export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(input?.version === version)
+  if (operation==='initiative') return initiative(db,policy,uid,input)
   if (operation==='experienceAction') {
     check(policy.experiences===true,'unavailable')
     return command(db,uid,input,(policy.now||Date.now)(),policy)
   }
-  check(policy.enabled || operation === 'revision' || (operation==='controls' && policy.experiences),'unavailable')
+  check(policy.enabled || operation === 'revision' || (operation==='controls' && (policy.experiences || policy.initiative)),'unavailable')
   if (operation==='experiencePresentation') {
     check(policy.experiences,'unavailable')
     return presentation(db,policy,uid,input,(policy.now||Date.now)())

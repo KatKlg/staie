@@ -1,3 +1,5 @@
+import { processDue } from '../functions/intelligence/initiative/worker.mjs'
+import { local as wallTime } from '../functions/intelligence/initiative/state.mjs'
 import { pack as experiencePack } from './intelligence/experienceFixture.mjs'
 import { guidance, wording } from './intelligence/everydayFixture.mjs'
 // Exercise the real entry point, login, room hydration, callable and renderer.
@@ -17,6 +19,7 @@ import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mj
 const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
+const initiative = process.argv.includes('--initiative')
 const experiences = process.argv.includes('--experiences')
 const risk = process.argv.includes('--risk')
 const memory = process.argv.includes('--memory')
@@ -37,6 +40,7 @@ const runtime = install(async body => {
   if (holdDraft && ctx.mode==='draft') await new Promise(resolve=>{ releaseDraft = resolve })
   return response(assessment(ctx,'attack'))
 })
+runtime.policy.initiative=initiative
 runtime.policy.experiences=experiences
 if (!risk) runtime.policy.now=()=>Date.now()+offset
 if (memory) Object.assign(runtime.policy,{writer:true,knowledge:true})
@@ -165,7 +169,7 @@ async function exercise(target) {
     const preview = url.pathname.endsWith('/chatLinkPreview')
     const controls = url.pathname.endsWith('/intelligenceControls')
     const endpoint = url.pathname.split('/').at(-1)
-    const immediate = (experiences && ['experienceAction','experiencePresentation','callAgent'].includes(endpoint))
+    const immediate = (initiative && endpoint==='manageInitiative') || (experiences && ['experienceAction','experiencePresentation','callAgent'].includes(endpoint))
       || endpoint==='assistancePresentation' || (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
     if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
@@ -245,6 +249,41 @@ async function exercise(target) {
     await page.getByText('Jstel',{exact:true}).first().click()
     if (shares) {
       await checkIncomingShares({ page, target, room:store.doc(room), threadId, uid })
+      return
+    }
+    if (initiative) {
+      const section=page.locator('section[data-activity-section="plans"]')
+      await section.getByRole('button',{name:/^Plans/}).click()
+      await section.getByText('Private visit '+target,{exact:true}).first().waitFor()
+      await section.getByRole('button',{name:'Dismiss'}).click()
+      await section.getByText('Your private reminder').waitFor({state:'detached'})
+      await section.getByRole('button',{name:'Remove',exact:true}).click()
+      await section.getByText('Private visit '+target,{exact:true}).waitFor({state:'detached'})
+      await section.getByText('Invite to a plan').click()
+      await section.getByLabel('Invitation for both of us').fill('Make a map '+target)
+      await section.getByLabel('Rough timing').fill('Next weekend')
+      await section.getByText('Send invitation').click()
+      await section.getByText('Invitation sent · Next weekend').waitFor()
+      const {generation}=await activate(runtime,contactUid,uid,linkedAt)
+      const act=(action,data={})=>runtime.call('manageInitiative',contactUid,{contactUid:uid,generation,action,...data})
+      const [p]=(await act('list')).plans
+      assert.equal(p.status,'pending')
+      await act('accept',{planId:p.id,expected:p.revision,operationId:'yes'+target})
+      await section.getByText('Agreed together · Next weekend').waitFor()
+      await section.getByText('Remind me',{exact:true}).click()
+      await section.getByLabel('Private reminder').fill('Prepare paper')
+      await section.locator('input[type=datetime-local]').first().fill(wallTime(runtime.policy.now()+5*86400000,'UTC'))
+      await section.getByText('Save reminder').click()
+      await section.getByText('Prepare paper').waitFor()
+      assert.equal((await act('list')).plans.length,1)
+      await section.getByText('Done',{exact:true}).first().click()
+      await section.getByText('Prepare paper').waitFor({state:'detached'})
+      assert.equal((await act('list')).plans.length,0)
+      await section.getByText('Ideas and quiet hours').click()
+      await section.getByLabel('Offer me private ideas').check()
+      await section.getByText('Save choices').click()
+      await section.getByText('Choices saved.').waitFor()
+      console.log('PASS',target,'M6 Home invitation, second participant acceptance, private reminder, completion and controls')
       return
     }
     if (experiences) {
@@ -559,6 +598,15 @@ try {
   await new Promise(resolve=>assets.listen(5174,'127.0.0.1',resolve))
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN || (existsSync(mac)?mac:undefined)})
   for (const target of process.argv.includes('--all')?['dev','web','mobile']:['dev']) {
+    if (initiative) {
+      const {generation}=await activate(runtime,uid,contactUid,linkedAt)
+      const at=runtime.policy.now()+60000
+      const plan=await runtime.call('manageInitiative',uid,{contactUid,generation,action:'remind',
+        operationId:'closed'+target,terms:'Private visit '+target,timing:{at,zone:'UTC',expression:wallTime(at,'UTC')}})
+      offset+=61000
+      const {work}=(await store.doc('aiCommitments/'+plan.id).get()).data()
+      assert.equal(await processDue(store,runtime.policy,work),'offered')
+    }
     if (experiences) {
       const {generation}=await activate(runtime,contactUid,uid,linkedAt)
       const command=(action,payload,operationId)=>runtime.call('experienceAction',contactUid,

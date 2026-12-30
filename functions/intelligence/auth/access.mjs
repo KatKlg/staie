@@ -54,7 +54,7 @@ export function projection(scope, i) {
   const effective = { ...mine.permissions }
   for (const k of mutual) effective[k] &&= records[1-i].permissions[k]
   return { version, generation: state.generation, linkVersion: state.markers[i],
-    revision: mine.revision, experiences:state.experiences===true, everyday:state.everyday===true, writer: state.writer === true, knowledge: state.knowledge === true, immediate: state.immediate === true,
+    revision: mine.revision, initiative:state.initiative===true, experiences:state.experiences===true, everyday:state.everyday===true, writer: state.writer === true, knowledge: state.knowledge === true, immediate: state.immediate === true,
     scopeRevision: fingerprint([state.generation, records[1-i].boundaryRevision || 0, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
       ? records[1-i].revisions[k] || 0 : null)]),
     choices: mine.permissions, effective }
@@ -76,13 +76,14 @@ export function controls(db, uid, input, policy = {}) {
     const i = s.index
     const record = s.records[i]
     check(input.linkVersion === s.state.markers[i], 'stale')
+    const initiative = policy.initiative===true
     const experiences = policy.experiences === true
     const everyday = policy.everyday === true
     const writer = policy.writer === true
     const knowledge = writer && policy.knowledge === true
     const immediate = writer && policy.immediate === true
-    if ((s.state.experiences === true) !== experiences || (s.state.everyday === true) !== everyday || (s.state.knowledge === true) !== knowledge || (s.state.writer === true) !== writer || (s.state.immediate === true) !== immediate) {
-      Object.assign(s.state,{writer,immediate,knowledge,everyday,experiences})
+    if ((s.state.initiative===true)!==initiative || (s.state.experiences === true) !== experiences || (s.state.everyday === true) !== everyday || (s.state.knowledge === true) !== knowledge || (s.state.writer === true) !== writer || (s.state.immediate === true) !== immediate) {
+      Object.assign(s.state,{writer,immediate,knowledge,everyday,experiences,initiative})
       s.publishBoth = true
     }
     if (input.choices !== undefined) {
@@ -96,6 +97,7 @@ export function controls(db, uid, input, policy = {}) {
         record.revisions[k] = (record.revisions[k] || 0) + 1
         record.changedAt ||= {}
         record.changedAt[k] = Date.now()
+        if (k==='notifications') delete record.notifyDevice
         record.permissions[k] = v
         record.watermarks[k] = s.state.sequence
       }
@@ -136,7 +138,7 @@ export function controls(db, uid, input, policy = {}) {
           tx.delete(db.doc(`aiViews/${owner}/${section}/${s.members[1-index]}`))
       })
     }
-    if (s.current && s.publishBoth) tx.update(s.ref,{writer,immediate,knowledge,everyday,experiences})
+    if (s.current && s.publishBoth) tx.update(s.ref,{writer,immediate,knowledge,everyday,experiences,initiative})
     if (!s.current || s.publishBoth || input.choices !== undefined) publish(db,tx,s)
     return projection(s,i)
   })

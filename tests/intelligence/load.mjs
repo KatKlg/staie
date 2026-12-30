@@ -5,6 +5,8 @@ import { install, activate, envelope, response } from './fixtures.mjs'
 import { assessment } from './riskFixture.mjs'
 import { guidance, wording } from './everydayFixture.mjs'
 import { runTask } from '../../functions/intelligence/service.mjs'
+import { processDue } from '../../functions/intelligence/initiative/worker.mjs'
+import { local } from '../../functions/intelligence/initiative/state.mjs'
 import { processRisk } from '../../functions/intelligence/risk/worker.mjs'
 import { ingest } from '../../functions/intelligence/events/revisions.mjs'
 import { Fault } from '../../functions/intelligence/contracts.mjs'
@@ -41,7 +43,7 @@ const runtime = install(async body=>{
 })
 const {db,policy,call} = runtime
 let now = Date.now()
-Object.assign(policy,{immediate:true,writer:true,now:()=>now,observe:x=>observed.push(x)})
+Object.assign(policy,{initiative:true,immediate:true,writer:true,now:()=>now,observe:x=>observed.push(x)})
 const limited = async (rows,limit,run)=>{
   const pending = rows.slice()
   await Promise.all(Array.from({length:limit},async ()=>{
@@ -69,10 +71,13 @@ try {
   const people = await Promise.all(Array.from({length:20},(_,i)=>pair(i)))
   const plans = await Promise.all(Array.from({length:30},async (_,i)=>{
     const row = people[i%20], planId = 'due_'+i
-    await db.doc('aiCommitments/'+planId).set({generation:row.scope.generation,recipient:row.author,revision:1,
-      assent:{[row.author]:1,[row.peer]:1},terms:'Draw together',expiresAt:now+700000,status:'active'})
-    return {...row,planId}
+    const at=now+1000+Math.floor(i/3)*60000
+    const plan=await call('manageInitiative',row.author,{generation:row.scope.generation,contactUid:row.peer,
+      action:'remind',terms:'Private for '+row.author,operationId:planId,timing:{at,expression:local(at,'UTC'),zone:'UTC'}})
+    const workId=(await db.doc('aiCommitments/'+plan.id).get()).data().work
+    return {...row,workId}
   }))
+  now+=1000
   const queue = []
   async function send(person,n) {
     const {author,peer,scope} = person
@@ -133,8 +138,14 @@ try {
         await runTask(db,policy,author,'perspective',{...scope,session,request:'Help me reflect'})
         explicit.push(performance.now()-start)
       }),
-      limited(plans.splice(0,3),2,async ({author,scope,planId})=>{
-        await runTask(db,policy,author,'continuity',{...scope,planId,revision:1})
+      limited(plans.splice(0,3),2,async ({author,peer,scope,workId})=>{
+        assert.equal(await processDue(db,policy,workId),'offered')
+        const input={generation:scope.generation,contactUid:peer}
+        const {offer}=await call('manageInitiative',author,{...input,action:'list'})
+        const revealed=await call('manageInitiative',author,{...input,action:'reveal',reference:offer.reference,instance:'phone'})
+        assert.equal(revealed.idea,'Private for '+author)
+        for (const action of ['presented','declinedOffer'])
+          await call('manageInitiative',author,{...input,action,reference:offer.reference,instance:'phone'})
         due++
       }),
       limited(queue.slice().sort((a,b)=>a.i-b.i).slice(0,4),2,async ({author,scope,eventId})=>{
