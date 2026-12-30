@@ -40,7 +40,9 @@ export async function session(tx,access,key) {
 export async function readSession(tx,access,key,now,data) {
   const {state,bundle}=data
   const output=project(state,bundle,access.player,now)
-  return {...output,createdBy:data.creator,from:data.from||null,origin:data.origin,
+  const creation=state.status==='complete' && bundle.mechanic.result==='create' && (await tx.get(access.ref('creations',key))).exists
+  const defaults=(bundle.definition.parameters||[]).map(({stage,field})=>bundle.mechanic.stages[stage][field])
+  return {...output,creation,defaults,createdBy:data.creator,from:data.from||null,origin:data.origin,
     ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null}
 }
 

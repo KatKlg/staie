@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useBridgeStore } from '../stores/useBridgeStore'
 import ActivitySymbol from './ActivitySymbol'
 import './HomeActivityPicker.css'
 
@@ -25,7 +26,9 @@ export default function HomeActivityPicker({ centerIndex, active, onRotate, onOp
   const railId = useId()
   const [wheel, setWheel] = useState({ index: centerIndex, previous: centerIndex })
   const lastStep = useRef(0)
-  const center = homeActivities[wheel.index]
+  const engine=useBridgeStore(s=>s.experienceSession?.engine)
+  const items=engine?homeActivities.map(item=>({...item,label:({silly:'Experiences',prompt:'Prompts'})[item.key]||item.label})):homeActivities
+  const center = items[wheel.index]
   const showPanel = Boolean(active && wheel.index === centerIndex && center.key === active)
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function HomeActivityPicker({ centerIndex, active, onRotate, onOp
             <path className="home-activity-track" d={trackPath} stroke={`url(#${railId})`} />
             <path className="home-activity-trail" d="M14 -4 A186 154 0 0 0 386 -4" stroke={`url(#${railId})`} />
           </svg>
-          {homeActivities.map(({ key, label }, index) => {
+          {items.map(({ key, label }, index) => {
             const slot = slotAt(index, wheel.index)
             const wrapped = Math.abs(slot - slotAt(index, wheel.previous)) > 4
             return (

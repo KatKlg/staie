@@ -20,6 +20,8 @@ import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mj
 const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
+import { designResponse, playScreens } from './engine.preview.mjs'
+const engine=process.argv.includes('--engine')
 const perspective=process.argv.includes('--perspective')
 const initiative = process.argv.includes('--initiative')
 const experiences = process.argv.includes('--experiences')
@@ -29,6 +31,12 @@ const commits = new Set(), waiting = [], evaluated = []
 let disconnected = false, interrupted, attempts = 0, releaseDraft, holdDraft = false, offset = 0
 const runtime = install(async body => {
   if (perspective) return privateResponse(body)
+  if (engine) {
+    const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
+    if(data.intent==='create') return designResponse(data)
+    if(data.task) return response(experiencePack(data.task))
+    return response({text:'Together',highlights:['Practice'],moment:'Music',question:'Next time?'})
+  }
   if (experiences) {
     const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
     if (data.task==='negotiation' && data.privateHistory?.[0]?.question==='Something different' && data.instruction==='Shorter please')
@@ -45,7 +53,8 @@ const runtime = install(async body => {
 })
 if (perspective) Object.assign(runtime.policy,{writer:true,knowledge:true,perspective:true})
 runtime.policy.initiative=initiative
-runtime.policy.experiences=experiences
+runtime.policy.experiences=experiences||engine
+runtime.policy.engine=engine
 if (!risk) runtime.policy.now=()=>Date.now()+offset
 if (memory) Object.assign(runtime.policy,{writer:true,knowledge:true})
 if (risk) Object.assign(runtime.policy,{writer:true,immediate:true,now:()=>Date.now()+offset,enqueue:async data=>waiting.push(data)})
@@ -87,7 +96,7 @@ async function seed() {
       {id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
   if (perspective) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
     await activate(runtime,actor,peer,linkedAt,{automatic:false,own:true})
-  if (experiences) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
+  if (experiences || engine) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
     await activate(runtime,actor,peer,linkedAt,{activities:true,automatic:false})
   if (memory) {
     await activate(runtime,contactUid,uid,linkedAt,{sharedLearning:true})
@@ -179,7 +188,7 @@ async function exercise(target) {
     const controls = url.pathname.endsWith('/intelligenceControls')
     const endpoint = url.pathname.split('/').at(-1)
     const immediate = (perspective && ['privatePerspective','manageKnowledge'].includes(endpoint))
-      || (initiative && endpoint==='manageInitiative') || (experiences && ['experienceAction','experiencePresentation','callAgent'].includes(endpoint))
+      || (initiative && endpoint==='manageInitiative') || ((experiences || engine) && ['playExperience','experienceAction','experiencePresentation','callAgent'].includes(endpoint))
       || endpoint==='assistancePresentation' || (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
     if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
@@ -262,6 +271,7 @@ async function exercise(target) {
     await page.getByPlaceholder('Password').fill(password)
     await button('Sign in').click()
     await page.getByText('Jstel',{exact:true}).first().click()
+    if (engine) return await playScreens({page,target,capture,button})
     if (perspective) {
       await checkPerspective({page,target,button,capture,incoming,room:store.doc(room)})
       return

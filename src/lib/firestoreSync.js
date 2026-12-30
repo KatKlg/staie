@@ -417,13 +417,13 @@ export async function startSync(uid, email, partnerUid = null) {
         useBridgeStore.setState({managedReminders:view?.initiative ? {uid,contactUid:partnerUid}:null})
       const prior = useBridgeStore.getState().experienceSession
       if (!view?.experiences && !prior && exchangeSnap.data()?.protocol !== 1) return
-      const assistanceKey = JSON.stringify([view?.scopeRevision,view?.memoryRevision])
+      const assistanceKey = JSON.stringify([view?.scopeRevision,view?.memoryRevision,view?.engine])
       if (prior && prior.generation === view?.generation) {
         if (prior.assistanceKey !== assistanceKey)
-          useBridgeStore.setState({experienceSession:{...prior,assistanceKey}})
+          useBridgeStore.setState({experienceSession:{...prior,assistanceKey,engine:!!view?.engine}})
         return
       }
-      const session = {uid,contactUid:partnerUid,generation:view?.generation,assistanceKey}
+      const session = {uid,contactUid:partnerUid,generation:view?.generation,assistanceKey,engine:!!view?.engine}
       useBridgeStore.setState({experienceSession:session})
       void sendCommand(session,'sync')
     }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { usePerspective } from './perspective/PerspectiveHost'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
@@ -26,6 +26,7 @@ import HomeActions from './HomeActions'
 import { playEvents } from '../../functions/activityEvents.mjs'
 import { activityAttributes, useVisibleActivity } from '../hooks/useVisibleActivity'
 
+const Experience=lazy(()=>import('./experiences/Experience'))
 const exchangeIndex = homeActivities.findIndex(({ key }) => key === 'exchange')
 
 function ThisWeek() {
@@ -143,6 +144,7 @@ export default function HomeSpace({ activeContact }) {
     return 'Good evening'
   }
 
+  const engine=useBridgeStore(s=>s.experienceSession?.engine)
   const [activePlay, setActivePlay] = useState(null)
   const [sentActivityId, setSentActivityId] = useState(null)
   const [centerIndex, setCenterIndex] = useState(exchangeIndex)
@@ -299,7 +301,9 @@ export default function HomeSpace({ activeContact }) {
             {activePlay === 'capsule' && <div data-activity-section="capsule" data-activity-section-visible><TimeCapsule /></div>}
             {activePlay === 'answers' && <AnswersCalendar />}
             {activePlay === 'passball' && <div {...playSection('passball', passRoundId)}><PassBall roundId={passRoundId} /></div>}
-            {activePlay === 'silly' && <SillyDeck />}
+            {activePlay === 'silly' && (engine?<Suspense fallback={<p role="status">Opening…</p>}>
+              <Experience initial={homeActivity?.section==='silly'?homeActivity.id:null}/>
+            </Suspense>:<SillyDeck />)}
             {activePlay === 'twoTruths' && <div {...playSection('twoTruths', truthRoundId)}><TwoTruths roundId={truthRoundId} /></div>}
             {activePlay === 'teachMe' && <div {...playSection('teachMe', play?.teachMe?.id)}><TeachMe /></div>}
             {activePlay === 'exchange' && (
