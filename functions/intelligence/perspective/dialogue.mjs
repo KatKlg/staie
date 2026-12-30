@@ -1,5 +1,6 @@
 // MARK: - Scope and evidence for a foreground, owner-only conversation.
-import { check, id } from '../contracts.mjs'
+import { begin, cancel, complete, release, verifyLease } from './retry.mjs'
+import { check, id, only } from '../contracts.mjs'
 import { permit, projection, relationship } from '../auth/access.mjs'
 import { sources, identity, privatePreferences } from '../context.mjs'
 import { scopedTurn } from '../events/revisions.mjs'
@@ -7,7 +8,7 @@ import { contextConversation, contextTurn } from '../../assistance/conversation.
 import { knowledgeView } from '../knowledge/view.mjs'
 import { inference } from '../runtime/provider.mjs'
 import { parseResult } from '../runtime/results.mjs'
-import { readAnswer, validate } from './contracts.mjs'
+import { envelope, readAnswer, validate } from './contracts.mjs'
 import { journalRoot, journal, recordTurn } from './journal.mjs'
 
 async function authority(db,policy,tx,uid,input) {
@@ -83,6 +84,14 @@ async function snapshot(db,policy,tx,uid,input,at) {
 // or partner-visible receipts. One bounded handoff for a specialist request.
 export async function perspective(db,policy,uid,input) {
   const now=policy.now || Date.now
+  if (input.action==='cancel') {
+    check(only(input,[...envelope,'sessionId','turnId']) && id(input.turnId) && id(input.sessionId))
+    return db.runTransaction(async tx=>{
+      const {view,root}=await authority(db,policy,tx,uid,input)
+      if (view.effective.history) await cancel(tx,root,input)
+      return {closed:true}
+    })
+  }
   if (['review','delete','saveNote'].includes(input.action)) {
     return db.runTransaction(async tx=>{
       const {root}=await authority(db,policy,tx,uid,input)
@@ -103,10 +112,16 @@ export async function perspective(db,policy,uid,input) {
     const {s}=await load(tx)
     return {spaceId:await thread(tx,s,input.destination)}
   })
-  const {context,dependency}=await db.runTransaction(load)
+  const {context,dependency,lease}=await db.runTransaction(async tx=>{
+    const state=await load(tx)
+    check(!policy.signal?.aborted,'cancelled')
+    return {...state,lease:await begin(tx,state,input,now())}
+  })
+  if (lease.replay) return lease.replay
   const before=identity(context)
   async function current(tx) {
     const state=await load(tx)
+    await verifyLease(tx,lease)
     check(dependency===state.dependency && identity(state.context)===before,'stale')
     return state
   }
@@ -119,12 +134,20 @@ export async function perspective(db,policy,uid,input) {
     }),deadline)
     return readAnswer(parseResult(raw),name,input.latest)
   }
-  let answer=await request(input.intent==='write'?'expressPrivately':'perspective')
-  if (answer.next) answer=await request(answer.next)
-  await db.runTransaction(async tx=>{
-    const {view,root}=await current(tx)
-    check(!policy.signal?.aborted,'cancelled')
-    if (view.effective.history) recordTurn(tx,root,input,answer,now())
-  })
-  return {...answer,dependency}
+  try {
+    let answer=await request(input.intent==='write'?'expressPrivately':'perspective')
+    if (answer.next) answer=await request(answer.next)
+    await db.runTransaction(async tx=>{
+      const {view,root}=await current(tx)
+      check(!policy.signal?.aborted,'cancelled')
+      if (view.effective.history) {
+        recordTurn(tx,root,input,answer,now())
+        complete(tx,lease,answer)
+      }
+    })
+    return {...answer,dependency}
+  } catch (error) {
+    await release(db,lease).catch(()=>{}) // A crashed worker's lease expires.
+    throw error
+  }
 }

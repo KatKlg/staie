@@ -77,6 +77,7 @@ try {
   assert.doesNotMatch(JSON.stringify(request),/OTHER_CONTACT|PARTNER_SECRET|HISTORICAL|OLD_VERDICT|SEALED/)
   assert.deepEqual((await review()).entries,[])
   assert.equal((await db.collectionGroup('perspectiveEntries').get()).size,0)
+  assert.equal((await db.collectionGroup('perspectiveReceipts').get()).size,0)
   const follow={source:attached,dependency:first.dependency,previous:[{intent:'ask',question:question.latest,answer:first.answer}]}
   answers=[{answer:'That changes what matters here.'}]
   await ask({...follow,intent:'correct',latest:'I meant something else.'})
@@ -120,6 +121,31 @@ try {
   await denied(getDoc(doc(client,stored.ref.path)))
   assert.doesNotMatch(JSON.stringify(stored.data()),/You pick|guidance|wording/)
   assert.ok(before.isEqual((await peerView.get()).updateTime))
+  const retry={turnId:'ackLost',latest:'Can I think this through?'}
+  answers=[{answer:'The committed response.',canWord:true}]
+  const committed=await ask(retry)
+  const count=sent.length
+  assert.deepEqual(await ask(retry),committed)
+  assert.equal(sent.length,count)
+  await denied(ask({...retry,latest:'changed'}),'stale')
+  const history=(await review()).entries
+  assert.equal(history.length,2)
+  await act({action:'delete',entryId:history.find(e=>e.question===retry.latest).id})
+  await denied(ask(retry),'cancelled')
+  const abort=new AbortController()
+  policy.signal=abort.signal
+  during=()=>abort.abort()
+  answers=[{answer:'Late'}]
+  await denied(ask({turnId:'disconnect'}),'cancelled')
+  delete policy.signal
+  during=async()=>{
+    await denied(ask({turnId:'left'}),'capacity')
+    await act({action:'cancel',sessionId:'private',turnId:'left'})
+  }
+  answers=[{answer:'Too late'}]
+  await denied(ask({turnId:'left'}),'cancelled')
+  during=null
+  assert.equal((await review()).entries.length,1)
   await link(a,b,{history:false,learning:true})
   await preference(a,b,'PRIVATE_STYLE')
   await act({action:'saveNote',entryId:'ownNote',note:'NOTE_ONLY'})

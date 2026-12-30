@@ -26,11 +26,13 @@ exports.chatLinkPreview = onCall(
 // Keep the deployed callable names. Legacy arbitrary prompts and payloads
 // have no fallback. The policy defaults to disabled even if a key exists.
 function scopedCallable(operation) {
-  return onCall({ region: 'europe-west1', timeoutSeconds: 30 }, async request => {
+  return onCall({ region: 'europe-west1', timeoutSeconds: 30 }, async (request, response) => {
     const { handle } = await import('./intelligence/service.mjs')
     const { reason } = await import('./intelligence/contracts.mjs')
     try {
-      return await handle(db, policy.getPolicy(), operation, request.auth?.uid, request.data)
+      const config=policy.getPolicy()
+      const scoped=operation==='perspective' && response?.signal ? {...config,signal:response.signal}:config
+      return await handle(db, scoped, operation, request.auth?.uid, request.data)
     } catch (error) {
       const code = reason(error)
       const status = ['invalid-argument','permission-denied','unauthenticated'].includes(code) ? code

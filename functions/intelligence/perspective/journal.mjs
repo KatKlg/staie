@@ -1,6 +1,7 @@
 // MARK: - Owner archives. A separate generation namespace supports the same
 // unlink erasure as learning without ever making an archive a knowledge source.
 import { check, fingerprint, id, only, text } from '../contracts.mjs'
+import { forget } from './retry.mjs'
 import { envelope } from './contracts.mjs'
 
 export function journalRoot(db,s,uid) {
@@ -21,12 +22,17 @@ export async function journal(tx,root,input,now) {
   const {action,entryId,cursor,note}=input
   if (action==='saveNote') {
     check(only(input,[...envelope,'entryId','note']) && id(entryId) && text(note,3000))
-    tx.create(entries.doc(fingerprint(['note',entryId])),{kind:'note',at:now,note})
+    const ref=entries.doc(fingerprint(['note',entryId]))
+    const prior=(await tx.get(ref)).data()
+    if (prior) check(prior.note===note,'stale')
+    else tx.create(ref,{kind:'note',at:now,note})
     return {saved:true}
   }
   if (action==='delete') {
     check(only(input,[...envelope,'entryId']) && id(entryId))
-    tx.delete(entries.doc(entryId))
+    const entry=entries.doc(entryId)
+    if ((await tx.get(entry)).data()?.kind==='history') forget(tx,root,entryId)
+    tx.delete(entry)
     return {deleted:true}
   }
   check(action==='review' && only(input,[...envelope,'cursor']) && (cursor===undefined || id(cursor)))

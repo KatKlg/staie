@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve, extname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'node:http'
-import { checkPerspective, privateResponse } from './perspective.preview.mjs'
+import { checkPerspective, privateResponse, cancelObserved } from './perspective.preview.mjs'
 import { checkChatLinks, sampleAudio } from './chatLinks.preview.mjs'
 import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mjs'
 
@@ -144,6 +144,7 @@ async function exercise(target) {
   const built = target !== 'dev'
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'})
   page.setDefaultTimeout(18000)
+  let lostPrivateTurn
   const history = []
   const effects = []
   async function waitForEffect(stage) {
@@ -195,6 +196,11 @@ async function exercise(target) {
           }
           if (interrupted && endpoint==='commitAuthoredRevision') assert.equal(data.operationId,interrupted)
           const result = await runtime.call(endpoint,uid,data)
+          if (perspective && endpoint==='privatePerspective' && data.action==='cancel') cancelObserved()
+          if (perspective && endpoint==='privatePerspective' && data.latest==='A private question') {
+            if (!lostPrivateTurn) { lostPrivateTurn=data.turnId; return route.abort() }
+            assert.equal(data.turnId,lostPrivateTurn)
+          }
           if (['assistancePresentation','experiencePresentation'].includes(endpoint)) effects.push({stage:data.stage,id:data.reservationId,changed:result.changed})
           if (endpoint==='commitAuthoredRevision') {
             const {eventId} = result

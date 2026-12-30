@@ -92,6 +92,7 @@ export function Conversation({dialogue,partner,focusInput,choose,source,controls
         <div aria-live="polite">
           {pending?<p role="status" className="app-text-secondary">Thinking…</p>:<>
             <p className="whitespace-pre-wrap">{latest.answer}</p>
+            {latest.regenerate && <p>The temporary wording was lost in transit. You can ask again.</p>}
             {latest.wording && <p className="glass-card rounded-[var(--radius)] p-3 my-3 whitespace-pre-wrap">{latest.wording}</p>}
           </>}
         </div>

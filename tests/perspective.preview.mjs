@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict'
 import { response } from './intelligence/fixtures.mjs'
 
+let releasePending
+let wasCancelled
+export function cancelObserved() { wasCancelled=true }
 const original='UNSENT_DRAFT'
 const requests=[]
 const answer='You could explore which part of the day they would like to share.'
@@ -12,6 +15,9 @@ export function privateResponse(body) {
   const ctx=JSON.parse(request.contents[0].parts[0].text)
   assert.ok(!body.includes(original))
   requests.push(ctx)
+  if (ctx.latest==='Leave during inference') return new Promise(resolve=>{
+    releasePending=()=>resolve(response({answer:'A cancelled result'}))
+  })
   if (ctx.latest==='Simulated failure') return response({notAnAnswer:true})
   if (ctx.intent==='write') return response({answer:'One way to put it.',wording})
   if (ctx.intent==='correct') return response({answer:'We can explore the new direction together.'})
@@ -122,12 +128,33 @@ export async function checkPerspective({page,target,button,capture,incoming,room
   await surface.getByLabel('Save Perspective history').check()
   await button('Save choices').click()
   await button('History on').waitFor()
+  const beforeRetry=requests.length
   await ask('A private question')
+  await surface.getByRole('alert').waitFor()
+  assert.equal(await privateInput.inputValue(),'A private question')
+  await button('Ask Staie').click()
   await surface.getByText(answer).waitFor()
+  assert.equal(requests.length,beforeRetry+1)
   await button('History on').click()
   assert.ok(!await surface.getByLabel('Use private memory').isChecked())
   await button('Review saved items').click()
   await button('Delete exchange').click()
+  await surface.getByText('No saved items yet.').waitFor()
+  await button('Back to Perspective').click()
+  wasCancelled=false
+  releasePending=null
+  await ask('Leave during inference')
+  for(let i=0;i<80 && !releasePending;i++) await page.waitForTimeout(50)
+  assert.ok(releasePending)
+  await page.keyboard.press('Escape')
+  await surface.waitFor({state:'detached'})
+  for(let i=0;i<80 && !wasCancelled;i++) await page.waitForTimeout(50)
+  releasePending()
+  assert.ok(wasCancelled)
+  await menu.click()
+  await button('Perspective').click()
+  await button('History on').click()
+  await button('Review saved items').click()
   await surface.getByText('No saved items yet.').waitFor()
   await surface.getByLabel('Save Perspective history').uncheck()
   await button('Save choices').click()
