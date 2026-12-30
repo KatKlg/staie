@@ -327,7 +327,7 @@ Finish **after M7 acceptance and before M8**. [ADR-023](11-DECISION-LOG.md#adr-0
 | ID | Type | Status | Outcome and acceptance | Evidence or blocker |
 |---|---|---|---|---|
 | M7X.1 | P | ✅ | Mandatory dedicated design approval for the reusable specification, branded component capabilities, execution model and integration contracts. Address validation, audience separation, media and archive preservation. | **Intent:** bind X01–X10 to Staie. **Direct evidence (non-test):** [design and source reconciliation](13-REUSABLE-EXPERIENCES.md#source-bindings-and-execution-contract), owner approval under ADR-026. **Adversarial check:** rolling retention, broad room reads, token media, asset licensing and invitation settlement reviewed at 4b0e3cb. **Terminal check:** design approved. Runtime gates remain open. |
-| M7X.2 | E | ❌ | EX36–37. Invent and replay new mechanics with fresh content through validated data and branded interactive and illustrative controls. Include text, choices, private contributions, reveals, rounds, branching stages, counters, collaboration, optional AI assistance, photo sets, audio/song and other supported media. Reject generated executable code. | |
+| M7X.2 | E | 🟡 | EX36–37. Invent and replay new mechanics with fresh content through validated data and branded interactive and illustrative controls. Include text, choices, private contributions, reveals, rounds, branching stages, counters, collaboration, optional AI assistance, photo sets, audio/song and other supported media. Reject generated executable code. | |
 | M7X.3 | D | ❌ | EX38–39. Preserve private initiative and authorized shared Home offers with valid notification destinations. Keep unplayed designs reusable in a simple collection without dashboards. Merge Playful/Silly Deck into Prompts, replace its wheel position with Experiences and give existing and generated games dedicated play and result interfaces. | |
 | M7X.4 | D | ❌ | EX40. All three Exchange levels can reference the same playable experience. Verify adaptive media controls and required counts, voluntary participation, direct play independent of diamonds and unchanged Exchange economics. | |
 | M7X.5 | D | ❌ | EX41. Replace Answers with Constellation. Preserve prior months and completed shared records, including contributions, media and results. Day horizontally, time vertically, glowing icon bubbles, dust-inspired falling arrival, chronological line tracing and brief glow before settling. Verify drill-down and accessibility without scores. | |
@@ -335,14 +335,14 @@ Finish **after M7 acceptance and before M8**. [ADR-023](11-DECISION-LOG.md#adr-0
 
 ### M7X evidence by requirement
 
-2026-12-30 · Source baseline c68025d. Perspective refinement 4b0e3cb verified first. Track distinct X10 variants in the existing T families. Prescribed outputs never qualify live intelligence.
+2026-12-30 · Source baseline c68025d. Engine unit increments use `node --test tests/intelligence/engine/*.test.mjs` on isolated Node 22.16.0 with synthetic fixtures only. Perspective refinement 4b0e3cb verified first. Track distinct X10 variants in the existing T families. Prescribed outputs never qualify live intelligence.
 
 | Requirement | Status and remaining evidence |
 |---|---|
-| X01 | NOT RUN · Versions, validation and evolution |
+| X01 | 🟡 [Compiler](../../functions/intelligence/experiences/engine/compile.mjs) pins canonical mechanic, definition and content IDs. PASS malformed rules and replay isolation. Persistent creation and session contracts outstanding. |
 | X02 | NOT RUN · Branded controls and interaction accessibility |
 | X03 | NOT RUN · 2D, 3D, composition and disposal |
-| X04 | NOT RUN · Authority, finite rules and isolated catalog |
+| X04 | 🟡 [Reducer](../../functions/intelligence/experiences/engine/play.mjs) and [six synthetic cases](../../tests/intelligence/engine/mechanics.test.mjs). PASS finite rounds, conditional stage, pair reveal, score, alternating spatial moves, inventory, counters, host limits, expiry and five finalized references. Transaction, storage and catalog cases outstanding. |
 | X05 | NOT RUN · Runtime roles, host limits, authorship |
 | X06 | NOT RUN · Assets, provenance, jobs and fallback |
 | X07 | NOT RUN · Sessions, media, timing and conflict recovery |
