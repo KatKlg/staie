@@ -1,5 +1,6 @@
 // The composer owns the draft. This temporary panel can only offer it text.
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
+import { usePerspective } from '../perspective/PerspectiveHost'
 import { useCommunicationAssistance } from '../../hooks/useCommunicationAssistance'
 import LivingOrb, { AssistanceIcon } from './LivingOrb'
 import AssistanceSettings from './AssistanceSettings'
@@ -9,6 +10,7 @@ import ActivitySymbol from '../ActivitySymbol'
 import ConversationMemory from './ConversationMemory'
 
 const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer, onJump, ...props }, ref) {
+  const {open:perspective}=usePerspective()
   const panelId = useId()
   const [privateCue,setPrivateCue] = useState(false)
   const anchor = useRef(null)
@@ -76,6 +78,12 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
               hasDraft={Boolean(props.draft.trim())}
               showSource={focus?.id !== props.turns.at(-1)?.id}
               transfer={(text, append) => { dismiss('accepted'); onTransfer(text, append) }} />
+          )}
+          {perspective && !notes && !options && idea?.approach && focus && !props.draft && (
+            <button className="assist-link min-h-[44px]" onClick={()=>{
+              close()
+              perspective(focus,idea.approach)
+            }}>Explore in Perspective</button>
           )}
           {(notes || (page === 'settings' && !setup)) && (
             <button className="assist-link" onClick={() => show('idea')}>Back</button>

@@ -4,6 +4,7 @@ import { useBridgeStore } from '../stores/useBridgeStore'
 import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import { usePersonName } from '../hooks/usePersonName'
 import VoiceNotePlayer from './VoiceNotePlayer'
+import { AssistanceIcon } from './assistance/LivingOrb'
 import PersonAvatar from './PersonAvatar'
 import EmojiGlyph from './EmojiGlyph'
 import ReactionPicker from './ReactionPicker'
@@ -12,7 +13,7 @@ import MessageText from './links/MessageText'
 import { messageTimes, receiptTimeAgo } from '../lib/messageReceipts'
 const DOUBLE_TAP_MS = 250
 
-export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, showDetails, onToggleDetails, onReply, onAssist, replyTarget, onJumpToReply }) {
+export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, showDetails, onToggleDetails, onReply, onAssist, onPerspective, replyTarget, onJumpToReply }) {
   const participants = useBridgeStore((s) => s.participants)
   const selectedTurnId = useBridgeStore((s) => s.selectedTurnId)
   const selectTurn = useBridgeStore((s) => s.selectTurn)
@@ -323,6 +324,9 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
               label="Chat assistance"
               icon={<AIIcon />}
             />
+            {onPerspective && <ActionButton
+              onClick={(e)=>{ e.stopPropagation(); onPerspective(turn) }}
+              label="Explore in Perspective" icon={<AssistanceIcon name="orbit" />} />}
             {isOwn && (
               <>
                 <ActionButton
@@ -366,6 +370,7 @@ export default function MessageBubble({ turn, isOwn, isFirstInGroup, receipt, sh
           onReply={() => { onReply(turn); closeMenu() }}
           onRephrase={() => { openAssistance(true); closeMenu() }}
           onAssist={() => { openAssistance(); closeMenu() }}
+          onPerspective={onPerspective && (()=>{closeMenu();onPerspective(turn)})}
           onCopy={() => { navigator.clipboard.writeText(turn.text); closeMenu() }}
           onDelete={() => { deleteTurn(turn.id); closeMenu() }}
           onRemoveMedia={() => { removeMediaFromTurn(turn.id); closeMenu() }}
@@ -424,7 +429,7 @@ function MediaLightbox({ kind, src, onClose }) {
   )
 }
 
-function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, onAssist, onCopy, onDelete, onRemoveMedia, onEnterSelection }) {
+function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, onAssist, onPerspective, onCopy, onDelete, onRemoveMedia, onEnterSelection }) {
   const menuRef = useRef(null)
   // Phone: the menu becomes a bottom sheet. Anything else keeps the
   // floating popover anchored to the press point.
@@ -459,6 +464,7 @@ function ContextMenu({ x, y, isOwn, turn, onClose, onEdit, onReply, onRephrase, 
       <div className="px-2 py-1.5">
         <MenuItem onClick={onReply} icon={<ContinueIcon />} label="Reply" />
         <MenuItem onClick={onAssist} icon={<AIIcon />} label="Chat assistance" />
+        {onPerspective && <MenuItem onClick={onPerspective} icon={<AssistanceIcon name="orbit" />} label="Explore in Perspective" />}
         {isOwn && (
           <>
             <MenuItem onClick={onRephrase} icon={<RephraseIcon />} label="Rephrase" />

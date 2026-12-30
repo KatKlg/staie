@@ -12,21 +12,39 @@ import { scopedTurn } from './events/revisions.mjs'
 
 // A query can select only current, authenticated source records. No shared meta,
 // historical turn, nested comment, answer, media URL or private archive lookup.
-function sources(tx, scope, view) {
+export function sources(tx, scope, view) {
   const turns = scope.room.collection('turns')
   const kinds = view.effective.transcripts ? ['text','voice'] : ['text']
   const query = turns.where('authority.generation','==',view.generation).where('kind','in',kinds)
-    .select('user','text','threadId','createdAt','kind','transcript','replyToId','authority','senderUtcOffsetMinutes')
+    .select('user','text','threadId','createdAt','kind','private','visibility','transcript','replyToId','authority','senderUtcOffsetMinutes')
   async function single(turnId) {
     check(id(turnId))
     const ref = turns.doc(turnId)
     const [meta] = await tx.getAll(ref,{ fieldMask:['authority','kind'] })
     if (meta.data()?.authority?.generation !== view.generation || !kinds.includes(meta.data().kind)) return null
-    const [doc] = await tx.getAll(ref,{ fieldMask:['user','text','threadId','createdAt','kind','transcript',
+    const [doc] = await tx.getAll(ref,{ fieldMask:['user','text','threadId','createdAt','kind','private','visibility','transcript',
       'replyToId','authority','senderUtcOffsetMinutes'] })
     return scopedTurn(doc.data(),scope) ? doc : null
   }
   return { query, read:q => tx.get(q), single }
+}
+
+// Owner preferences and an explicit, current export. No partner-private record.
+export async function privatePreferences(db,tx,scope,view,uid,contactUid,includeExport=true) {
+  const settings = { language:'en' }
+  let receiving = ''
+  const record = (await tx.get(db.doc(`aiViews/${uid}/preferences/${contactUid}`))).data()
+  if (record?.generation === view.generation) {
+    const prefs = preferencesFor(record,view.linkVersion)
+    Object.assign(settings,{ language:prefs.language, voice:prefs.voice, partnerNotes:prefs.partnerNotes, situation:prefs.situation })
+  }
+  const peer = scope.records[1-scope.index]
+  if (includeExport && peer.exportDigest) {
+    const grant = (await tx.get(db.doc(`aiViews/${contactUid}/exports/${uid}`))).data()
+    if (grant?.generation === view.generation && grant.allowed && text(grant.text,600) && fingerprint(grant.text) === peer.exportDigest)
+      receiving = clean(grant.text,600)
+  }
+  return {settings,receiving}
 }
 
 async function chatView(db, tx, scope, view, uid, input, own) {
@@ -43,17 +61,9 @@ async function chatView(db, tx, scope, view, uid, input, own) {
   if (own) {
     settings.language = input.language === 'el' ? 'el' : 'en'
   } else {
-    const record = (await tx.get(db.doc(`aiViews/${uid}/preferences/${contactUid}`))).data()
-    if (record?.generation === view.generation) {
-      const prefs = preferencesFor(record,view.linkVersion)
-      Object.assign(settings,{ language:prefs.language, voice:prefs.voice, partnerNotes:prefs.partnerNotes, situation:prefs.situation })
-    }
-    const peer = scope.records[1-scope.index]
-    if (peer.exportDigest) {
-      const grant = (await tx.get(db.doc(`aiViews/${contactUid}/exports/${uid}`))).data()
-      if (grant?.generation === view.generation && grant.allowed && text(grant.text,600) && fingerprint(grant.text) === peer.exportDigest)
-        receiving = clean(grant.text,600)
-    }
+    const profile = await privatePreferences(db,tx,scope,view,uid,contactUid)
+    Object.assign(settings,profile.settings)
+    receiving = profile.receiving
   }
   const context = await assistanceContext({ uid,input,fail:code => new Fault(code),
     authorize:() => ({ own:own || empty, settings, receiving, watermark:stamp(scope,'automatic').watermark,
@@ -64,12 +74,6 @@ async function chatView(db, tx, scope, view, uid, input, own) {
 
 // Each internal task gets only its authorized evidence and dependencies.
 async function internal(db, tx, scope, view, uid, input, task, now) {
-  if (task.view === 'session') {
-    check(input.session?.owner === uid && input.session.generation === view.generation
-      && input.session.expiresAt > now && text(input.request) && Array.isArray(input.session.messages)
-      && input.session.messages.length <= 8 && input.session.messages.every(m => text(m)), 'permission-denied')
-    return { request:input.request, privateSession:input.session.messages }
-  }
   if (task.view === 'commitment') {
     check(id(input.planId))
     const plan = (await tx.get(db.doc('aiCommitments/' + input.planId))).data()

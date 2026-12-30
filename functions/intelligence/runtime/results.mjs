@@ -6,7 +6,6 @@ const list = (items, max, test = v => text(v, 280)) =>
 const validators = {
   'week.v1': v => only(v,['text','highlights','moment','question']) && text(v.text)
     && list(v.highlights,3) && text(v.moment,280) && text(v.question,280),
-  'reflection.v1': v => only(v,['reflection']) && text(v.reflection,1600),
   'followup.v1': v => only(v,['references','followup']) && (v.followup === null || text(v.followup)),
 }
 export function parseResult(data) {

@@ -1,3 +1,4 @@
+import { perspective } from './perspective/dialogue.mjs'
 import { exploration } from './initiative/state.mjs'
 import { initiative } from './initiative/api.mjs'
 import { command } from './experiences/commands.mjs'
@@ -76,10 +77,10 @@ async function execute(db, policy, uid, name, input) {
   }
 }
 
-// Future workers enter here with trusted event/session references. A client
+// Workers enter here with trusted event references. A client
 // cannot name any of these lanes via the generic callable.
 export function runTask(db, policy, uid, name, input) {
-  check(['risk','learn','perspective','continuity'].includes(name),'invalid-route')
+  check(['risk','learn','continuity'].includes(name),'invalid-route')
   return execute(db,policy,uid,name,input)
 }
 
@@ -127,6 +128,7 @@ export async function completeVoice(db,policy,event) {
 export async function handle(db, policy, operation, uid, input) {
   check(uid,'unauthenticated')
   check(input?.version === version)
+  if (operation==='perspective') return perspective(db,policy,uid,input)
   if (operation==='initiative') return initiative(db,policy,uid,input)
   if (operation==='experienceAction') {
     check(policy.experiences===true,'unavailable')

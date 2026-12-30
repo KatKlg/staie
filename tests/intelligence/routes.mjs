@@ -26,6 +26,7 @@ const runtime = install(async body => {
 })
 const {db,policy,call} = runtime
 policy.writer = true
+policy.perspective = true
 policy.observe = entry => metrics.push(entry)
 const now = Date.now()
 policy.now = () => now
@@ -204,11 +205,12 @@ try {
 
   const server = (name,data) => runTask(db,policy,b,name,data)
   const actor = await scope(b,a)
-  const session = {...actor,request:'Help me reflect',session:{owner:b,generation:actor.generation,expiresAt:now+10000,messages:['PRIVATE_CHAT']}}
-  answer = {reflection:'What did you want to explore?'}
-  assert.deepEqual(await server('perspective',session),answer)
-  assert.deepEqual(inspect('perspective').privateSession,['PRIVATE_CHAT'])
-  await deny(server('perspective',{...session,session:{...session.session,owner:a}}))
+  const session = {...actor,action:'ask',sessionId:'session',turnId:'first',previous:[],intent:'ask',latest:'PRIVATE_CHAT'}
+  answer = {answer:'What did you want to explore?'}
+  assert.equal((await call('privatePerspective',b,session)).answer,answer.answer)
+  assert.equal(inspect('perspective').latest,'PRIVATE_CHAT')
+  await assert.rejects(call('privatePerspective',b,{...session,owner:a}),rejected('invalid-argument'))
+  assert.throws(()=>server('perspective',session),rejected('invalid-route'))
   assert.equal(await ingest(db,source.eventId),'pending')
   assert.equal(await ingest(db,source.eventId),'pending')
   const queued = await reconcile(db,()=>{throw new Error('queue down')})

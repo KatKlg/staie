@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePerspective } from './perspective/PerspectiveHost'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
@@ -57,6 +58,7 @@ function ThisWeek() {
 }
 
 export default function HomeSpace({ activeContact }) {
+  const {open:perspective}=usePerspective()
   const { spaces, threads, turns, participants, currentUserId, play, capsules, exchanges, notifState, setSpace, selectThread, selectTurn } =
     useBridgeStore()
   const homeActivity = useBridgeStore((state) => state.homeActivity)
@@ -314,8 +316,8 @@ export default function HomeSpace({ activeContact }) {
         <ThisWeek key={partnerId} />
 
         {/* Continue: one slim chip, not another card */}
-        {continueThread && (
-          <div className="flex justify-center">
+        <div className="flex flex-wrap justify-center gap-2">
+          {continueThread && (
             <button
               onClick={handleContinue}
               className="inline-flex items-center gap-2 max-w-full rounded-full glass-card px-4 py-2.5 hover:ring-1 hover:ring-[var(--border-strong)] transition-all press-scale"
@@ -324,8 +326,14 @@ export default function HomeSpace({ activeContact }) {
               <span className="text-[12px] app-text-primary truncate">{continueThread.name}</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="app-text-meta flex-shrink-0"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
             </button>
-          </div>
-        )}
+          )}
+          {perspective && (
+            <button type="button" onClick={()=>perspective()}
+              className="inline-flex items-center gap-2 rounded-full glass-card px-4 min-h-[44px] text-[13px] app-text-primary press-scale">
+              <ActivitySymbol name="silly" className="w-4 h-4 app-accent" /> Perspective
+            </button>
+          )}
+        </div>
 
         {/* Empty state helper */}
         {!continueThread && (

@@ -1,3 +1,4 @@
+import { discuss, explore, expressPrivately } from '../perspective/contracts.mjs'
 import { significance, opportunity } from '../initiative/contracts.mjs'
 import { design, negotiate } from '../experiences/design.mjs'
 // The server chooses purpose, evidence view, instructions and validation together.
@@ -25,7 +26,11 @@ const routes = Object.freeze({
   guide: task('A05', [...chat,'explicit'], 'chat','conversation','everyday.v2', guidance, true, 'explicit',['A01','A03','A05','A06']),
   express: task('A04', explicit, 'chat','conversation','expression.v2', expression),
   own: task('A04', explicit, 'own','own','expression.v2', expression),
-  perspective: task('A03', ['perspective','explicit'], 'session', 'own', 'reflection.v1', 'Explore the private question. Return {reflection:string}.'),
+  perspective: task('A03',['perspective','explicit'],'dialogue','own','dialogue.v1',discuss,
+    false,'explicit',['A03','A05','A09']),
+  explore: task('A07',['perspective','explicit'],'dialogue','own','exploration.v1',explore,
+    true,'explicit',['A06','A07','A08','A09']),
+  expressPrivately: task('A04',['perspective','explicit'],'dialogue','own','privateExpression.v1',expressPrivately),
   learn: task('A12', [], 'revision', 'sharedLearning', 'proposal.v2', learning, false, 'learning'),
   significance: task('A10',plan,'future','initiative','significance.v2',significance,false,'continuity'),
   followThrough: task('A10',plan,'opportunity','initiative','initiative.v1',opportunity,true,'continuity',['A10','A11']),

@@ -28,7 +28,7 @@ export default function AssistanceSettings({ owner, settings, partner, focus, sa
         </p>
       )}
       {values.choices && [
-        ['own','Help with just the words I enter when shared assistance is off'],
+        ['own',settings.perspective?'Allow private requests in Perspective and help with my own words in Chat':'Help with just the words I enter when shared assistance is off'],
         ['conversation','Use our messages when either of us asks for help'],
         ['activities','Use shared messages for activities and weekly highlights, and invitations for requested Exchange help'],
         ['transcribe','Transcribe voice notes I send'],

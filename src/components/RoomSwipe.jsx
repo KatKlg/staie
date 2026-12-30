@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { usePerspective } from './perspective/PerspectiveHost'
 import { useHorizontalSwipe } from '../hooks/useHorizontalSwipe'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
@@ -6,6 +7,7 @@ const EXCLUDED_SURFACES = '[data-room-swipe-exclude], [role="dialog"], .fixed'
 
 export default function RoomSwipe({ header, children }) {
   const { activeSpace, spaces, goHome, setSpace, peopleOpen, settingsOpen, selectionMode, threadSelectionMode } = useBridgeStore()
+  const {visible}=usePerspective()
   const stage = useRef(null)
   const animation = useRef(null)
   const pending = useRef(null)
@@ -61,7 +63,7 @@ export default function RoomSwipe({ header, children }) {
   }, [activeSpace])
 
   return (
-    <div {...touchHandlers} className="flex min-h-0 flex-1 touch-pan-y flex-col">
+    <div {...touchHandlers} className={visible ? "hidden" : "flex min-h-0 flex-1 touch-pan-y flex-col"}>
       {header}
       <main ref={stage} className="room-swipe-stage relative min-h-0 flex-1">
         {children}

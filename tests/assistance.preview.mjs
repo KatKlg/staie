@@ -13,12 +13,14 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve, extname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'node:http'
+import { checkPerspective, privateResponse } from './perspective.preview.mjs'
 import { checkChatLinks, sampleAudio } from './chatLinks.preview.mjs'
 import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mjs'
 
 const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
+const perspective=process.argv.includes('--perspective')
 const initiative = process.argv.includes('--initiative')
 const experiences = process.argv.includes('--experiences')
 const risk = process.argv.includes('--risk')
@@ -26,6 +28,7 @@ const memory = process.argv.includes('--memory')
 const commits = new Set(), waiting = [], evaluated = []
 let disconnected = false, interrupted, attempts = 0, releaseDraft, holdDraft = false, offset = 0
 const runtime = install(async body => {
+  if (perspective) return privateResponse(body)
   if (experiences) {
     const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
     if (data.task==='negotiation' && data.privateHistory?.[0]?.question==='Something different' && data.instruction==='Shorter please')
@@ -40,6 +43,7 @@ const runtime = install(async body => {
   if (holdDraft && ctx.mode==='draft') await new Promise(resolve=>{ releaseDraft = resolve })
   return response(assessment(ctx,'attack'))
 })
+if (perspective) Object.assign(runtime.policy,{writer:true,knowledge:true,perspective:true})
 runtime.policy.initiative=initiative
 runtime.policy.experiences=experiences
 if (!risk) runtime.policy.now=()=>Date.now()+offset
@@ -78,7 +82,11 @@ async function seed() {
   await writes.commit()
   await seedLinked(runtime,[{uid,linkVersion:linkedAt,preferences:{language:'en'}},
     {uid:contactUid,linkVersion:linkedAt,preferences:{receiving:'After a hard day I like being asked about it and being listened to.'}}],
-    [{id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
+    [...(perspective?Array.from({length:14},(_,i)=>({id:'m7past'+i,threadId,user:i%2?uid:contactUid,
+      text:'An earlier shared thought '+i,createdAt:new Date(Date.now()-(16-i)*60000).toISOString()})):[]),
+      {id:turnId,threadId,user:contactUid,text:incoming,createdAt:new Date().toISOString()}])
+  if (perspective) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
+    await activate(runtime,actor,peer,linkedAt,{automatic:false,own:true})
   if (experiences) for (const [actor,peer] of [[uid,contactUid],[contactUid,uid]])
     await activate(runtime,actor,peer,linkedAt,{activities:true,automatic:false})
   if (memory) {
@@ -169,7 +177,8 @@ async function exercise(target) {
     const preview = url.pathname.endsWith('/chatLinkPreview')
     const controls = url.pathname.endsWith('/intelligenceControls')
     const endpoint = url.pathname.split('/').at(-1)
-    const immediate = (initiative && endpoint==='manageInitiative') || (experiences && ['experienceAction','experiencePresentation','callAgent'].includes(endpoint))
+    const immediate = (perspective && ['privatePerspective','manageKnowledge'].includes(endpoint))
+      || (initiative && endpoint==='manageInitiative') || (experiences && ['experienceAction','experiencePresentation','callAgent'].includes(endpoint))
       || endpoint==='assistancePresentation' || (memory && endpoint==='manageKnowledge') || risk && ['commitAuthoredRevision','assessDraft','privateSupport'].includes(endpoint)
     if (immediate || identity || preview || controls || url.pathname.endsWith('/communicationOpportunity')) {
       const headers = {'access-control-allow-origin':url.origin===dev?dev:req.headers().origin,'access-control-allow-methods':'POST, OPTIONS',
@@ -247,6 +256,10 @@ async function exercise(target) {
     await page.getByPlaceholder('Password').fill(password)
     await button('Sign in').click()
     await page.getByText('Jstel',{exact:true}).first().click()
+    if (perspective) {
+      await checkPerspective({page,target,button,capture,incoming,room:store.doc(room)})
+      return
+    }
     if (shares) {
       await checkIncomingShares({ page, target, room:store.doc(room), threadId, uid })
       return

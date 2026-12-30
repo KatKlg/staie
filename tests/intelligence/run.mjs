@@ -16,4 +16,4 @@ const run = (binary,args) => execFileSync(binary,args,{stdio:'inherit',env})
 run(process.execPath,['--test','tests/androidUpdate.test.mjs','tests/webPush.test.mjs','tests/assistance.test.mjs','tests/chatLinks.test.mjs','tests/intelligence/pack.test.mjs','tests/intelligence/longitudinal.test.mjs'])
 run(process.execPath,['tests/intelligence/package.mjs'])
 run('firebase',['emulators:exec','--config',config,'--project',project,'--only','firestore',
-  'node tests/assistance.firestore.mjs && node tests/intelligence/routes.mjs && node tests/intelligence/risk.mjs && node tests/intelligence/knowledge.mjs && node tests/intelligence/everyday.mjs && node tests/intelligence/experiences.mjs && node tests/intelligence/initiative.mjs && node tests/intelligence/load.mjs'])
+  'node tests/assistance.firestore.mjs && node tests/intelligence/routes.mjs && node tests/intelligence/risk.mjs && node tests/intelligence/knowledge.mjs && node tests/intelligence/everyday.mjs && node tests/intelligence/experiences.mjs && node tests/intelligence/initiative.mjs && node tests/intelligence/perspective.mjs && node tests/intelligence/load.mjs'])

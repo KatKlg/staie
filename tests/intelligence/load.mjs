@@ -25,7 +25,7 @@ const runtime = install(async body=>{
     assert.ok(ctx.sequence.every(line=>line.id.startsWith(prefix)))
     return response(assessment(ctx,null))
   }
-  if (ctx.privateSession) return response({reflection:'What do you want to explore?'})
+  if (ctx.audience==='private owner') return response({answer:'What do you want to explore?'})
   if (ctx.terms) return response({followup:null,references:[ctx.id]})
   if (ctx.operation) {
     const owner=ctx.focus.id.split('_')[0]
@@ -43,7 +43,7 @@ const runtime = install(async body=>{
 })
 const {db,policy,call} = runtime
 let now = Date.now()
-Object.assign(policy,{initiative:true,immediate:true,writer:true,now:()=>now,observe:x=>observed.push(x)})
+Object.assign(policy,{perspective:true,initiative:true,immediate:true,writer:true,now:()=>now,observe:x=>observed.push(x)})
 const limited = async (rows,limit,run)=>{
   const pending = rows.slice()
   await Promise.all(Array.from({length:limit},async ()=>{
@@ -63,8 +63,7 @@ async function pair(i) {
   await activate(runtime,author,peer,'load',grant)
   await activate(runtime,peer,author,'load',grant)
   const scope = envelope(await activate(runtime,author,peer,'load'),peer)
-  const session = {owner:author,generation:scope.generation,expiresAt:now+700000,messages:['Private']}
-  return {i,author,peer,scope,session}
+  return {i,author,peer,scope}
 }
 
 try {
@@ -133,9 +132,10 @@ try {
           times.push(performance.now()-start)
         }))
       }),
-      limited(people.slice(minute*2,minute*2+2),2,async ({author,scope,session})=>{
+      limited(people.slice(minute*2,minute*2+2),2,async ({author,scope})=>{
         const start = performance.now()
-        await runTask(db,policy,author,'perspective',{...scope,session,request:'Help me reflect'})
+        await call('privatePerspective',author,{...scope,sessionId:author,turnId:'one',action:'ask',
+          previous:[],intent:'ask',latest:'Help me reflect'})
         explicit.push(performance.now()-start)
       }),
       limited(plans.splice(0,3),2,async ({author,peer,scope,workId})=>{

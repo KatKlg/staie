@@ -17,6 +17,8 @@ import IncomingCallOverlay from './components/IncomingCallOverlay'
 import NotificationBell from './components/NotificationBell'
 import ActivitySymbol from './components/ActivitySymbol'
 import { unreadBySpace } from './lib/notifFeed'
+import PerspectiveHost from './components/perspective/PerspectiveHost'
+import { linkVersion } from '../functions/assistance/contract.mjs'
 import RoomSwipe from './components/RoomSwipe'
 
 const TalkSpace = lazy(() => import('./components/TalkSpace'))
@@ -186,6 +188,7 @@ export default function App() {
   return (
     <div className="h-full w-full overflow-hidden flex flex-col">
 
+      <PerspectiveHost owner={{uid:authUid,contactUid:partnerUid,version:linkVersion(profile,partnerUid)}} partner={partnerName}>
       <RoomSwipe header={<TopBar />}>
         <Suspense fallback={null}>
           {activeSpace === 'photos' ? (
@@ -197,6 +200,7 @@ export default function App() {
           )}
         </Suspense>
       </RoomSwipe>
+      </PerspectiveHost>
 
       <Suspense fallback={null}>
         {peopleOpen && <PeopleDrawer onClose={closePeople} />}

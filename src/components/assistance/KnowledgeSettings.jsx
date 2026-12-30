@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { knowledgeAction } from '../../lib/intelligence/knowledge'
 
-function MemoryList({owner,settings,visibility,partner}) {
+export function MemoryList({owner,settings,visibility,partner}) {
   const [page,setPage]=useState(null)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(false)

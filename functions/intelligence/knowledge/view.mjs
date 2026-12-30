@@ -3,8 +3,8 @@ import { partition, revision, day } from './scope.mjs'
 import { readClaims, projectClaim, applicable } from './claims.mjs'
 import { history } from './ledger.mjs'
 
-export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,focus='',claimId}={}) {
-  const shared=partition(db,s)
+export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,privateOnly=false,trackEvidence=false,focus='',claimId}={}) {
+  const shared=!privateOnly && partition(db,s)
   const personal=privateHelp && partition(db,s,'private')
   if (!shared && !personal) return {}
   const roots=[shared,personal].filter(Boolean)
@@ -24,7 +24,10 @@ export async function knowledgeView(db,tx,s,uid,now,{privateHelp=false,focus='',
   const domain=key=>claims.filter(c=>c.domain===key).slice(0,4).map(c=>projectClaim(c,uid))
   const recent=exposures.sort((a,b)=>b.presentedAt-a.presentedAt).slice(0,16)
   const excluded=claims.filter(c=>c.predicate==='exclude' && c.authority==='owner-control').map(c=>c.topic)
-  return {knowledge:{version:1,versions,roles:{author:'me',contact:'partner'},excluded,
+  // A chat edit or an expiry can withdraw a source without a new claim write.
+  // Keep the eligible set independent of the current question's relevance order.
+  const evidence=trackEvidence?claims.map(c=>[c.id,c.version]).sort(([a],[b])=>a.localeCompare(b)):undefined
+  return {...(trackEvidence && {evidence}),knowledge:{version:1,versions,roles:{author:'me',contact:'partner'},excluded,
     K01:domain('K01'),K02:domain('K02'),K03:domain('K03'),K04:domain('K04'),
     K05:[...outcomes.filter(e=>e.at>now-30*day).map(({actor,...e})=>({
       ...e,participant:actor===uid?'author':'contact'})),
