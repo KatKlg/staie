@@ -258,3 +258,7 @@ Leaving discards pending UI work. An acknowledged cancellation before commit pre
 Keep accepted mechanics authoritative. Allow event-triggered creative challenges within the declared opportunity and editable structured contributions with attribution. Isolate inventory generation and review from all personal sources. Use trusted lazy 3D geometry with the existing Canvas fallback. Expand shared eligibility through the existing initiative gates. Keep media production disabled and separate synthetic transport and package checks from live qualification. Investigate concurrent reminder admission with the original workload intact.
 
 Owner review remains open. Preserve ADR-020 for the informed activation decision. No changes to permission defaults, production, deployment, live inference, spending, the external asset library or the Phase 2 workshop.
+
+## ADR-028 — M7X accepted and offline M8 authorized
+
+2026-12-31 · The owner accepted [7b0f1bf](https://github.com/KatKlg/staie/commit/7b0f1bf20a007a047e389ba54828fc33d764263b) within synthetic scope. Proceed through M8.1–4 on the development branch. Preserve all external qualifications. Under ADR-020 propose one informed core acceptance with individual choices and distinct mutual, personal and sensitive processing. Present actual screens before any default change. [Q1](M8-QUALIFICATION.md) freezes proposed evaluation criteria for owner review. No live inference, charges, production, deployment, separate library modification or M9.
