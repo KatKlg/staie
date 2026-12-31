@@ -465,12 +465,16 @@ Requires M1–M7 and owner acceptance of M7X. Gate **all T01–T36**, all 189 up
 
 | ID | Type | Status | Outcome and acceptance | Evidence |
 |---|---|---|---|---|
-| M8.1 | E | 🟡 | Resolve ADR-020 onboarding and informed activation with the owner before changing defaults. Freeze approved thresholds before benchmarks. Qualify actual provider, endpoint, data controls, retention, deletion, quotas, budget, regional and security arrangements. | [Q1 thresholds frozen for review](M8-QUALIFICATION.md). No activation or benchmarks authorized. |
+| M8.1 | E | 🟡 | Resolve ADR-020 onboarding and informed activation with the owner before changing defaults. Freeze approved thresholds before benchmarks. Qualify actual provider, endpoint, data controls, retention, deletion, quotas, budget, regional and security arrangements. | [Q1 criteria](M8-QUALIFICATION.md) · [Disclosure, studies, permissions and provider review](M8-REVIEW.md). Approval open. |
 | M8.2 | D | ❌ | Run deterministic, integration, quality, longitudinal and experience matrix with counterfactuals, faults, load, bilingual independent review, permission UI and accessibility on supported builds. | |
 | M8.3 | D | ❌ | Rehearse resumable classified migration, restore, rollback and mixed-version switches. Preserve history, rewards, human features and revocations. Retire only verified obsolete routes in separate review. | |
 | M8.4 | P | ❌ | Publish per-case evidence, failures, reviewer adjudication, release blockers and sign-offs. Obtain separate staging authorization before any staging operation. | |
 
-**Resumption** · Q1 frozen. Next prepare onboarding, providers, contract tests, T01–36 and assertion evidence, restoration rehearsal and owner review. Keep permission defaults unchanged.
+**Resumption** · Q1 frozen at 3679700. M8.1 proposal ready. Continue with M8.2–4 synthetic integration, assertion evidence and rollback. Keep permission defaults unchanged.
+
+### M8 evidence
+
+2026-12-31 · M8.1 · PASS offline · [Study](../../tests/intelligence/m8/study.mjs) on local Vite with Chromium at 320, 390 and 1200 px, keyboard navigation, cancel, individual choice count, decline, memory correction, deletion and revocation. Corrected capture timing after a stale frame, then captured all six images again. These screens have no Firebase bindings. PASS · `node --test tests/intelligence/m8/provider.test.mjs tests/intelligence/engine/curation.test.mjs` after completing missing WAV header fields in the synthetic sample. Four tests, all runtime routes with retry through a candidate HTTP client, voice, image, non-musical sound, refusal, cancellation and synthetic curated asset import. No real operational integration or rights qualification. See [review](M8-REVIEW.md).
 
 ## M9 · Controlled release
 

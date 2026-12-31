@@ -13,7 +13,7 @@ function address(a,key,index) { return a.ref('outputs',fingerprint([key,index]))
 export function canGenerate(policy,spec) {
   const adapter=policy.creativeMedia
   return !!(policy.enabled && spec && adapter?.approved===true && label(adapter.version,80) &&
-    Array.isArray(adapter.types) && adapter.types.includes(spec.type) && typeof adapter.send==='function' &&
+    Array.isArray(adapter.types) && adapter.types.includes(spec.type) && (!adapter.supports || adapter.supports(spec)) && typeof adapter.send==='function' &&
     integer(adapter.dailyLimitMicros,1,Number.MAX_SAFE_INTEGER) &&
     integer(adapter.costMicros?.[spec.type]?.[spec.quality],1,Math.min(adapter.dailyLimitMicros,100000000)))
 }

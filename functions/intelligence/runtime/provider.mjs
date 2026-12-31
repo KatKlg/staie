@@ -58,6 +58,11 @@ export function inference({ policy, name, validate, now = Date.now }) {
         const usage = response.usageMetadata
         if (Number.isSafeInteger(usage?.promptTokenCount)) metrics.inputTokens = usage.promptTokenCount
         if (Number.isSafeInteger(usage?.totalTokenCount)) metrics.totalTokens = usage.totalTokenCount
+        for (const [field,key] of [['candidatesTokenCount','outputTokens'],['thoughtsTokenCount','thinkingTokens'],
+          ['cachedContentTokenCount','cachedTokens']]) {
+          if (Number.isSafeInteger(usage?.[field]) && usage[field]>=0) metrics[key]=usage[field]
+        }
+        if (/^[a-z0-9._-]{1,100}$/i.test(response.modelVersion||'')) metrics.servedModel=response.modelVersion
         metrics.status = 'received'
         return response
       } catch (error) {

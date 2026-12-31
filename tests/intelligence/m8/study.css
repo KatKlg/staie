@@ -1,0 +1,28 @@
+main {height:100dvh;overflow:auto;display:flex}
+.study {width:min(100%,470px);padding:26px 19px;margin:auto;display:grid;gap:10px;font-size:15px;line-height:1.5}
+.study>img {height:24px;width:auto;margin:0 auto 13px}
+.study h1 {font-size:clamp(24px,6.6vw,32px);line-height:1.1;outline:none}
+.study>p, .study h1 {text-align:center}
+.study>p, .study .item p, .study small {opacity:.88}
+.study .fine, .study .item p {font-size:13px}
+.study .glass-card {border-radius:26px;padding:4px 17px}
+.study .item, .study label {display:flex;align-items:flex-start;gap:12px;padding:12px 0}
+.study .item+.item, .study label+label {border-top:1px solid var(--border)}
+.study .item i {display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:100%;color:var(--text-ai);background:var(--surface-secondary)}
+.study .item p {margin-top:3px}
+.study button {min-height:44px;font-weight:650;font-size:14px;border-radius:28px}
+.study .primary {background:var(--text-primary);color:var(--bg);min-height:48px}
+.study footer {display:flex;justify-content:space-evenly;gap:10px}
+.study footer button,.study .link {font-size:13px}
+.study .link {text-decoration:underline;text-underline-offset:4px;margin:-6px 0}
+.study :focus-visible:not(h1){outline:3px solid currentColor;outline-offset:3px}
+.study fieldset {min-width:0}
+.study legend {font-size:20px;padding:0 6px}
+.study label {align-items:center;justify-content:space-between;font-size:14px}
+.study small {display:block}
+.study input {width:23px;height:23px;flex:none;accent-color:var(--accent)}
+.study textarea {background:var(--surface-secondary);padding:12px;border-radius:15px;min-height:125px;width:100%}
+.study label:has(textarea) {display:block}
+:root:not(.dark) .study .item i {color:var(--text-primary)}
+
+:root:not(.dark) .study>img {filter:brightness(.2)}
