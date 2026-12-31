@@ -466,13 +466,15 @@ Requires M1–M7 and owner acceptance of M7X. Gate **all T01–T36**, all 189 up
 | ID | Type | Status | Outcome and acceptance | Evidence |
 |---|---|---|---|---|
 | M8.1 | E | 🟡 | Resolve ADR-020 onboarding and informed activation with the owner before changing defaults. Freeze approved thresholds before benchmarks. Qualify actual provider, endpoint, data controls, retention, deletion, quotas, budget, regional and security arrangements. | [Q1 criteria](M8-QUALIFICATION.md) · [Disclosure, studies, permissions and provider review](M8-REVIEW.md). [ADR-029](11-DECISION-LOG.md#adr-029--one-card-for-the-full-experience) resolves product design. Qualification open. |
-| M8.2 | D | ❌ | Run deterministic, integration, quality, longitudinal and experience matrix with counterfactuals, faults, load, bilingual independent review, permission UI and accessibility on supported builds. | |
-| M8.3 | D | ❌ | Rehearse resumable classified migration, restore, rollback and mixed-version switches. Preserve history, rewards, human features and revocations. Retire only verified obsolete routes in separate review. | |
+| M8.2 | D | 🟡 | Run deterministic, integration, quality, longitudinal and experience matrix with counterfactuals, faults, load, bilingual independent review, permission UI and accessibility on supported builds. | |
+| M8.3 | D | 🟡 | Rehearse resumable classified migration, restore, rollback and mixed-version switches. Preserve history, rewards, human features and revocations. Retire only verified obsolete routes in separate review. | |
 | M8.4 | P | ❌ | Publish per-case evidence, failures, reviewer adjudication, release blockers and sign-offs. Obtain separate staging authorization before any staging operation. | |
 
 **Resumption** · Q1 frozen at 3679700. Owner requested and approved the revised one-card onboarding under ADR-029. Continue with M8.2–4 synthetic integration, assertion evidence and rollback. Keep permission defaults unchanged.
 
 ### M8 evidence
+
+2026-12-31 · M8.2–3 · PASS offline · 79 Node tests, archive, Firestore rules, callables and workers including [request inspection](../../tests/intelligence/m8/inspect.mjs) and [bounded restoration](../../tests/intelligence/m8/restore.mjs). Seven browser runs with 29 passing checkpoints. Unchanged T24 workload completed in the full run and [diagnostic repeat](../../tests/intelligence/m8/locks.mjs). Firestore lock warnings persist. Repeated the restoration suite separately with ADR-029 after revising the study. Live quality, performance and real backup qualification remain open.
 
 2026-12-31 · M8.1 revision · **Owner requested and approved** [one benefits card](M8-REVIEW.md), one required terms acknowledgment, one activation for all disclosed purposes including notifications, an underlined explanation and later changes in Settings. Supersedes the original proposal below. PASS in local Chromium at 320, 390 and 1200 px, keyboard disclosure, terms and disabled state, 15 choices together, cancel, individual history and notification changes, memory controls, withdrawal and AI-free path. Seven new captures. No change to live defaults. Device prompts and final terms remain open.
 

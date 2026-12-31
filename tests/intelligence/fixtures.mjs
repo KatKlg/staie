@@ -1,4 +1,5 @@
 // No live credential or remote project is ever needed, even for an error case.
+import { inspect } from './m8/inspect.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { commitRevision } from '../../functions/intelligence/events/revisions.mjs'
@@ -25,7 +26,7 @@ export function install(send) {
   const load = createRequire(new URL('../../functions/index.js',import.meta.url))
   const config = load('./intelligence/policy.cjs')
   assert.equal(config.getPolicy().enabled,false)
-  const policy = { enabled:true, everyday:true, experiences:true, targets:[{tasks:[...tasks,...additionalTasks], approved:true, model:'fixture', adapter:'memory',version:1,send}] }
+  const policy = { enabled:true, everyday:true, experiences:true, targets:[{tasks:[...tasks,...additionalTasks], approved:true, model:'fixture', adapter:'memory',version:1,send:inspect(send,[...tasks,...additionalTasks])}] }
   config.getPolicy = () => policy
   const functions = load('./index.js')
   const db = load('firebase-admin/firestore').getFirestore()

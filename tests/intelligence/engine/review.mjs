@@ -1,4 +1,5 @@
 // MARK: - Exercise the real callables, scheduler and serialized inference requests.
+import { inspect } from '../m8/inspect.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { activate, install, response } from '../fixtures.mjs'
@@ -123,11 +124,11 @@ try {
   const proof={generic:true,quality:true,safe:true,origin:'procedural',rights:'Synthetic reviewed'}
   assert.equal(await replenish(db,policy),undefined)
   policy.genericCatalog={enabled:true,approved:true,review:()=>proof,targets:[{tasks:['catalogDesign'],approved:true,model:'fixture',
-    adapter:'memory',version:1,send:async raw=>{
+    adapter:'memory',version:1,send:inspect(async raw=>{
       assert.doesNotMatch(raw,/SENTINEL|reviewA|clockmaker|A historian/)
       requests.push(JSON.parse(raw))
       return response(candidate)
-    }}]}
+    },['catalogDesign'])}]}
   const firstIds=await replenish(db,policy)
   assert.equal(requests.length,1)
   const genericBody=JSON.parse(requests[0].contents[0].parts[0].text)
