@@ -63,7 +63,13 @@ export default function Authorization({owner,partner,settings,close}){
         }
       }
       close()
-    } catch { warn('Couldn’t save your choices. Please try again.') }
+    } catch(error) {
+      console.error('Failed to save intelligence choices',error)
+      const code=typeof error?.code==='string'?` (${error.code})`:''
+      warn(code
+        ?`Couldn’t save your choices${code}. Please try again.`
+        :'Couldn’t save your choices. Check the browser console for details.')
+    }
     finally {lock(false)}
   }
   const header=(title,text)=><><h1 tabIndex="-1" className="font-display">{title}</h1><p>{text}</p></>
