@@ -35,6 +35,12 @@ const runtime = install(async body => {
     const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
     if(data.intent==='shared offer') return designResponse({request:'together'})
     if(data.intent==='create') return designResponse(data)
+    if(data.title==='Tandem tales') {
+      const guest=data.contributions.find(c=>c.value==='A clockmaker')
+      assert.ok(guest)
+      return response({text:data.host?'The clockmaker opened the last drawer.':
+        'A clockmaker has lost a minute. Where does it turn up?'})
+    }
     if(data.task) return response(experiencePack(data.task))
     return response({text:'Together',highlights:['Practice'],moment:'Music',question:'Next time?'})
   }
@@ -292,7 +298,13 @@ async function exercise(target) {
     await page.getByPlaceholder('Password').fill(password)
     await button('Sign in').click()
     await page.getByText('Jstel',{exact:true}).first().click()
-    if (engine) return await playScreens({page,target,capture,button})
+    if (engine) return await playScreens({page,target,capture,button,other:async()=>{
+      const {generation}=await activate(runtime,contactUid,uid,linkedAt)
+      const act=(action,payload)=>runtime.call('playExperience',contactUid,
+        {generation,contactUid:uid,operationId:crypto.randomUUID(),action,payload})
+      const {key}=(await act('list',{})).items.find(i=>i.title==='Tandem tales' && i.status==='playing')
+      await act('submit',{key,expected:3,values:['A clockmaker']})
+    }})
     if (perspective) {
       await checkPerspective({page,target,button,capture,incoming,room:store.doc(room)})
       return

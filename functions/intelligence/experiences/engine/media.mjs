@@ -1,4 +1,5 @@
 // MARK: - Authenticated private binary store. Byte payloads never enter room state or AI.
+import { container } from './containers.mjs'
 import { createHash } from 'node:crypto'
 import { check, fingerprint } from '../../contracts.mjs'
 import { media, row } from './types.mjs'
@@ -7,20 +8,9 @@ import { ruleAt } from './play.mjs'
 
 const megabyte=1024*1024
 const chunk=384*1024
-const matches=(data,signature,offset=0)=>data.subarray(offset,offset+signature.length).equals(Buffer.from(signature,'latin1'))
 export function inspect(data,mime) {
-  check(Buffer.isBuffer(data) && data.length>=32 && data.length<=4*megabyte)
-  const png=mime==='image/png' && matches(data,'\x89PNG\r\n\x1a\n') && matches(data,'IHDR',12) &&
-    matches(data,'IEND',data.length-8) && data.readUInt32BE(16)*data.readUInt32BE(20)<=16000000
-  const jpeg=mime==='image/jpeg' && matches(data,'\xff\xd8\xff') && matches(data,'\xff\xd9',data.length-2)
-  const webp=mime==='image/webp' && matches(data,'RIFF') && matches(data,'WEBP',8)
-  const audio=mime==='audio/wav' && matches(data,'RIFF') && matches(data,'WAVE',8)
-    || mime==='audio/webm' && matches(data,'\x1aE\xdf\xa3') && data.subarray(0,128).includes('webm')
-    || mime==='audio/ogg' && matches(data,'OggS')
-    || mime==='audio/mpeg' && (matches(data,'ID3') || data[0]===255 && (data[1]&224)===224)
-    || mime==='audio/mp4' && matches(data,'ftyp',4)
-  check(png || jpeg || webp || audio)
-  return {type:audio?'audio':'photo',mime,digest:createHash('sha256').update(data).digest('hex'),size:data.length}
+  const type=container(data,mime)
+  return {type,mime,digest:createHash('sha256').update(data).digest('hex'),size:data.length}
 }
 
 function chunks(ref,size) {

@@ -51,6 +51,14 @@ export async function remove(tx,a,entry,contribution) {
     change(tx,root)
     notifyChange(a.root.firestore,tx,a.s,'shared')
   }
+  // A later hosted line could quote this move. Withhold dependent generated
+  // material on deletion without rewriting the other person's contribution.
+  const later=r=>r.stage>target.stage || r.stage===target.stage && r.round>target.round
+  state.hosts=state.hosts.filter(h=>!later(h))
+  for (const r of state.rows) if (r.author==='ai' && later(r)) {
+    r.value=null
+    r.removed=true
+  }
   delete target.media
   delete target.evidence
   target.value=null

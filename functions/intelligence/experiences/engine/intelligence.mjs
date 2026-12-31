@@ -47,7 +47,8 @@ async function context(db,tx,policy,uid,input,at,automatic) {
       intent:p.evolve?'evolve':previous?'fresh replay':automatic?'shared offer':'create'}
   } else {
     row(p,'key expected')
-    const {bundle,state}=await session(tx,access,p.key)
+    const {bundle,state,epoch:sourceEpoch}=await session(tx,access,p.key)
+    check(sourceEpoch===epoch,'permission-denied')
     const rule=ruleAt(state,bundle)
     check(state.status==='playing' && state.revision===p.expected && state.available<=at &&
       (!state.deadline || state.deadline>at) && !state.rows.some(r=>r.author==='human' && r.stage===state.stage && r.round===state.round),'stale')
@@ -55,7 +56,8 @@ async function context(db,tx,policy,uid,input,at,automatic) {
     else check(action==='join' && ['fixed','editable'].includes(rule.participant)
       && !(rule.participant==='fixed' && state.rows.some(r=>r.stage===state.stage && r.round===state.round)),'permission-denied')
     const card=cardAt(state,bundle)
-    body={title:bundle.definition.title,objective:bundle.definition.objective,prompt:card.prompt,control:rule.control,
+    const host=state.hosts.find(h=>h.stage===state.stage && h.round===state.round)
+    body={...(host && {host:host.text}),title:bundle.definition.title,objective:bundle.definition.objective,prompt:card.prompt,control:rule.control,
       contributions:state.rows.filter(r=>r.public && !r.media && !r.removed && (r.author==='ai'||r.epoch===epoch))
         .slice(-12).map(({author,player,control,value})=>({author,role:author==='human'?player:'Staie',control,value}))}
     if (action==='host') check(body.contributions.length,'permission-denied')
@@ -101,10 +103,16 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
   row(result,'offers')
   check(list(result.offers,3),'invalid-result')
   const {previous,creation}=snapshot.body
-  const offers=result.offers.filter(({bundle,premise})=>{
+  const ids=new Set()
+  const offers=result.offers.filter(candidate=>{
+    row(candidate,'bundle premise')
+    const {bundle,premise}=candidate
     compile(bundle)
     descriptor(premise)
+    check(!ids.has(premise.id),'invalid-result')
+    ids.add(premise.id)
     const {needs}=bundle.definition
+    if (automatic && bundle.definition.assets?.some(a=>a.required && !policy.creativeMedia?.approved)) return false
     if (needs.includes('together') && premise.requires!=='together') return false
     if (automatic && (needs.some(n=>['materials','outside','together'].includes(n)) || bundle.definition.mode==='live')) return false
     if (previous && !input.payload.evolve && fingerprint(previous.mechanic)!==fingerprint(bundle.mechanic)) return false

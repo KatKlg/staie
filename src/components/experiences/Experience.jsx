@@ -19,10 +19,12 @@ function Output({owner,v,row:r,card}) {
   if (Array.isArray(value)) return value.map((j,i)=>card.pairs?card.choices[i]+' + '+card.pairs[j]:card.choices[j]).join(' → ')
   return card?.choices?.[value]??String(value)
 }
-function Results({game,rows,card,finished}) {
+function Results({game,rows,card,finished,step}) {
   const {view:v,owner,act,busy}=game
   return <div className="xp-stack">
     {finished && <h3 className="font-display text-lg">{card.prompt}</h3>}
+    {finished && v.hosts.filter(h=>h.stage===step.stage && h.round===step.round).map(h=>
+      <p className="app-accent" key={h.at}>Staie · {h.text}</p>)}
     {finished && card.scene && <World scene={card.scene} rows={rows}/>}
     {finished && rows.some(r=>r.control==='draw') && <Drawing rows={rows}/>}
     {rows.map(r=><article key={r.id} className="app-surface-secondary p-3 rounded-2xl whitespace-pre-wrap">
@@ -160,7 +162,7 @@ export function Player({game,readOnly=false,settle}) {
     {status==='playing' && !v.card && <p>Available {new Date(v.available).toLocaleString()}</p>}
     {!v.exchangeId && status==='playing' && <div className="xp-row"><button disabled={busy} onClick={command('pause')}>Pause</button></div>}
     {!v.exchangeId && status==='paused' && v.by===v.player && <button className="assist-chip" disabled={busy} onClick={command('resume')}>Resume</button>}
-    {v.recorded.map(r=><Results key={r.stage+'-'+r.round} game={game} card={r.card} rows={rowsFor(r)} finished/>)}
+    {v.recorded.map(r=><Results key={r.stage+'-'+r.round} game={game} card={r.card} rows={rowsFor(r)} step={r} finished/>)}
     {!v.exchangeId && ['playing','paused'].includes(status) && <details><summary>Leave the game</summary>
       <button className="assist-chip" disabled={busy} onClick={command('withdraw')}>End this play for both</button></details>}
     {!readOnly && ['complete','ready','expired','withdrawn'].includes(status) && <>

@@ -8,7 +8,7 @@ export function designResponse(ctx) {
     requires:'remote',source:'S05',benefit:'strong',useful:true,fit:'direct',timing:'now',uncertainty:'low',evidence:[]}}]})
 }
 
-export async function playScreens({page,target,capture,button}) {
+export async function playScreens({page,target,capture,button,other}) {
   await page.addStyleTag({content:'.firebase-emulator-warning {top:0; bottom:auto !important; pointer-events:none; font-size:8px;}'})
   if (target==='web') await page.setViewportSize({width:1200,height:940})
   const dismiss=button('Dismiss notification')
@@ -64,6 +64,25 @@ export async function playScreens({page,target,capture,button}) {
   await button('Make my move').click()
   await main.getByText('Waiting for the other move').waitFor()
   await back()
+  if (target==='dev') {
+    await create('story')
+    const line=main.getByLabel('Your contribution')
+    await line.fill('A historian who saves lost time.')
+    await button('Make my move').click()
+    await main.getByText('Waiting for the other move').waitFor()
+    await other()
+    await button('Ask Staie for a twist').click()
+    await main.getByText(/lost a minute/).waitFor()
+    await button('Invite Staie').click()
+    await button('Edit Staie’s idea').click()
+    assert.equal(await line.inputValue(),'The clockmaker opened the last drawer.')
+    await line.fill('The drawer ticked once, then twice.')
+    await snap('host',line)
+    await button('Submit with Staie').click()
+    await main.getByText('You with Staie',{exact:false}).waitFor()
+    await back()
+    console.log('PASS synchronized host twist, participant contribution and human edit with attribution')
+  }
   await create('quest')
   await main.getByText(/0 of 5 submitted/).waitFor()
   const files=await page.evaluate(()=>Array.from({length:5},(_,i)=>{

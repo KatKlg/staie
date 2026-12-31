@@ -84,7 +84,14 @@ try {
   answer={text:'Somewhere in the greenhouse a bell rang.'}
   await run(two,'join',{key:story,expected:5})
   assert.match(sent.at(-1).system,/# Creative experience participant/)
+  assert.match(sent.at(-1).body.host,/grow on trees/)
   assert.equal((await read(story)).rows.at(-1).author,'ai')
+  await submit(story,one,6,['An idea from the garden'])
+  await submit(story,two,7,['The gardener set out for the stars.'])
+  const followup=await make(quick(),one,{creation:story})
+  assert.equal((await read(followup)).resource.rows.at(-1).value,'The gardener set out for the stars.')
+  await run(one,'remove',{key:story,expected:8,contribution:(await read(story)).rows[0].id})
+  await denied(read(followup),'stale')
   assert.deepEqual((await read(story)).score,[0,0])
   const text=privatePair()
   text.mechanic.stages[0].evidence='literal'
@@ -111,6 +118,10 @@ try {
   const upload=(body)=>run(one,'upload',{key,body,mime:'image/png',expected:2})
   await denied(upload(Buffer.from('not an image').toString('base64')),'invalid-argument')
   const pic='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZsAAAAASUVORK5CYII='
+  const invalid=Buffer.from(pic,'base64')
+  invalid.writeUInt32BE(0,16)
+  await denied(upload(invalid.toString('base64')),'invalid-argument')
+  await denied(run(one,'upload',{key,body:pic,mime:'image/jpeg',expected:2}),'invalid-argument')
   const {file:discarded}=await upload(pic)
   const {file}=await upload(pic)
   await denied(run(two,'media',{key,file}),'permission-denied')
