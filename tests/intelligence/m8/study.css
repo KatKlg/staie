@@ -12,8 +12,12 @@ main {height:100dvh;overflow:auto;display:flex}
 .study .item p {margin-top:3px}
 .study button {min-height:44px;font-weight:650;font-size:14px;border-radius:28px}
 .study .primary {background:var(--text-primary);color:var(--bg);min-height:48px}
-.study footer {display:flex;justify-content:space-evenly;gap:10px}
-.study footer button,.study .link {font-size:13px}
+.study .secondary,.study .link {font-size:13px}
+.study .agreement {display:flex;justify-content:center;align-items:center;gap:10px}
+.study .agreement label {display:inline;padding:0}
+.study .agreement span {font-size:14px}
+.study .agreement .link {font-size:inherit;margin:0}
+.study .primary:disabled {opacity:.55}
 .study .link {text-decoration:underline;text-underline-offset:4px;margin:-6px 0}
 .study :focus-visible:not(h1){outline:3px solid currentColor;outline-offset:3px}
 .study fieldset {min-width:0}

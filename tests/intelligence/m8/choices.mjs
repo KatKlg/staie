@@ -18,4 +18,5 @@ export const extras={
   transcripts:['Use transcripts in shared help',true],
   notifications:['Send me AI notifications']
 }
-export const proposal=accept=>Object.fromEntries([...Object.keys(core).map(k=>[k,accept]),...Object.keys(extras).map(k=>[k,false])])
+export const purposes={...core,...extras}
+export const proposal=accept=>Object.fromEntries(Object.keys(purposes).map(k=>[k,accept]))

@@ -39,6 +39,8 @@ Authorization is evaluated at retrieval, task execution, model payload construct
 
 Provide a clear per-relationship AI settings experience and a small set of understandable choices; the following is a logical grant matrix, not a requirement for ten switches. New links and new kinds of processing default off unless deliberately enabled. Existing authorized functionality can retain its original scope only after migration verifies that the disclosure and grants cover it. Never silently broaden old consent.
 
+**Owner-requested and approved first use · 2026-12-31 · [ADR-029](11-DECISION-LOG.md#adr-029--one-card-for-the-full-experience).** Show benefits, one required acknowledgment with linked terms and a short underlined explanation of context. One affirmative activation requests all disclosed available features including notifications. Keep the controls in Settings. The table describes independent grants before acceptance and the checks on each use. Separate grants can be chosen together. Shared purposes require both participants and alerts need device permission. Provide the ordinary experience if AI is skipped. Do not silently enroll returning users or expand the approved purposes.
+
 | Grant | Authorizing party | Proposed initial behavior |
 |---|---|---|
 | Explicit private assistance on own supplied text or idea | Owner, at first use with clear disclosure | Available on request, no ambient retrieval implied |

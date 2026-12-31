@@ -7,21 +7,21 @@ import '../../../src/index.css'
 import OrbField from '../../../src/components/OrbField'
 import {AssistanceIcon as Icon} from '../../../src/components/assistance/LivingOrb'
 import './study.css'
-import {core,extras,proposal} from './choices.mjs'
+import {core,extras,purposes,proposal} from './choices.mjs'
 
 const features=[
-  ['message','In conversation','Get private ideas as you chat, including a heads-up about hurtful language or pressure. Nothing sends automatically.'],
-  ['orbit','Across your days','Discover games and follow up on plans. Staie learns from new messages and revealed answers.'],
-  ['shield','Just for you','Talk privately in Perspective. Staie can remember details for you without sharing them with Alex. History is optional.']
+  ['orbit','Discover a new side of Alex','Play a game built around your interests, or try something neither of you has thought of yet.'],
+  ['message','Find the words that feel like you','Talk things through privately in Perspective. Get a fresh angle while you type. You choose what to send.'],
+  ['clock','Remember the little things','Get a timely nudge to ask how that big day went or pick up a plan you made together.']
 ]
 function Study(){
+  const [accepted,acknowledge]=useState(false)
   const [page,go]=useState('intro')
   const [saved,save]=useState(proposal(false))
   const [draft,set]=useState(proposal(true))
-  const [back,from]=useState('intro')
   const [memory,edit]=useState('I prefer a quiet check-in after work.')
-  function open(source){from(source);set(source==='intro'?proposal(true):saved);go('choices')}
-  function apply(values){save(values);go(Object.keys(core).some(k=>values[k] && core[k][1])?'waiting':'settings')}
+  function open(){set(saved);go('choices')}
+  function apply(values){save(values);go(Object.keys(purposes).some(k=>values[k] && purposes[k][1])?'waiting':'settings')}
   useLayoutEffect(()=>{document.querySelector('main').scrollTop=0;document.querySelector('h1')?.focus()},[page])
   const heading=(name,sub)=><><h1 tabIndex="-1" className="font-display">{name}</h1><p>{sub}</p></>
   const button=(label,click,kind='')=><button className={kind} onClick={click}>{label}</button>
@@ -33,23 +33,38 @@ function Study(){
   return <><OrbField/><article className="study">
     <img alt="staie" src='/staie-wordmark.png'/>
     {page==='intro'?<>
-      {heading('A little help with Alex','Shared AI help starts only when you both agree.')}
+      {heading('More to share with Alex','The more Staie learns about you both, the more personal your moments can be.')}
       <section className="glass-card">{features.map(row)}</section>
-      <p className="fine">Staie sends relevant text to Google Gemini, which may keep it for 55 days for abuse checks. AI can be wrong. Drafts, voice, media, saved history and alerts stay off. Change your mind anytime in Settings.</p>
-      {button('How your data is used',()=>go('privacy'),'link')}
-      {button('Accept core AI and learning',()=>apply(proposal(true)),'primary')}
-      <footer>{button('Choose individually',()=>open('intro'))}{button('Continue without AI',()=>apply(proposal(false)))}</footer>
+      {button('How Staie uses your context',()=>go('privacy'),'link')}
+      <div className="agreement">
+        <input id="agree" type="checkbox" aria-labelledby="agreement-text" required checked={accepted} onChange={e=>acknowledge(e.target.checked)}/>
+        <span id="agreement-text"><label htmlFor="agree">I understand and have read the </label><button type="button" className="link" onClick={()=>go('terms')}>terms</button>.</span>
+      </div>
+      <button className="primary" disabled={!accepted} onClick={()=>apply(proposal(true))}>Turn on the full experience</button>
+      <p className="fine">Includes AI learning, drafts, saved Perspective chats, voice transcription and notifications. Change anything in Settings.</p>
+      {button('Continue without AI',()=>apply(proposal(false)),'secondary')}
+    </>:page==='terms'?<>
+      {heading('Terms for Staie AI','Preview for review · No permissions are saved on your device.')}
+      <section className="glass-card">{[
+        ['orbit','What you turn on','Staie uses AI to personalize games, suggest ways to connect, remember details and flag language that could feel hurtful. It can get things wrong. You decide what to share.'],
+        ['message','Your words','This includes AI help with unsent drafts, saved private conversations, voice transcription, learning and a request for notifications. Shared processing starts when you both agree.'],
+        ['shield','Your choice','You can change each feature in Settings, or use Staie without AI. Read how your context is used for processing and retention details.']
+      ].map(row)}</section>
+      {button('How Staie uses your context',()=>go('privacy'),'link')}
+      {button('Back',()=>go('intro'),'primary')}
     </>:page==='choices'?<>
       {heading('Choose what works','These choices apply only to Alex. Your changes take effect when you save.')}
       {group('Core help',core)}
       {group('Optional',extras)}
       <p className="fine">Draft help sends text after a pause or on request. Voice transcription sends audio and adds text to the shared message. Other media analysis is unavailable. Alerts also need device permission.</p>
-      {button('Save my choices',()=>apply(draft),'primary')}{button('Cancel',()=>go(back))}
+      {button('Save my choices',()=>apply(draft),'primary')}{button('Cancel',()=>go('settings'))}
     </>:page==='privacy'?<>
-      {heading('Where your words go','Only relevant information for the help you allow is sent for AI processing.')}
+      {heading('How context helps','A plan you mention today could become just the right question next week.')}
       <section className="glass-card">{[
         ['message','Shared help','Recent messages, edits, replies, shared preferences and revealed activities may inform suggestions, safety checks and reminders. Each shared use needs both people’s permission.'],
         ['shield','Private help','Your own words, private memories and Perspective requests stay out of Alex’s assistance. You choose what goes into Chat.'],
+        ['message','While you type or speak','AI can check unsent drafts after a pause and transcribe voice notes you send. Transcripts are visible in Chat. Using them for shared help needs both of you. Other media analysis is off.'],
+        ['orbit','History and notifications','Keep your private Perspective chats and get discreet alerts if your device allows them. Turn off history, learning or alerts separately in Settings.'],
         ['clock','Processing and retention','Google Gemini is under review. Its paid service excludes training, but abuse checks can retain content for 55 days. Reviewers may see flagged content. Staie will confirm the provider and retention before activation.'],
         ['leaf','Your control','Review, correct or delete memories in Settings. Stop new processing at any time. Turning off AI leaves messages and games in place.']
       ].map(row)}</section>
@@ -58,7 +73,8 @@ function Study(){
       {heading('Your choices are saved','Alex can decide in their own time.')}
       <section className="glass-card">{row(['clock','Waiting for both of you','Shared AI and learning stay off wherever you haven’t both agreed.'])}
       {row(['shield','Your private choices',saved.own?'You can ask for help with your own words.':'Your own wording help is off.'])}</section>
-      <p>Keep chatting, calling and playing as usual. You don’t need to ask Alex to turn anything on.</p>
+      <p>Keep chatting, calling and playing as usual.</p>
+      {saved.notifications && <p className="fine">Notifications also need your phone’s permission.</p>}
       {button('View my settings',()=>go('settings'),'primary')}
     </>:page==='stop'?<>
       {heading('Turn off AI with Alex?', 'New processing stops. Turning off learning removes the memories it uses. You keep your messages, games and saved Perspective history.')}
@@ -71,10 +87,10 @@ function Study(){
       {button('Back to settings',()=>go('settings'))}
     </>:<>
       {heading('Intelligence with Alex','Your choices for this connection')}
-      <section className="glass-card">{row(['orbit','Shared assistance',Object.keys(core).some(k=>saved[k]&&core[k][1])?'Waiting for mutual permission':'Off'])}
+      <section className="glass-card">{row(['orbit','Shared assistance',Object.keys(purposes).some(k=>saved[k]&&purposes[k][1])?'Waiting for mutual permission':'Off'])}
         {row(['shield','Private learning',saved.learning?'On · For you only':'Off'])}
         {row(['clock','Perspective history',saved.history?'On · Review or delete saved conversations':'Off · Session only'])}</section>
-      {button('Change my choices',()=>open('settings'),'primary')}
+      {button('Change my choices',open,'primary')}
       {saved.learning && button('Review or remove memories',()=>go('memory'))}
       {Object.values(saved).some(Boolean)&&button('Turn off AI with Alex',()=>go('stop'))}
       <p className="fine">Chat, calls, gestures and games you play yourselves stay available.</p>
