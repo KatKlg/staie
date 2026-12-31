@@ -270,3 +270,9 @@ Owner review remains open. Preserve ADR-020 for the informed activation decision
 Show [one branded benefits card](M8-REVIEW.md) with a small underlined explanation of how context helps, linked terms and one initially empty, required acknowledgment, “I understand and have read the terms.” Acknowledging and choosing “Turn on the full experience” requests all disclosed current features together, including notifications. Users can change any feature later in Settings. Users who skip AI can still use ordinary Staie. Each participant decides independently.
 
 Keep individual permission records, private boundaries, mutual checks for shared data and device authorization. Acceptance cannot turn on unsupported processing, bypass the operating system, override existing refusals or extend to future purposes. Owner approval covers product design. Final terms, data processing review, production wiring, permission changes for real users, live evaluation and release remain separate.
+
+## ADR-030 — Owner-authorized client release
+
+**Requested by the owner on 2026-12-31.** Deploy Staie to the existing Firebase project, including the Android APK and in-app update. Preserve all user data. Reuse existing Gemini credentials and billing only if valid and eligible under the approved $5 spending cap; a billing blocker must not delay the client release.
+
+This authorization covers the production client release. It does not close M8 qualification or authorize a real-data migration. The existing Gemini key was verified for model discovery, but paid billing eligibility and remaining $5 cap could not be verified. Therefore the Hosting, APK and OTA release proceeded without deploying Functions, Firestore rules/indexes or changing user records. Leave the currently deployed backend and intelligence untouched until the paid cap state is verifiable. See [the release evidence](M8-EVIDENCE.md#owner-authorized-production-client-release).

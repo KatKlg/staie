@@ -81,7 +81,7 @@ The isolated [preload](../../tests/intelligence/m8/locks.mjs) counted 3,207 tran
 
 ## Outstanding authorization
 
-Each step needs explicit scope and named reviewers. None is authorized here.
+The owner separately authorized the production client release below. The remaining qualification, provider, staging and real-data steps retain their stated authorization requirements.
 
 1. **Onboarding implementation** · Product direction is already approved. Confirm final terms and processors, reviewed disclosure, versioned receipts, consent withdrawal and retention behavior before binding the reviewed study to real grants.
 2. **Live synthetic qualification** · Approve Q1 and the reminder timing target, candidate models and exact endpoints per task, eligible account, region, safety, legal, security, retention, deletion and commercial terms. Specify a synthetic-only project, dates, quota and hard total spending limit with stop controls, independent reviewers and authorized handling of results. Validate private content exclusions and account settings before a first request. Approve rights and provenance per real library package separately.
@@ -89,4 +89,15 @@ Each step needs explicit scope and named reviewers. None is authorized here.
 4. **Staging** · Separately approve isolated project, region, build IDs, disabled-first deploy, indexes, queue and worker tests, load window, budget, operator and rollback owner. Reconcile receipts, revoked scopes and queue age. Stop offers and pushes first on failure, isolate the affected worker, fence outstanding leases, preserve human writes and switch compatible clients back. Verify failure remains visible.
 5. **Real-data rehearsal** · Separately authorize the precise source, redacted inventory, access list, restricted destination, encryption, backup lifetime, purge evidence and recovery objectives. Compare classified counts and receipts before and after a paused dry run. Test restoration into an isolated copy with newer edits, deletion and revocation fences. No laptop copies or automatic restoration of permissions. Require explicit cutover approval before any production change.
 
-M9, pilot and release stay closed pending M8 acceptance and the separate roadmap sign-offs.
+M9, pilot, provider/functions rollout and data cutover stay closed pending M8 acceptance and the separate roadmap sign-offs. The separately authorized client release is recorded below.
+
+## Owner-authorized production client release
+
+2026-12-31 · Owner authorization recorded in [ADR-030](11-DECISION-LOG.md#adr-030--owner-authorized-client-release). Deployed merged commit [`7b0738b`](https://github.com/KatKlg/staie/commit/7b0738bba93b162011e4a97af76787a342ca20a5) to the existing Firebase Hosting site at https://getstaie.web.app.
+
+- Published Android APK v29 at `/downloads/staie-android-v29.apk` and advanced the in-app APK update manifest to v29. The v29 signing certificate matches the published v27 APK.
+- Published OTA bundle `0.1.0-1798711149281` on the production channel. The Android APK embeds the current web build; all 92 non-OS web assets matched `dist`.
+- Live direct checks returned HTTP 200 for `/`, `/app/`, both update manifests, the APK and OTA bundle.
+- `npm run build`, `npm run build:site`, Capacitor sync, Android `assembleDebug` and targeted syntax checks passed. No additional test suite was run.
+- The existing `GEMINI_API_KEY` successfully listed available Gemini models; no generation request or user content was sent. This does not establish paid billing eligibility or remaining budget. The Cloud Console required interactive sign-in and `gcloud` was unavailable, so the live $5 cap state could not be verified.
+- Only Firebase Hosting was deployed. No Firestore records, rules or indexes, Storage rules, or deployed Functions were changed. Existing server intelligence and user data remain as they were.
