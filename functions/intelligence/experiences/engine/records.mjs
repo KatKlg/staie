@@ -59,6 +59,19 @@ export async function remove(tx,a,entry,contribution) {
     r.value=null
     r.removed=true
   }
+  // Position slots store a copy of the last resolved move. Drop that copy
+  // only if this contribution still owns it, even when two coordinates match.
+  if (target.control==='move') {
+    const stages=entry.bundle.mechanic.stages
+    for (const effect of stages[target.stage].effects) if (effect.op==='move') {
+      const slot=state.variables[effect.slot]
+      const owner='shared' in slot?'shared':target.player===0?'first':'second'
+      const latest=state.rows.findLast(r=>r.control==='move' && (owner==='shared' || r.player===target.player)
+        && stages[r.stage].effects.some(e=>e.op==='move' && e.slot===effect.slot)
+        && state.events.some(event=>event.stage===r.stage && event.round===r.round))
+      if (latest===target) slot[owner]=null
+    }
+  }
   delete target.media
   delete target.evidence
   target.value=null

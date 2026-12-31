@@ -92,7 +92,32 @@ try {
   assert.equal((await read(followup)).resource.rows.at(-1).value,'The gardener set out for the stars.')
   await run(one,'remove',{key:story,expected:8,contribution:(await read(story)).rows[0].id})
   await denied(read(followup),'stale')
-  assert.deepEqual((await read(story)).score,[0,0])
+  const redacted=await read(story,two)
+  assert.deepEqual(redacted.score,[0,0])
+  assert.doesNotMatch(JSON.stringify(redacted),/points grow|greenhouse|100 points/)
+  assert.ok(redacted.rows.some(r=>r.value==='The gardener set out for the stars.'))
+  const doors=design('The path',[
+    ['tiles',{prompt:'Choose an entrance',choices:['River','Forest'],solution:1},{host:'after',reveal:'together'}],
+    ['choice',{prompt:'Choose a companion',choices:['Fox','Otter'],solution:0}],
+    ['text',{prompt:'Unreached destination'}]
+  ])
+  doors.definition.assets=[{stage:2,type:'image',quality:'light',purpose:'clue',brief:'Private map',required:false}]
+  const path=await make(doors)
+  await start(path)
+  await submit(path,one,2,[0])
+  await submit(path,two,3,[1])
+  answer={text:'Look for a creature at the water’s edge.'}
+  await run(two,'host',{key:path,expected:4})
+  const turn=sent.at(-1).body
+  assert.deepEqual(turn.contributions.map(r=>r.meaning),[['River'],['Forest']])
+  assert.equal(turn.contributions[0].prompt,'Choose an entrance')
+  assert.deepEqual(turn.choices,['Fox','Otter'])
+  assert.doesNotMatch(JSON.stringify(turn),/solution|Unreached destination|Private map/)
+  await run(one,'withdraw',{key:path,expected:5})
+  await make(quick(),one,{base:path,evolve:true})
+  assert.deepEqual(sent.at(-1).body.previous.played,[{stage:0,round:0,prompt:'Choose an entrance'}])
+  assert.doesNotMatch(JSON.stringify(sent.at(-1).body.previous),/solution|Fox|Unreached destination|Private map/)
+  console.log('PASS M7X revealed choice meaning, no puzzle keys, unreached cards or private briefs in replay')
   const text=privatePair()
   text.mechanic.stages[0].evidence='literal'
   const facts=await make(text)
@@ -169,6 +194,18 @@ try {
   assert.notEqual(next,art)
   assert.equal((await read(art)).status,'complete')
   await make(quick(),one,{base:art,evolve:true})
+  const layout=design('Place a lantern',[['move',garden().content.steps[0].cards[0],
+    {effects:[{op:'move',slot:0},{op:'move',slot:1}]}]],'create')
+  layout.mechanic.variables=[{type:'position',owner:'shared'},{type:'position',owner:'player'}]
+  const placed=await make(layout)
+  await start(placed)
+  await submit(placed,one,2,[move])
+  await submit(placed,two,3,[move])
+  const [a,b]=(await read(placed)).rows
+  await run(one,'remove',{key:placed,expected:4,contribution:a.id})
+  assert.deepEqual((await read(placed)).variables,[{shared:move},{first:null,second:move}])
+  await run(two,'remove',{key:placed,expected:5,contribution:b.id})
+  assert.deepEqual((await read(placed)).variables,[{shared:null},{first:null,second:null}])
   const media=quick()
   media.definition.assets=[{type:'image',quality:'light',stage:0,brief:'Glowing door',purpose:'clue',required:true},
     {type:'sound',quality:'rich',stage:0,brief:'Whispering trees',purpose:'ambience',required:false}]

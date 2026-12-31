@@ -11,6 +11,29 @@ import { aiEpoch, scope, session, publish } from './store.mjs'
 import { guardWindow, announce } from './offers.mjs'
 import { discover, grow } from './catalog.mjs'
 
+// Keep puzzle keys, asset briefs, unplayed branches and unused rounds in the
+// authoritative version. Replays can draw on the prompts actually encountered.
+function replayContext({bundle,state}) {
+  const {assets,...definition}=bundle.definition
+  const played=state.events.slice(-12).map(({stage,round})=>({
+    stage,round,prompt:cardAt({stage,round},bundle).prompt
+  }))
+  return {definition,mechanic:bundle.mechanic,theme:bundle.content.theme,played}
+}
+
+// An index alone means little to the host. Resolve the meaning of the
+// revealed move against its own card, without attaching the whole card.
+function contribution(bundle,r) {
+  const {author,player,control,value,stage,round}=r
+  const card=cardAt(r,bundle)
+  let meaning
+  if (control==='move' || control==='select') meaning=card.scene.nodes[control==='move'?value.node:value].label
+  else if (control==='match') meaning=value.map((j,i)=>[card.choices[i],card.pairs[j]])
+  else if (card.choices && author==='human') meaning=[value].flat().map(i=>card.choices[i])
+  return {author,role:author==='human'?player:'Staie',stage,round,control,value,prompt:card.prompt,
+    ...(r.assisted && {assisted:true}),...(meaning!==undefined && {meaning})}
+}
+
 async function context(db,tx,policy,uid,input,at,automatic) {
   const access=await scope(db,tx,uid,input,policy)
   const {s,prior}=access
@@ -19,7 +42,7 @@ async function context(db,tx,policy,uid,input,at,automatic) {
   const epoch=aiEpoch(s)
   check(policy.enabled && epoch,'permission-denied')
   const {payload:p,action}=input
-  let body,lineage={}
+  let body,previousSteps,lineage={}
   if (action==='design') {
     row(p,'request','base evolve creation')
     check(label(p.request,800) && (!p.base || id(p.base)) && (!p.evolve || p.base && p.evolve===true))
@@ -27,7 +50,8 @@ async function context(db,tx,policy,uid,input,at,automatic) {
     const catalog=await discover(db,tx,p.request)
     const base=p.base && await session(tx,access,p.base)
     if (base) check(base.epoch===epoch,'permission-denied')
-    const previous=base?base.bundle:null
+    const previous=base?replayContext(base):null
+    if (base) previousSteps=fingerprint(base.bundle.content.steps)
     let creation=null
     check(!p.creation || !p.base)
     if (p.creation || base?.from) {
@@ -58,11 +82,13 @@ async function context(db,tx,policy,uid,input,at,automatic) {
     const card=cardAt(state,bundle)
     const host=state.hosts.find(h=>h.stage===state.stage && h.round===state.round)
     body={...(host && {host:host.text}),title:bundle.definition.title,objective:bundle.definition.objective,prompt:card.prompt,control:rule.control,
+      roles:bundle.definition.roles,stage:state.stage,round:state.round,
+      ...(card.choices && {choices:card.choices}),...(card.pairs && {pairs:card.pairs}),
       contributions:state.rows.filter(r=>r.public && !r.media && !r.removed && (r.author==='ai'||r.epoch===epoch))
-        .slice(-12).map(({author,player,control,value})=>({author,role:author==='human'?player:'Staie',control,value}))}
+        .slice(-12).map(r=>contribution(bundle,r))}
     if (action==='host') check(body.contributions.length,'permission-denied')
   }
-  return {body,epoch,access,lineage,seal:fingerprint([body,epoch,sequence])}
+  return {body,epoch,access,lineage,previousSteps,seal:fingerprint([body,epoch,sequence,previousSteps??null])}
 }
 
 // The public callable cannot set automatic, bypass semantic selection, supply
@@ -116,7 +142,7 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
     if (needs.includes('together') && premise.requires!=='together') return false
     if (automatic && (needs.some(n=>['materials','outside','together'].includes(n)) || bundle.definition.mode==='live')) return false
     if (previous && !input.payload.evolve && fingerprint(previous.mechanic)!==fingerprint(bundle.mechanic)) return false
-    if (previous && fingerprint(previous.content.steps)===fingerprint(bundle.content.steps)) return false
+    if (previous && snapshot.previousSteps===fingerprint(bundle.content.steps)) return false
     if (creation?.scene && !bundle.content.steps.some(step=>step.cards.some(c=>c.scene && fingerprint(c.scene)===fingerprint(creation.scene)))) return false
     return true
   })

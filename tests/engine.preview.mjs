@@ -32,6 +32,7 @@ export async function playScreens({page,target,capture,button,other}) {
   }
   async function create(type) {
     await main.getByLabel('Creative request').fill(type)
+    if (type==='planet') await snap('request',main.getByLabel('Creative request'))
     await button('Create with Staie').click()
     if (type==='gardener') {
       await main.getByText('Customize',{exact:true}).click()
@@ -126,6 +127,7 @@ export async function playScreens({page,target,capture,button,other}) {
   await page.getByText('Browse memories',{exact:true}).click()
   await page.locator('.memories .xp-cover').filter({hasText:'The blue hour'}).first().click()
   await page.locator('.experience article img').nth(4).waitFor()
+  await snap('record',page.locator('.experience article img').first())
   console.log('PASS',target,'Constellation, previous month, keyboard legacy drill-down and five-photo record')
   console.log('PASS',target,'X02, X03, X07, X09 direct design, keyboard orbit, spatial move, character, ordering puzzle, five uploads and collection')
 }
