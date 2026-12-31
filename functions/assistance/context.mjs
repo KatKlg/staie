@@ -2,7 +2,7 @@
 // raw user profiles, solo memory, private workspaces or cached analyses go to Gemini.
 import { contextConversation, contextDuoAnswers, contextTurn } from './conversation.mjs'
 import { skillIds } from './skills.mjs'
-import { clean, linkVersion, operations, opportunity, preferencesFor, wordingText, wordingTrail } from './contract.mjs'
+import { clean, operations, opportunity, wordingText, wordingTrail } from './contract.mjs'
 
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
 const items = value => Array.isArray(value) ? value : []
@@ -79,14 +79,13 @@ function message(doc, members) {
     createdAt: clean(data.createdAt, 40), kind: ['image', 'video', 'voice'].includes(data.kind) ? data.kind : 'text',
     text: clean(data.text, 1600), transcript: clean(data.transcript, 1600),
     replyToId: validId(String(data.replyToId ?? '')) ? String(data.replyToId) : null,
-    revision: items(data.versions).length,
+    sequence: data.authority?.sequence, revision: data.authority?.revision ?? items(data.versions).length,
     offset: Number.isInteger(data.senderUtcOffsetMinutes) && Math.abs(data.senderUtcOffsetMinutes) <= 840 ? data.senderUtcOffsetMinutes : 0,
   }
 }
 
-async function conversation(room, members, input) {
-  const turns = room.collection('turns')
-  const recent = turns.orderBy('createdAt', 'desc')
+async function conversation(members, input, view) {
+  const recent = view.query.orderBy('createdAt', 'desc')
   const known = new Map()
   const add = doc => {
     if (known.has(doc.id)) return known.get(doc.id)
@@ -94,8 +93,12 @@ async function conversation(room, members, input) {
     if (turn) known.set(turn.id, turn)
     return turn
   }
-  const read = async id => id ? known.get(id) || add(await turns.doc(id).get()) : null
-  const page = await recent.limit(36).get()
+  const read = async id => {
+    if (!id || known.has(id)) return known.get(id) || null
+    const doc = await view.single(id)
+    return doc ? add(doc) : null
+  }
+  const page = await view.read(recent.limit(36))
   page.docs.forEach(add)
   const head = await read(input.headId)
   const focus = await read(input.focusId || input.headId)
@@ -103,12 +106,13 @@ async function conversation(room, members, input) {
   if (input.threadId && (!belongs(head) || !belongs(focus)
     || (input.revision != null && head.revision !== input.revision)
     || (input.focusRevision != null && focus.revision !== input.focusRevision))) return null
+  if (['incoming','sent','pause'].includes(input.mode) && view.watermark != null && !(head?.sequence > view.watermark)) return null
   if (head && [...known.values()].some(t => belongs(t) && t.createdAt > head.createdAt)) return null
 
   // Old messages selected by swipe may be well outside the recent room window.
   for (const anchor of new Set([head, focus])) {
     if (anchor?.createdAt && !page.docs.some(doc => doc.id === anchor.id)) {
-      const nearby = await recent.startAt(anchor.createdAt).limit(12).get()
+      const nearby = await view.read(recent.startAt(anchor.createdAt).limit(12))
       nearby.docs.forEach(add)
     }
   }
@@ -121,24 +125,19 @@ async function conversation(room, members, input) {
   return { thread, focus, known: [...known.values()], earlierIds }
 }
 
-export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }) {
+export async function assistanceContext({ uid, input, fail, authorize }) {
   if (!uid) throw fail('unauthenticated')
   const { contactUid, threadId, headId, focusId, mode } = input
-  if (!validId(contactUid) || contactUid === uid || !['incoming', 'pause', 'draft', 'manual', 'refine'].includes(mode)
+  if (!validId(contactUid) || contactUid === uid || !['incoming', 'sent', 'pause', 'draft', 'manual', 'refine'].includes(mode)
     || (threadId != null && (!validId(threadId) || !validId(headId)))
     || (threadId == null && (headId != null || focusId != null))
     || (focusId != null && !validId(focusId))) throw fail('invalid-argument')
 
   const members = [uid, contactUid].sort()
-  const room = db.doc('rooms/' + members.join('_'))
-  const [roomDoc, mine, theirs] = await db.getAll(room, ...membersForProfiles(db, uid, contactUid))
-  const stored = roomDoc.data()?.members
-  if (!Array.isArray(stored) || stored.length !== 2 || !members.every(id => stored.includes(id))
-    || !hasCurrentLink(mine.data(), contactUid) || !hasCurrentLink(theirs.data(), uid)) throw fail('permission-denied')
-
-  const owner = db.doc('users/' + uid + '/communication/' + contactUid)
-  const settings = preferencesFor((await owner.get()).data(), linkVersion(mine.data(), contactUid))
-  const automatic = ['incoming', 'pause', 'draft'].includes(mode)
+  if (!authorize) throw fail('permission-denied')
+  const view = await authorize()
+  const { settings, receiving } = view
+  const automatic = ['incoming', 'sent', 'pause', 'draft'].includes(mode)
   if (!settings.reviewed || (automatic && !settings.proactive)
     || (!settings.drafts && (input.draft != null || mode === 'draft'))) throw fail('permission-denied')
 
@@ -160,17 +159,9 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
     || (!threadId && !draft && !request && !originalRequest)) throw fail('invalid-argument')
   // Only an explicit, per-contact export can enter the partner's context.
   // Never read their private assistance settings, reflections or corrections.
-  const [current, [exported, memory, play]] = await Promise.all([
-    conversation(room, members, input),
-    db.getAll(
-      db.doc('users/' + contactUid + '/communicationSharing/' + uid),
-      room.collection('meta').doc('memory'), room.collection('meta').doc('play'),
-    ),
-  ])
+  const current = view.own ? { thread:[], focus:null, known:[], earlierIds:[] }
+    : await conversation(members, input, view)
   if (!current) return null
-  const grant = exported.data()
-  const receiving = grant?.allowed === true && grant.linkVersion === linkVersion(theirs.data(), uid)
-    ? clean(grant.text, 600) : ''
   const people = [{ id: uid, name: 'me' }, { id: contactUid, name: 'partner' }]
   const { thread, focus, known, earlierIds } = current
   if (operation === 'rephrase' && focus?.user !== uid) throw fail('invalid-argument')
@@ -198,7 +189,7 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
   // During a lull, give the model a subject to evaluate independently of a
   // reply to the last bubble. These are candidates, never assumed open plans.
   const recentSkills = automatic ? items(input.recentSkills).filter(id => skillIds.includes(id)).slice(0, 5) : []
-  const lookBack = mode === 'pause' && !recentSkills.includes('remember')
+  const lookBack = mode === 'pause'
     ? [...earlier, ...messages].filter(turn => turn.from === 'partner' &&
       calendarById[turn.id]?.saidDaysAgo <= 14 && turn.text?.trim().length >= 16)
       .sort((a,b) => calendarById[a.id].saidDaysAgo - calendarById[b.id].saidDaysAgo)
@@ -220,8 +211,8 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
     me: { confirmedVoiceAndHelp: settings.voice || null },
     partner: { confirmedByPartner: receiving || null, reportedByMe: settings.partnerNotes || null },
     messages, focus: focus ? contextTurn(focus, people) : null, replyContext, earlier,
-    sharedMemory: observations(memory.data() || {}, subject),
-    sharedActivities: completedAnswers(play.data() || {}, people),
+    sharedMemory: observations(view.memory || {}, subject),
+    sharedActivities: completedAnswers(view.play || {}, people),
     ...(settings.situation?.id === focus?.id && settings.situation ? { situationCorrection: settings.situation.text } : {}),
     ...(draft ? { draft } : {}),
     ...(request ? { request } : {}),
@@ -230,8 +221,4 @@ export async function assistanceContext({ db, uid, input, hasCurrentLink, fail }
     ...(previousWording ? { previousWording } : {}),
     ...(trail && trail.examples.at(-1).wording === previousWording ? { trail } : {}),
   }
-}
-
-function membersForProfiles(db, uid, contactUid) {
-  return [uid, contactUid].map(id => db.doc('users/' + id + '/meta/profile'))
 }

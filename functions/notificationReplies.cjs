@@ -7,11 +7,11 @@ const lifetimeMs = 7 * 86400000
 
 // Bound storage per notification slot and keep recent tickets available for
 // replies in flight or to notifications still showing on another device.
-async function issueReplyTicket(db, recipient, message) {
+async function issueReplyTicket(db, recipient, message, eventId = null) {
   const { roomId, spaceId, threadId, turnId, senderUid } = message
   if (![roomId, threadId, turnId, senderUid].every(segment)) return null
   const slot = digest(JSON.stringify([recipient, roomId, spaceId]))
-  return issueTicket(db, slot, { recipient, roomId, threadId, turnId, senderUid })
+  return issueTicket(db, slot, { recipient, roomId, threadId, turnId, senderUid, eventId })
 }
 
 function issueGestureTicket(db, recipient, senderUid, link) {
@@ -84,6 +84,13 @@ async function sendNotificationReply(db, input, canContact) {
     if (!room?.members?.includes(recipient) || !room.members.includes(senderUid)
       || !canContact(recipientProfile, senderUid) || !canContact(senderProfile, recipient)) return 403
     if (original?.user !== senderUid || original.threadId !== threadId || !thread?.spaceId) return 409
+    if ((original.authority?.eventId || null) !== (ticket.eventId || null)) return 409
+    let scope
+    if (ticket.eventId) {
+      const { relationship } = await import('./intelligence/auth/access.mjs')
+      scope = await relationship(db, transaction, recipient, senderUid)
+      if (!scope.current || scope.room.id !== roomId || scope.state.generation !== original.authority.generation) return 409
+    }
     if (delivery) {
       const receiptRef = roomRef.collection('turnReceipts').doc(turnId)
       const receipt = await transaction.get(receiptRef)
@@ -100,12 +107,17 @@ async function sendNotificationReply(db, input, canContact) {
     const offset = Number.isInteger(input.offset) && Math.abs(input.offset) <= 840 ? input.offset : 0
     const localClock = new Date(Date.parse(createdAt) + offset * 60000).toISOString().slice(11, 16)
     const senderTimeZone = typeof input.timeZone === 'string' && input.timeZone.length <= 64 ? input.timeZone : 'UTC'
-    transaction.create(roomRef.collection('turns').doc(id), {
+    const reply = {
       id, user: recipient, threadId, spaceId: thread.spaceId, replyToId: turnId,
       kind: 'text', text, createdAt, time: localClock, dateLabel: 'Today', senderTimeZone, senderUtcOffsetMinutes: offset,
       editType: 'original', versions: [{ id: 1, kind: 'original', text, createdAt: localClock }],
       reactions: {}, comments: [],
-    })
+    }
+    if (scope) {
+      const { recordRevision } = await import('./intelligence/events/revisions.mjs')
+      reply.authority = recordRevision(db, transaction, scope, reply, 'create', 1, Date.now())
+    }
+    transaction.create(roomRef.collection('turns').doc(id), reply)
     transaction.update(threadRef, { lastDiscussed: 'just now', ...(thread.state === 'resolved' ? { state: 'open' } : {}) })
     transaction.update(ticketRef, { [`tickets.${tokenHash}.sent`]: true })
     return 200

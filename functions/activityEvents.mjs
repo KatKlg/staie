@@ -84,25 +84,28 @@ export function exchangeEvent(exchange, participants, now = Date.now()) {
   const { id, status, fromId, toId, createdAt, updatedAt } = exchange
   const received = status === 'pending' || status === 'cancelled'
     || (status === 'accepted' && exchange.acceptedBy === fromId)
-  const from = received ? fromId : toId
-  const to = received ? toId : fromId
+  const from = exchange.lastActor || (received ? fromId : toId)
+  const to = from===fromId ? toId : fromId
   const sender = participants.find((person) => person.id === from)
   if (!sender || from === to || !participants.some((person) => person.id === to)) return null
   const at = status === 'pending' ? createdAt : updatedAt
   if (!(Date.parse(at) > 0) || (status !== 'pending' && Date.parse(at) < now - week)) return null
   const titles = {
-    pending: 'asked you something',
-    accepted: received ? 'accepted your counter-offer' : 'accepted your ask',
+    pending: 'sent you an invitation',
+    negotiating: 'responded to your invitation',
+    withdrawn: 'left the exchange',
+    paused: 'paused the exchange',
+    accepted: exchange.revision ? 'updated your shared activity' : received ? 'accepted your counter-offer' : 'accepted your ask',
     countered: 'made a counter-offer',
     declined: 'passed on your ask',
-    cancelled: 'closed the counter-offer',
-    completed: 'answered your ask',
+    cancelled: 'closed the exchange',
+    completed: 'completed the exchange',
   }
   if (!titles[status]) return null
   const prefix = status === 'pending' ? 'ask' : status === 'completed' ? 'done' : status
   return {
-    id: `${prefix}-${id}`, from, to, at, section: 'exchange', targetId: id,
+    id: `${prefix}-${id}${exchange.revision && ['negotiating','paused','accepted'].includes(status)?'-'+exchange.revision:''}`, from, to, at, section: 'exchange', targetId: id,
     title: `${sender.name || 'Your person'} ${titles[status]}`,
-    body: status === 'completed' ? 'Read their reply' : 'Open the Exchange',
+    body: status === 'completed' && exchange.reply ? 'Read their reply' : 'Open the Exchange',
   }
 }

@@ -21,6 +21,17 @@ export const PUSH_CHANNELS = {
 let lastToken = null
 let actionsListener = null
 
+// Use only an installation with current platform permission. This path
+// never requests permission and never enrolls a device by itself.
+export async function initiativeToken(uid) {
+  if (import.meta.env.BASE_URL==='/app/') {
+    const {webPushStatus}=await import('./webPush')
+    return await webPushStatus(uid)==='on'?localStorage.getItem('staie-web-push-token'):null
+  }
+  if (Capacitor.getPlatform()!=='android' || (await PushNotifications.checkPermissions()).receive!=='granted') return null
+  return lastToken
+}
+
 export function listenToPushActions() {
   if (Capacitor.getPlatform() !== 'android') return
   actionsListener ||= PushNotifications.addListener('pushNotificationActionPerformed', async (action) => {

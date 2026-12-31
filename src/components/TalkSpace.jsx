@@ -4,9 +4,11 @@ import MessageBubble from './MessageBubble'
 import { ComposerLink } from './links/MessageText'
 import { ChatPlayback, LinkPlayerSlot } from './links/LinkPlayback'
 import ReplyQuote from './ReplyQuote'
+import { serverVoice, assistedSend } from '../lib/intelligence/revisionSync'
 import ChatAssistance from './assistance/ChatAssistance'
 import { linkVersion } from '../../functions/assistance/contract.mjs'
-import { useChatSession } from '../hooks/useChatSession'
+import { usePerspective } from './perspective/PerspectiveHost'
+import { chatKey, useChatSession } from '../hooks/useChatSession'
 import VoiceRecorder from './VoiceRecorder'
 import { useTypingIndicator } from '../hooks/useTypingIndicator'
 import { useVisibleMessageReceipts } from '../hooks/useVisibleMessageReceipts'
@@ -89,15 +91,16 @@ export default function TalkSpace() {
   const profile = useAuthStore(s => s.profile)
   const contactUid = getSelectedContactUid(authUser?.uid)
   const owner = { uid: authUser?.uid, contactUid, version: linkVersion(profile, contactUid) }
-  const sessionKey = JSON.stringify([currentUserId, contactUid, owner.version, selectedSpaceId, selectedThread?.id])
-  const { draftInput, setInput, clearInput } = useChatSession(sessionKey, scrollRef, visibleTurns, currentUserId)
-  useVisibleMessageReceipts(scrollRef, visibleTurns)
+  const {open:perspective,visible:inPerspective}=usePerspective()
+  const sessionKey = chatKey({...owner,uid:currentUserId}, selectedSpaceId, selectedThread?.id)
+  const { draftInput, setInput, clearInput, assisted } = useChatSession(sessionKey, scrollRef, visibleTurns, currentUserId)
+  useVisibleMessageReceipts(scrollRef, visibleTurns, inPerspective)
   const { partnerTyping, noteTyping, stopTyping } = useTypingIndicator({
     userId: authUser?.uid,
     partnerId: contactUid,
     spaceId: selectedSpaceId,
     threadId: selectedThread?.id ?? null,
-    enabled: authStatus === 'signed-in' && dataStatus === 'ready' && !selectionMode,
+    enabled: !inPerspective && authStatus === 'signed-in' && dataStatus === 'ready' && !selectionMode,
   })
   const turnsById = useMemo(() => new Map(turns.map((turn) => [turn.id, turn])), [turns])
   const replyTarget = replyDraft?.threadId === selectedThread?.id
@@ -222,8 +225,8 @@ export default function TalkSpace() {
     selectTurn(turn.id)
 
     // Transcription stays independent of optional contextual assistance.
-    if (authStatus === 'signed-in' && !transcript) {
-      const text = await transcribeAudio(blob).catch(() => null)
+    if (authStatus === 'signed-in' && !transcript && !serverVoice(turn.id)) {
+      const text = await transcribeAudio(storagePath, contactUid).catch(() => null)
       if (!workspaceIsCurrent(contactUid)) return
       useBridgeStore.getState().updateTurnFields(turn.id, text ? { transcript: text, text } : { transcript: '[Voice note]' })
     }
@@ -330,7 +333,7 @@ export default function TalkSpace() {
 
     if (!text) return
 
-    const turn = addTurn(createTurnBase({ text }, replyTarget?.id))
+    const turn = assistedSend(assisted,()=>addTurn(createTurnBase({ text }, replyTarget?.id)))
     if (!turn) return
     clearInput()
     clearSentReply()
@@ -415,6 +418,11 @@ export default function TalkSpace() {
                   >
                     Notes &amp; memory
                   </button>
+                  {perspective && <button type="button"
+                    className="w-full text-left px-4 min-h-[44px] text-[13px] app-text-secondary hover:app-text-primary"
+                    onClick={()=>{ setThreadDropdownOpen(false); perspective(visibleTurns.at(-1)) }}>
+                    Perspective
+                  </button>}
                   <button
                     onClick={() => { setThreadManagerOpen(true); setThreadDropdownOpen(false) }}
                     className="w-full text-left px-4 py-2.5 text-[13px] app-text-secondary hover:app-text-primary hover:app-surface-secondary/80 transition-colors"
@@ -463,6 +471,7 @@ export default function TalkSpace() {
                       showDetails={detailTurnId === turn.id}
                       onToggleDetails={toggleMessageDetails}
                       onReply={beginReply}
+                      onPerspective={perspective}
                       onAssist={(turn, operation) => assistance.current?.forMessage(turn, operation)}
                       replyTarget={turnsById.get(turn.replyToId)}
                       onJumpToReply={jumpToTurn}
@@ -496,11 +505,11 @@ export default function TalkSpace() {
             draft={draftInput}
             replyId={replyTarget?.id}
             partnerTyping={partnerTyping}
-            enabled={authStatus === 'signed-in' && dataStatus === 'ready' && !selectionMode
+            enabled={!inPerspective && authStatus === 'signed-in' && dataStatus === 'ready' && !selectionMode
               && currentUserId === owner.uid && contactUid === partner?.id && recorderPhase === 'idle'}
             onJump={jumpToTurn}
             onTransfer={(text, append) => {
-              setInput(append ? draftInput + '\n\n' + text : text)
+              setInput(append ? draftInput + '\n\n' + text : text, true)
               inputRef.current?.focus({ preventScroll: true })
             }}
           />

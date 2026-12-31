@@ -1,13 +1,12 @@
 const { hasCurrentLink } = require('./contactAccess.cjs')
-const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore')
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore')
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onSchedule } = require('firebase-functions/v2/scheduler')
-const { geminiApiKey, geminiGenerate, extractJson } = require('./gemini.cjs')
+const policy = require('./intelligence/policy.cjs')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
 const { getAuth } = require('firebase-admin/auth')
-const { AGENT_PROMPTS, TRANSCRIBE_PROMPT } = require('./aiPrompts.cjs')
 const { issueReplyTicket, sendNotificationReply, issueGestureTicket, linkVersion } = require('./notificationReplies.cjs')
 
 const firebaseApp = initializeApp()
@@ -24,91 +23,70 @@ exports.chatLinkPreview = onCall(
   }
 )
 
-// Contextual chat assistance has its own authorization boundary. Unlike a
-// legacy agent, it builds the conversation from scoped server reads.
-exports.communicationOpportunity = onCall(
-  { region: 'europe-west1', secrets: [geminiApiKey], timeoutSeconds: 60 },
-  async (request) => {
-    const { assistanceContext } = await import('./assistance/context.mjs')
-    const { generateOpportunity } = await import('./assistance/generate.mjs')
-    const context = await assistanceContext({
-      db, uid: request.auth?.uid, input: request.data || {}, hasCurrentLink,
-      fail: code => new HttpsError(code, 'This conversation is unavailable.'),
-    })
-    if (!context) return { available: false, stale: true }
+// Keep the deployed callable names. Legacy arbitrary prompts and payloads
+// have no fallback. The policy defaults to disabled even if a key exists.
+function scopedCallable(operation) {
+  return onCall({ region: 'europe-west1', timeoutSeconds: 30, secrets:policy.secrets }, async (request, response) => {
+    const { handle } = await import('./intelligence/service.mjs')
+    const { reason } = await import('./intelligence/contracts.mjs')
     try {
-      const { evidence, ...result } = await generateOpportunity(context, geminiGenerate, extractJson)
-      if (!result.available || request.data.operation != null) return result
-      // Clients still on the previous bundle can display guidance safely.
-      return {
-        ...result, suggestion: result.wording || result.approach, insertable: Boolean(result.wording),
-        explanation: result.reflection,
-      }
-    } catch {
-      // A provider error can contain request data. Never relay it or log it.
-      throw new HttpsError('unavailable', 'Assistance is temporarily unavailable.')
+      const config=policy.getPolicy()
+      const scoped=operation==='perspective' && response?.signal ? {...config,signal:response.signal}:config
+      return await handle(db, scoped, operation, request.auth?.uid, request.data)
+    } catch (error) {
+      const code = reason(error)
+      const status = ['invalid-argument','permission-denied','unauthenticated'].includes(code) ? code
+        : code === 'stale' ? 'failed-precondition' : 'unavailable'
+      throw new HttpsError(status, 'Assistance unavailable.', { reason: code })
     }
+  })
+}
+exports.commitAuthoredRevision = scopedCallable('revision')
+const learning = require('./intelligence/knowledge/functions.cjs')(db,policy)
+const initiative = require('./intelligence/initiative/functions.cjs')(db,policy)
+Object.assign(exports, learning.handlers, initiative.handlers,
+  require('./intelligence/risk/functions.cjs')(db,policy,async ()=>{
+    const config=policy.getPolicy()
+    await Promise.all([learning.recover(),initiative.recover(),
+      config.engine && import('./intelligence/experiences/engine/generation.mjs').then(mod=>mod.jobs(db,config)),
+      config.engine && config.genericCatalog?.approved && import('./intelligence/experiences/engine/library.mjs').then(mod=>mod.replenish(db,config))
+        .catch(()=>config.observe?.({lane:'catalog',reason:'unavailable'})),
+      config.engine && import('./intelligence/experiences/engine/hosting.mjs').then(mod=>mod.recoverHosts(db,config)),
+      config.engine && import('./intelligence/experiences/engine/schedule.mjs').then(mod=>mod.recover(db,config))])
+  }))
+// MARK: - Event-driven play, with a bounded recovery path for delayed stages.
+exports.adaptivePlay = onDocumentCreated({secrets:policy.secrets,document:'playHostJobs/{id}',region:'europe-west1',maxInstances:3},async event=>{
+  const config=policy.getPolicy()
+  if (config.engine && event.data) {
+    const {hostEvent}=await import('./intelligence/experiences/engine/hosting.mjs')
+    await hostEvent(db,config,event.data.ref)
   }
-)
-
-// Every staie agent (analyst, distiller, generators, validator) is a prompt +
-// JSON payload. The client names the agent; the prompt text never leaves the
-// server.
-exports.callAgent = onCall(
-  { region: 'europe-west1', secrets: [geminiApiKey], timeoutSeconds: 120 },
-  async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
-    const { agentKey, payload } = request.data || {}
-    const prompt = AGENT_PROMPTS[agentKey]
-    if (!prompt) throw new HttpsError('invalid-argument', `Unknown agent: ${agentKey}`)
-    // Older Android bundles may still send the removed profile field.
-    const input = JSON.stringify(payload, (key, value) => key === 'wantsToTalkAbout' ? undefined : value)
-
-    const body = JSON.stringify({
-      contents: [{ parts: [{ text: `${prompt}\n\nInput: ${input}\n\nOutput:` }] }],
-      generationConfig: { responseMimeType: 'application/json' },
-    })
-    let data
-    try {
-      data = await geminiGenerate(body)
-    } catch (err) {
-      throw new HttpsError('unavailable', `AI temporarily unavailable: ${err.message}`)
-    }
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
-    try {
-      return JSON.parse(extractJson(text))
-    } catch (err) {
-      throw new HttpsError('internal', `Model returned unparseable output: ${err.message}`)
-    }
-  }
-)
-
-// Voice-note transcription: audio arrives base64 (voice notes are a few
-// hundred KB, well under the callable request limit).
-exports.transcribeAudio = onCall(
-  { region: 'europe-west1', secrets: [geminiApiKey], timeoutSeconds: 120 },
-  async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.')
-    const { data, mimeType } = request.data || {}
-    if (!data || typeof data !== 'string') throw new HttpsError('invalid-argument', 'Missing audio data.')
-
-    const body = JSON.stringify({
-      contents: [{
-        parts: [
-          { inline_data: { mime_type: mimeType || 'audio/webm', data } },
-          { text: TRANSCRIBE_PROMPT },
-        ],
-      }],
-    })
-    try {
-      const res = await geminiGenerate(body)
-      const text = res?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-      return { text: text && text !== '[inaudible]' ? text : null }
-    } catch {
-      return { text: null }
-    }
-  }
-)
+})
+exports.manageInitiative = scopedCallable('initiative')
+exports.privateSupport = scopedCallable('support')
+exports.assessDraft = scopedCallable('draftRisk')
+exports.intelligenceControls = scopedCallable('controls')
+exports.privatePerspective = scopedCallable('perspective')
+exports.manageKnowledge = scopedCallable('knowledge')
+exports.assistancePresentation = scopedCallable('presentation')
+exports.communicationOpportunity = scopedCallable('chat')
+exports.experienceAction = scopedCallable('experienceAction')
+exports.playExperience = scopedCallable('play')
+exports.experiencePresentation = scopedCallable('experiencePresentation')
+exports.callAgent = scopedCallable('activity')
+exports.transcribeAudio = scopedCallable('transcription')
+exports.voiceCommitted = onDocumentCreated({secrets:policy.secrets,document:'sourceRevisions/{eventId}',region:'europe-west1'},async event=>{
+  const source = event.data?.data()
+  if (!source?.processorRevision) return
+  const {completeVoice} = await import('./intelligence/service.mjs')
+  return completeVoice(db,policy.getPolicy(),source)
+})
+exports.invalidateIntelligence = onDocumentWritten({
+  document: 'users/{uid}/meta/profile', region: 'europe-west1', retry: true,
+}, async event => {
+  const { invalidateProfile } = await import('./intelligence/auth/access.mjs')
+  await invalidateProfile(db, event.params.uid, event.data.before.data(), event.data.after.data())
+})
 
 // Notifications fan out from the couple's shared room: rooms/{roomId}/meta/config
 // holds both participants (real uids) and rooms/{roomId} holds { members }.
@@ -149,7 +127,7 @@ async function readAccountProfile(uid) {
   return db.doc(`users/${uid}/meta/profile`).get().then((snap) => snap.data()).catch(() => null)
 }
 
-async function notify(uids, notification, data, knownSenderProfile) {
+async function notify(uids, notification, data, knownSenderProfile, sourceEventId) {
   const pairs = []
   const sender = data?.senderUid
   for (const uid of uids) {
@@ -177,7 +155,7 @@ async function notify(uids, notification, data, knownSenderProfile) {
     stringData.recipientUid = recipient
     if (data.kind === 'message') {
       try {
-        const ticket = await issueReplyTicket(db, recipient, data)
+        const ticket = await issueReplyTicket(db, recipient, data, sourceEventId)
         if (ticket) stringData.replyTicket = ticket
       } catch (error) {
         console.warn('Could not attach a notification reply ticket', error.code)
@@ -270,7 +248,7 @@ exports.notifyNewMessage = onDocumentCreated({ document: 'rooms/{roomId}/turns/{
       // conversation title) — title/body stay for the collapsed one-liner.
       sender, room: room || '',
     },
-    senderProfile,
+    senderProfile, turn.authority?.eventId,
   )
 })
 
@@ -292,10 +270,11 @@ async function notifyExchangeActivity(roomId, previous, current) {
   if (!after.length) return
   const { exchangeEvent } = await import('./activityEvents.mjs')
   const participants = await participantsOf(roomId)
-  const beforeById = new Map(before.map((exchange) => [exchange.id, exchange.status]))
+  const beforeById = new Map(before.map(exchange => [exchange.id, exchange]))
   const jobs = []
   for (const exchange of after) {
-    if (beforeById.get(exchange.id) === exchange.status) continue
+    const previousExchange = beforeById.get(exchange.id)
+    if (previousExchange?.status === exchange.status && previousExchange?.revision === exchange.revision) continue
     const item = exchangeEvent(exchange, participants)
     if (!item) continue
     jobs.push(notify([item.to], { title: item.title, body: item.body }, {

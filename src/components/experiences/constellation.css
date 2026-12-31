@@ -1,0 +1,35 @@
+.memories { overflow: hidden }
+.memories button { min-width: 44px }
+.memory-sky { color:var(--accent-text); width:100%; overflow:visible }
+.memory-axis { font-size:11px; fill:currentColor; opacity:.72 }
+.memory-axis path { stroke:currentColor; stroke-width:.55; stroke-dasharray:1 5; opacity:.37 }
+.memory-dust { fill:currentColor; animation:star-dust 1.65s both }
+.memory-glow { animation:star-glow 1.35s 2s both }
+.memory-thread {
+  stroke:currentColor; stroke-width:1.15; stroke-linecap:round;
+  stroke-dasharray:1; filter: drop-shadow(0 0 3px currentColor);
+  animation:star-trace 1.2s .92s cubic-bezier(.39,.03,.35,1) both;
+}
+.memory-point { cursor:pointer }
+.memory-bubble { animation:star-arrive .9s .18s cubic-bezier(.22,.6,.36,1) both }
+.memory-point:nth-child(3n) .memory-bubble { animation-delay:.36s }
+.memory-point:nth-child(3n + 1) .memory-bubble { animation-delay:.24s }
+.memory-halo { fill:currentColor; opacity:.6; filter:blur(8px) }
+.memory-core { fill:var(--accent-light); stroke:currentColor; stroke-width:.9 }
+.memory-point:hover .memory-core, .memory-point:focus-visible .memory-core { stroke-width:2.4 }
+@keyframes star-dust {
+  from { opacity:0; transform:translateY(-13px) }
+  45% { opacity:1 }
+  to { opacity:.64 }
+}
+@keyframes star-arrive {
+  0% { opacity:0; transform:translateY(-65px) scale(.25) }
+  40% { opacity:1 }
+  78% { transform:translateY(3px) scale(1.05) }
+  100% { transform:translateY(0) scale(1) }
+}
+@keyframes star-trace { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+@keyframes star-glow {
+  0%,100% { filter:drop-shadow(0 0 0 transparent) }
+  36% { filter:drop-shadow(0 0 6px currentColor) brightness(1.22) }
+}

@@ -1,3 +1,4 @@
+import { sendCommand, initializeExperience } from './experienceActions'
 import {
   collection,
   doc,
@@ -10,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { startRevisions } from './intelligence/revisionSync'
 import { useAuthStore } from '../stores/useAuthStore'
 import { linkedContacts, profileDisplayName } from './usernames'
 import { getSelectedContactUid } from './workspaceSelection'
@@ -45,6 +47,7 @@ import { exchangeEvent, playEvents } from '../../functions/activityEvents.mjs'
 
 let unsubscribers = []
 let debounceTimer = null
+let revisions = null
 // Bumped on every stop/retarget: a write queued for the previous server
 // must never commit into the next one.
 let syncGeneration = 0
@@ -278,7 +281,7 @@ function soundForRemoteExchange(after, before) {
   const beforeById = new Map((before || []).map((e) => [e.id, e]))
   for (const ex of after || []) {
     const prev = beforeById.get(ex.id)
-    if (prev?.status !== ex.status && exchangeEvent(ex, participants)?.to === currentUserId) {
+    if ((prev?.status !== ex.status || prev?.revision !== ex.revision) && exchangeEvent(ex, participants)?.to === currentUserId) {
       playFor('exchange')
       return
     }
@@ -336,7 +339,7 @@ export async function startSync(uid, email, partnerUid = null) {
     }
   }
 
-  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, notifSnap, questsSnap, digestSnap] = await Promise.all([
+  const [threadsSnap, turnsSnap, memorySnap, configSnap, playSnap, exchangeSnap, capsulesSnap, questsSnap, digestSnap, notifSnap, writerSnap] = await Promise.all([
     getDocs(r.threads),
     getDocs(r.turns),
     getDoc(r.memory),
@@ -347,6 +350,7 @@ export async function startSync(uid, email, partnerUid = null) {
     getDoc(r.quests),
     getDoc(r.digest),
     getDoc(r.notif),
+    partnerUid && getDoc(doc(db,'aiViews',uid,'links',partnerUid)).catch(()=>null),
   ])
   if (generation !== syncGeneration) return
 
@@ -405,14 +409,51 @@ export async function startSync(uid, email, partnerUid = null) {
   lastSynced.capsules = capsulesSnap.exists() ? JSON.stringify(capsulesSnap.data()) : null
   lastSynced.notif = notifSnap.exists() ? JSON.stringify(notifSnap.data()) : null
 
+  if (partnerUid) {
+    const configure = view => {
+      if (generation !== syncGeneration) return
+      const managed=useBridgeStore.getState().managedReminders
+      if (view?.initiative ? managed?.uid!==uid || managed?.contactUid!==partnerUid : managed)
+        useBridgeStore.setState({managedReminders:view?.initiative ? {uid,contactUid:partnerUid}:null})
+      const prior = useBridgeStore.getState().experienceSession
+      if (!view?.experiences && !prior && exchangeSnap.data()?.protocol !== 1) return
+      const assistanceKey = JSON.stringify([view?.scopeRevision,view?.memoryRevision,view?.engine])
+      if (prior && prior.generation === view?.generation) {
+        if (prior.assistanceKey !== assistanceKey)
+          useBridgeStore.setState({experienceSession:{...prior,assistanceKey,engine:!!view?.engine}})
+        return
+      }
+      const session = {uid,contactUid:partnerUid,generation:view?.generation,assistanceKey,engine:!!view?.engine}
+      useBridgeStore.setState({experienceSession:session})
+      void sendCommand(session,'sync')
+    }
+    configure(writerSnap?.data())
+    if (!writerSnap?.data()?.experiences) {
+      const link=useAuthStore.getState().profile?.links?.find(l=>l.uid===partnerUid)
+      if (link) void initializeExperience(uid,link)
+    }
+    unsubscribers.push(onSnapshot(doc(db,'aiViews',uid,'links',partnerUid), snap => configure(snap.data()), () => {}))
+    revisions = startRevisions(uid,partnerUid,writerSnap?.data(),async id=>{
+      const current = await getDoc(doc(r.turns,id)).catch(()=>null)
+      if (!current || generation !== syncGeneration) return
+      applyingRemote = true
+      try {
+        if (current.exists()) lastSynced.turns.set(id,JSON.stringify(current.data()))
+        else lastSynced.turns.delete(id)
+        useBridgeStore.getState().applyRemoteTurns(current.exists() ? [current.data()] : [], current.exists() ? [] : [id])
+      } finally { applyingRemote = false }
+    })
+    unsubscribers.push(revisions.stop)
+  }
   startPushSubscription(uid)
   startRemoteListeners(uid)
 }
 
 function startPushSubscription(uid) {
   unsubscribers.push(
-    useBridgeStore.subscribe(() => {
+    useBridgeStore.subscribe((state,previous) => {
       if (applyingRemote) return
+      revisions?.capture(state,previous)
       const gen = syncGeneration
       clearTimeout(debounceTimer)
       debounceTimer = setTimeout(() => {
@@ -438,13 +479,22 @@ async function pushLocalChanges(uid, gen) {
       const clean = cleanForWrite(sanitize(item))
       const json = JSON.stringify(clean)
       if (registry.get(item.id) !== json) {
-        batch.set(refFor(item.id), clean)
+        if (registry === lastSynced.turns && (clean.authority || revisions?.managed(item.id))) {
+          const prior = JSON.parse(registry.get(item.id) || '{}')
+          const patch = {}
+          for (const field of ['reactions','comments']) {
+            if (prior[field] != null && JSON.stringify(clean[field]) !== JSON.stringify(prior[field])) patch[field] = clean[field]
+          }
+          if (!Object.keys(patch).length) continue
+          batch.update(refFor(item.id),patch)
+        } else batch.set(refFor(item.id), clean)
         registry.set(item.id, json)
         writes += 1
       }
     }
     for (const id of [...registry.keys()]) {
       if (!currentIds.has(id)) {
+        if (registry === lastSynced.turns && (revisions?.managed(id) || JSON.parse(registry.get(id)).authority)) continue
         batch.delete(refFor(id))
         registry.delete(id)
         writes += 1
@@ -473,7 +523,7 @@ async function pushLocalChanges(uid, gen) {
 
   const play = cleanForWrite(playWithoutGestures(s.play))
   const savedPlay = JSON.parse(lastSynced.play || '{}')
-  if (JSON.stringify(playWithoutGestures(savedPlay)) !== JSON.stringify(play)) {
+  if (!s.experienceSession && JSON.stringify(playWithoutGestures(savedPlay)) !== JSON.stringify(play)) {
     // Gesture sends merge their own field, so game changes cannot overwrite them.
     batch.set(r.play, play, { mergeFields: Object.keys(play) })
     lastSynced.play = JSON.stringify({ ...play, nudges: savedPlay.nudges || [] })
@@ -482,7 +532,7 @@ async function pushLocalChanges(uid, gen) {
 
   const exchange = cleanForWrite(exchangeOf(s))
   const exchangeJson = JSON.stringify(exchange)
-  if (lastSynced.exchange !== exchangeJson) {
+  if (!s.experienceSession && lastSynced.exchange !== exchangeJson) {
     batch.set(r.exchange, exchange)
     lastSynced.exchange = exchangeJson
     writes += 1
@@ -490,7 +540,7 @@ async function pushLocalChanges(uid, gen) {
 
   const capsules = cleanForWrite({ capsules: s.capsules })
   const capsulesJson = JSON.stringify(capsules)
-  if (lastSynced.capsules !== capsulesJson) {
+  if (!s.experienceSession && lastSynced.capsules !== capsulesJson) {
     batch.set(r.capsules, capsules)
     lastSynced.capsules = capsulesJson
     writes += 1
@@ -498,7 +548,7 @@ async function pushLocalChanges(uid, gen) {
 
   const quests = cleanForWrite(s.quests || { week: null, items: [] })
   const questsJson = JSON.stringify(quests)
-  if (lastSynced.quests !== questsJson) {
+  if (!s.experienceSession && lastSynced.quests !== questsJson) {
     batch.set(r.quests, quests)
     lastSynced.quests = questsJson
     writes += 1
@@ -551,12 +601,14 @@ function startRemoteListeners(uid) {
           for (const change of snap.docChanges()) {
             const id = change.doc.id
             if (change.type === 'removed') {
+              if (registry === lastSynced.turns) revisions?.removed(id)
               if (registry.has(id)) {
                 registry.delete(id)
                 deleted.push(id)
               }
             } else {
               const data = change.doc.data()
+              if (registry === lastSynced.turns && revisions?.obsolete(data)) continue
               const json = JSON.stringify(data)
               if (registry.get(id) !== json) {
                 registry.set(id, json)
@@ -657,6 +709,7 @@ export function stopSync() {
   debounceTimer = null
   for (const unsub of unsubscribers) unsub()
   unsubscribers = []
+  revisions = null
   applyingRemote = false
   activeUid = null
   activePartnerUid = null

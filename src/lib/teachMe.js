@@ -1,4 +1,5 @@
-import { callGemini } from './gemini'
+import { sendCommand } from './experienceActions'
+import { callActivity } from './gemini'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { discoveryContext, discoveryScope, freshDiscoveryText } from './discovery'
 
@@ -19,31 +20,31 @@ export async function startTeachMe(topic) {
 
   const context = discoveryContext(s, me)
   const subject = topic.trim()
-  let prompts = []
+  const prompts = [], tickets = []
   try {
-    const result = await callGemini('teachMe', {
-      ...context,
-      askingAs: s.participants.find((person) => person.id === partner)?.name,
-      topic: subject,
-    })
+    const result = await callActivity('teachMe',s,subject)
     const used = [...context.previousPrompts]
-    for (const item of Array.isArray(result.prompts) ? result.prompts : []) {
-      const text = freshDiscoveryText(item, s, used)
+    for (const item of result.offers) {
+      const text = freshDiscoveryText(item.steps, s, used)
       if (!text) continue
       prompts.push(text)
+      tickets.push(item.ticket)
       used.push(text)
       if (prompts.length >= 3) break
     }
   } catch { /* The person's own topic can still start a conversation. */ }
   if (discoveryScope(useBridgeStore.getState()) !== discoveryScope(s)) return false
-  if (!prompts.length) prompts = [`What would you most like to show me about ${subject}?`]
-
+  if (s.experienceSession) {
+    if (await sendCommand(s.experienceSession,'teach',{topic:subject,prompts,tickets})) return true
+    if (!prompts.length) return false
+    return sendCommand(s.experienceSession,'teach',{topic:subject,prompts:[]})
+  }
   updatePlay({
     teachMe: {
       id: crypto.randomUUID(),
       expertUid: me,
       topic: subject,
-      prompts,
+      prompts,tickets,
       createdAt: new Date().toISOString(),
     },
     teachMeLog: [...(s.play?.teachMeLog || []), new Date().toISOString()].slice(-30),
@@ -52,5 +53,7 @@ export async function startTeachMe(topic) {
 }
 
 export function clearTeachMe() {
+  const {experienceSession,play}=useBridgeStore.getState()
+  if (experienceSession) return sendCommand(experienceSession,'clearTeach',{id:play.teachMe.id})
   updatePlay({ teachMe: null })
 }

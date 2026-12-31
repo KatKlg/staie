@@ -53,6 +53,15 @@ const turns = Array.from({length:24}, (_,i) => ({id:'m'+i,user:i%2 ? 'B':'A',thr
   text:i===23?'My grandfather used to take me fishing when I was little.':'Old message '+i,
   createdAt:new Date(Date.now()-(24-i)*1000).toISOString(), versions:[{id:1}],reactions:{}}))
 window.settings = {reviewed:!params.has('new'), proactive:params.has('auto'),drafts:false,voice:'',partnerNotes:'',receiving:''}
+if (params.has('coordinated')) {
+  Object.assign(window.settings,{everyday:true,effective:{conversation:true},generation:'one',scopeRevision:'test'})
+  window.changeContact=id=>{
+    localStorage.setItem('staie-workspace-A',id)
+    useAuthStore.setState({profile:{links:[{uid:'B',linkedAt:'one'},{uid:'C',linkedAt:'two'}]}})
+    useBridgeStore.setState({participants:[{id:'A',name:'Rin',initial:'R'},{id,name:id,initial:id}],
+      turns:turns.map(t=>t.user==='A'?t:{...t,user:id,text:id==='C'?'Different room':t.text})})
+  }
+}
 window.requests = []
 window.store = useBridgeStore
 useAuthStore.setState({status:'signed-in',dataStatus:'ready',user:{uid:'A'},profile:{links:[{uid:'B',linkedAt:'one'}]}})
@@ -422,6 +431,25 @@ try {
     await composer.press('Enter')
     assert.equal(await page.locator('.message-swipe').count(),25)
     console.log('PASS auto activation, dismissal across visits, stale edit, AI outage and send')
+    await open('coordinated')
+    await composer.fill('Draft for B')
+    await page.evaluate(()=>{window.delay=800})
+    await orb.click()
+    await page.waitForFunction(()=>window.requests.length===1)
+    await page.evaluate(()=>window.changeContact('C'))
+    await page.waitForTimeout(1000)
+    assert.equal(await panel.count(),0)
+    assert.equal(await page.locator('staie-orb[active]').count(),0)
+    assert.equal(await composer.inputValue(),'')
+    await composer.fill('Draft for C')
+    await page.evaluate(()=>{window.delay=60})
+    await orb.click()
+    await button('Help me find the words').waitFor()
+    assert.deepEqual(await page.evaluate(()=>window.requests.map(r=>[r.contactUid,'draft' in r])),[['B',false],['C',false]])
+    await page.evaluate(()=>window.changeContact('B'))
+    await panel.waitFor({state:'hidden'})
+    assert.equal(await composer.inputValue(),'Draft for B')
+    console.log('PASS T26/34 late result dropped on contact switch, drafts isolated with identical thread and message IDs')
     await page.evaluate(()=>localStorage.clear())
     await open('chat')
     await orb.click()

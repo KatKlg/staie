@@ -1,0 +1,463 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "aiWork",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "lane",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextEligibleAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "turns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "authority.generation",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "generation",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sequence",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "turns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "authority.generation",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "threadId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "authority.sequence",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pendingIngress",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "experienceEffects",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiForeground",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiForeground",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiLinks",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiGrants",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEvents",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sourceOperations",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWork",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSupport",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiAttention",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDecisions",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiOutcomes",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiHeads",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSupport",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiAttention",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDecisions",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiOutcomes",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEvents",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWork",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sourceRevisions",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "riskSignals",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "riskSignals",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiHeads",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPrivateEvidence",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPrivateEvidence",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSharedEvidence",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSharedEvidence",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiReservations",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiReservations",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiExposures",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiExposures",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEffects",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiEffects",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSlots",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSlots",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiInvalidations",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPauses",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiKnowledge",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "observedAt",
+      "indexes": [
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "predicate",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiClaims",
+      "fieldPath": "source.turnId",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiExposures",
+      "fieldPath": "presentedAt",
+      "indexes": [
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDeliveries",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiDeliveries",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPlanEffects",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiPlanEffects",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiContributions",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiContributions",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWindows",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiWindows",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiInbox",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiInbox",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSchedule",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiSchedule",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "audience",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "riskSignals",
+      "fieldPath": "expiresAt",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "aiCommitments",
+      "fieldPath": "parent.id",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    }
+  ]
+}

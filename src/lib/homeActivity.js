@@ -14,8 +14,9 @@ const sentPlayTitles = {
   'teach-topic-': 'You shared a topic',
 }
 const sentAskTitles = {
-  pending: 'You sent an ask', completed: 'You answered an ask', countered: 'You sent a counter-offer',
-  accepted: 'You accepted an ask', declined: 'You passed on an ask', cancelled: 'You closed the counter-offer',
+  pending: 'You sent an invitation', completed: 'You completed an exchange',
+  negotiating: 'You sent a response', paused: 'You paused the exchange', withdrawn: 'You left the exchange', countered: 'You sent a counter-offer',
+  accepted: 'You updated your shared activity', declined: 'You passed on an ask', cancelled: 'You closed the exchange',
 }
 
 function needsPlayResponse(event, play) {
@@ -56,14 +57,14 @@ export function homeMoments({ play, participants, currentUserId, partnerId, exch
     const event = exchangeEvent(exchange, participants, 0)
     if (event) {
       const title = event.from === currentUserId ? sentAskTitles[exchange.status] : event.title
-      add({ ...event, title, pending: exchange.status === 'pending' || exchange.status === 'countered',
-        keepPanelOpen: exchange.status === 'accepted',
+      add({ ...event, title, pending: ['pending','countered','negotiating'].includes(exchange.status),
+        keepPanelOpen: ['accepted','negotiating','paused'].includes(exchange.status),
         logTitle: event.to === currentUserId && exchange.status === 'pending' ? 'You have a new ask' : undefined })
     }
     // An accepted ask still waits for the recipient to write their answer.
     if (exchange.status === 'accepted') {
       add({ id: `ask-${exchange.id}`, from: exchange.fromId, to: exchange.toId, at: exchange.createdAt,
-        title: exchange.toId === currentUserId ? 'You have an ask to answer' : `Waiting for ${nameOf(exchange.toId)}’s answer`,
+        title: exchange.toId === currentUserId ? 'You have an active exchange' : `Active exchange with ${nameOf(exchange.toId)}`,
         section: 'exchange', targetId: exchange.id, pending: true, activityOnly: true })
     }
   }

@@ -9,6 +9,15 @@
   min-width: 0;
   margin-bottom: .35rem;
 }
+.private-support {
+  width: min(100%, 32rem);
+  align-self: flex-start;
+  display: grid;
+  gap: .35rem;
+  overflow-wrap: anywhere;
+}
+.private-support p { max-height: 24dvh; overflow-y: auto; }
+.private-support .assist-chip { color: var(--ai-accent); }
 /* The panel and the Astral Nebula renderer share the validated palette. */
 :is(.chat-assistance, .living-orb)[data-colour="sky"] { --orb-hue: #8eabe9; }
 :is(.chat-assistance, .living-orb)[data-colour="rose"] { --orb-hue: #ed91bd; }

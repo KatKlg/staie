@@ -1,5 +1,5 @@
 // Only IDs and version counts are retained for dismissals. Drafts and results stay in memory.
-export const timing = { incoming: 950, draft: 2600, pause: 45000, cooldown: 5000, expiry: 180000 }
+export const timing = { incoming: 950, sent: 1800, draft: 2600, pause: 45000, cooldown: 5000, expiry: 180000 }
 
 // A pause in a mutual exchange can be a useful moment even when the last
 // message is short. Only the model judges whether an opening is welcome.
@@ -9,9 +9,14 @@ function exchanging(turns, now) {
 }
 
 export function triggerFor({ head, turns = [], uid, draft, settings, evaluated, paused, now = Date.now() }) {
-  if (!settings?.proactive) return null
+  if (!settings?.proactive || (settings.effective && !settings.effective.automatic)) return null
   if (draft.trim()) return settings.drafts && !evaluated ? 'draft' : null
-  if (!head || head.user === uid || now - Date.parse(head.createdAt) > 86400000) return null
+  if (!head || now - Date.parse(head.createdAt) > 86400000) return null
+  if (head.user===uid) {
+    // A reply may resolve just one part of a turn. Coalesce on the newest
+    // canonical revision. A02 never waits on these visibility hints.
+    return settings.everyday && !evaluated && turns.slice(-14).some(t=>t.user!==uid) ? 'sent' : null
+  }
   if (!evaluated) return 'incoming'
   if (!paused && now - Date.parse(head.createdAt) < 600000 &&
     (head.text?.trim().length > 32 || exchanging(turns, now))) return 'pause'
@@ -34,14 +39,21 @@ export function dismissal(scope, head, write = false) {
 // turn, settings record or disabled draft, including during explicit refinement.
 export function assistanceInput({ contactUid, threadId, head, focusId, draft, settings, mode, operation = 'guide', idea, instruction, previous, original }) {
   const { wording, trail, ...selected } = idea || {}
+  const authority = settings.generation ? { version:1,generation:settings.generation,controlRevision:settings.scopeRevision } : {}
+  const goalOnly = settings.everyday && !head && (operation==='guide' || (idea && !idea.standalone)) && (instruction || original)
+  if (settings.effective && ['manual','refine'].includes(mode) && (!settings.effective.conversation || (!head && !goalOnly))) {
+    if (!settings.effective.own || (!instruction && !original) || !['wording','personalize','rewrite'].includes(operation)) return null
+    return { ...authority,contactUid,own:true,mode,operation,language:settings.language,instruction,
+      ...(mode === 'refine' ? { original,selected,previous:previous || wording } : {}) }
+  }
   const another = mode === 'refine' && operation === 'rewrite'
   return {
-    contactUid,
+    ...authority,contactUid,
     threadId: head ? String(threadId) : null,
     headId: head ? String(head.id) : null,
-    revision: head?.versions?.length || 0,
+    revision: head?.authority?.revision ?? head?.versions?.length ?? 0,
     focusId: focusId == null ? null : String(focusId), mode, operation,
-    ...(settings.drafts && draft.trim() ? { draft: draft.trim().slice(0, 1600) } : {}),
+    ...(!goalOnly && settings.drafts && draft.trim() ? { draft: draft.trim().slice(0, 1600) } : {}),
     ...(instruction ? { instruction } : {}),
     ...(mode === 'refine' ? { selected, original } : {}),
     // A manually edited example can change the aim. Start fresh in that case.

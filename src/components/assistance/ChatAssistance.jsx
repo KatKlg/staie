@@ -1,16 +1,20 @@
 // The composer owns the draft. This temporary panel can only offer it text.
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
+import { usePerspective } from '../perspective/PerspectiveHost'
 import { useCommunicationAssistance } from '../../hooks/useCommunicationAssistance'
 import LivingOrb, { AssistanceIcon } from './LivingOrb'
 import AssistanceSettings from './AssistanceSettings'
+import PrivateSupport from './PrivateSupport'
 import IdeaPanel from './IdeaPanel'
 import ActivitySymbol from '../ActivitySymbol'
 import ConversationMemory from './ConversationMemory'
 
 const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer, onJump, ...props }, ref) {
+  const {open:perspective}=usePerspective()
   const panelId = useId()
+  const [privateCue,setPrivateCue] = useState(false)
   const anchor = useRef(null)
-  const controller = useCommunicationAssistance({ ...props, anchor })
+  const controller = useCommunicationAssistance({ ...props, anchor, privateCue })
   const { page, settings, offline, idea, focus, status, show, close, dismiss } = controller
   const connected = props.owner.uid && props.owner.contactUid
   const setup = settings && !settings.reviewed
@@ -65,21 +69,34 @@ const ChatAssistance = forwardRef(function ChatAssistance({ partner, onTransfer,
           ) : !settings ? (
             <p role="status">{offline ? 'Chat preferences are unavailable.' : 'Loading preferences…'}</p>
           ) : options ? (
-            <AssistanceSettings settings={settings} save={controller.save} partner={partner} focus={focus} />
+            <AssistanceSettings owner={props.owner} settings={settings} save={controller.save} partner={partner} focus={focus} />
           ) : (
             <IdeaPanel key={controller.revision ?? 'new'} idea={idea} status={status} focus={focus}
+              question={controller.question} canAsk={settings.everyday && settings.effective.conversation}
               ownWords={controller.ownWords} ask={controller.ask} dismiss={dismiss}
               jump={id => { close(); onJump(id) }}
               hasDraft={Boolean(props.draft.trim())}
               showSource={focus?.id !== props.turns.at(-1)?.id}
-              transfer={(text, append) => { dismiss(); onTransfer(text, append) }} />
+              transfer={(text, append) => { dismiss('accepted'); onTransfer(text, append) }} />
+          )}
+          {perspective && !notes && !options && idea?.approach && focus && !props.draft && (
+            <button className="assist-link min-h-[44px]" onClick={()=>{
+              close()
+              perspective(focus,idea.approach)
+            }}>Explore in Perspective</button>
           )}
           {(notes || (page === 'settings' && !setup)) && (
             <button className="assist-link" onClick={() => show('idea')}>Back</button>
           )}
         </section>
       )}
-      <LivingOrb idea={idea} expanded={Boolean(page)} panelId={panelId} onClick={controller.toggle} />
+      {connected && props.enabled && settings?.immediate && (
+        <PrivateSupport key={JSON.stringify([props.owner.uid,props.owner.contactUid,props.threadId,
+          settings.scopeRevision])} head={props.turns.at(-1)?.id}
+          uid={props.owner.uid} contactUid={props.owner.contactUid} threadId={props.threadId}
+          draft={props.draft} replyId={props.replyId} settings={settings} busy={Boolean(page)} onVisible={setPrivateCue} />
+      )}
+      <LivingOrb idea={privateCue && !page ? null : idea} expanded={Boolean(page)} panelId={panelId} onClick={controller.toggle} />
     </div>
   )
 })

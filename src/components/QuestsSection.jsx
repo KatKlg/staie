@@ -1,3 +1,4 @@
+import ExperienceIdea from './ExperienceIdea'
 import { useEffect } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { questProgress, refreshQuests, streaks } from '../lib/quests'
@@ -65,6 +66,7 @@ export default function QuestsSection() {
                   style={{ width: `${pct}%` }}
                 />
               </div>
+              {!q.done && <ExperienceIdea key={quests.week+q.id} questId={q.id} />}
             </div>
           )
         })}

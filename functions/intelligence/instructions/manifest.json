@@ -1,0 +1,232 @@
+{
+  "version": "1.2-m7x",
+  "core": "core.md",
+  "common_context": "context.md",
+  "capabilities": {
+    "A01": {
+      "file": "capabilities/A01.md",
+      "name": "Interaction Observer",
+      "source": "04-AGENT-REGISTRY.md#A01"
+    },
+    "A02": {
+      "file": "capabilities/A02.md",
+      "name": "Communication Risk Assessor",
+      "source": "04-AGENT-REGISTRY.md#A02"
+    },
+    "A03": {
+      "file": "capabilities/A03.md",
+      "name": "Understanding Facilitator",
+      "source": "04-AGENT-REGISTRY.md#A03"
+    },
+    "A04": {
+      "file": "capabilities/A04.md",
+      "name": "Expression Assistant",
+      "source": "04-AGENT-REGISTRY.md#A04"
+    },
+    "A05": {
+      "file": "capabilities/A05.md",
+      "name": "Communication Skills Coach",
+      "source": "04-AGENT-REGISTRY.md#A05"
+    },
+    "A06": {
+      "file": "capabilities/A06.md",
+      "name": "Connection Catalyst",
+      "source": "04-AGENT-REGISTRY.md#A06"
+    },
+    "A07": {
+      "file": "capabilities/A07.md",
+      "name": "Discovery Designer",
+      "source": "04-AGENT-REGISTRY.md#A07"
+    },
+    "A08": {
+      "file": "capabilities/A08.md",
+      "name": "Experience Designer",
+      "source": "04-AGENT-REGISTRY.md#A08"
+    },
+    "A09": {
+      "file": "capabilities/A09.md",
+      "name": "Growth and Perspective Facilitator",
+      "source": "04-AGENT-REGISTRY.md#A09"
+    },
+    "A10": {
+      "file": "capabilities/A10.md",
+      "name": "Continuity Specialist",
+      "source": "04-AGENT-REGISTRY.md#A10"
+    },
+    "A11": {
+      "file": "capabilities/A11.md",
+      "name": "Reciprocity Facilitator",
+      "source": "04-AGENT-REGISTRY.md#A11"
+    },
+    "A12": {
+      "file": "capabilities/A12.md",
+      "name": "Knowledge Learner",
+      "source": "04-AGENT-REGISTRY.md#A12"
+    }
+  },
+  "modes": {
+    "perspective": "modes/perspective.md",
+    "chat-guidance": "modes/chat-guidance.md",
+    "experience": "modes/experience.md",
+    "proactive": "modes/proactive.md",
+    "explicit": "modes/explicit.md",
+    "designer": "modes/designer.md",
+    "adaptive-host": "modes/adaptive-host.md",
+    "creative-participant": "modes/creative-participant.md",
+    "catalog-designer": "modes/catalog-designer.md"
+  },
+  "semantic_selection": "semantic-selection.md",
+  "source_authority": "docs/intelligence/01-CONSTITUTION.md through 11-DECISION-LOG.md; 12-RUNTIME-INSTRUCTIONS.md supplements without replacing them; 13-REUSABLE-EXPERIENCES.md governs playable specifications",
+  "route_examples": [
+    {
+      "task": "message risk",
+      "capabilities": [
+        "A02"
+      ],
+      "modes": [],
+      "note": "Independent, not gated by A01 or orb."
+    },
+    {
+      "task": "chat ordinary opportunity",
+      "capabilities": [
+        "A01",
+        "A03",
+        "A05",
+        "A06"
+      ],
+      "modes": [
+        "chat-guidance"
+      ],
+      "note": "Route only relevant responsibility; semantic selection when needed."
+    },
+    {
+      "task": "explicit wording",
+      "capabilities": [
+        "A04"
+      ],
+      "modes": [
+        "explicit"
+      ]
+    },
+    {
+      "task": "Exchange or games",
+      "capabilities": [
+        "A07",
+        "A08",
+        "A09"
+      ],
+      "modes": [
+        "experience"
+      ],
+      "note": "Explicit mode if requested; use applicable roles only."
+    },
+    {
+      "task": "proactive opportunity",
+      "capabilities": [
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A11"
+      ],
+      "modes": [
+        "proactive"
+      ],
+      "note": "Select eligible roles only."
+    },
+    {
+      "task": "Perspective conversation",
+      "capabilities": [
+        "A03",
+        "A04",
+        "A05",
+        "A09"
+      ],
+      "modes": [
+        "perspective",
+        "explicit"
+      ],
+      "note": "A04 only for actual expression request; route other appropriate capabilities if needed."
+    },
+    {
+      "task": "knowledge proposal",
+      "capabilities": [
+        "A12"
+      ],
+      "modes": []
+    },
+    {
+      "task": "semantic comparison",
+      "capabilities": [],
+      "modes": [],
+      "note": "Use semantic-selection.md only when model comparison is needed; deterministic enforcement remains outside model."
+    },
+    {
+      "task": "designer",
+      "capabilities": [
+        "A06",
+        "A07",
+        "A08",
+        "A09"
+      ],
+      "modes": [
+        "designer"
+      ]
+    },
+    {
+      "task": "adaptive-host",
+      "capabilities": [
+        "A08",
+        "A09"
+      ],
+      "modes": [
+        "adaptive-host"
+      ]
+    },
+    {
+      "task": "creative-participant",
+      "capabilities": [
+        "A08"
+      ],
+      "modes": [
+        "creative-participant"
+      ]
+    },
+    {
+      "task": "catalog-designer",
+      "capabilities": [
+        "A08"
+      ],
+      "modes": [
+        "catalog-designer"
+      ]
+    }
+  ],
+  "sha256": {
+    "capabilities/A01.md": "e88f89493a60e52dbf96c98b9252b53f17f9a6370f5c865e23e011cbd08d4051",
+    "capabilities/A02.md": "c7db8b9a25c154f84422ba2e8a67844a34000c9e81b93f6e9159bcf6796d2f9f",
+    "capabilities/A03.md": "9973db19e2d81146343f38046db5d0d352770c6755a28e69096e427c99435f59",
+    "capabilities/A04.md": "0329ec826e39bef7d866b8030962f68cc4c81fcba20669855c88816b7c9472b5",
+    "capabilities/A05.md": "cf53839a4948cfdefface7a21248a512f8f2957fed9bbb355a8c0495b382e0b8",
+    "capabilities/A06.md": "96c416438f17ca6f6a7b2bf515e798d36d2744d97a4e92cf6ef98ed10d34db00",
+    "capabilities/A07.md": "ea5fbbe5c74289a44e43bb4e59907155cd8ae84d52ed5113afa1d1acddfa12b6",
+    "capabilities/A08.md": "888b7ef1cc717884f393fbd7e62beedf30049c24739c404033257b386f94f146",
+    "capabilities/A09.md": "8f77d7d3ad6d7e96c3143a046b3d8ee08a00f4c43d237ad2b912d4d11b6c6c23",
+    "capabilities/A10.md": "37fa315ba749de107b0eeb0c263de37f5b128b03cc57a35d8adb3ce71a658ea6",
+    "capabilities/A11.md": "0c9dff7a1e0a26efeb3086e35654b7a80f74b387a5e6d427d76322e07542152a",
+    "capabilities/A12.md": "942e9725aadf76767f377c81388b595074c5c9b7c0f62e1a3c8cf32a54a87712",
+    "context.md": "9cc57c952a998e7a2bebb0d18cec986bf9e7f29867b990075ab19eb50e771f49",
+    "core.md": "04323315b083bf8151645fa763afcb538e388ab290c0ce17934cdc7d29872501",
+    "modes/chat-guidance.md": "e0ec8cc5513cfbcadd087557d65cb77f5d0328d0ecaa4542463d47caebb94b37",
+    "modes/experience.md": "ee46891f99d0ea1d952dca863edf714e9823053acc5223704837fdab17bf3845",
+    "modes/explicit.md": "805e9c5ad4544e31b3bce3073e9a5883e4c5e79e3894b324df9905c4382fce95",
+    "modes/perspective.md": "e7876d1c7d17febbefc83f5d65e0173b075c1749ac0d05c7ac5e4b02b0c1e10b",
+    "modes/proactive.md": "33ba644cc815002a584212d420cdaf9a7447bb4275442697e6690038352eb5a5",
+    "semantic-selection.md": "c2d4f6f424b4fabcd414fbff7531842c4657a9b1401d827840572afd64217335",
+    "modes/designer.md": "4e7317bcc3f8b93480e79e9230ef55d0f9ed3083b90ad929821c58179f46c2ab",
+    "modes/adaptive-host.md": "c44119aa7c91085af9748ba238373c2096a0d4850d538a77c8b25d9d0e338ca1",
+    "modes/creative-participant.md": "7ea98506e5bc02ca66b4310710d6aceb78a31cd4c8a1655348fe98a7acf45550",
+    "modes/catalog-designer.md": "66eeb2dddba502af1858574fa75d03e9f22021b5484325d04aae313ddd7f94c9"
+  }
+}

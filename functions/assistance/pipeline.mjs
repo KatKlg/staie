@@ -6,10 +6,12 @@ import { dependsOnAttachment, editingWording } from './connection.mjs'
 
 export function authorizedSources(context) {
   return Object.entries({
-    focus: context.focus, request: context.request, voice: context.me.confirmedVoiceAndHelp,
+    focus: context.focus, request: context.request || context.originalRequest, voice: context.me.confirmedVoiceAndHelp,
     sharedPreference: context.partner.confirmedByPartner, reportedPreference: context.partner.reportedByMe,
-    correction: context.situationCorrection, memory: context.sharedMemory.length,
-    activity: context.sharedActivities.length, history: context.messages.length || context.earlier.length,
+    correction: context.situationCorrection, memory: context.sharedMemory.length ||
+      ['K01','K02','K03','K04','K08'].some(key=>context.knowledge?.[key]?.length),
+    activity: context.sharedActivities.length || context.knowledge?.K05?.length,
+    history: context.messages.length || context.earlier.length,
     quote: context.replyContext, draft: context.draft,
   }).filter(([, present]) => present).map(([key]) => key)
 }

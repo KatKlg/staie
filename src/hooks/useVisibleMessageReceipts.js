@@ -4,7 +4,7 @@ import { useAuthStore } from '../stores/useAuthStore'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { useCallStore } from '../stores/useCallStore'
 
-export function useVisibleMessageReceipts(scrollRef, turns) {
+export function useVisibleMessageReceipts(scrollRef, turns, covered=false) {
   const signedIn = useAuthStore((s) => s.status === 'signed-in' && s.dataStatus === 'ready')
   const currentUserId = useBridgeStore((s) => s.currentUserId)
   const readReceipts = useBridgeStore((s) => s.notifPrefs.readReceipts)
@@ -13,7 +13,7 @@ export function useVisibleMessageReceipts(scrollRef, turns) {
 
   useEffect(() => {
     const root = scrollRef.current
-    if (!root || drawerOpen || callOpen || typeof IntersectionObserver === 'undefined') return
+    if (covered || !root || drawerOpen || callOpen || typeof IntersectionObserver === 'undefined') return
 
     const incoming = new Map(turns.filter((turn) => turn.user && turn.user !== currentUserId)
       .map((turn) => [String(turn.id), turn]))
@@ -63,5 +63,5 @@ export function useVisibleMessageReceipts(scrollRef, turns) {
       for (const row of timers.keys()) stop(row)
       document.removeEventListener('visibilitychange', observeVisible)
     }
-  }, [scrollRef, turns, signedIn, currentUserId, readReceipts, drawerOpen, callOpen])
+  }, [covered, scrollRef, turns, signedIn, currentUserId, readReceipts, drawerOpen, callOpen])
 }

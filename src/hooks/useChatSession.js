@@ -4,6 +4,20 @@ import { useLayoutEffect, useRef } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 
 const positions = new Map()
+const assisted = new Set()
+
+export function chatKey(owner,spaceId,threadId) {
+  return JSON.stringify([owner.uid,owner.contactUid,owner.version,spaceId,threadId])
+}
+
+// The approved preview is the only Perspective text that can reach Chat.
+export function appendAssistedDraft(owner,thread,text) {
+  const key=chatKey(owner,thread.spaceId,thread.id)
+  const store=useBridgeStore.getState()
+  const draft=store.chatDrafts[key]
+  assisted.add(key)
+  store.setChatDraft(key,draft ? draft+'\n\n'+text : text)
+}
 
 export function useChatSession(key, scrollRef, turns, currentUserId) {
   const draftInput = useBridgeStore(s => s.chatDrafts[key] ?? '')
@@ -48,5 +62,10 @@ export function useChatSession(key, scrollRef, turns, currentUserId) {
     }
   }, [key, head?.id, currentUserId, scrollRef])
 
-  return { draftInput, setInput: text => update(key, text), clearInput: () => update(key, '') }
+  function setInput(text,fromAssistant=false) {
+    if (fromAssistant) assisted.add(key)
+    if (!text) assisted.delete(key)
+    update(key,text)
+  }
+  return { draftInput, setInput, assisted:assisted.has(key), clearInput: () => setInput('') }
 }

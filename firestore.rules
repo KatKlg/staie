@@ -8,6 +8,19 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Intelligence authority, receipts and work live outside user and room trees.
+    // Only the narrow projection is readable. There is no client write path.
+    match /aiViews/{uid}/{section}/{contact} {
+      allow get: if request.auth != null && request.auth.uid == uid
+        && section in ['links', 'preferences', 'exports', 'plays'];
+    }
+
+    // Single opaque wake-up reference. Only a fresh server claim can
+    // reveal a private cue. The other participant cannot observe it.
+    match /aiSignals/{uid}/links/{contact}/riskSignals/{thread} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
     // Shared couple room: both linked accounts read/write the whole tree.
     // The room doc holds an immutable two-member list; membership gates
     // everything below it.
@@ -28,7 +41,36 @@ service cloud.firestore {
       }
 
       match /{collection}/{document=**} {
-        allow read, write: if collection != 'turnReceipts' && isMember();
+        allow read: if !(collection in ['turnReceipts', 'turns']) && isMember();
+        allow write: if !(collection in ['turnReceipts', 'turns', 'meta']) && isMember();
+      }
+
+      match /meta/{name} {
+        function managed() {
+          let path = /databases/$(database)/documents/rooms/$(roomId)/meta/exchange;
+          return exists(path) && get(path).data.get('protocol', 0) == 1;
+        }
+        function legacy() {
+          return !(name in ['exchange', 'play', 'capsules', 'quests']) || !managed();
+        }
+        allow create, update: if isMember() && legacy()
+          && (name != 'exchange' || !('protocol' in request.resource.data));
+        allow delete: if isMember() && legacy();
+        allow update: if name == 'play' && isMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nudges']);
+      }
+
+      match /turns/{turnId} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.user == request.auth.uid
+          && !('authority' in request.resource.data);
+        allow update: if isMember()
+          && request.resource.data.user == resource.data.user
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authority'])
+          && ((resource.data.user == request.auth.uid && !('authority' in resource.data))
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'reactions']));
+        allow delete: if isMember() && resource.data.user == request.auth.uid
+          && !('authority' in resource.data);
       }
 
       match /turnReceipts/{turnId} {

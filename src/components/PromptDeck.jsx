@@ -1,3 +1,6 @@
+import { useSharedCard } from './experiences/useSharedCard'
+import { useExperience, acknowledge } from '../hooks/useExperience'
+import { sendCommand } from '../lib/experienceActions'
 import { useState } from 'react'
 import { useBridgeStore } from '../stores/useBridgeStore'
 import { sortByCreatedAt } from '../lib/sortByCreatedAt'
@@ -14,6 +17,7 @@ const TYPE_META = {
 }
 
 export default function PromptDeck() {
+  const shared=useSharedCard()
   const deck = useBridgeStore((s) => s.play.deck)
   const spaces = useBridgeStore((s) => s.spaces)
   const threads = useBridgeStore((s) => s.threads)
@@ -24,6 +28,8 @@ export default function PromptDeck() {
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
 
+  const session=useBridgeStore(s=>s.experienceSession)
+  const ref=useExperience(deck?.[Math.min(index,deck.length-1)]?.ticket)
   if (!deck || deck.length === 0) {
     return (
       <div className="text-center text-[13px] app-text-meta py-2 space-y-3">
@@ -43,13 +49,15 @@ export default function PromptDeck() {
   const meta = TYPE_META[card.type] || TYPE_META.question
   const space = spaces.find((sp) => sp.id === meta.space)
 
-  const handleUse = () => {
+  const handleUse = async () => {
+    if (shared.enabled) return shared.open({source:'deck',id:card.id},card.ticket)
     const targetSpace = spaces.some((sp) => sp.id === meta.space) ? meta.space : spaces[0]?.id
     const latestThread = sortByCreatedAt(
       threads.filter((t) => t.spaceId === targetSpace),
       'desc'
     )[0]
 
+    if (session && !await sendCommand(session,'useCard',{id:card.id})) return
     addTurn({
       user: currentUserId,
       threadId: latestThread?.id ?? null,
@@ -60,19 +68,22 @@ export default function PromptDeck() {
       dateLabel: 'Today',
       editType: 'original',
     })
-    useDeckCard(card.id)
+    if (!session) useDeckCard(card.id)
+    acknowledge(card.ticket,'accepted')
   }
 
   const drawAnother = () => {
+    acknowledge(card.ticket,'skipped')
     setIndex((i) => (deck.length > 1 ? (i + 1) % deck.length : 0))
   }
 
   return (
     <div className="rounded-[var(--radius-lg)] glass-card p-5 sm:p-6 float-up">
+      {shared.failed && <p role="alert">Couldn’t open this prompt. Try again.</p>}
       <div className="text-[11px] font-semibold uppercase tracking-wider app-text-meta mb-3 text-center">
         {meta.label}
       </div>
-      <div className="text-center mb-5">
+      <div ref={ref} className="text-center mb-5">
         <div className="text-3xl mb-2.5">{card.emoji}</div>
         <div className="font-display text-[17px] sm:text-[19px] app-text-primary leading-snug">
           {card.text}
@@ -80,10 +91,10 @@ export default function PromptDeck() {
       </div>
       <div className="flex items-center justify-center gap-2.5">
         <button
-          onClick={handleUse}
+          onClick={handleUse} disabled={shared.busy}
           className="px-4 py-2 rounded-full text-[12px] font-medium app-accent-bg press-scale"
         >
-          Send to {space?.name || 'Chat'} →
+          {shared.enabled?'Play together':'Send to '+(space?.name || 'Chat')+' →'}
         </button>
         <button
           onClick={drawAnother}

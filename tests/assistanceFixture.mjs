@@ -1,5 +1,6 @@
 // Synthetic data only. Track every path read through the real context builder.
 import { assistanceContext } from '../functions/assistance/context.mjs'
+import { preferencesFor, linkVersion } from '../functions/assistance/contract.mjs'
 import access from '../functions/contactAccess.cjs'
 
 export function fixture(lines = [['B', "It's been a really difficult day."]]) {
@@ -48,7 +49,24 @@ export function fixture(lines = [['B', "It's been a really difficult day."]]) {
   const context = (overrides = {}, uid = 'A') => assistanceContext({
     db, uid, input: { contactUid: uid === 'A' ? 'B' : 'A', threadId: 'chat', headId: 'm' + (lines.length - 1),
       mode: 'incoming', revision: 1, ...overrides },
-    hasCurrentLink: access.hasCurrentLink, fail: code => new Error(code),
+    fail: code => new Error(code),
+    // M0 fixtures deliberately model a pre-authorized legacy archive. No
+    // production grant or fallback path can be obtained from these records.
+    authorize: async () => {
+      const peer = overrides.contactUid || (uid === 'A' ? 'B' : 'A')
+      const members = [uid,peer].sort()
+      const room = db.doc('rooms/'+members.join('_'))
+      const [pair,mine,theirs] = await db.getAll(room,...[uid,peer].map(key=>db.doc('users/'+key+'/meta/profile')))
+      const ids = pair.data()?.members
+      if (ids?.length !== 2 || !members.every(id=>ids.includes(id)) || !access.hasCurrentLink(mine.data(),peer)
+        || !access.hasCurrentLink(theirs.data(),uid)) throw new Error('permission-denied')
+      const settings = preferencesFor((await db.doc('users/'+uid+'/communication/'+peer).get()).data(),linkVersion(mine.data(),peer))
+      const grant = (await db.doc('users/'+peer+'/communicationSharing/'+uid).get()).data()
+      const turns = room.collection('turns')
+      return {settings,query:turns,read:q=>q.get(),single:id=>turns.doc(id).get(),
+        receiving:grant?.allowed && grant.linkVersion===linkVersion(theirs.data(),uid) ? grant.text : '',
+        memory:records['rooms/A_B/meta/memory'],play:records['rooms/A_B/meta/play']}
+    },
   })
   return { context, records, reads, db }
 }
