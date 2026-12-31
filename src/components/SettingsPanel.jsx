@@ -347,7 +347,7 @@ function NotificationSettings() {
   )
 }
 
-export default function SettingsPanel({ onClose }) {
+export default function SettingsPanel({ onClose, onIntelligence }) {
   const { status, user, profile, signOut } = useAuthStore()
   const { notifPrefs, setPref } = useBridgeStore()
   return (
@@ -369,6 +369,7 @@ export default function SettingsPanel({ onClose }) {
         <div className="flex-1 overflow-y-auto app-scrollbar px-5 py-2" style={{ scrollbarGutter: 'stable' }}>
           {status === 'signed-in' && (
             <>
+              {onIntelligence && <button className="glass-card w-full rounded-2xl p-4 text-left font-display my-2" onClick={onIntelligence}>Intelligence and learning</button>}
               <AvatarEditor profile={profile} />
 
               <Section title="Account" icon="user" defaultOpen>

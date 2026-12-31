@@ -11,6 +11,27 @@ import { check, fingerprint, id, only, version } from '../contracts.mjs'
 const mutual = ['conversation','automatic','risk','activities','transcripts','sharedLearning','initiative']
 const personal = ['own','drafts','draftRisk','transcribe','learning','history','notifications','receiveInitiative']
 const purposes = [...mutual, ...personal]
+const disclosure='adr029-v1'
+function receipt(db,tx,s,i,input,record) {
+  const decision=input.acceptance
+  const prior=record.consent
+  if (decision!==undefined) {
+    check(only(decision,['version','locale','action','acknowledged']) &&
+      decision.version===disclosure && decision.locale==='en' && ['full','skip'].includes(decision.action))
+    const accepted=decision.action==='full'
+    check(decision.acknowledged===accepted && purposes.every(k=>input.choices[k]===accepted))
+    check(!prior && record.revision===0,'stale')
+  } else if(s.state.onboarding && !prior && record.revision===0) {
+    check(!Object.values(input.choices).some(Boolean),'permission-denied')
+  }
+  if(!decision && !s.state.onboarding && !prior)return
+  const revision=record.revision+1
+  const stamp={version:disclosure,locale:'en',action:decision?.action || 'settings',
+    acknowledged:decision?.acknowledged===true,at:new Date(),revision}
+  tx.create(s.grants[i].collection('receipts').doc(fingerprint([s.state.generation,revision])),
+    {...stamp,owner:s.members[i],generation:s.state.generation,choices:{...record.permissions,...input.choices}})
+  record.consent=stamp
+}
 export const viewPath = (uid, contact) => `aiViews/${uid}/links/${contact}`
 export const linkKey = (uid, contact) => fingerprint([uid, contact].sort())
 const empty = () => Object.fromEntries(purposes.map(k => [k, false]))
@@ -57,7 +78,7 @@ export function projection(scope, i) {
   const mine = records[i]
   const effective = { ...mine.permissions }
   for (const k of mutual) effective[k] &&= records[1-i].permissions[k]
-  return { version, generation: state.generation, linkVersion: state.markers[i],
+  return { version, ...(state.onboarding && {onboarding:disclosure,decision:mine.consent?.action || null}), generation: state.generation, linkVersion: state.markers[i],
     revision: mine.revision, engine:state.engine===true, perspective:state.perspective===true, initiative:state.initiative===true, experiences:state.experiences===true, everyday:state.everyday===true, writer: state.writer === true, knowledge: state.knowledge === true, immediate: state.immediate === true,
     scopeRevision: fingerprint([state.generation, records[1-i].boundaryRevision || 0, mine.revision, records[1-i].exportRevision || 0, mutual.map(k => mine.permissions[k]
       ? records[1-i].revisions[k] || 0 : null)]),
@@ -72,7 +93,8 @@ function publish(db, tx, scope) {
 
 // MARK: - Compare-and-set control mutation
 export function controls(db, uid, input, policy = {}, onOpening) {
-  check(only(input, ['contactUid','generation','revision','choices','preferences','linkVersion']))
+  check(only(input, ['contactUid','generation','revision','choices','preferences','linkVersion','acceptance']))
+  if(input.acceptance!==undefined)check(policy.onboarding===true && !!input.choices)
   if (input.preferences != null) check(input.choices && only(input.preferences,
     ['voice','receiving','language','partnerNotes','situation','riskBoundary']))
   return db.runTransaction(async tx => {
@@ -80,6 +102,10 @@ export function controls(db, uid, input, policy = {}, onOpening) {
     const i = s.index
     const record = s.records[i]
     check(input.linkVersion === s.state.markers[i], 'stale')
+    if (s.state.onboarding!==(policy.onboarding===true) && (s.state.onboarding || policy.onboarding)) {
+      s.state.onboarding=policy.onboarding===true
+      s.publishBoth=true
+    }
     const engine = policy.engine===true && policy.experiences===true
     const perspective = policy.perspective===true
     const initiative = policy.initiative===true
@@ -95,8 +121,9 @@ export function controls(db, uid, input, policy = {}, onOpening) {
     if (input.choices !== undefined) {
       check(s.current && input.generation === s.state.generation && record.revision === input.revision, 'stale')
       check(only(input.choices, purposes) && Object.values(input.choices).every(x => typeof x === 'boolean'))
-      if (input.choices.sharedLearning===false) retire(db,tx,partition(db,s))
-      if (input.choices.learning===false) retire(db,tx,partition(db,s,'private'))
+      receipt(db,tx,s,i,input,record)
+      if (record.permissions.sharedLearning && input.choices.sharedLearning===false) retire(db,tx,partition(db,s))
+      if (record.permissions.learning && input.choices.learning===false) retire(db,tx,partition(db,s,'private'))
       let opened=false
       for (const [k,v] of Object.entries(input.choices)) {
         if (record.permissions[k] === v) continue
@@ -147,7 +174,7 @@ export function controls(db, uid, input, policy = {}, onOpening) {
           tx.delete(db.doc(`aiViews/${owner}/${section}/${s.members[1-index]}`))
       })
     }
-    if (s.current && s.publishBoth) tx.update(s.ref,{engine,perspective,writer,immediate,knowledge,everyday,experiences,initiative})
+    if (s.current && s.publishBoth) tx.update(s.ref,{onboarding:!!s.state.onboarding,engine,perspective,writer,immediate,knowledge,everyday,experiences,initiative})
     if (!s.current || s.publishBoth || input.choices !== undefined) publish(db,tx,s)
     return projection(s,i)
   })

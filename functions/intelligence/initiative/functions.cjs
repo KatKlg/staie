@@ -8,7 +8,7 @@ module.exports=(db,config)=>{
   const enqueue=(lane,data)=>getFunctions().taskQueue('locations/'+region+'/functions/'+queues[lane]).enqueue(data)
   const handlers={}
   for (const [lane,name] of Object.entries(queues)) {
-    handlers[name]=onTaskDispatched({region,timeoutSeconds:40,
+    handlers[name]=onTaskDispatched({secrets:config.secrets,region,timeoutSeconds:40,
       rateLimits:{maxConcurrentDispatches:lane==='continuity'?4:2,maxDispatchesPerSecond:4},
       retryConfig:{maxAttempts:3,minBackoffSeconds:5,maxBackoffSeconds:30}},async request=>{
       const policy=config.getPolicy()

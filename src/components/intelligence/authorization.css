@@ -1,0 +1,34 @@
+.intelligence-card {width:min(100%,470px);padding:26px 19px;margin:auto;display:grid;gap:10px;font-size:15px;line-height:1.5}
+.intelligence-card>img {height:24px;width:auto;margin:0 auto 13px}
+.intelligence-card h1 {font-size:clamp(24px,6.6vw,32px);line-height:1.1;outline:none}
+.intelligence-card>p, .intelligence-card h1 {text-align:center}
+.intelligence-card>p, .intelligence-card .item p, .intelligence-card small {opacity:.88}
+.intelligence-card .fine, .intelligence-card .item p {font-size:13px}
+.intelligence-card .glass-card {border-radius:26px;padding:4px 17px}
+.intelligence-card .item, .intelligence-card label {display:flex;align-items:flex-start;gap:12px;padding:12px 0}
+.intelligence-card .item+.item, .intelligence-card label+label {border-top:1px solid var(--border)}
+.intelligence-card .item i {display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:100%;color:var(--text-ai);background:var(--surface-secondary)}
+.intelligence-card .item p {margin-top:3px}
+.intelligence-card button {min-height:44px;font-weight:650;font-size:14px;border-radius:28px}
+.intelligence-card .primary {background:var(--text-primary);color:var(--bg);min-height:48px}
+.intelligence-card .secondary,.intelligence-card .link {font-size:13px}
+.intelligence-card .agreement {display:flex;justify-content:center;align-items:center;gap:10px}
+.intelligence-card .agreement label {display:inline;padding:0}
+.intelligence-card .agreement span {font-size:14px}
+.intelligence-card .agreement .link {font-size:inherit;margin:0}
+.intelligence-card .primary:disabled {opacity:.55}
+.intelligence-card .link {text-decoration:underline;text-underline-offset:4px;margin:-6px 0}
+.intelligence-card :focus-visible:not(h1){outline:3px solid currentColor;outline-offset:3px}
+.intelligence-card fieldset {min-width:0}
+.intelligence-card legend {font-size:20px;padding:0 6px}
+.intelligence-card label {align-items:center;justify-content:space-between;font-size:14px}
+.intelligence-card small {display:block}
+.intelligence-card input {width:23px;height:23px;flex:none;accent-color:var(--accent)}
+.intelligence-card textarea {background:var(--surface-secondary);padding:12px;border-radius:15px;min-height:125px;width:100%}
+.intelligence-card label:has(textarea) {display:block}
+:root:not(.dark) .intelligence-card .item i {color:var(--text-primary)}
+
+:root:not(.dark) .intelligence-card>img {filter:brightness(.2)}
+
+.intelligence-overlay {width:100%;height:100dvh;max-height:none;max-width:none;border:none;position:fixed;inset:0;z-index:100;display:flex;overflow:auto;overscroll-behavior:contain;color:var(--text-primary);background-color:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.intelligence-overlay .intelligence-card {position:relative}

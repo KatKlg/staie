@@ -14,11 +14,11 @@ module.exports=(db,config)=>{
       return recoverLearning(db,config.getPolicy(),enqueue)
     },
     handlers:{
-      learningReady:onDocumentCreated({document:'aiWork/{workId}',region,retry:true},event=>{
+      learningReady:onDocumentCreated({secrets:config.secrets,document:'aiWork/{workId}',region,retry:true},event=>{
         if (event.data?.data().lane==='learning' && config.getPolicy().knowledge)
           return enqueue({workId:event.params.workId})
       }),
-      learnEvidence:onTaskDispatched({region,timeoutSeconds:30,
+      learnEvidence:onTaskDispatched({secrets:config.secrets,region,timeoutSeconds:30,
         rateLimits:{maxConcurrentDispatches:3,maxDispatchesPerSecond:4},
         retryConfig:{maxAttempts:3,minBackoffSeconds:2,maxBackoffSeconds:12}},async request=>{
         const {processLearning}=await import('./worker.mjs')

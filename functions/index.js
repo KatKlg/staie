@@ -26,7 +26,7 @@ exports.chatLinkPreview = onCall(
 // Keep the deployed callable names. Legacy arbitrary prompts and payloads
 // have no fallback. The policy defaults to disabled even if a key exists.
 function scopedCallable(operation) {
-  return onCall({ region: 'europe-west1', timeoutSeconds: 30 }, async (request, response) => {
+  return onCall({ region: 'europe-west1', timeoutSeconds: 30, secrets:policy.secrets }, async (request, response) => {
     const { handle } = await import('./intelligence/service.mjs')
     const { reason } = await import('./intelligence/contracts.mjs')
     try {
@@ -55,7 +55,7 @@ Object.assign(exports, learning.handlers, initiative.handlers,
       config.engine && import('./intelligence/experiences/engine/schedule.mjs').then(mod=>mod.recover(db,config))])
   }))
 // MARK: - Event-driven play, with a bounded recovery path for delayed stages.
-exports.adaptivePlay = onDocumentCreated({document:'playHostJobs/{id}',region:'europe-west1',maxInstances:3},async event=>{
+exports.adaptivePlay = onDocumentCreated({secrets:policy.secrets,document:'playHostJobs/{id}',region:'europe-west1',maxInstances:3},async event=>{
   const config=policy.getPolicy()
   if (config.engine && event.data) {
     const {hostEvent}=await import('./intelligence/experiences/engine/hosting.mjs')
@@ -75,7 +75,7 @@ exports.playExperience = scopedCallable('play')
 exports.experiencePresentation = scopedCallable('experiencePresentation')
 exports.callAgent = scopedCallable('activity')
 exports.transcribeAudio = scopedCallable('transcription')
-exports.voiceCommitted = onDocumentCreated({document:'sourceRevisions/{eventId}',region:'europe-west1'},async event=>{
+exports.voiceCommitted = onDocumentCreated({secrets:policy.secrets,document:'sourceRevisions/{eventId}',region:'europe-west1'},async event=>{
   const source = event.data?.data()
   if (!source?.processorRevision) return
   const {completeVoice} = await import('./intelligence/service.mjs')

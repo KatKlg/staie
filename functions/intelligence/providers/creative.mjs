@@ -6,10 +6,10 @@ import { generate } from './gemini.mjs'
 import { post } from './http.mjs'
 
 async function illustration(client,request,signal) {
-  const size=request.quality==='light'?'512px':'2K'
-  const result=await generate(client,'gemini-3.1-flash-image',JSON.stringify({
+  const size=request.quality==='light'?(client.model?'1K':'512px'):'2K'
+  const result=await generate(client,client.model||'gemini-3.1-flash-image',JSON.stringify({
     contents:[{role:'user',parts:[{text:request.brief}]}],
-    generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:'1:1',imageSize:size}}
+    generationConfig:{maxOutputTokens:4096,responseModalities:['IMAGE'],imageConfig:{aspectRatio:'1:1',imageSize:size}}
   }),signal,1200000)
   const parts=result.candidates[0].content.parts.filter(p=>!p.thought)
   const item=parts[0]?.inlineData

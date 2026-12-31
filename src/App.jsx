@@ -21,6 +21,8 @@ import PerspectiveHost from './components/perspective/PerspectiveHost'
 import { linkVersion } from '../functions/assistance/contract.mjs'
 import RoomSwipe from './components/RoomSwipe'
 
+import { watchAssistance } from './lib/communicationAssistance'
+const Authorization=lazy(()=>import('./components/intelligence/Authorization'))
 const TalkSpace = lazy(() => import('./components/TalkSpace'))
 const PhotosSpace = lazy(() => import('./components/PhotosSpace'))
 const PeopleDrawer = lazy(() => import('./components/PeopleDrawer'))
@@ -46,6 +48,25 @@ export default function App() {
   const activeContact = links.find((l) => l.uid === selectedUid) || null
   const partnerUid = activeContact?.uid || null
   const partnerName = activeContact?.name || null
+  const link=linkVersion(profile,partnerUid)
+  const owner={uid:authUid,contactUid:partnerUid,version:link}
+  const linkId=JSON.stringify([authUid,partnerUid,link])
+  const [authority,setAuthority]=useState(null)
+  const [request,setRequest]=useState(null)
+  const [dismissed,dismiss]=useState(null)
+  const [notice,setNotice]=useState('')
+  const view=authority?.id===linkId?authority.view:null
+  useEffect(()=>{
+    if(!authUid || !partnerUid || authStatus!=='signed-in' || dataStatus!=='ready' || !link || link==='legacy')return
+    const reset=()=>setAuthority(null)
+    return watchAssistance({uid:authUid,contactUid:partnerUid,version:link},v=>
+      setAuthority(v?.onboarding==='adr029-v1'?{id:linkId,view:v}:null),reset)
+  },[authUid,partnerUid,link,linkId,authStatus,dataStatus])
+  useEffect(()=>{
+    if(!notice)return
+    const id=setTimeout(()=>setNotice(''),4500)
+    return ()=>clearTimeout(id)
+  },[notice])
   useNativeGesturePanel(partnerUid)
   const needsWorkspacePick = authStatus === 'signed-in' && dataStatus === 'ready'
     && profile !== null && links.length > 0 && !partnerUid
@@ -188,7 +209,7 @@ export default function App() {
   return (
     <div className="h-full w-full overflow-hidden flex flex-col">
 
-      <PerspectiveHost owner={{uid:authUid,contactUid:partnerUid,version:linkVersion(profile,partnerUid)}} partner={partnerName}>
+      <PerspectiveHost owner={owner} partner={partnerName}>
       <RoomSwipe header={<TopBar />}>
         <Suspense fallback={null}>
           {activeSpace === 'photos' ? (
@@ -204,7 +225,14 @@ export default function App() {
 
       <Suspense fallback={null}>
         {peopleOpen && <PeopleDrawer onClose={closePeople} />}
-        {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+        {settingsOpen && <SettingsPanel onClose={closeSettings} onIntelligence={view?()=>setRequest(view.generation):null}/>}
+        {view && (request===view.generation || (!view.reviewed && dismissed!==view.generation)) &&
+          <Authorization key={view.generation} settings={view} owner={owner} partner={partnerName} close={message=>{
+            dismiss(view.generation)
+            setRequest(null)
+            if(message)setNotice(message)
+          }}/>}
+        {notice && <p role="status" className="fixed top-12 left-4 right-4 z-[110] glass-card p-4 text-center text-sm">{notice}</p>}
       </Suspense>
       {Capacitor.isPluginAvailable('IncomingShare') && (
         <Suspense fallback={null}>

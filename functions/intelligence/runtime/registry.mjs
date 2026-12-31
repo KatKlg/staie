@@ -54,6 +54,7 @@ const routes = Object.freeze({
     false,'explicit',['A03','A05','A04']),
   weeklyDigest: task('A06', ['experience'], 'week', 'activities', 'week.v1', 'Celebrate only recorded shared experiences. Return {text:string,highlights:string[],moment:string,question:string}.', false, 'everyday'),
 })
+export const personalTasks=Object.freeze(Object.keys(routes).filter(name=>name!=='catalogDesign'))
 export function route(name) {
   check(Object.hasOwn(routes, name), 'invalid-route')
   return routes[name]

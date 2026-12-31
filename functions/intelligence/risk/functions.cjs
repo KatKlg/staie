@@ -10,12 +10,12 @@ module.exports = (db,config,recoverLearning) => {
     ? config.getPolicy().enqueue(data)
     : getFunctions().taskQueue('locations/'+region+'/functions/immediateAssessment').enqueue(data)
   return {
-    revisionCommitted:onDocumentCreated({document:'sourceRevisions/{eventId}',region,retry:true}, async event=>{
+    revisionCommitted:onDocumentCreated({secrets:config.secrets,document:'sourceRevisions/{eventId}',region,retry:true}, async event=>{
       if (!event.data?.data().pendingIngress) return
       const {receiveRevision} = await import('./worker.mjs')
       return receiveRevision(db,config.getPolicy(),event.params.eventId,enqueue)
     }),
-    immediateAssessment:onTaskDispatched({region,timeoutSeconds:20,
+    immediateAssessment:onTaskDispatched({secrets:config.secrets,region,timeoutSeconds:20,
       rateLimits:{maxConcurrentDispatches:8,maxDispatchesPerSecond:12},
       retryConfig:{maxAttempts:3,minBackoffSeconds:1,maxBackoffSeconds:6}}, async request=>{
       const {processRisk} = await import('./worker.mjs')
@@ -25,7 +25,7 @@ module.exports = (db,config,recoverLearning) => {
         : getFunctions().taskQueue('locations/'+region+'/functions/immediateAssessment')
           .enqueue({workId:request.data.workId},{scheduleDelaySeconds:1}))
     }),
-    recoverImmediate:onSchedule({region,schedule:'every 1 minutes'},async ()=>{
+    recoverImmediate:onSchedule({secrets:config.secrets,region,schedule:'every 1 minutes'},async ()=>{
       const {recoverRisk} = await import('./worker.mjs')
       await Promise.all([recoverRisk(db,config.getPolicy(),enqueue),recoverLearning()])
     }),

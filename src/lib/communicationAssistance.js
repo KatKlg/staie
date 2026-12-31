@@ -73,6 +73,15 @@ export function watchAssistance(owner, onChange, onError) {
   return () => { open = false; stops.forEach(stop => stop()) }
 }
 
+export async function updateChoices(owner,view,choices,action) {
+  if(currentUid()!==owner.uid)throw new Error('Account changed')
+  const {generation,revision,onboarding}=view
+  const acceptance=action==='settings'?{}:{acceptance:{
+    version:onboarding,action,acknowledged:action==='full',locale:'en'
+  }}
+  return (await controls({...identify(owner),generation,revision,choices,...acceptance})).data
+}
+
 export async function saveAssistance(owner, settings) {
   const { generation, revision, choices, proactive, drafts, receiving, language, voice, partnerNotes, situation } = settings
   await controls({ ...identify(owner),generation,revision,choices:{...choices,automatic:proactive,drafts},
