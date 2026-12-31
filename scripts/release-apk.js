@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Native release flow: bumps versionCode, builds the APK, publishes it to the
-// site's downloads with a versioned filename and points the site's download
-// links at the new file. Pass --offer-in-app for an intentional native update
-// announcement. Content updates use release-update.js.
+// Native release flow: bumps versionCode, syncs the current web bundle, builds
+// the APK, publishes it to downloads and points the site's links at the new
+// file. Pass --offer-in-app for an intentional native update announcement.
+// Content updates use release-update.js.
 //
 // Output:
 //   site/downloads/staie-android-v<code>.apk   (versioned — no stale caches)
@@ -34,6 +34,9 @@ async function main() {
     .replace(/versionName "[^"]*"/, `versionName "${versionName}"`)
   await writeFile(GRADLE_FILE, gradle)
   console.log(`versionCode ${versionCode} / versionName ${versionName}`)
+
+  console.log('Syncing Android web assets…')
+  execSync('npx cap sync android', { stdio: 'inherit' })
 
   console.log('Building APK…')
   execSync('./gradlew assembleDebug', {
