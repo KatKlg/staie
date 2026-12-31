@@ -466,13 +466,15 @@ Requires M1–M7 and owner acceptance of M7X. Gate **all T01–T36**, all 189 up
 | ID | Type | Status | Outcome and acceptance | Evidence |
 |---|---|---|---|---|
 | M8.1 | E | 🟡 | Resolve ADR-020 onboarding and informed activation with the owner before changing defaults. Freeze approved thresholds before benchmarks. Qualify actual provider, endpoint, data controls, retention, deletion, quotas, budget, regional and security arrangements. | [Q1 criteria](M8-QUALIFICATION.md) · [Disclosure, studies, permissions and provider review](M8-REVIEW.md). [ADR-029](11-DECISION-LOG.md#adr-029--one-card-for-the-full-experience) resolves product design. Qualification open. |
-| M8.2 | D | 🟡 | Run deterministic, integration, quality, longitudinal and experience matrix with counterfactuals, faults, load, bilingual independent review, permission UI and accessibility on supported builds. | |
-| M8.3 | D | 🟡 | Rehearse resumable classified migration, restore, rollback and mixed-version switches. Preserve history, rewards, human features and revocations. Retire only verified obsolete routes in separate review. | |
-| M8.4 | P | ❌ | Publish per-case evidence, failures, reviewer adjudication, release blockers and sign-offs. Obtain separate staging authorization before any staging operation. | |
+| M8.2 | D | 🟡 | Run deterministic, integration, quality, longitudinal and experience matrix with counterfactuals, faults, load, bilingual independent review, permission UI and accessibility on supported builds. | [Scenario evidence and limits](M8-EVIDENCE.md) |
+| M8.3 | D | 🟡 | Rehearse resumable classified migration, restore, rollback and mixed-version switches. Preserve history, rewards, human features and revocations. Retire only verified obsolete routes in separate review. | [Rehearsal and rollback](M8-EVIDENCE.md) |
+| M8.4 | P | 🟡 | Publish per-case evidence, failures, reviewer adjudication, release blockers and sign-offs. Obtain separate staging authorization before any staging operation. | [Outstanding authorization](M8-EVIDENCE.md) |
 
-**Resumption** · Q1 frozen at 3679700. Owner requested and approved the revised one-card onboarding under ADR-029. Continue with M8.2–4 synthetic integration, assertion evidence and rollback. Keep permission defaults unchanged.
+**Resumption** · Q1 frozen at 3679700. Owner requested and approved the revised one-card onboarding under ADR-029. Stop at M8 owner review. [Offline observations and outstanding approvals](M8-EVIDENCE.md). No permission default change, live test, staging or M9 authorized.
 
 ### M8 evidence
+
+2026-12-31 · M8.4 · [Case and fault report](M8-EVIDENCE.md) · Frozen Q1 at 3679700, initial study and adapters at 7b52b13, approved design recorded at c912fc6, recovery and trace at 58c091d. The final evidence commit adds [the offline evaluation kit](../../tests/intelligence/m8/evaluation.mjs). No live samples or adjudications. The 189-ID mapping does not close individual model, privacy review, performance, native, accessibility or restoration gates.
 
 2026-12-31 · M8.2–3 · PASS offline · 79 Node tests, archive, Firestore rules, callables and workers including [request inspection](../../tests/intelligence/m8/inspect.mjs) and [bounded restoration](../../tests/intelligence/m8/restore.mjs). Seven browser runs with 29 passing checkpoints. Unchanged T24 workload completed in the full run and [diagnostic repeat](../../tests/intelligence/m8/locks.mjs). Firestore lock warnings persist. Repeated the restoration suite separately with ADR-029 after revising the study. Live quality, performance and real backup qualification remain open.
 
