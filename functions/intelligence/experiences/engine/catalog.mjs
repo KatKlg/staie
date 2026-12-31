@@ -4,6 +4,26 @@ import { validateMechanic } from './compile.mjs'
 import { describeScene } from './scene.mjs'
 import { integer, list, row } from './types.mjs'
 
+// A capability gap suggests a purpose, never the shape or rules of a game.
+export const vocabulary={
+  construction:['build','sculpt','architect','craft','assemble','building'],
+  navigation:['journey','map','explore','travel','expedition','path'],
+  ecology:['forest','garden','wildlife','plant','gardeners','nature'],
+  motion:['dance','movement','orbit','kinetic','wind'],
+  mystery:['puzzle','escape','detective','riddle','clues'],
+  astronomy:['star','stars','cosmos','galaxy','planet','space'],
+  storytelling:['tale','story','characters','fiction','theatre'],
+  strategy:['resource','tactics','trade','competitive','duel'],
+  art:['paint','color','colour','draw','illustration','sketch'],
+  discovery:['curiosity','learn','museum','culture','science'],
+  water:['ocean','lake','marine','island','river','sea'],
+  music:['rhythm','sound','audio','song']
+}
+export function concepts(text) {
+  const tokens=new Set(text.toLowerCase().split(/[^a-z]+/))
+  return Object.keys(vocabulary).filter(k=>tokens.has(k)||vocabulary[k].some(t=>tokens.has(t)))
+}
+
 // A bounded procedural source made entirely of project primitives. New generic
 // combinations can be proposed only by an injected, separately reviewed source.
 function compose(index) {
@@ -34,8 +54,8 @@ function compose(index) {
   return {scene,mechanic,tags:[terrain==='none'?'space':terrain,challenge,interactive,shape,shared?'creation':'collaboration']}
 }
 
-export async function expand(db,policy,index) {
-  check(policy.engine && integer(index,0,4095))
+export async function expand(db,policy,index,authorize) {
+  check(policy.engine && integer(index,0,8191))
   const candidate=policy.genericSource ? await policy.genericSource({v:1,index}) : compose(index)
   row(candidate,'mechanic scene tags')
   const {scene,mechanic,tags}=candidate
@@ -49,8 +69,16 @@ export async function expand(db,policy,index) {
   return db.runTransaction(async tx=>{
     const refs=rows.map(({id})=>db.doc('playCatalog/'+id))
     const snapshots=await tx.getAll(...refs)
+    const commit=await authorize?.(tx,refs.map(r=>r.id))
+    commit?.()
     for (const [i,doc] of snapshots.entries()) if (!doc.exists) {
       tx.create(refs[i],{v:1,...rows[i],slot:index,tags,license:proof.rights,origin:proof.origin,compatible:1,reviewed:true})
+    } else {
+      const current=doc.data()
+      check(current.v===1 && current.reviewed && current.compatible===1 && current.type===rows[i].type,'stale')
+      // Expand the discovery index only. The originally pinned body is immutable.
+      const merged=[...new Set([...current.tags,...tags])]
+      if (merged.length>current.tags.length) tx.update(doc.ref,{tags:merged})
     }
     return refs.map(r=>r.id)
   })
@@ -58,9 +86,13 @@ export async function expand(db,policy,index) {
 
 export async function discover(db,tx,focus) {
   const words=new Set((focus||'').toLowerCase().split(/[^a-z]+/))
-  const hits=(await tx.get(db.collection('playCatalog').orderBy('slot','desc').limit(48))).docs.map(d=>d.data())
+  const tags=concepts(focus||'')
+  const catalog=db.collection('playCatalog')
+  const matched=tags.length?(await tx.get(catalog.where('tags','array-contains-any',tags).limit(24))).docs:[]
+  const latest=(await tx.get(catalog.orderBy('slot','desc').limit(48))).docs
+  const hits=[...new Map([...matched,...latest].map(d=>[d.id,d.data()])).values()]
     .filter(r=>r.v===1 && r.compatible===1 && r.reviewed)
-  const rank=r=>r.tags.filter(t=>words.has(t)).length
+  const rank=r=>r.tags.filter(t=>words.has(t)).length+3*r.tags.filter(t=>tags.includes(t)).length
   const ordered=hits.sort((a,b)=>rank(b)-rank(a))
   return ['mechanic','scene'].flatMap(type=>ordered.filter(r=>r.type===type).slice(0,3)).map(({id,type,tags,body})=>({
     id,type,tags,...(type==='mechanic'?{mechanic:body}:{scene:body.preview})}))

@@ -1,5 +1,6 @@
 // MARK: - Project the approved primitives onto a bounded canvas. All coordinates
 // stay in the local scene. A node never supplies a path expression or script.
+import { meshes } from './geometry'
 const circle=2*Math.PI
 const rad=degrees=>degrees*circle/360
 const shade=(hex,k,alpha=1)=>{
@@ -124,7 +125,7 @@ function object(c,n,t,yaw,light) {
   }
 }
 
-export function paint(canvas,scene,t,angle,selected) {
+export function paint(canvas,scene,t,angle,selected,gpu) {
   const c=canvas.getContext('2d')
   if (!c) return []
   const scale=canvas.height/200
@@ -142,6 +143,9 @@ export function paint(canvas,scene,t,angle,selected) {
     points[i]={i,x,y,z,depth,k,u:k*(x*Math.cos(yaw)-z*Math.sin(yaw)),v:k*(-y+drift)}
   }
   const visible=points.filter(Boolean).sort((a,b)=>a.depth-b.depth)
+  const depth=scene.dimension===3 && gpu?.draw?.(c,scene,visible,t,yaw)
+  const mode=depth?'webgl':'canvas'
+  if (canvas.dataset.renderer!==mode) canvas.dataset.renderer=mode
   for(const p of visible) {
     const node=scene.nodes[p.i]
     c.save()
@@ -153,7 +157,7 @@ export function paint(canvas,scene,t,angle,selected) {
       c.arc(0,0,Math.max(node.size.x,node.size.y)+3,0,circle)
       c.stroke(); c.setLineDash([])
     }
-    object(c,node,t,yaw,scene.light)
+    if (!depth || !meshes.includes(node.shape)) object(c,node,t,yaw,scene.light)
     c.restore()
   }
   return visible

@@ -59,7 +59,7 @@ export async function readSession(tx,access,key,now,data) {
       rows:source.rows.filter(r=>r.public && ['text','line','draw','colour','photo','audio','song'].includes(r.control))}
   }
   const defaults=(bundle.definition.parameters||[]).map(({stage,field})=>bundle.mechanic.stages[stage][field])
-  const kit=['ready','complete'].includes(state.status) && !data.from && !data.exchangeId ? studio(bundle):null
+  const kit=['ready','complete'].includes(state.status) && !data.from && !data.exchangeId ? studio(bundle,state):null
   return {...output,creation,resource,kit,defaults,createdBy:data.creator,from:data.from||null,origin:data.origin,
     canReplay:!!data.epoch && data.epoch===aiEpoch(access.s),ai:!!aiEpoch(access.s),exchangeId:data.exchangeId||null,exchangePaused:!!data.exchangePaused}
 }

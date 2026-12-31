@@ -9,14 +9,24 @@ import { integer, label, row } from './types.mjs'
 const limit=700*1024
 function address(a,key,index) { return a.ref('outputs',fingerprint([key,index])) }
 
-export async function resources(tx,a,entry) {
+// Approval alone doesn't establish that a specific output can be produced.
+export function canGenerate(policy,spec) {
+  const adapter=policy.creativeMedia
+  return !!(policy.enabled && spec && adapter?.approved===true && label(adapter.version,80) &&
+    Array.isArray(adapter.types) && adapter.types.includes(spec.type) && typeof adapter.send==='function' &&
+    integer(adapter.dailyLimitMicros,1,Number.MAX_SAFE_INTEGER) &&
+    integer(adapter.costMicros?.[spec.type]?.[spec.quality],1,Math.min(adapter.dailyLimitMicros,100000000)))
+}
+
+export async function resources(tx,a,entry,policy) {
   const {state,bundle}=entry
   const items=bundle.definition.assets || []
   if (!items.length) return []
   const refs=items.map((_,i)=>address(a,state.key,i))
   return (await tx.getAll(...refs)).map((snap,i)=>{
     const data=snap.data(), {type,purpose,stage,required}=items[i]
-    return {type,purpose,stage,required,index:i,status:data?.status||'missing'}
+    return {type,purpose,stage,required,index:i,...(policy && {available:entry.epoch===aiEpoch(a.s) &&
+      !!entry.epoch && canGenerate(policy,items[i])}),status:data?.status||'missing'}
   })
 }
 
@@ -45,7 +55,7 @@ export async function assetCommand(db,tx,a,input,entry,policy,at) {
     const epoch=aiEpoch(a.s)
     check(entry.state.status==='ready' && policy.enabled && epoch && epoch===entry.epoch,'permission-denied')
     const transport=policy.creativeMedia
-    check(transport?.approved && transport.types.includes(spec.type) && typeof transport.send==='function','unavailable')
+    check(canGenerate(policy,spec),'unavailable')
     const digest=fingerprint([1,a.root.id,epoch,transport.version,spec])
     const cache=a.ref('generated',digest)
     const cached=await tx.get(cache)
@@ -93,7 +103,7 @@ export async function generate(db,policy,ref) {
       entry=await session(tx,a,key)
     } catch { return fail() }
     const spec=entry.bundle.definition.assets?.[index]
-    if (!policy.enabled || !adapter?.approved || job.adapter!==adapter.version || job.epoch!==aiEpoch(a.s) ||
+    if (!canGenerate(policy,spec) || job.adapter!==adapter.version || job.epoch!==aiEpoch(a.s) ||
         entry.state.status!=='ready' || !spec || owner?.task!==ref.id || job.lease && phase==='begin') {
       fail(); a.signal(); return
     }

@@ -1,4 +1,5 @@
 // MARK: - Validate complete designs before offering or executing them.
+import { components } from './composition.mjs'
 import { check } from '../../contracts.mjs'
 import { label, row, list, integer, choices, controls, numberControl, validValue, pin, bytes } from './types.mjs'
 import { shapes, finishes, motions, sceneBudget } from './scene.mjs'
@@ -36,11 +37,11 @@ function stage(rule,i,stages,vars) {
     && integer(count,1,8) && integer(rounds,1,12) && ['live','together'].includes(rule.reveal)
     && list(rule.effects,8) && integer(rule.delay??0,0,60*60*24*28)
     && (rule.deadline===undefined || integer(rule.deadline,10,60*60*24*28))
-    && ['none','after'].includes(rule.host??'none')
+    && ['none','after','adaptive'].includes(rule.host??'none')
     && ['none','editable','fixed'].includes(rule.participant??'none'))
   if (rule.evidence!==undefined) check(rule.evidence==='literal' && ['line','text'].includes(control))
   if (rule.reveal==='together') check(mode==='both')
-  if (rule.host==='after') check(i+1<stages.length || rounds>1)
+  if (['after','adaptive'].includes(rule.host)) check(i+1<stages.length || rounds>1)
   if (numberControl(control)) check(integer(rule.min,-1000,9999) && integer(rule.max,rule.min+1,10000))
   else check(rule.min===undefined && rule.max===undefined)
   if (rule.branch) {
@@ -95,7 +96,12 @@ export function validateMechanic(mechanic) {
 }
 
 function validateCard(card,rule) {
-  row(card,'prompt','choices pairs solution scene hint')
+  row(card,'prompt','choices pairs solution scene hint parts publicStudio')
+  if (card.publicStudio!==undefined) check(card.publicStudio===true && card.scene && card.solution===undefined && !card.scene.nodes.some(n=>n.hidden))
+  if (card.parts!==undefined) {
+    check(!['photo','audio'].includes(rule.control) && !rule.evidence)
+    components(card.parts)
+  }
   check(label(card.prompt,700) && (!Object.hasOwn(card,'hint') || label(card.hint,300)))
   if (choices.includes(rule.control)) check(list(card.choices,12,2) &&
     card.choices.every(c=>label(c,100)) && new Set(card.choices).size===card.choices.length)
@@ -151,16 +157,31 @@ export function compile(bundle) {
   return {v,mechanicId,definitionId,contentId}
 }
 
-// Only the first exposed non-puzzle composition may be restyled. A new copy
-// is compiled instead of changing an accepted design, score or past artwork.
-export function studio(bundle) {
-  const card=bundle.content.steps[0].cards[0]
-  if (bundle.mechanic.result!=='create' || card.solution!==undefined ||
-      !card.scene || card.scene.nodes.some(n=>n.hidden)) return null
-  return {scene:card.scene,finishes,motions,shapes:shapes.filter(n=>!['path','sprite'].includes(n))}
+// MARK: - Only revealed or explicitly public art can be customized. Each
+// variation compiles from the original once, independent of the edit order.
+export function studio(bundle,state) {
+  if (bundle.mechanic.result!=='create') return null
+  const scenes=[]
+  bundle.content.steps.forEach((step,stage)=>step.cards.forEach((card,round)=>{
+    const seen=state?.events.some(e=>e.stage===stage && e.round===round)
+    if ((stage || round) && !seen && !card.publicStudio) return
+    if (!card.scene || card.solution!==undefined || card.scene.nodes.some(n=>n.hidden)) return
+    scenes.push({stage,round,scene:card.scene})
+  }))
+  return scenes.length?{scene:scenes[0].scene,scenes,finishes,motions,shapes:shapes.filter(n=>!['path','sprite'].includes(n))}:null
 }
 
-export function customize(bundle,values,style) {
+function restyle(kit,scene,style) {
+  row(style,'node shape colour scale material motion')
+  const {node,shape,colour,scale,material,motion}=style
+  check(integer(node,0,scene.nodes.length-1) && integer(scale,50,200))
+  const part=scene.nodes[node]
+  check(part.shape===shape || kit.shapes.includes(shape) && kit.shapes.includes(part.shape))
+  Object.assign(part,{shape,colour,material,motion})
+  for (const axis of Object.keys(part.size)) part.size[axis]=Math.min(100,Math.max(1,Math.round(part.size[axis]*scale/100)))
+}
+
+export function customize(bundle,values,style,state) {
   const tuned=structuredClone(bundle)
   const settings=tuned.definition.parameters || []
   check(list(values,settings.length,settings.length))
@@ -169,15 +190,26 @@ export function customize(bundle,values,style) {
     tuned.mechanic.stages[stage][field]=values[i]
   })
   if (style) {
-    const kit=studio(tuned)
+    const kit=studio(tuned,state)
     check(kit)
-    row(style,'node shape colour scale material motion')
-    const {node,shape,colour,scale,material,motion}=style
-    check(integer(node,0,kit.scene.nodes.length-1) && integer(scale,50,200))
-    const part=kit.scene.nodes[node]
-    check(part.shape===shape || kit.shapes.includes(shape) && kit.shapes.includes(part.shape))
-    Object.assign(part,{shape,colour,material,motion})
-    for (const axis of Object.keys(part.size)) part.size[axis]=Math.min(100,Math.max(1,Math.round(part.size[axis]*scale/100)))
+    if (!Array.isArray(style)) restyle(kit,kit.scene,style)
+    else {
+      check(list(style,kit.scenes.length,1))
+      const seen=new Set()
+      for (const edit of style) {
+        row(edit,'stage round parts','environment')
+        const {stage,round,parts,environment}=edit
+        const scene=kit.scenes.find(e=>e.stage===stage && e.round===round)?.scene
+        check(scene && !seen.has(scene) && list(parts,scene.nodes.length,environment?0:1))
+        seen.add(scene)
+        check(new Set(parts.map(p=>p.node)).size===parts.length)
+        for (const change of parts) restyle(kit,scene,change)
+        if (environment) {
+          row(environment,'sky weather terrain')
+          Object.assign(scene,environment)
+        }
+      }
+    }
   }
   compile(tuned)
   return tuned

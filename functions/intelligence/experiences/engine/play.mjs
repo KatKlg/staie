@@ -1,6 +1,7 @@
 // MARK: - Pure state transition. Only the authenticated service supplies player, time and media.
 import { check, id, fingerprint } from '../../contracts.mjs'
 import { bytes, integer, list, row, validValue, label, pin } from './types.mjs'
+import { composedCard, validateChallenge, validateIdea, validateParts, creativeRound } from './composition.mjs'
 import { compile } from './compile.mjs'
 
 const initial=v=>v.type==='inventory'?[]:v.type==='counter'?0:null
@@ -75,11 +76,13 @@ function resolveRound(s,bundle,now) {
     return
   }
   clock(s,ruleAt(s,bundle),now)
-  if (rule.host==='after') s.hostAt=s.events.length
+  if (['after','adaptive'].includes(rule.host)) s.hostAt=s.events.length
 }
 
-function contribute(s,bundle,player,values,now,assets,epoch,learning,assisted) {
+function contribute(s,bundle,player,values,now,assets,epoch,learning,assisted,parts) {
   const rule=ruleAt(s,bundle),card=cardAt(s,bundle)
+  validateParts(composedCard(s,bundle).parts,parts)
+  if (parts) check(values?.length===1)
   check(list(values,rule.mode==='alternate'?Math.min(1,slots(s,rule,player)):slots(s,rule,player),1),'permission-denied')
   for (const value of values) {
     check(validValue(rule,card,value))
@@ -91,7 +94,7 @@ function contribute(s,bundle,player,values,now,assets,epoch,learning,assisted) {
     const media=assets.get(value)?.digest
     s.rows.push({v:1,id:pin('move',[s.key,s.rows.length]),author:'human',player,control:rule.control,
       value,at:now,stage:s.stage,round:s.round,revision:s.revision+1,public:rule.reveal==='live',
-      ...(media && {media}),...(epoch && {epoch}),...(learning && {learning}),...(assisted && {assisted:true})})
+      ...(parts && {parts}),...(media && {media}),...(epoch && {epoch}),...(learning && {learning}),...(assisted && {assisted:true})})
   }
   delete s.hostAt
   resolveRound(s,bundle,now)
@@ -102,7 +105,7 @@ export function reduce(state,bundle,player,input,now,{assets=new Map(),epoch,lea
   check(equal(state.pins,compile(bundle)),'stale')
   const s=structuredClone(state)
   const {action,expected}=input
-  row(input,'action expected',action==='submit'?'values':'')
+  row(input,'action expected',action==='submit'?'values parts':'')
   check(expected===s.revision && ['playing','paused'].includes(s.status),'stale')
   if (action==='withdraw') {
     s.status='withdrawn'
@@ -119,7 +122,7 @@ export function reduce(state,bundle,player,input,now,{assets=new Map(),epoch,lea
     if (action==='pause') { s.by=player; s.status='paused' }
     else {
       check(action==='submit' && now>=s.available)
-      contribute(s,bundle,player,input.values,now,assets,epoch,learning,assisted)
+      contribute(s,bundle,player,input.values,now,assets,epoch,learning,assisted,input.parts)
     }
   }
   s.updated=now
@@ -138,22 +141,28 @@ export function adapt(state,bundle,proposal,now) {
   const s=structuredClone(state)
   check(s.status==='playing' && !activeRows(s).length && (!s.deadline || now<s.deadline),'stale')
   const rule=ruleAt(s,bundle)
-  row(proposal,'kind text')
-  check(label(proposal.text,600))
+  row(proposal,'kind text',proposal.kind==='host'?'challenge':'idea')
+  check(creativeRound(bundle,s,proposal.kind==='host') && label(proposal.text,600))
+  const {challenge,idea}=proposal
   const address={stage:s.stage,round:s.round}
   if (proposal.kind==='host') {
     check(s.hostAt===s.events.length && s.hostAt>0,'stale')
-    s.hosts.push({...address,text:proposal.text,at:now})
+    if (challenge!==undefined) validateChallenge(s,bundle,challenge)
+    check(!s.rows.some(r=>r.stage===s.stage && r.round===s.round),'stale')
+    s.hosts.push({...address,text:proposal.text,at:now,...(challenge && {challenge})})
     delete s.hostAt
   } else {
     check(proposal.kind==='participant' && ['editable','fixed'].includes(rule.participant),'permission-denied')
     const prior=s.rows.find(r=>r.author==='ai' && r.stage===s.stage && r.round===s.round)
     check(!prior || rule.participant==='editable','permission-denied')
-    const entry={...address,id:pin('ai',[s.key,s.stage,s.round]),v:1,author:'ai',control:'text',
+    if (idea!==undefined) validateIdea(s,bundle,idea)
+    delete s.hostAt
+    const entry={...address,...(idea && {idea:{...idea,control:rule.control}}),id:pin('ai',[s.key,s.stage,s.round]),v:1,author:'ai',control:'text',
       value:proposal.text,public:true,at:now,revision:s.revision+1}
-    if (prior) Object.assign(prior,entry)
+    if (prior) s.rows[s.rows.indexOf(prior)]=entry
     else s.rows.push(entry)
   }
+  bytes(s,384*1024)
   s.revision++
   s.updated=now
   return s
@@ -172,15 +181,15 @@ export function project(s,bundle,player,now) {
     if (card.scene) copy.scene={...card.scene,nodes:card.scene.nodes.map(n=>n.hidden && !revealed?null:n)}
     return copy
   }
-  const recorded=s.events.map(e=>({...e,card:show(cardAt(e,bundle),true)}))
-  const active=playing?cardAt(s,bundle):null
+  const recorded=s.events.map(e=>({...e,card:show(composedCard(s,bundle,e),true)}))
+  const active=playing?composedCard(s,bundle):null
   const {assets,...definition}=bundle.definition
   return {v:1,key:s.key,revision:s.revision,definition,pins:s.pins,status:s.status,
     stage:s.stage,round:s.round,available:s.available,deadline:s.deadline,finished:s.finished??null,
     winner:s.winner??null,by:s.by??null,score:s.score,variables:s.variables.map((v,i)=>
       bundle.mechanic.variables[i].private ? {yours:v[player===0?'first':'second']}:v),player,rows,recorded,hosts:s.hosts,
     stages:bundle.mechanic.stages.length,objective:bundle.mechanic.result,
-    ...(active && {card:show(active),canHost:!!s.hostAt,control:rule.control,mode:rule.mode,
+    ...(active && {card:show(active),canHost:!!s.hostAt && creativeRound(bundle,s,true),control:rule.control,mode:rule.mode,
       sealed:rule.reveal==='together',rounds:rule.rounds,required:rule.count,
-      participant:rule.participant||'none',remaining:count,min:rule.min??null,max:rule.max??null})}
+      participant:creativeRound(bundle,s)?rule.participant||'none':'none',remaining:count,min:rule.min??null,max:rule.max??null})}
 }

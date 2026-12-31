@@ -221,6 +221,14 @@ try {
       if (request.type==='sound') throw new Error('injected')
       return {mime:'image/png',bytes:Buffer.from(pic,'base64'),safe:true,license:'synthetic'}
     }}
+  const approved=policy.creativeMedia
+  for (const invalid of [{send:null},{version:''},{types:['3d']},{costMicros:{}},{dailyLimitMicros:1}]) {
+    policy.creativeMedia={...approved,...invalid}
+    assert.equal((await read(illustrated)).assets[0].available,false)
+    await denied(run(one,'requestAsset',asset),'unavailable')
+  }
+  policy.creativeMedia=approved
+  assert.equal((await read(illustrated)).assets[0].available,true)
   await run(one,'requestAsset',asset)
   await jobs(db,policy)
   assert.equal((await read(illustrated)).assets[0].status,'ready')

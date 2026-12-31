@@ -5,6 +5,7 @@ import { activityWriter } from '../../knowledge/activity.mjs'
 import { recordEffect } from '../../knowledge/ledger.mjs'
 import { creative } from '../../initiative/state.mjs'
 import { scope, aiEpoch, validSources, session, readSession, publish } from './store.mjs'
+import { scheduleHost } from './hosting.mjs'
 import { start, reduce, cardAt } from './play.mjs'
 import { row } from './types.mjs'
 import { customize } from './compile.mjs'
@@ -65,8 +66,8 @@ async function mutate(db,tx,a,input,policy,now) {
     row(p,'key')
     const entry=await session(tx,a,p.key)
     const view=await readSession(tx,a,p.key,now,entry)
-    return {...view,assets:await resources(tx,a,entry),generationAvailable:!!policy.creativeMedia?.approved}
-
+    const assets=await resources(tx,a,entry,policy)
+    return {...view,assets,generationAvailable:assets.some(r=>r.available)}
   }
   if (action==='media') return download(tx,a,p)
   if (a.prior) return a.prior
@@ -79,7 +80,7 @@ async function mutate(db,tx,a,input,policy,now) {
   if (action==='customize') {
     row(p,'key values','style')
     check(['ready','complete'].includes(state.status) && !entry.exchangeId && !(entry.from && p.style),'stale')
-    const result=customize(bundle,p.values,p.style)
+    const result=customize(bundle,p.values,p.style,state)
     return publish(tx,a,result,start(result,a.key,now),now,{origin:'custom',from:entry.from||null,fromVersion:entry.fromVersion||null,lineage:entry.lineage||{},epoch:entry.epoch||null})
   }
   check(p.expected===state.revision,'stale')
@@ -132,6 +133,7 @@ async function mutate(db,tx,a,input,policy,now) {
     finish(tx,a,next,bundle,entry.lineage)
     if (a.s.state.initiative && aiEpoch(a.s)) creative(db,tx,a.s,'activity',[a.uid,key],now)
   }
+  if (action==='submit') scheduleHost(db,tx,a,entry,next,policy)
   schedule(db,tx,a,next,now)
   tx.update(ref,{state:next})
   tx.update(a.ref('collection',key),{status:next.status})

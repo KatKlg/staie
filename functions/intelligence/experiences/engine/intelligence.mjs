@@ -4,11 +4,14 @@ import { inference } from '../../runtime/provider.mjs'
 import { parseResult } from '../../runtime/results.mjs'
 import { knowledgeView } from '../../knowledge/view.mjs'
 import { reserve, descriptor } from '../../knowledge/ledger.mjs'
+import { creativeRound, composedCard } from './composition.mjs'
 import { compile } from './compile.mjs'
 import { row, list, label } from './types.mjs'
 import { adapt, cardAt, ruleAt, start } from './play.mjs'
 import { aiEpoch, scope, session, publish } from './store.mjs'
 import { guardWindow, announce } from './offers.mjs'
+import { canGenerate } from './generation.mjs'
+import { instantiate } from './library.mjs'
 import { discover, grow } from './catalog.mjs'
 
 // Keep puzzle keys, asset briefs, unplayed branches and unused rounds in the
@@ -23,15 +26,21 @@ function replayContext({bundle,state}) {
 
 // An index alone means little to the host. Resolve the meaning of the
 // revealed move against its own card, without attaching the whole card.
-function contribution(bundle,r) {
+function contribution(bundle,state,r) {
   const {author,player,control,value,stage,round}=r
-  const card=cardAt(r,bundle)
+  const card=composedCard(state,bundle,r)
+  const fields=r.parts && Object.entries(r.parts).map(([key,v])=>{
+    const f=card.parts[Number(key.slice(1))]
+    const meaning=f.choices?[v].flat().map(i=>f.choices[i]):f.scene?
+      f.scene.nodes[f.control==='move'?v.node:v].label:null
+    return {control:f.control,prompt:f.prompt,value:v,...(meaning && {meaning})}
+  })
   let meaning
   if (control==='move' || control==='select') meaning=card.scene.nodes[control==='move'?value.node:value].label
   else if (control==='match') meaning=value.map((j,i)=>[card.choices[i],card.pairs[j]])
   else if (card.choices && author==='human') meaning=[value].flat().map(i=>card.choices[i])
   return {author,role:author==='human'?player:'Staie',stage,round,control,value,prompt:card.prompt,
-    ...(r.assisted && {assisted:true}),...(meaning!==undefined && {meaning})}
+    ...(r.idea && {idea:r.idea}),...(fields?.length && {parts:fields}),...(r.assisted && {assisted:true}),...(meaning!==undefined && {meaning})}
 }
 
 async function context(db,tx,policy,uid,input,at,automatic) {
@@ -67,25 +76,26 @@ async function context(db,tx,policy,uid,input,at,automatic) {
           ...(['text','line','colour'].includes(r.control) && {value:r.value})}))
       creation={id:artifact.id,version:artifact.version,scene:artifact.scene,layers}
     }
-    body={request:p.request,knowledge:knowledge||null,catalog,previous,creation,
+    body={request:p.request,...(automatic && {opening:sequence.opening}),knowledge:knowledge||null,catalog,previous,creation,
       intent:p.evolve?'evolve':previous?'fresh replay':automatic?'shared offer':'create'}
   } else {
     row(p,'key expected')
-    const {bundle,state,epoch:sourceEpoch}=await session(tx,access,p.key)
-    check(sourceEpoch===epoch,'permission-denied')
+    const {bundle,state,epoch:sourceEpoch,exchangePaused}=await session(tx,access,p.key)
+    check(!exchangePaused && sourceEpoch===epoch,'permission-denied')
     const rule=ruleAt(state,bundle)
     check(state.status==='playing' && state.revision===p.expected && state.available<=at &&
       (!state.deadline || state.deadline>at) && !state.rows.some(r=>r.author==='human' && r.stage===state.stage && r.round===state.round),'stale')
     if (action==='host') check(state.hostAt>0 && state.hostAt===state.events.length,'stale')
     else check(action==='join' && ['fixed','editable'].includes(rule.participant)
       && !(rule.participant==='fixed' && state.rows.some(r=>r.stage===state.stage && r.round===state.round)),'permission-denied')
-    const card=cardAt(state,bundle)
+    check(creativeRound(bundle,state,action==='host'),'permission-denied')
+    const card=composedCard(state,bundle)
     const host=state.hosts.find(h=>h.stage===state.stage && h.round===state.round)
     body={...(host && {host:host.text}),title:bundle.definition.title,objective:bundle.definition.objective,prompt:card.prompt,control:rule.control,
-      roles:bundle.definition.roles,stage:state.stage,round:state.round,
-      ...(card.choices && {choices:card.choices}),...(card.pairs && {pairs:card.pairs}),
+      parts:card.parts||[],...(card.scene && {scene:card.scene}),roles:bundle.definition.roles,stage:state.stage,round:state.round,
+      ...(rule.min!==undefined && {min:rule.min,max:rule.max}),...(card.choices && {choices:card.choices}),...(card.pairs && {pairs:card.pairs}),
       contributions:state.rows.filter(r=>r.public && !r.media && !r.removed && (r.author==='ai'||r.epoch===epoch))
-        .slice(-12).map(r=>contribution(bundle,r))}
+        .slice(-12).map(r=>contribution(bundle,state,r))}
     if (action==='host') check(body.contributions.length,'permission-denied')
   }
   return {body,epoch,access,lineage,previousSteps,seal:fingerprint([body,epoch,sequence,previousSteps??null])}
@@ -111,16 +121,17 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
   const generate=inference({policy,name,now,validate:()=>db.runTransaction(current)})
   const result=parseResult(await generate(JSON.stringify({
     contents:[{role:'user',parts:[{text:JSON.stringify(snapshot.body)}]}],
-    generationConfig:{responseMimeType:'application/json',maxOutputTokens:designing?7500:600}
+    generationConfig:{responseMimeType:'application/json',maxOutputTokens:designing?7500:2800}
   })))
   if (!designing) {
-    row(result,'text')
+    row(result,'text',input.action==='host'?'challenge':'idea')
+    if (result.text===null) row(result,'text')
     check(result.text===null || label(result.text,600),'invalid-result')
     return db.runTransaction(async tx=>{
       const a=await current(tx)
       const {bundle,state,ref}=await session(tx,a,input.payload.key)
-      const updated=result.text===null?{...state,revision:state.revision+1,hostAt:null}:
-        adapt(state,bundle,{kind:input.action==='host'?'host':'participant',text:result.text},now())
+      const updated=result.text===null?{...state,revision:state.revision+1,...(input.action==='host' && {hostAt:null})}:
+        adapt(state,bundle,{kind:input.action==='host'?'host':'participant',...result},now())
       tx.update(ref,{state:updated})
       a.signal()
       return a.commit({key:state.key,quiet:result.text===null})
@@ -133,12 +144,13 @@ export async function designOrAssist(db,policy,uid,input,automatic=false) {
   const offers=result.offers.filter(candidate=>{
     row(candidate,'bundle premise')
     const {bundle,premise}=candidate
+    instantiate(bundle,snapshot.body.catalog)
     compile(bundle)
     descriptor(premise)
     check(!ids.has(premise.id),'invalid-result')
     ids.add(premise.id)
     const {needs}=bundle.definition
-    if (automatic && bundle.definition.assets?.some(a=>a.required && !policy.creativeMedia?.approved)) return false
+    if (automatic && bundle.definition.assets?.some(a=>a.required && !canGenerate(policy,a))) return false
     if (needs.includes('together') && premise.requires!=='together') return false
     if (automatic && (needs.some(n=>['materials','outside','together'].includes(n)) || bundle.definition.mode==='live')) return false
     if (previous && !input.payload.evolve && fingerprint(previous.mechanic)!==fingerprint(bundle.mechanic)) return false

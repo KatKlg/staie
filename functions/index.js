@@ -49,8 +49,19 @@ Object.assign(exports, learning.handlers, initiative.handlers,
     const config=policy.getPolicy()
     await Promise.all([learning.recover(),initiative.recover(),
       config.engine && import('./intelligence/experiences/engine/generation.mjs').then(mod=>mod.jobs(db,config)),
+      config.engine && config.genericCatalog?.approved && import('./intelligence/experiences/engine/library.mjs').then(mod=>mod.replenish(db,config))
+        .catch(()=>config.observe?.({lane:'catalog',reason:'unavailable'})),
+      config.engine && import('./intelligence/experiences/engine/hosting.mjs').then(mod=>mod.recoverHosts(db,config)),
       config.engine && import('./intelligence/experiences/engine/schedule.mjs').then(mod=>mod.recover(db,config))])
   }))
+// MARK: - Event-driven play, with a bounded recovery path for delayed stages.
+exports.adaptivePlay = onDocumentCreated({document:'playHostJobs/{id}',region:'europe-west1',maxInstances:3},async event=>{
+  const config=policy.getPolicy()
+  if (config.engine && event.data) {
+    const {hostEvent}=await import('./intelligence/experiences/engine/hosting.mjs')
+    await hostEvent(db,config,event.data.ref)
+  }
+})
 exports.manageInitiative = scopedCallable('initiative')
 exports.privateSupport = scopedCallable('support')
 exports.assessDraft = scopedCallable('draftRisk')

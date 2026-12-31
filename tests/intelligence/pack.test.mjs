@@ -17,7 +17,7 @@ test('RI01 pinned manifest, missing or tampered text and unknown tasks', () => {
     assert.throws(load,/invalid-instructions/)
     cpSync(new URL('../../functions/intelligence/instructions/',import.meta.url),local,{recursive:true})
     const pack = load()
-    assert.equal(pack.version,'1.1-m7x')
+    assert.equal(pack.version,'1.2-m7x')
     for (const task of [...tasks,...additionalTasks]) assert.ok(pack.resolve(task).length > 1000)
     for (const invalid of ['constructor','__proto__','turnAnalyst']) assert.throws(()=>route(invalid),/invalid-route/)
     writeFileSync(join(local,'capabilities/A02.md'),'changed')

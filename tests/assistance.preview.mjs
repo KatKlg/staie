@@ -20,6 +20,7 @@ import { mockShareInbox, checkIncomingShares } from './incomingShares.preview.mj
 const projectId = 'demo-staie-orb'
 const emulators = { auth: process.env.FIREBASE_AUTH_EMULATOR_HOST, firestore: process.env.FIRESTORE_EMULATOR_HOST }
 for (const host of Object.values(emulators)) assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/)
+import { twist, idea } from './intelligence/engine/fixtures.mjs'
 import { designResponse, playScreens } from './engine.preview.mjs'
 const engine=process.argv.includes('--engine')
 const perspective=process.argv.includes('--perspective')
@@ -35,6 +36,10 @@ const runtime = install(async body => {
     const data=JSON.parse(JSON.parse(body).contents[0].parts[0].text)
     if(data.intent==='shared offer') return designResponse({request:'together'})
     if(data.intent==='create') return designResponse(data)
+    if(data.title==='Lost minutes') {
+      assert.ok(data.contributions.some(r=>r.value==='A clockmaker'))
+      return response(data.host?idea():twist())
+    }
     if(data.title==='Tandem tales') {
       const guest=data.contributions.find(c=>c.value==='A clockmaker')
       assert.ok(guest)
@@ -298,12 +303,16 @@ async function exercise(target) {
     await page.getByPlaceholder('Password').fill(password)
     await button('Sign in').click()
     await page.getByText('Jstel',{exact:true}).first().click()
-    if (engine) return await playScreens({page,target,capture,button,other:async()=>{
+    if (engine) return await playScreens({page,target,capture,button,other:async(auto=false)=>{
       const {generation}=await activate(runtime,contactUid,uid,linkedAt)
       const act=(action,payload)=>runtime.call('playExperience',contactUid,
         {generation,contactUid:uid,operationId:crypto.randomUUID(),action,payload})
-      const {key}=(await act('list',{})).items.find(i=>i.title==='Tandem tales' && i.status==='playing')
+      const {key}=(await act('list',{})).items.find(i=>i.title===(auto?'Lost minutes':'Tandem tales') && i.status==='playing')
       await act('submit',{key,expected:3,values:['A clockmaker']})
+      if (auto) {
+        const job=(await store.collection('playHostJobs').where('key','==',key).get()).docs[0]
+        await runtime.functions.adaptivePlay.run({data:job})
+      }
     }})
     if (perspective) {
       await checkPerspective({page,target,button,capture,incoming,room:store.doc(room)})

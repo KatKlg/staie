@@ -1,9 +1,9 @@
 // MARK: - Browser play through the installed app transport and real demo store.
 import assert from 'node:assert/strict'
-import { garden, creature, puzzle, quest, quick, hosted } from './intelligence/engine/fixtures.mjs'
+import { garden, creature, puzzle, quest, quick, hosted, workshop } from './intelligence/engine/fixtures.mjs'
 import { response } from './intelligence/fixtures.mjs'
 export function designResponse(ctx) {
-  const bundle=({planet:garden,gardener:creature,quest,puzzle,story:hosted})[ctx.request]?.() || quick()
+  const bundle=({planet:garden,gardener:creature,quest,puzzle,story:hosted,workshop})[ctx.request]?.() || quick()
   return response({offers:[{bundle,premise:{id:'idea',action:'build',topic:'sky',format:'collaboration',concepts:[ctx.request],
     requires:'remote',source:'S05',benefit:'strong',useful:true,fit:'direct',timing:'now',uncertainty:'low',evidence:[]}}]})
 }
@@ -39,6 +39,13 @@ export async function playScreens({page,target,capture,button,other}) {
       await main.getByLabel('Part',{exact:true}).selectOption('1')
       await main.getByLabel('Finish',{exact:true}).selectOption('metal')
       await main.getByLabel('Motion',{exact:true}).selectOption('pulse')
+      await main.getByLabel('Part',{exact:true}).selectOption('0')
+      await main.getByLabel('Finish',{exact:true}).selectOption('dots')
+      await main.getByText('Environment',{exact:true}).click()
+      await main.getByLabel('Weather',{exact:true}).selectOption('snow')
+      await main.getByLabel('Terrain',{exact:true}).selectOption('water')
+      await main.getByLabel('Part',{exact:true}).selectOption('1')
+      assert.equal(await main.getByLabel('Motion',{exact:true}).inputValue(),'pulse')
       await snap('customize',main.getByLabel('Part',{exact:true}))
       await main.getByRole('button',{name:'Create a variation'}).click()
       await main.getByRole('button',{name:'Create a variation'}).waitFor({state:'hidden'})
@@ -50,7 +57,20 @@ export async function playScreens({page,target,capture,button,other}) {
   await button('Dawn moon').click()
   await main.getByLabel('Orbit camera').focus()
   await page.keyboard.press('ArrowRight')
-  await snap('planet',main.locator('canvas'))
+  const surface=main.locator('canvas[data-renderer="webgl"]')
+  await snap('planet',surface)
+  const bounds=await surface.boundingBox()
+  const x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-34,y+15,{steps:5})
+  await page.mouse.up()
+  assert.equal(await button('Vesper').getAttribute('aria-pressed'),'true')
+  await main.getByText('Fine-tune position').click()
+  assert.ok(+await main.getByLabel('X',{exact:true}).inputValue()<0)
+  await main.getByText('Fine-tune position').click()
+  await snap('mesh',surface)
+  console.log('PASS',target,'depth rendered WebGL, camera and direct drag with keyboard alternative')
   await button('Make my move').click()
   await main.getByText('Waiting for the other move').waitFor()
   await back()
@@ -83,6 +103,26 @@ export async function playScreens({page,target,capture,button,other}) {
     await main.getByText('You with Staie',{exact:false}).waitFor()
     await back()
     console.log('PASS synchronized host twist, participant contribution and human edit with attribution')
+  }
+  if (target!=='web') {
+    await create('workshop')
+    const line=main.getByLabel('Your contribution')
+    await line.fill('The historian')
+    await button('Make my move').click()
+    await main.getByText('Waiting for the other move').waitFor()
+    await other(true)
+    await main.getByText(/second moon/).waitFor()
+    await snap('challenge',main.locator('canvas'))
+    await button('Invite Staie').click()
+    await button('Edit Staie’s idea').click()
+    assert.equal(await line.inputValue(),'The moon slipped its key into the drawer.')
+    await line.fill('I left a feather in the moonlight.')
+    await button('A feather').click()
+    await snap('collaborate',main.locator('fieldset canvas'))
+    await button('Submit with Staie').click()
+    await main.getByText('You with Staie',{exact:false}).waitFor()
+    await back()
+    console.log('PASS automatic 3D challenge, composed scene and tiles, edited AI suggestion')
   }
   await create('quest')
   await main.getByText(/0 of 5 submitted/).waitFor()

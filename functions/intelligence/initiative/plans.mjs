@@ -6,6 +6,25 @@ import { audience, creative, exploration, opportunityFor, follow, live, planRef,
 
 const closed=['completed','cancelled','declined']
 const directory=(db,s,owner)=>db.collection('aiCommitments').where('audience','==',audience(s,owner)).limit(33)
+// MARK: - Admission is serialized per private audience. A transactional
+// collection query locks unrelated creators against each other's inserts.
+// The versioned slot document is written atomically with every new reminder.
+// A first-use lookup imports existing IDs only. Removals can free slots
+// concurrently and never increase the count. Recheck full lists before denial.
+async function reminderSlot(db,tx,s,owner,key) {
+  const scope=audience(s,owner)
+  const ref=db.doc('aiReminderSlots/'+scope)
+  const snapshot=await tx.get(ref)
+  let ids=snapshot.data()?.ids
+  if (!ids) ids=(await directory(db,s,owner).select().get()).docs.map(doc=>doc.id)
+  if (ids.length>=32) {
+    const docs=await tx.getAll(...ids.map(id=>planRef(db,id)),{fieldMask:['audience']})
+    ids=docs.filter(d=>d.data()?.audience===scope).map(d=>d.id)
+  }
+  check(ids.length<32,'capacity')
+  return ()=>tx.set(ref,{v:1,ids:[...ids,key]})
+}
+
 export async function activePlans(db,tx,s,owner=null) {
   const docs=await tx.get(directory(db,s,owner))
   return docs.docs.map(d=>d.data()).filter(p=>p.generation===s.state.generation && p.owner===owner)
@@ -72,13 +91,14 @@ export async function mutate(db,policy,uid,input,now) {
       tx.set(ref,{sequence:s.state.sequence,until:now+30*60000,purgeAt:new Date(now+day)})
       return finish({ok:true})
     }
-    let p
+    let p,reserve
     if (['invite','remind'].includes(action)) {
       const owner=action==='remind'?uid:null
       check(text(terms,400))
       const time=timing(input.timing,now)
       check(!owner || time?.at)
-      check((await activePlans(db,tx,s,owner)).length<32,'capacity')
+      if (owner) reserve=await reminderSlot(db,tx,s,owner,key)
+      else check((await activePlans(db,tx,s,owner)).length<32,'capacity')
       p={id:key,origin:owner?'personal':'human',revision:1,members:s.members,generation,owner,author:uid,
         terms:terms.trim(),timing:time,status:owner?'active':'pending',assent:{[uid]:1},
         volunteer:!owner && input.volunteer===true?uid:null,audience:audience(s,owner)}
@@ -144,6 +164,7 @@ export async function mutate(db,policy,uid,input,now) {
     p.changedAt=now
     const work=follow(db,tx,s,p,now)
     if (work) p.work=work
+    reserve?.()
     tx.set(planRef(db,p.id),p)
     wake(db,tx,s,p.owner)
     return finish({id:p.id,revision:p.revision,status:p.status})

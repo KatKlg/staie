@@ -56,6 +56,7 @@ export async function remove(tx,a,entry,contribution) {
   const later=r=>r.stage>target.stage || r.stage===target.stage && r.round>target.round
   state.hosts=state.hosts.filter(h=>!later(h))
   for (const r of state.rows) if (r.author==='ai' && later(r)) {
+    delete r.idea
     r.value=null
     r.removed=true
   }
@@ -72,6 +73,7 @@ export async function remove(tx,a,entry,contribution) {
       if (latest===target) slot[owner]=null
     }
   }
+  delete target.parts
   delete target.media
   delete target.evidence
   target.value=null

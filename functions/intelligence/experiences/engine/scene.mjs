@@ -43,7 +43,7 @@ export function describeScene(scene,{audience,origin,license,tags}) {
   const resources=sceneBudget(scene)
   const digest=pin('scene',scene)
   return {v:1,id:digest,version:digest,type:'scene',category:scene.dimension===3?'model':'illustration',tags,
-    capabilities:['canvas2d','keyboard'],parameters:scene.nodes.map(n=>({colour:n.colour,scale:1,range:{min:0.5,max:2}})),
+    capabilities:['canvas2d','keyboard',...(scene.dimension===3?['webgl-depth']:[])],parameters:scene.nodes.map(n=>({colour:n.colour,scale:1,range:{min:0.5,max:2}})),
     dimensions:{width:200,height:200,depth:200},coordinates:'centered-y-up',layers:['sky','world','weather'],
     attachments:scene.nodes.map((n,i)=>({node:i,parent:n.parent??null,position:n.position,size:n.size,
       material:n.material||'matte',motion:n.motion||'still',rotation:n.rotation||0,interactive:!!n.interactive})),

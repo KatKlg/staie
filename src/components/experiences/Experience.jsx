@@ -1,7 +1,8 @@
 // MARK: - Shared playable surface. Collection, invitation and record all open the same play.
 import { useState, useEffect, useRef } from 'react'
 import { useBridgeStore } from '../../stores/useBridgeStore'
-import { Interaction, World, Drawing } from './Interaction'
+import Studio from './Studio'
+import { Interaction, World, Drawing, PartResults } from './Interaction'
 import { Media } from './Media'
 import { useExperiencePlay, playCall } from './useExperiencePlay'
 import ActivitySymbol from '../ActivitySymbol'
@@ -31,6 +32,11 @@ function Results({game,rows,card,finished,step}) {
       <div className="text-xs mb-1 app-accent">{r.author==='ai'?'Staie':(r.player===v.player?'You':v.definition.roles[r.player])+(r.assisted?' with Staie':'')}
         {r.public?'':' · Private'}{r.correct===undefined?'':r.correct?' · Solved':' · Tried'}</div>
       <Output owner={owner} v={v} row={r} card={card}/>
+      {r.idea && <div className="xp-stack">
+        <Output owner={owner} v={v} card={card} row={{control:r.idea.control||'text',value:r.idea.value}}/>
+        {r.idea.control==='draw' && <Drawing rows={[{control:'draw',value:r.idea.value}]}/>}
+      </div>}
+      <PartResults parts={card?.parts} values={r.idea?.parts||r.parts}/>
       {finished && !r.removed && r.player===v.player && v.status==='complete' && <details>
         <summary>Remove my contribution</summary>
         <button className="assist-chip" disabled={busy} onClick={()=>act('remove',{key:v.key,expected:v.revision,contribution:r.id})}>Remove for both</button>
@@ -38,35 +44,6 @@ function Results({game,rows,card,finished,step}) {
     </article>)}
   </div>
 }
-function Studio({kit,edit}) {
-  const {scene,shapes,finishes,motions}=kit
-  const [change,set]=useState(null)
-  const index=change?.node??0
-  const part=scene.nodes[index]
-  const style={node:index,scale:100,shape:part.shape,colour:part.colour,material:part.material||'matte',motion:part.motion||'still',...change}
-  const update=value=>{set(value);edit(value)}
-  const choice=(name,field,options)=><label className="xp-row">{name}
-    <select aria-label={field==='material'?'Finish':name} value={style[field]} className="app-surface-secondary p-2 rounded-xl" onChange={e=>update({...style,[field]:e.target.value})}>
-      {options.map(o=><option key={o}>{o}</option>)}
-    </select></label>
-  const size=Object.fromEntries(Object.entries(part.size).map(([k,value])=>[k,Math.min(100,Math.max(1,Math.round(value*style.scale/100)))]))
-  return <section className="xp-stack">
-    <World scene={{...scene,nodes:scene.nodes.map((n,i)=>i===index?{...part,...style,size}:n)}}/>
-    <label className="xp-row">Part
-      <select aria-label="Part" value={index} className="app-surface-secondary p-2 rounded-xl" onChange={e=>{set({node:+e.target.value});edit(null)}}>
-        {scene.nodes.map((n,i)=><option value={i} key={i}>{i+1} · {n.label}</option>)}
-      </select>
-    </label>
-    <div className="xp-row">
-      <label>Colour <input type="color" value={style.colour} onChange={e=>update({...style,colour:e.target.value})}/></label>
-      <label>Size <input type="range" min="50" max="200" value={style.scale} onChange={e=>update({...style,scale:+e.target.value})}/></label>
-      {shapes.includes(part.shape) && choice('Shape','shape',shapes)}
-      {choice('Finish','material',finishes)}
-      {choice('Motion','motion',motions)}
-    </div>
-  </section>
-}
-
 function Tune({game}) {
   const {view:v,act,busy}=game
   const [style,edit]=useState(null)
@@ -99,7 +76,7 @@ function Assets({game}) {
     return <div key={a.index} className="xp-row">
       {a.purpose} · {a.status==='ready'?'Ready':a.required?'Required to play':'Optional'}
       {a.status==='pending'?<button className="assist-chip" disabled={busy} onClick={()=>act('cancelAsset',params)}>Cancel preparation</button>:
-        a.status!=='ready' && (v.generationAvailable?<button className="assist-chip" disabled={busy} onClick={()=>act('requestAsset',params)}>Prepare</button>:'Unavailable')}
+        a.status!=='ready' && ((a.available??v.generationAvailable)?<button className="assist-chip" disabled={busy} onClick={()=>act('requestAsset',params)}>Prepare</button>:'Unavailable')}
     </div>
   })
 }

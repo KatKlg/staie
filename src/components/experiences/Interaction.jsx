@@ -1,5 +1,6 @@
 // MARK: - Compose the active controls from the server projection.
 import { lazy, Suspense, useState } from 'react'
+import { Parts, completePart } from './Parts'
 import { Upload } from './Media'
 
 const Scene=lazy(()=>import('./SceneViewport.jsx'))
@@ -65,22 +66,35 @@ function Choices({mode,card,value,change}) {
   </>
 }
 
+export function PartResults({parts,values}) {
+  if (!values) return null
+  return parts?.map((f,i)=>{
+    const value=values['p'+i]
+    if (value==null) return null
+    return <div key={i} className="mt-2">
+      <div className="app-text-secondary text-xs">{f.prompt}</div>
+      {f.scene?<World scene={f.scene} mode={f.control} value={value}/>:f.control==='draw'?
+        <Drawing rows={[{control:'draw',value}]}/>:f.choices?[value].flat().map(x=>f.choices[x]).join(' → '):String(value)}
+    </div>
+  })
+}
+
 export function Interaction({game,rows}) {
   const {view:v,act,busy}=game
   const {card,control:kind,remaining}=v
   const [value,setValue]=useState(null)
+  const [parts,setParts]=useState({})
   const [assisted,setAssisted]=useState(false)
   const numeric=['slider','number'].includes(kind)
   const long=kind==='text'
-  const ready=value!=null && (kind==='draw'?value.path.length>1:kind==='connect'?value.length===2:
-    ['order','match'].includes(kind)?value.length===card.choices.length:numeric?Number.isInteger(value) && value>=v.min && value<=v.max:
-    typeof value==='string'?!!value.trim():!Array.isArray(value)||!!value.length)
+  const ready=completePart(kind,value,card) && (!numeric||Number.isInteger(value) && value>=v.min && value<=v.max)
+    && (card.parts||[]).every((f,i)=>f.optional && parts['p'+i]==null || completePart(f.control,parts['p'+i],f))
   const contribution=rows.find(r=>r.author==='ai')
   const help=v.participant && v.participant!=='none' && (!contribution||v.participant==='editable')
   const media=['audio','photo'].includes(kind)
   const submit=async values=>{
-    const result=await act('submit',{key:v.key,expected:v.revision,values,...(assisted && {assisted:true})})
-    if (result) {setValue(null);setAssisted(false)}
+    const result=await act('submit',{key:v.key,expected:v.revision,values,...(Object.keys(parts).length && {parts}),...(assisted && {assisted:true})})
+    if (result) {setValue(null);setParts({});setAssisted(false)}
     return result
   }
   const ai=action=>act(action,{key:v.key,expected:v.revision})
@@ -92,8 +106,8 @@ export function Interaction({game,rows}) {
     {v.ai && !rows.some(r=>r.author==='human') && <div className="xp-row">
       {v.canHost && <button className="assist-chip" disabled={busy} onClick={()=>ai('host')}>Ask Staie for a twist</button>}
       {help && <button className="assist-chip" disabled={busy} onClick={()=>ai('join')}>{contribution?'Another idea':'Invite Staie'}</button>}
-      {contribution && v.participant==='editable' && ['line','text'].includes(kind) && <button className="assist-chip"
-        onClick={()=>{setAssisted(true);setValue(contribution.value.slice(0,long?1200:160))}}>Edit Staie’s idea</button>}
+      {contribution && v.participant==='editable' && (contribution.idea || ['line','text'].includes(kind)) && <button className="assist-chip"
+        onClick={()=>{setAssisted(true);setValue(contribution.idea?.value??contribution.value.slice(0,long?1200:160));setParts(contribution.idea?.parts||{})}}>Edit Staie’s idea</button>}
     </div>}
     {!remaining?<p role="status" className="app-text-secondary">Waiting for the other move</p>:<>
       {v.sealed && <p className="text-sm app-text-secondary">Private until you both finish this round</p>}
@@ -108,6 +122,8 @@ export function Interaction({game,rows}) {
         {kind==='slider' && <button onClick={()=>setValue(v.min)}>Minimum</button>}</label>}
       {kind==='colour' && <label className="xp-row">Pick a colour <input type="color" value={value||'#a68ade'} onChange={e=>setValue(e.target.value)}/></label>}
       {kind==='draw' && <Drawing rows={rows} value={value} change={setValue}/>}
+      <Parts parts={card.parts} values={parts} set={setParts} {...{World,Drawing,Choices}}/>
+      {assisted && <button className="assist-link" onClick={()=>{setValue(null);setParts({});setAssisted(false)}}>Start my own</button>}
       {media?<Upload game={game} commit={submit}/>:<button className="xp-primary app-accent-bg" disabled={busy||!ready}
         onClick={()=>submit([value])}>{assisted?'Submit with Staie':'Make my move'}</button>}
     </>}

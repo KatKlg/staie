@@ -108,25 +108,28 @@ export async function processDue(db,policy,workId) {
       return {state,ctx}
     })
     if (state.defer) return await finish('defer',state.defer)
-    if (policy.engine && job.kind==='creative' && job.origin==='activity' && !job.claim && !job.source) {
-      const {both}=await import('../experiences/engine/offers.mjs')
-      if (await db.runTransaction(tx=>both(db,tx,policy,state,start))) {
-        const {designOrAssist}=await import('../experiences/engine/intelligence.mjs')
-        const result=await designOrAssist(db,policy,job.owner,{version:1,action:'design',generation:job.generation,
-          contactUid:job.contact,operationId:job.id,payload:{request:'Consider a fresh shared experience after play. Silence is welcome.'}},job)
-        if (!result.key) return finish('quiet')
-        if (policy.notify) for (const user of state.s.members) {
-          const ref=fingerprint([job.id,user,job.generation,'play'])
-          try { await notice(db,policy,null,ref,null,policy.notify) }
-          catch (error) { policy.observe?.({lane:job.lane,notice:reason(error)}) }
-        }
-        return 'offered'
-      }
-    }
     const identity=binding(state,ctx)
+    const eligible=policy.engine && job.kind==='creative' && await db.runTransaction(async tx=>{
+      const {both}=await import('../experiences/engine/offers.mjs')
+      return both(db,tx,policy,state,start)
+    })
+    async function share() {
+      const {designOrAssist}=await import('../experiences/engine/intelligence.mjs')
+      const result=await designOrAssist(db,policy,job.owner,{version:1,action:'design',generation:job.generation,
+        contactUid:job.contact,operationId:job.id,payload:{request:'Consider a fresh, voluntary shared experience. Silence is welcome.'}},
+        {...job,identity})
+      if (!result.key) return finish('quiet')
+      if (policy.notify) for (const user of state.s.members) {
+        const ref=fingerprint([job.id,user,job.generation,'play'])
+        try { await notice(db,policy,null,ref,null,policy.notify) }
+        catch (error) { policy.observe?.({lane:job.lane,notice:reason(error)}) }
+      }
+      return 'offered'
+    }
+    if (eligible && job.origin==='activity') return await share()
     let items=[]
     if (!state.personal) {
-      const result=await generate(db,policy,job,identity,ctx)
+      const result=await generate(db,policy,job,identity,eligible?{...ctx,sharedPlay:true}:ctx)
       if (state.assessment) {
         const answer=interpret(result,ctx)
         return await finish('assessed',null,async(tx,now)=>{
@@ -134,6 +137,10 @@ export async function processDue(db,policy,workId) {
           check(binding(current,await context(db,tx,policy,current))===identity,'stale')
           await reconcile(db,tx,current,ctx,answer,now)
         })
+      }
+      if (result?.decision==='sharedPlay') {
+        check(eligible && Object.keys(result).length===2 && Array.isArray(result.offers) && !result.offers.length,'invalid-result')
+        return await share()
       }
       const choice=candidates(result,ctx)
       if (choice.decision==='defer') return await finish('retry',clock(policy)+3600000)

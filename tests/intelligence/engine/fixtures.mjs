@@ -32,3 +32,21 @@ export const creature=()=>design('The night gardener',[['select',{prompt:'Choose
   ['draw',{prompt:'Draw a companion for the gardener.'}]],'create')
 export const hosted=()=>design('Tandem tales',[['line',{prompt:'Invent a surprising character.'},{host:'after'}],
   ['text',{prompt:'Write the next scene together.'},{participant:'editable'}]],'create')
+
+// A declared host opening, with no dependency on generated content.
+export function workshop() {
+  const b=hosted()
+  b.definition.title='Lost minutes'
+  b.mechanic.stages[0].host='adaptive'
+  b.mechanic.stages[0].reveal='together'
+  b.content.steps[1].cards[0].parts=[{control:'colour',prompt:'Colour the minute'}]
+  return b
+}
+export const twist=()=>({
+  text:'The clockmaker left a second moon behind. What happens when its shadow moves?',
+  challenge:[{control:'move',prompt:'Place the lost minute in the sky',scene:planet(),optional:true},
+    {control:'tiles',prompt:'Pick what time conceals',choices:['A feather','A key'],optional:true}]
+})
+export const idea=()=>({text:'A key caught in the orbit.',
+  idea:{value:'The moon slipped its key into the drawer.',parts:{p0:'#ebb168',
+    p1:{node:2,position:{x:-31,y:51,z:40}},p2:1}}})

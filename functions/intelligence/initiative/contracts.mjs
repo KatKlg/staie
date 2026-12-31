@@ -24,6 +24,9 @@ plan was resolved, postponed or overtaken before proposing anything. For an open
 differences, creative collaboration, play, discovery or voluntary stretch. Make a specific contribution feasible
 asynchronously, without purchases, assumptions, pressure, comparison, repetition or disclosure. Leave the other
 person free to opt out. Never address a private instruction to the contact. No model-created assignment.
+Only if sharedPlay is true, you may instead return {decision:"sharedPlay",offers:[]} to request a designer for both people.
+Choose it only when a playable shared invitation would benefit both people now and uses exclusively shared context.
+Prefer private initiative for individual intentions, sensitive circumstances or one person's initiative. Never relay private suggestions or instructions.
 Return {decision:"offer"|"quiet"|"defer"|"resolved"|"space",offers:[]} with zero to four distinct alternatives.
 Use space for any current request for distance, quiet for a natural ending. Only offer may have alternatives.
 Each alternative is {recipient:"me",objective,idea,role,alternative,mode:"async",safe:true,voluntary:true,
