@@ -11,7 +11,8 @@ import './authorization.css'
 function requestDevice(uid) {
   if (Capacitor.getPlatform()==='android') {
     return import('../../lib/pushNotifications').then(async m=>{
-      if(!await m.initiativeToken(uid))await m.setupPushNotifications(uid)
+      if(!await m.initiativeToken(uid))await m.setupPushNotifications(uid,true)
+      await import('../../lib/reminders').then(reminders=>reminders.refreshReminders())
     })
   }
   if(import.meta.env.BASE_URL!=='/app/' || !('Notification' in window))return Promise.resolve(false)
@@ -52,7 +53,8 @@ export default function Authorization({owner,partner,settings,close}){
     lock(true)
     warn('')
     try {
-      const notify=choices.notifications && (!settings.choices.notifications || action==='device')
+      const notify=action==='device' ||
+        (action==='settings' && choices.notifications && !settings.choices.notifications)
       const device=notify?requestDevice(owner.uid).catch(()=>false):null
       if(action!=='device')await updateChoices(owner,settings,choices,action)
       if(notify){
@@ -100,7 +102,7 @@ export default function Authorization({owner,partner,settings,close}){
           <span id="agree-text"><label htmlFor="consent">I understand and have read the </label><button className="link" onClick={()=>show('terms')}>terms</button>.</span>
         </div>
         <button className="primary" disabled={!checked||busy} onClick={()=>submit('full',proposal(true))}>Turn on the full experience</button>
-        <p className="fine">Includes AI learning, drafts, saved Perspective chats, voice transcription and notifications. Change anything in Settings.</p>
+        <p className="fine">Includes AI learning, drafts, saved Perspective chats, voice transcription and notifications. Device notifications can be enabled later in Settings.</p>
         <button className="secondary" disabled={busy} onClick={()=>submit('skip',proposal(false))}>Continue without AI</button>
       </>:page==='choices'?<>
         {header('Intelligence with '+partner,'Choose what works for this connection.')}

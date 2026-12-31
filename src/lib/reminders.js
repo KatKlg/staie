@@ -14,6 +14,7 @@ import { coupleIdFor } from './firestoreSync'
 
 const REMINDER_DELAY_MS = 24 * 3600 * 1000
 const CHANNEL_ID = 'staie_reminders'
+let refreshActiveReminders = null
 
 // Stable per-turn id inside the local-notification id space (ongoing call
 // uses 42001, so reminders take their own band).
@@ -90,31 +91,39 @@ export function setupReminders() {
 
   let LocalNotifications = null
   let ready = false
-  ;(async () => {
+  const initialize = async () => {
     try {
       ;({ LocalNotifications } = await import('@capacitor/local-notifications'))
-      let perm = await LocalNotifications.checkPermissions()
-      if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') {
-        perm = await LocalNotifications.requestPermissions()
-      }
+      const perm = await LocalNotifications.checkPermissions()
       if (perm.display !== 'granted') return
-      await LocalNotifications.createChannel({
-        id: CHANNEL_ID,
-        name: 'Reminders',
-        description: 'Gentle nudges about unanswered moments',
-        importance: 3, // IMPORTANCE_DEFAULT: sound, no heads-up
-      })
+      if (!ready) {
+        await LocalNotifications.createChannel({
+          id: CHANNEL_ID,
+          name: 'Reminders',
+          description: 'Gentle nudges about unanswered moments',
+          importance: 3, // IMPORTANCE_DEFAULT: sound, no heads-up
+        })
+      }
       await reconcile(LocalNotifications)
       ready = true
     } catch (err) {
       console.warn('[reminders] setup failed', err)
     }
-  })()
+  }
+  refreshActiveReminders = initialize
+  void initialize()
 
   const unsubscribe = useBridgeStore.subscribe((state, prev) => {
     if (!ready || (state.turns === prev.turns && state.managedReminders === prev.managedReminders)) return
     reconcile(LocalNotifications).catch((err) => console.warn('[reminders] reconcile failed', err))
   })
 
-  return unsubscribe
+  return () => {
+    unsubscribe()
+    if (refreshActiveReminders === initialize) refreshActiveReminders = null
+  }
+}
+
+export function refreshReminders() {
+  return refreshActiveReminders?.()
 }

@@ -55,7 +55,7 @@ export function listenToPushActions() {
   return actionsListener
 }
 
-export async function setupPushNotifications(uid) {
+export async function setupPushNotifications(uid, requestPermission = false) {
   if (import.meta.env.BASE_URL === '/app/') {
     return import('./webPush').then(web => web.refreshWebPush(uid))
       .catch(error => console.warn('[push] web refresh failed', error.code))
@@ -65,6 +65,7 @@ export async function setupPushNotifications(uid) {
     await listenToPushActions()
     let perm = await PushNotifications.checkPermissions()
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+      if (!requestPermission) return
       perm = await PushNotifications.requestPermissions()
     }
     if (perm.receive !== 'granted') return
