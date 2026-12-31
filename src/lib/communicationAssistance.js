@@ -74,7 +74,7 @@ export function watchAssistance(owner, onChange, onError) {
 }
 
 export async function updateChoices(owner,view,choices,action) {
-  if(currentUid()!==owner.uid)throw new Error('Account changed')
+  if(auth.currentUser?.uid!==owner.uid)throw new Error('Account changed')
   const {generation,revision,onboarding}=view
   const acceptance=action==='settings'?{}:{acceptance:{
     version:onboarding,action,acknowledged:action==='full',locale:'en'
